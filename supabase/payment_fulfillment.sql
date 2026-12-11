@@ -1,3 +1,6 @@
+-- SUPERSEDED: migration_v80_payment_reversals.sql redefines fulfill_paystack_charge
+-- (ledger status/window, review queue, referral commission). Apply v80 after this
+-- file; never re-run this file alone on a database that already has v80.
 -- Atomic, service-only payment fulfillment. All three writes commit or roll back
 -- together. Do not replace this with independent REST inserts/updates.
 create or replace function public.fulfill_paystack_charge(

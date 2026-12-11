@@ -14,6 +14,7 @@ import {
 } from '@/lib/paystack/plans';
 import { fulfillPaystackCharge, paymentPlanFromMetadata } from '@/lib/paystack/fulfill';
 import { fetchActiveSubscriptionForCustomer } from '@/lib/paystack/subscription';
+import { alertChargeNeedsReview } from '@/lib/paystack/alerts';
 import { logInfo, logWarn, logError } from '@/lib/log';
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY ?? '';
@@ -97,6 +98,18 @@ export async function reconcilePaystackCharges(
           subscriptionCode: paystackSub?.subscription_code,
           emailToken: paystackSub?.email_token,
         });
+        // B3: a paid charge queued for review (e.g. Day Pass while Pro) is a
+        // recorded outcome, not an error. The alert is claimed on the ledger
+        // row, so daily runs over the same window e-mail ops only once.
+        if (fulfillment.status === 'needs_review') {
+          res.skippedRecorded++;
+          await alertChargeNeedsReview(supabase, {
+            reference, userId, plan, amountKobo: amount, source: 'reconcile', reason: fulfillment.reason ?? null,
+          });
+          continue;
+        }
+        // Referral commission is recorded inside the fulfilment RPC, for this
+        // path too, whether or not this call was the one that credited.
         if (!fulfillment.credited) { res.skippedRecorded++; continue; }
 
         res.credited++;

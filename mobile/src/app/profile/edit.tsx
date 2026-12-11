@@ -7,7 +7,8 @@ import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { ArrowLeft, Camera, Plus, Trash2 } from 'lucide-react-native';
 import { Avatar, Button, Card, Field, IconButton, Txt } from '@/components/ui';
-import { useProfile, saveName, fetchDetails, saveDetails, uploadAvatar } from '@/lib/profile';
+import { useProfile, saveName, fetchDetailsOrThrow, saveDetails, uploadAvatar } from '@/lib/profile';
+import { canSaveProfileEdit, type DetailsLoad } from '@/lib/profile-edit';
 import { cleanExperience, cleanLinks, normalizeUrl, type ExperienceItem } from '@/lib/profile-details';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAppStore } from '@/store/app';
@@ -16,10 +17,14 @@ import { fonts, spacing, useTheme } from '@/theme';
 export default function EditProfile() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { profile, reload } = useProfile();
+  const { profile, loading: profileLoading, found: profileFound, reload } = useProfile();
   const userId = useAppStore((s) => s.userId);
 
-  const [name, setName] = useState(profile.name);
+  // Seeded from the real profile once it arrives (useProfile starts with the
+  // demo profile); `nameEdited` stops a late load from clobbering typing.
+  const [name, setName] = useState('');
+  const [nameEdited, setNameEdited] = useState(false);
+  const [details, setDetails] = useState<DetailsLoad>('loading');
   const [bio, setBio] = useState('');
   const [github, setGithub] = useState('');
   const [linkedin, setLinkedin] = useState('');
@@ -34,20 +39,30 @@ export default function EditProfile() {
   }, [profile.avatarUrl]);
 
   useEffect(() => {
+    if (profileFound && !nameEdited) setName(profile.name);
+  }, [profileFound, profile.name, nameEdited]);
+
+  useEffect(() => {
     if (!isSupabaseConfigured || !userId) return;
     let active = true;
-    fetchDetails(userId).then((d) => {
-      if (!active) return;
-      setBio(d.bio);
-      setGithub(d.links.github ?? '');
-      setLinkedin(d.links.linkedin ?? '');
-      setWebsite(d.links.website ?? '');
-      setExp(d.experience);
-    });
+    setDetails('loading');
+    fetchDetailsOrThrow(userId)
+      .then((d) => {
+        if (!active) return;
+        setBio(d.bio);
+        setGithub(d.links.github ?? '');
+        setLinkedin(d.links.linkedin ?? '');
+        setWebsite(d.links.website ?? '');
+        setExp(d.experience);
+        setDetails('ready');
+      })
+      .catch(() => active && setDetails('error'));
     return () => {
       active = false;
     };
   }, [userId]);
+
+  const saveAllowed = canSaveProfileEdit({ profileLoading, profileFound, details });
 
   const updateExp = (i: number, patch: Partial<ExperienceItem>) => setExp((arr) => arr.map((e, idx) => (idx === i ? { ...e, ...patch } : e)));
   const addExp = () => setExp((arr) => [...arr, { title: '', company: '', period: '' }]);
@@ -75,6 +90,10 @@ export default function EditProfile() {
   async function save() {
     if (!isSupabaseConfigured || !userId) {
       Alert.alert('Demo mode', 'Connect Supabase to edit your profile.');
+      return;
+    }
+    if (!saveAllowed) {
+      Alert.alert("Profile still loading", "We couldn't load your full profile yet, so saving now could erase it. Go back and try again.");
       return;
     }
     try {
@@ -119,7 +138,16 @@ export default function EditProfile() {
           />
         </View>
 
-        <Field label="Full name" placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" />
+        <Field
+          label="Full name"
+          placeholder="Your name"
+          value={name}
+          onChangeText={(t) => {
+            setNameEdited(true);
+            setName(t);
+          }}
+          autoCapitalize="words"
+        />
 
         <View style={{ gap: 7 }}>
           <Txt variant="label" color={colors.fg2}>
@@ -170,7 +198,7 @@ export default function EditProfile() {
           <Button label="Add experience" variant="ghost" full={false} icon={<Plus size={16} color={colors.fg2} />} onPress={addExp} />
         </View>
 
-        <Button label="Save changes" onPress={save} loading={busy} />
+        <Button label="Save changes" onPress={save} loading={busy} disabled={!saveAllowed} />
       </ScrollView>
     </SafeAreaView>
   );

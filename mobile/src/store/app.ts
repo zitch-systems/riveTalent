@@ -38,6 +38,32 @@ interface AppState {
   reset: () => void;
 }
 
+// Saved-job writes, kept outside the reactive state.
+//
+// * Toggles made before `hydrate()` lands are remembered (id → wanted state) and
+//   re-applied on top of the server rows, so a save made while the initial
+//   fetch is in flight isn't overwritten by a list read before it.
+// * Writes for the same job run one after another, in tap order: two quick
+//   toggles can't reach the server out of order, and a failure of an older
+//   write can't roll back a newer toggle.
+let toggledBeforeHydrate = new Map<string, boolean>();
+let savedQueues = new Map<string, Promise<void>>();
+let savedLatest = new Map<string, number>();
+let savedSeq = 0;
+
+function clearSavedTracking() {
+  toggledBeforeHydrate = new Map();
+  savedQueues = new Map();
+  savedLatest = new Map();
+}
+
+/** Server rows plus the toggles the user made before they arrived. */
+export function mergeHydratedSaved(serverSaved: string[], localToggles: ReadonlyMap<string, boolean>): string[] {
+  const out = serverSaved.filter((id) => localToggles.get(id) !== false);
+  for (const [id, wanted] of localToggles) if (wanted && !out.includes(id)) out.push(id);
+  return out;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   userId: null,
   // Seed only in demo mode; a real signed-in user starts from their own rows.
@@ -56,9 +82,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     // mode keeps its seeded state because it has no real account boundary.
     if (state.userId === id) return state;
     if (!isSupabaseConfigured) return { userId: id };
+    clearSavedTracking();
     return { userId: id, saved: [], applied: {}, hydrated: false };
   }),
-  hydrate: ({ saved, applied }) => set({ saved, applied, hydrated: true }),
+  hydrate: ({ saved, applied }) => {
+    const merged = mergeHydratedSaved(saved, toggledBeforeHydrate);
+    toggledBeforeHydrate = new Map();
+    set({ saved: merged, applied, hydrated: true });
+  },
 
   toggleSaved: (id) => {
     const willSave = !get().saved.includes(id);
@@ -66,17 +97,35 @@ export const useAppStore = create<AppState>((set, get) => ({
     toast(willSave ? 'Saved' : 'Removed from saved');
     // Optimistic local update.
     set((s) => ({ saved: willSave ? [...s.saved, id] : s.saved.filter((x) => x !== id) }));
-    const { userId } = get();
-    if (isSupabaseConfigured && userId) {
+    const { userId, hydrated } = get();
+    if (!isSupabaseConfigured || !userId) return;
+    if (!hydrated) toggledBeforeHydrate.set(id, willSave);
+
+    const key = `${userId}\u0000${id}`;
+    const seq = ++savedSeq;
+    savedLatest.set(key, seq);
+    const queues = savedQueues;
+    const previous = queues.get(key) ?? Promise.resolve();
+    const run = previous.then(() =>
       setSavedRemote(userId, id, willSave).catch((e) => {
         captureError(e, { scope: 'toggleSaved', id });
         // The request belongs to the account captured above. A late failure
         // after sign-out/account switch must not mutate the next user's state.
-        if (get().userId !== userId) return;
+        if (get().userId !== userId || queues !== savedQueues) return;
+        // A newer toggle for this job is queued behind us: it carries the
+        // user's latest intent, so don't roll back over it.
+        if (savedLatest.get(key) !== seq) return;
         // Roll back on failure.
-        set((s) => ({ saved: willSave ? s.saved.filter((x) => x !== id) : [...s.saved, id] }));
-      });
-    }
+        if (toggledBeforeHydrate.has(id)) toggledBeforeHydrate.set(id, !willSave);
+        set((s) => ({
+          saved: willSave ? s.saved.filter((x) => x !== id) : s.saved.includes(id) ? s.saved : [...s.saved, id],
+        }));
+      }),
+    );
+    queues.set(key, run);
+    void run.then(() => {
+      if (queues.get(key) === run) queues.delete(key);
+    });
   },
 
   applyTo: async (job) => {
@@ -127,5 +176,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  reset: () => set({ saved: [], applied: {}, userId: null, hydrated: !isSupabaseConfigured }),
+  reset: () => {
+    clearSavedTracking();
+    set({ saved: [], applied: {}, userId: null, hydrated: !isSupabaseConfigured });
+  },
 }));

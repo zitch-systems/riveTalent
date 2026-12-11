@@ -7,6 +7,10 @@ vi.mock('@/lib/paystack/subscription', () => ({
   fetchActiveSubscriptionForCustomer: async () => subscriptionResult,
 }));
 vi.mock('@/lib/log', () => ({ logInfo: () => {}, logWarn: () => {}, logError: () => {} }));
+const reviewAlerts: unknown[] = [];
+vi.mock('@/lib/paystack/alerts', () => ({
+  alertChargeNeedsReview: async (_db: unknown, args: unknown) => { reviewAlerts.push(args); return true; },
+}));
 
 async function loadReconcile(secret?: string) {
   vi.resetModules();
@@ -36,6 +40,7 @@ function mockList(data: unknown[]) {
 
 beforeEach(() => {
   subscriptionResult = null;
+  reviewAlerts.length = 0;
   vi.unstubAllGlobals();
 });
 
@@ -118,5 +123,21 @@ describe('reconcilePaystackCharges', () => {
       p_subscription_code: 'SUB_ACTIVE',
       p_email_token: 'EMAIL_ACTIVE',
     }));
+  });
+});
+
+describe('reconcilePaystackCharges — charges queued for review (B3)', () => {
+  it('does not count a needs_review charge as an error and alerts via the claimed ledger row', async () => {
+    mockList([transaction({ reference: 'review_ref' })]);
+    const rpc = vi.fn().mockResolvedValue({
+      data: { credited: false, status: 'needs_review', plan: 'pro', expires_at: '2030-01-01T00:00:00Z' },
+      error: null,
+    });
+    const reconcile = await loadReconcile('sk_test_reconcile');
+
+    const result = await reconcile({ rpc } as any);
+
+    expect(result).toEqual({ checked: 1, credited: 0, skippedRecorded: 1, skippedActive: 0, errors: 0 });
+    expect(reviewAlerts).toEqual([expect.objectContaining({ reference: 'review_ref', source: 'reconcile' })]);
   });
 });

@@ -192,6 +192,43 @@ describe('POST daily-pass gating', () => {
   });
 });
 
+describe('POST day pass after cancel', () => {
+  // A Day Pass is a one-time charge; cancelling marks the row 'cancelled' but
+  // the user keeps access until current_period_end (what the billing page
+  // promises). The resolver honours the status filter the way Postgres would.
+  it('still lets a cancelled-but-unexpired day pass apply', async () => {
+    authUser = confirmedUser;
+    serverResolver = (ctx) => {
+      if (ctx.table === 'applications' && ctx.steps.includes('insert')) {
+        return { data: { id: 'app-new', job_id: JOB_UUID, job_title: 'Engineer', company: null, company_logo: null, status: 'applied' } };
+      }
+      if (ctx.table === 'applications' && ctx.steps.includes('select')) {
+        if (ctx.args.some(a => a?.[1] && typeof a[1] === 'object' && (a[1] as any).head)) return { count: 2 };
+        return { data: null };
+      }
+      if (ctx.table === 'profiles' && ctx.steps.includes('select')) {
+        return { data: { plan: 'daily', role: 'user', plan_expires_at: '2030-01-01T00:00:00.000Z', created_at: nowIso } };
+      }
+      return {};
+    };
+    const row = { current_period_start: '2026-07-01T00:00:00.000Z', current_period_end: '2030-01-01T00:00:00.000Z', status: 'cancelled' };
+    adminResolver = (ctx) => {
+      if (ctx.table === 'subscriptions') {
+        const eqStatus = ctx.eq.status;
+        const inIdx = ctx.steps.findIndex((s, i) => s === 'in' && (ctx.args[i] as unknown[])[0] === 'status');
+        const inStatuses = inIdx >= 0 ? ((ctx.args[inIdx] as unknown[])[1] as string[]) : null;
+        const admitted = (eqStatus === undefined || eqStatus === row.status) && (!inStatuses || inStatuses.includes(row.status));
+        return { data: admitted ? row : null };
+      }
+      if (ctx.table === 'jobs') return { data: { id: JOB_UUID, title: 'Engineer', company: 'Acme', logo: null } };
+      return {};
+    };
+    rpcResolver = () => ({});
+    const res = await POST(postReq({ jobId: JOB_UUID }));
+    expect(res.status).toBe(201);
+  });
+});
+
 describe('POST happy path', () => {
   it('201 and returns the created application for a pro user', async () => {
     let insertPayload: any;

@@ -46,6 +46,22 @@ export async function saveDetails(_userId: string, details: ProfileDetails): Pro
 }
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+// Also enforced by the `avatars` bucket itself (migration_v83).
+const AVATAR_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const AVATAR_TOO_BIG = 'Please choose a photo under 5 MB.';
+const AVATAR_BAD_TYPE = 'Please choose a JPEG, PNG or WebP photo.';
+
+/**
+ * A safe, user-facing message for a failed avatar upload. Storage errors carry
+ * raw server text (bucket names, internal detail), so it's never shown as-is.
+ */
+export function avatarUploadErrorMessage(error: unknown): string {
+  const raw = error && typeof error === 'object' ? error as { message?: unknown; statusCode?: unknown; status?: unknown } : {};
+  const text = `${String(raw.message ?? '')} ${String(raw.statusCode ?? raw.status ?? '')}`.toLowerCase();
+  if (/payload too large|too large|exceeded the maximum|maximum allowed size|\b413\b/.test(text)) return AVATAR_TOO_BIG;
+  if (/mime|content type|not supported|invalid_mime|\b415\b/.test(text)) return AVATAR_BAD_TYPE;
+  return "Couldn't upload your photo. Please try again.";
+}
 
 /**
  * Upload a picked image to the public `avatars` bucket (the bucket policy limits
@@ -57,16 +73,18 @@ export async function uploadAvatar(
   asset: { uri: string; name?: string | null; mimeType?: string | null },
 ): Promise<string> {
   const ext = ((asset.name ?? '').split('.').pop() || 'jpg').toLowerCase();
+  const contentType = (asset.mimeType ?? AVATAR_TYPES[ext] ?? '').toLowerCase();
+  if (!Object.values(AVATAR_TYPES).includes(contentType)) throw new ApiError(400, AVATAR_BAD_TYPE);
   const path = `${userId}/avatar-${Date.now()}.${ext}`;
   const file = new File(asset.uri);
-  if (file.size > MAX_AVATAR_BYTES) throw new ApiError(400, 'Please choose a photo under 5 MB.');
+  if (file.size > MAX_AVATAR_BYTES) throw new ApiError(400, AVATAR_TOO_BIG);
   const buffer = await file.arrayBuffer();
 
   const { error } = await supabase.storage.from('avatars').upload(path, buffer, {
-    contentType: asset.mimeType ?? 'image/jpeg',
+    contentType,
     upsert: true,
   });
-  if (error) throw error;
+  if (error) throw new ApiError(400, avatarUploadErrorMessage(error));
 
   const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
   try {

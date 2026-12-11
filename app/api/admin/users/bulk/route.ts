@@ -24,6 +24,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
+import { disablePaystackSubscriptionForUser, type DisableOutcome } from '@/lib/paystack/disable-subscription';
 import { logError, logInfo } from '@/lib/log';
 
 // 5-wide deletes × up to 200 ids = 40 chunks × ~200ms = ~8s upper
@@ -147,41 +148,50 @@ export async function POST(req: NextRequest) {
   // No batch deleteUser API on Supabase — fire per-id deletions in
   // small parallel chunks. Cancel an active subscription first so a
   // late Paystack webhook can't write to a profile that's about to
-  // vanish.
+  // vanish. Each user's legacy Paystack recurring subscription is disabled
+  // just before that user is deleted (audit W3); failures are logged and
+  // reported per id but never block the deletion.
   await supabase.from('subscriptions')
     .update({ status: 'cancelled', updated_at: nowIso })
     .in('user_id', userIds);
 
-  const results: Array<{ id: string; ok: boolean; error?: string }> = [];
+  const results: Array<{ id: string; ok: boolean; error?: string; paystack_disable?: DisableOutcome['status'] }> = [];
+  const paystackByID = new Map<string, DisableOutcome['status']>();
   const CHUNK = 5;
   for (let i = 0; i < userIds.length; i += CHUNK) {
     const chunk = userIds.slice(i, i + CHUNK);
     const settled = await Promise.allSettled(chunk.map(async id => {
+      const paystack = await disablePaystackSubscriptionForUser(supabase, id, 'admin_bulk_delete');
+      paystackByID.set(id, paystack.status);
+      if (paystack.status === 'failed') {
+        logError({ event: 'admin.users.bulk_delete.paystack_disable_failed', admin_email: auth.adminEmail, target_user_id: id, reason: paystack.reason });
+      }
       const { error } = await supabase.auth.admin.deleteUser(id);
       if (error) throw new Error(error.message);
     }));
     settled.forEach((res, k) => {
       const id = chunk[k];
       if (res.status === 'fulfilled') {
-        results.push({ id, ok: true });
+        results.push({ id, ok: true, paystack_disable: paystackByID.get(id) });
       } else {
         // Don't echo the raw GoTrue error to the admin browser. Log it
         // with admin context so ops can diagnose, surface a generic
         // "failed" flag per id.
         logError({ event: 'admin.users.bulk_delete.row_failed', admin_email: auth.adminEmail, target_user_id: id, error: (res.reason as Error)?.message ?? 'unknown' });
-        results.push({ id, ok: false, error: 'delete failed' });
+        results.push({ id, ok: false, error: 'delete failed', paystack_disable: paystackByID.get(id) });
       }
     });
   }
 
   const succeeded = results.filter(r => r.ok).length;
   const failed    = results.length - succeeded;
+  const paystackDisableFailed = results.filter(r => r.paystack_disable === 'failed').length;
   logInfo({ event: 'admin.users.bulk_deleted', admin_email: auth.adminEmail, succeeded, failed, total: userIds.length });
 
   await recordAdminAction({
     adminId: auth.adminId, adminEmail: auth.adminEmail,
     action: 'user.bulk_delete', targetType: 'user', targetId: null,
-    metadata: { succeeded, failed, target_count: userIds.length },
+    metadata: { succeeded, failed, target_count: userIds.length, paystack_disable_failed: paystackDisableFailed },
   });
 
   return NextResponse.json({

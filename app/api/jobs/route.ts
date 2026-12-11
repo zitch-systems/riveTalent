@@ -298,9 +298,18 @@ export async function GET(req: NextRequest) {
         v_salary_max:  salMax,
         v_posted_days: postedDays,
       };
+      // Callers who can't see the employer must not be able to MATCH on it
+      // either, or `?q=<employer>` returns exactly that employer's "Hidden
+      // Company" jobs (audit 2026-12-11, W2). The *_public RPCs
+      // (migration_v85) search a company-free vector / title-only trigram
+      // with the employer name scrubbed from the text, mirroring
+      // scrubCompanyIdentity on the response side.
+      const rpc = seeCompany
+        ? { fts: 'search_jobs', ftsCount: 'search_jobs_count', trgm: 'search_jobs_trgm', trgmCount: 'search_jobs_trgm_count' }
+        : { fts: 'search_jobs_public', ftsCount: 'search_jobs_public_count', trgm: 'search_jobs_trgm_public', trgmCount: 'search_jobs_trgm_public_count' };
       const [rowsRes, countRes] = await Promise.all([
-        supabase.rpc('search_jobs', { ...args, v_offset: offset, v_limit: perPage }),
-        supabase.rpc('search_jobs_count', args),
+        supabase.rpc(rpc.fts, { ...args, v_offset: offset, v_limit: perPage }),
+        supabase.rpc(rpc.ftsCount, args),
       ]);
       if (rowsRes.error) throw new Error(rowsRes.error.message);
       let total = Number(countRes.data ?? 0);
@@ -314,8 +323,8 @@ export async function GET(req: NextRequest) {
       // hint. The 3-char minimum is enforced inside the RPCs.
       if (total === 0 && safeQ.length >= 3) {
         const [fRowsRes, fCountRes] = await Promise.all([
-          supabase.rpc('search_jobs_trgm',       { ...args, v_offset: offset, v_limit: perPage }),
-          supabase.rpc('search_jobs_trgm_count', args),
+          supabase.rpc(rpc.trgm,      { ...args, v_offset: offset, v_limit: perPage }),
+          supabase.rpc(rpc.trgmCount, args),
         ]);
         if (!fRowsRes.error) {
           total = Number(fCountRes.data ?? 0);

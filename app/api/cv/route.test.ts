@@ -157,3 +157,16 @@ describe('POST /api/cv — the file', () => {
     expect(adminWrites).toHaveLength(0);
   });
 });
+
+describe('POST /api/cv — suspended accounts (audit W4)', () => {
+  it('403s a suspended paying user before anything is uploaded or written', async () => {
+    profileResolver = (ctx) => (ctx.table === 'profiles'
+      ? { data: { plan: 'pro', role: 'user', plan_expires_at: '2099-01-01T00:00:00Z', suspended: true } }
+      : {});
+    const res = await POST(upload(PDF));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/suspended/i);
+    expect(uploads).toHaveLength(0);
+    expect(adminWrites).toHaveLength(0);
+  });
+});

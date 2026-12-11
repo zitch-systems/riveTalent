@@ -225,7 +225,11 @@ export async function POST(req: NextRequest) {
         .select('current_period_start, current_period_end, status')
         .eq('user_id', user.id)
         .eq('billing', 'daily')
-        .eq('status', 'active')
+        // 'cancelled' too: a Day Pass is a one-time charge, and cancelling it
+        // keeps access until current_period_end (checked below), as the billing
+        // page promises. Matching only 'active' answered every apply after a
+        // cancel with the "still syncing" 503.
+        .in('status', ['active', 'cancelled'])
         .maybeSingle();
 
       logInfo({

@@ -66,7 +66,22 @@ export async function POST(req: NextRequest) {
 
     // Effective plan (expired → free), not the raw column — see cv-review.
     const { data: profile } = await supabase
-      .from('profiles').select('plan, role, plan_expires_at').eq('id', user.id).maybeSingle();
+      .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', user.id).maybeSingle();
+    if (profile?.suspended === true) {
+      return NextResponse.json({ error: 'Account suspended' }, { status: 403 });
+    }
+
+    // Validate the body BEFORE touching the rate limiter: a 400 must not
+    // spend a free user's single daily prep (audit 2026-12-11, W4).
+    const body = await req.json().catch(() => ({}));
+    const role: string  = String(body?.role  ?? '').slice(0, 120).trim();
+    const level: string = ['entry','mid','senior','lead','executive'].includes(body?.level) ? body.level : 'mid';
+    const focus: string = String(body?.focus ?? '').slice(0, 300);
+
+    if (!role || role.length < 3) {
+      return NextResponse.json({ error: 'Please give a role (e.g. "Frontend Engineer").' }, { status: 400 });
+    }
+
     const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const isPaid = ['admin','daily','pro'].includes(plan);
     const limit  = isPaid ? 20 : 1;
@@ -91,15 +106,6 @@ export async function POST(req: NextRequest) {
         { error: 'Too many interview preps from this network. Please try again tomorrow.', retryAt: ipRl.resetAt },
         { status: 429 },
       );
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const role: string  = String(body.role  ?? '').slice(0, 120).trim();
-    const level: string = ['entry','mid','senior','lead','executive'].includes(body.level) ? body.level : 'mid';
-    const focus: string = String(body.focus ?? '').slice(0, 300);
-
-    if (!role || role.length < 3) {
-      return NextResponse.json({ error: 'Please give a role (e.g. "Frontend Engineer").' }, { status: 400 });
     }
 
     const raw = await complete({

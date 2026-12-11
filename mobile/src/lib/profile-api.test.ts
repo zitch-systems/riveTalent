@@ -141,10 +141,27 @@ describe('uploadAvatar', () => {
       .rejects.toThrow('Could not save your changes. Please try again.');
   });
 
-  it('does not call the API when the storage upload fails', async () => {
+  it('does not call the API when the storage upload fails, and hides the raw storage error', async () => {
     mockStorageUpload.mockResolvedValueOnce({ error: new Error('bucket unavailable') });
-    await expect(uploadAvatar('user-1', { uri: 'file:///cache/me.png', name: 'me.png' })).rejects.toThrow('bucket unavailable');
+    await expect(uploadAvatar('user-1', { uri: 'file:///cache/me.png', name: 'me.png' }))
+      .rejects.toMatchObject({ name: 'ApiError', message: "Couldn't upload your photo. Please try again." });
     expect(mockApiFetch).not.toHaveBeenCalled();
+  });
+
+  it('explains the bucket’s size and type limits in plain words (M6)', async () => {
+    mockStorageUpload.mockResolvedValueOnce({ error: { message: 'The object exceeded the maximum allowed size', statusCode: '413' } });
+    await expect(uploadAvatar('user-1', { uri: 'file:///cache/me.png', name: 'me.png' }))
+      .rejects.toMatchObject({ message: 'Please choose a photo under 5 MB.' });
+
+    mockStorageUpload.mockResolvedValueOnce({ error: { message: 'mime type image/gif is not supported', statusCode: '415' } });
+    await expect(uploadAvatar('user-1', { uri: 'file:///cache/me.png', name: 'me.png' }))
+      .rejects.toMatchObject({ message: 'Please choose a JPEG, PNG or WebP photo.' });
+  });
+
+  it('refuses a type the bucket won’t take before uploading anything', async () => {
+    await expect(uploadAvatar('user-1', { uri: 'file:///cache/me.heic', name: 'me.heic', mimeType: 'image/heic' }))
+      .rejects.toMatchObject({ status: 400, message: 'Please choose a JPEG, PNG or WebP photo.' });
+    expect(mockStorageUpload).not.toHaveBeenCalled();
   });
 
   it('refuses an oversized photo before uploading anything', async () => {

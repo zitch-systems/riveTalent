@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase/server';
 import { removeUserFiles } from '@/supabase/functions/delete-account/remove-user-files';
+import { disablePaystackSubscriptionForUser } from '@/lib/paystack/disable-subscription';
 import { logError } from '@/lib/log';
 
 export async function POST(req: NextRequest) {
@@ -43,6 +44,15 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     logError({ event: 'account.storage_cleanup_failed', user_id: user.id, error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: 'Account deletion failed. Please try again.' }, { status: 500 });
+  }
+
+  // Stop any legacy Paystack recurring subscription BEFORE the account (and
+  // the subscription row holding its code/token) disappears — otherwise
+  // Paystack keeps charging a deleted user (audit W3). Best-effort: a failure
+  // is logged for ops to disable by hand, and never blocks the deletion.
+  const paystack = await disablePaystackSubscriptionForUser(admin, user.id, 'self_delete');
+  if (paystack.status === 'failed') {
+    logError({ event: 'account.paystack_disable_failed', user_id: user.id, reason: paystack.reason });
   }
 
   // Mark any subscription as cancelled so the next webhook event doesn't

@@ -62,7 +62,24 @@ export async function POST(req: NextRequest) {
     // passed) — the raw column can read 'pro' for up to ~23h after expiry
     // because only the daily cron flips it.
     const { data: profile } = await supabase
-      .from('profiles').select('plan, role, plan_expires_at').eq('id', user.id).maybeSingle();
+      .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', user.id).maybeSingle();
+    if (profile?.suspended === true) {
+      return NextResponse.json({ error: 'Account suspended' }, { status: 403 });
+    }
+
+    // Validate the body BEFORE touching the rate limiter: a 400 must not
+    // spend a free user's single daily review (audit 2026-12-11, W4).
+    const body = await req.json().catch(() => ({}));
+    const cv: string  = String(body?.cv ?? '').trim();
+    const role: string = String(body?.role ?? 'Remote').slice(0, 100);
+
+    if (!cv || cv.length < 50) {
+      return NextResponse.json({ error: 'CV text is too short. Paste at least 50 characters.' }, { status: 400 });
+    }
+    if (cv.length > 12000) {
+      return NextResponse.json({ error: 'CV text too long. Keep it under 12,000 characters.' }, { status: 400 });
+    }
+
     const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const isPaid = ['admin','daily','pro'].includes(plan);
     const limit  = isPaid ? 20 : 1;
@@ -91,17 +108,6 @@ export async function POST(req: NextRequest) {
         { error: 'Too many CV reviews from this network. Please try again tomorrow.', retryAt: ipRl.resetAt },
         { status: 429 },
       );
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const cv: string  = String(body.cv ?? '').trim();
-    const role: string = String(body.role ?? 'Remote').slice(0, 100);
-
-    if (!cv || cv.length < 50) {
-      return NextResponse.json({ error: 'CV text is too short. Paste at least 50 characters.' }, { status: 400 });
-    }
-    if (cv.length > 12000) {
-      return NextResponse.json({ error: 'CV text too long. Keep it under 12,000 characters.' }, { status: 400 });
     }
 
     // 900 was too tight: a full-length CV pushes the structured JSON over

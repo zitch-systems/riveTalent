@@ -7,26 +7,33 @@
 //     will expire) — it does NOT mean the subscription is cancelled. We must
 //     NOT downgrade the user on this event.
 //   - The actual cancel event is `subscription.disable`.
-//   - We use the `subscriptions` table itself for idempotency, not a separate
-//     `transactions` table (which doesn't exist in the schema).
+//   - Charges are credited (and reversed, on `refund.processed` /
+//     `charge.dispute.resolve` against us) by atomic, idempotent SQL RPCs keyed
+//     on the paystack_transactions ledger — see lib/paystack/reversal.ts.
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/lib/email/send';
 import { paymentFailedEmail } from '@/lib/email/templates';
 import { fetchActiveSubscriptionForCustomer } from '@/lib/paystack/subscription';
-import { recordReferralCommission } from '@/lib/referral/commission';
 import { fulfillPaystackCharge, paymentPlanFromMetadata } from '@/lib/paystack/fulfill';
 import { extractPaystackId } from '@/lib/paystack/event-id';
 import { verifyPaystackSignature } from '@/lib/paystack/verify-signature';
+import { parseReversalEvent, reversePaystackCharge } from '@/lib/paystack/reversal';
+import { alertChargeNeedsReview, alertPaymentReversal, alertReversalNeedsAttention } from '@/lib/paystack/alerts';
 import { paystackWebhookEnvelopeSchema } from '@/lib/api-schemas';
 import { logInfo, logWarn, logError } from '@/lib/log';
 import {
   isValidPlan, chargeMatchesPlan, getPlanTier as planTierShared,
-  getBilling as billingShared,
 } from '@/lib/paystack/plans';
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY!;
 const ADMIN_NOTIFY    = process.env.CONTACT_EMAIL ?? 'hello@remotejobs44.com';
+
+// Events whose handler is an idempotent atomic RPC. A redelivery of one that
+// was already processed is re-run rather than short-circuited: the RPC (not
+// the coarse event/id dedup key) decides whether it is a duplicate. This also
+// keeps two partial refunds of one charge from colliding on the dedup key.
+const RPC_IDEMPOTENT_EVENTS = new Set(['charge.success', 'refund.processed', 'charge.dispute.resolve']);
 
 // extractPaystackId lives in lib/paystack/event-id.ts so it can be
 // unit-tested independently of the webhook route handler.
@@ -128,9 +135,9 @@ export async function POST(req: NextRequest) {
         const { data: prior, error } = await supabase.from('paystack_webhook_events')
           .select('processed').eq('event_type', event.event).eq('paystack_id', paystackId).maybeSingle();
         if (error || !prior) throw new Error('Unable to verify previous webhook processing');
-        // Charges always go through the atomic per-reference RPC. Merely receiving
+        // Charges and reversals always go through their atomic RPC. Merely receiving
         // a webhook (including one logged by the old handler) never proves credit.
-        if (prior.processed && event.event !== 'charge.success') {
+        if (prior.processed && !RPC_IDEMPOTENT_EVENTS.has(event.event)) {
           return NextResponse.json({ received: true, deduplicated: true });
         }
       } else if (dedupError) {
@@ -169,7 +176,6 @@ export async function POST(req: NextRequest) {
       }
 
       const tier      = planTierShared(plan);
-      const billing   = billingShared(plan);
 
       const paystackSub = plan === 'daily'
         ? null
@@ -180,19 +186,19 @@ export async function POST(req: NextRequest) {
         subscriptionCode: paystackSub?.subscription_code,
         emailToken: paystackSub?.email_token,
       });
+      // B3: recorded in the ledger as needs_review (e.g. a Day Pass charge
+      // while Pro is active). Ack with 200 so Paystack stops retrying; ops are
+      // alerted once (the alert is claimed on the ledger row).
+      if (fulfillment.status === 'needs_review') {
+        await alertChargeNeedsReview(supabase, {
+          reference, userId, plan, amountKobo: amount, source: 'webhook', reason: fulfillment.reason ?? null,
+        });
+        break;
+      }
+      // Referral commission is recorded inside fulfill_paystack_charge for
+      // EVERY caller (credited or not), so it no longer depends on this
+      // webhook winning the race against verify / mobile verify / reconcile.
       if (!fulfillment.credited) break;
-
-      // Referral commission — mirror of the verify route. Idempotent on
-      // reference, so whichever of verify/webhook lands second is a no-op,
-      // and internally guarded so it can't break the charge crediting.
-      await recordReferralCommission(supabase, {
-        referredUserId: userId,
-        plan:           tier,
-        billing,
-        amount:         (amount ?? 0) / 100,
-        currency:       currency ?? 'NGN',
-        reference:      reference ?? null,
-      });
 
       logInfo({ event: 'webhook.charge_success', user_id: userId, tier, reference });
       break;
@@ -308,6 +314,48 @@ export async function POST(req: NextRequest) {
       }
 
       logInfo({ event: 'webhook.payment_failed', user_id: userId });
+      break;
+    }
+
+    // B2: refunds and chargebacks revoke what the charge granted.
+    case 'refund.processed':
+    case 'charge.dispute.create':
+    case 'charge.dispute.remind':
+    case 'charge.dispute.resolve': {
+      const action = parseReversalEvent(event);
+      if (!action) break;
+      if (action.action === 'ignore') {
+        logInfo({ event: 'webhook.reversal_ignored', paystack_event: action.event, reason: action.reason, reference: action.reference });
+        break;
+      }
+      if (action.action === 'alert') {
+        logWarn({ event: 'webhook.reversal_needs_attention', paystack_event: action.event, reason: action.reason, reference: action.reference });
+        await alertReversalNeedsAttention(action);
+        break;
+      }
+      const reversal = await reversePaystackCharge(supabase, action);
+      if (reversal.status === 'charge_not_found') {
+        logWarn({ event: 'webhook.reversal_charge_not_found', kind: action.kind, reference: action.reference });
+        await alertReversalNeedsAttention({ event: event.event, reason: 'charge_not_found', reference: action.reference });
+        break;
+      }
+      if (reversal.status === 'duplicate') {
+        logInfo({ event: 'webhook.reversal_duplicate', reversal_key: action.reversalKey, reference: action.reference });
+        break;
+      }
+      logWarn({
+        event: 'webhook.charge_reversed', kind: action.kind, reference: action.reference,
+        reversal_key: action.reversalKey, user_id: reversal.user_id ?? null,
+        charge_status: reversal.charge_status, revoked_seconds: reversal.revoked_seconds,
+        downgraded: reversal.downgraded, commission_paid_out: reversal.commission_paid_out,
+      });
+      await alertPaymentReversal({
+        kind: action.kind, reference: action.reference, reversalKey: action.reversalKey,
+        userId: reversal.user_id, chargeStatus: reversal.charge_status,
+        revokedSeconds: reversal.revoked_seconds, newExpiresAt: reversal.new_expires_at,
+        downgraded: reversal.downgraded, isAdmin: reversal.is_admin,
+        commissionPaidOut: reversal.commission_paid_out,
+      });
       break;
     }
 

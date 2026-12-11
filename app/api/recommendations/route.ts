@@ -19,7 +19,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName, SAFE_JOB_COLUMNS } from '@/lib/auth/requester-plan';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyMentions } from '@/lib/jobs/company-mask';
+import { transformRecommendedJob as transform } from '@/lib/jobs/recommendation-transform';
 import { logError } from '@/lib/log';
 
 const RECOMMENDATION_LIMIT = 12;
@@ -156,31 +156,4 @@ export async function GET() {
     logError({ event: 'recommendations.failed', user_id: user.id, error: err?.message ?? String(err) });
     return NextResponse.json({ jobs: [], total: 0, basis: 'error' }, { status: 200 });
   }
-}
-
-function transform(j: any, seePaid: boolean, seeCompany: boolean) {
-  const scrub = (t: string): string => (seeCompany ? t : scrubCompanyMentions(t, j.company));
-  return {
-    id:           j.id,
-    title:        scrub(j.title ?? ''),
-    company:      seeCompany ? j.company : HIDDEN_COMPANY_LABEL,
-    logo:         seeCompany ? (j.logo ?? (j.company?.[0]?.toUpperCase() ?? '?')) : '?',
-    category:     j.category ?? 'other',
-    type:         j.type ?? 'full-time',
-    level:        j.level ?? 'mid',
-    salaryMin:    j.salary_min ?? null,
-    salaryMax:    j.salary_max ?? null,
-    currency:     j.currency ?? 'USD',
-    location:     j.location ?? 'Worldwide',
-    timezone:     j.timezone ?? null,
-    description:  scrub(j.description ?? ''),
-    skills:       j.skills ?? [],
-    applyUrl:     seePaid ? (j.apply_url   ?? null) : null,
-    applyEmail:   seePaid ? (j.apply_email ?? null) : null,
-    posted:       j.posted_at ?? j.created_at,
-    featured:     j.featured ?? false,
-    isNew:        j.is_new ?? false,
-    source:       j.source ?? 'manual',
-    remote:       j.remote ?? true,
-  };
 }

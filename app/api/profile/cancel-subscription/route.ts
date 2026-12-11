@@ -3,16 +3,13 @@
 //
 // Behaviour: soft-cancel in our DB so the user keeps access until
 // current_period_end, then a cron (or the next webhook) downgrades them to
-// 'free'. We also attempt to call Paystack's disable endpoint best-effort —
-// it needs `code` + `token` and we don't currently persist the email_token
-// (schema migration needed). If the call fails we still mark cancelled
-// locally so the user sees immediate feedback.
+// 'free'. We also attempt to call Paystack's disable endpoint best-effort
+// (code + email_token, looked up from Paystack for legacy rows). If the call
+// fails it is logged and we still mark cancelled locally so the user sees
+// immediate feedback.
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase/server';
-import { fetchActiveSubscriptionForCustomer } from '@/lib/paystack/subscription';
-import { logError } from '@/lib/log';
-
-const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY ?? '';
+import { disablePaystackSubscription } from '@/lib/paystack/disable-subscription';
 
 export async function POST() {
   const supabase = await createServerSupabaseClient();
@@ -33,29 +30,10 @@ export async function POST() {
     return NextResponse.json({ error: 'Subscription is already cancelled' }, { status: 400 });
   }
 
-  // Try to disable on Paystack. Path A: we already have the email_token
-  // (migration_v4 + persisted in webhook/verify). Path B: legacy rows from
-  // before that migration — look up the token from Paystack first.
-  let paystackDisabled = false;
-  if (PAYSTACK_SECRET && sub.paystack_subscription_code) {
-    let token: string | null = sub.paystack_email_token ?? null;
-    if (!token && sub.paystack_customer_code) {
-      const lookup = await fetchActiveSubscriptionForCustomer(sub.paystack_customer_code);
-      token = lookup?.email_token ?? null;
-    }
-    if (token) {
-      try {
-        const disableRes = await fetch('https://api.paystack.co/subscription/disable', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${PAYSTACK_SECRET}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: sub.paystack_subscription_code, token }),
-        });
-        paystackDisabled = disableRes.ok;
-      } catch (err) {
-        logError({ event: 'subscription.cancel.paystack_disable_failed', user_id: user.id, error: (err as Error)?.message ?? String(err) });
-      }
-    }
-  }
+  // Try to disable on Paystack (shared with account deletion — see
+  // lib/paystack/disable-subscription.ts). Failures are logged there.
+  const paystack = await disablePaystackSubscription(sub, { userId: user.id, source: 'user_cancel' });
+  const paystackDisabled = paystack.status === 'disabled';
 
   // Mark cancelled locally regardless of Paystack call outcome. The user
   // keeps Pro access until current_period_end (handled by the existing
