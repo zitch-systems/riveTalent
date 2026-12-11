@@ -9,11 +9,22 @@ export function paymentPlanFromMetadata(metadata: any): PaymentPlan | null {
   return isValidPlan(metadata?.plan) ? metadata.plan : null;
 }
 
+export interface FulfillmentResult {
+  credited: boolean;
+  plan: string;
+  expires_at: string | null;
+  /** Ledger status (v80+): 'paid', 'needs_review', 'refunded', ... */
+  status?: string;
+  /** true only on the call that first queued the charge for review (B3). */
+  review?: boolean;
+  reason?: string;
+}
+
 export async function fulfillPaystackCharge(
   db: ReturnType<typeof createAdminSupabaseClient>,
   charge: { reference: string; userId: string; plan: PaymentPlan; amount: number; currency: string;
     customerCode?: string | null; subscriptionCode?: string | null; emailToken?: string | null },
-): Promise<{ credited: boolean; plan: string; expires_at: string | null }> {
+): Promise<FulfillmentResult> {
   if (!chargeMatchesPlan(charge.plan, charge.amount, charge.currency)) throw new Error('Payment amount mismatch');
   const { data, error } = await db.rpc('fulfill_paystack_charge', {
     p_reference: charge.reference, p_user_id: charge.userId, p_selection: charge.plan,

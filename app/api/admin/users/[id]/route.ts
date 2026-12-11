@@ -7,6 +7,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
 import { ensureAgentReferralCode } from '@/lib/referral/code';
+import { disablePaystackSubscriptionForUser } from '@/lib/paystack/disable-subscription';
 import { logError, logInfo } from '@/lib/log';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,9 +175,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   const supabase = createAdminSupabaseClient();
-  // Best-effort cancel any active subscription first so Paystack isn't still
-  // billing a deleted account. We don't await Paystack's API here — the
-  // periodic cron / next webhook will reconcile.
+  // Stop any legacy Paystack recurring subscription before the account (and
+  // the subscription row that holds its code/token) is deleted, so Paystack
+  // isn't still billing a deleted account (audit W3). A failure is logged and
+  // returned to the admin so it can be disabled by hand; it never blocks.
+  const paystack = await disablePaystackSubscriptionForUser(supabase, id, 'admin_delete');
+  if (paystack.status === 'failed') {
+    logError({ event: 'admin.user.paystack_disable_failed', admin_email: auth.adminEmail, target_user_id: id, reason: paystack.reason });
+  }
+  // Then mark it cancelled locally.
   await supabase.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('user_id', id);
 
@@ -196,7 +203,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await recordAdminAction({
     adminId: auth.adminId, adminEmail: auth.adminEmail,
     action: 'user.delete', targetType: 'user', targetId: id,
-    metadata: { email: profile?.email ?? null },
+    metadata: { email: profile?.email ?? null, paystack_disable: paystack.status },
   });
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, paystack_disable: paystack.status });
 }

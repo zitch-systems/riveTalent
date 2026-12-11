@@ -1,10 +1,10 @@
 // src/lib/push.ts — push-notification registration + tap routing (job alerts).
 //
-// Client side only: request permission, get the Expo push token, persist it to
-// `device_push_tokens` (see supabase/migration_v37_device_push_tokens.sql), and
-// route to the job when a notification is tapped. The SENDER (a server / edge
-// function that queries new matching jobs and calls Expo's push API) is the
-// remaining backend piece — see mobile/README.md.
+// Client side: request permission, get the Expo push token, claim it in
+// `device_push_tokens` (migration_v37 + the claim_push_token RPC from v82), drop
+// it when match alerts are switched off or the user signs out (lib/push-token),
+// and route to the job when a notification is tapped. The sender is the
+// send-job-alerts edge function.
 //
 // Note: remote push needs a Dev Client / production build (not Expo Go) and an
 // EAS projectId (extra.eas.projectId, written by `eas init`). All paths here
@@ -16,6 +16,15 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { persistentStorage } from './persistent-storage';
+import {
+  pushSyncAction,
+  registerDeviceToken,
+  removeTokensOnSignOut,
+  unregisterDeviceToken,
+  type PushTokenDb,
+  type TokenMemory,
+} from './push-token';
 import { useAppStore } from '@/store/app';
 import { usePrefs } from '@/store/prefs';
 
@@ -28,11 +37,16 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function registerForPushToken(): Promise<string | null> {
+/**
+ * This device's Expo push token. With `prompt` false it never shows the system
+ * permission dialog (used to find the token when switching alerts off).
+ */
+async function getDevicePushToken(prompt: boolean): Promise<string | null> {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null; // native only
   if (!Device.isDevice) return null; // simulators can't receive a push token
 
   const existing = await Notifications.getPermissionsAsync();
+  if (!existing.granted && !prompt) return null;
   const status = existing.granted ? 'granted' : (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return null;
 
@@ -54,23 +68,38 @@ async function registerForPushToken(): Promise<string | null> {
   }
 }
 
-async function persistToken(userId: string, token: string): Promise<void> {
-  await supabase
-    .from('device_push_tokens')
-    .upsert({ user_id: userId, token, platform: Platform.OS }, { onConflict: 'token' });
-}
+const TOKEN_KEY = 'rj44-push-token';
+
+const tokenMemory: TokenMemory = {
+  get: () => persistentStorage.getItem(TOKEN_KEY),
+  set: (token) => persistentStorage.setItem(TOKEN_KEY, token),
+};
+
+const tokenDb: PushTokenDb = {
+  claim: async (token, platform) => {
+    const res = await supabase.rpc('claim_push_token', { p_token: token, p_platform: platform });
+    // Before migration_v82 is applied the RPC doesn't exist: fall back to the
+    // old upsert (works for a token this user already owns, or a new one).
+    if (res.error?.code === 'PGRST202') {
+      return supabase
+        .from('device_push_tokens')
+        .upsert({ user_id: (await supabase.auth.getUser()).data.user?.id, token, platform }, { onConflict: 'token' });
+    }
+    return res;
+  },
+  deleteToken: (userId, token) => supabase.from('device_push_tokens').delete().eq('user_id', userId).eq('token', token),
+  deleteAllForUser: (userId) => supabase.from('device_push_tokens').delete().eq('user_id', userId),
+};
 
 /**
- * Remove the signed-out user's push tokens so a shared device doesn't keep
- * delivering their job alerts to whoever signs in next. Best-effort.
+ * Sign-out: remove this device's push token while still authenticated (RLS),
+ * so a shared device stops delivering the user's alerts. Errors are checked and
+ * retried once; if it still fails, the next account to register on this device
+ * takes the token over (claim_push_token). Resolves whether it succeeded.
  */
-export async function clearPushTokens(userId: string): Promise<void> {
-  if (!isSupabaseConfigured || !userId) return;
-  try {
-    await supabase.from('device_push_tokens').delete().eq('user_id', userId);
-  } catch {
-    /* best-effort */
-  }
+export async function clearPushTokens(userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !userId) return true;
+  return removeTokensOnSignOut(tokenDb, tokenMemory, userId);
 }
 
 /** Registers the device for push when signed in, and routes taps to the job. */
@@ -80,12 +109,20 @@ export function usePushNotifications(): void {
   const alertsMatches = usePrefs((s) => s.alertsMatches);
 
   useEffect(() => {
-    // Only register a push token when signed in AND the user wants match alerts.
-    if (!isSupabaseConfigured || !userId || !alertsMatches) return;
+    // Register (claim) this device's token when signed in with match alerts on;
+    // remove it server-side when they're switched off — send-job-alerts pushes
+    // to every stored token, so a local flag alone wouldn't stop anything.
+    const action = pushSyncAction({ configured: isSupabaseConfigured, userId, alertsMatches });
+    if (action === 'none' || !userId) return;
     let active = true;
-    registerForPushToken()
+    getDevicePushToken(action === 'register')
       .then((token) => {
-        if (active && token) persistToken(userId, token).catch(() => {});
+        if (!active) return;
+        if (action === 'register') {
+          if (token) registerDeviceToken(tokenDb, tokenMemory, token, Platform.OS).catch(() => {});
+        } else {
+          unregisterDeviceToken(tokenDb, tokenMemory, userId, Platform.OS, token).catch(() => {});
+        }
       })
       .catch(() => {});
     return () => {

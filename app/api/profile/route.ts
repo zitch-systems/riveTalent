@@ -221,6 +221,20 @@ export async function PATCH(req: NextRequest) {
     }
     const { user } = auth;
 
+    // Suspended accounts can't edit their profile (audit 2026-12-11, W4).
+    // Read via the admin client — the same one that performs the write — and
+    // fail closed: if we can't tell, don't write.
+    const admin = createAdminSupabaseClient();
+    const { data: status, error: statusError } = await admin
+      .from('profiles').select('suspended').eq('id', user.id).maybeSingle();
+    if (statusError) {
+      logError({ event: 'profile.suspension_check_failed', user_id: user.id, error: statusError.message });
+      return NextResponse.json({ error: 'Failed to save changes' }, { status: 500 });
+    }
+    if (status?.suspended === true) {
+      return NextResponse.json({ error: 'Account suspended' }, { status: 403 });
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
@@ -289,7 +303,6 @@ export async function PATCH(req: NextRequest) {
     // update: a missing profile row matches nothing and returns null, which
     // must surface as an error rather than a false "saved" — supabase-js
     // reports no error for an UPDATE that touches zero rows.
-    const admin = createAdminSupabaseClient();
     const { data: profile, error: updateError } = await admin
       .from('profiles')
       .update(updates)

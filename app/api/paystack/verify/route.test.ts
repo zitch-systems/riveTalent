@@ -90,6 +90,16 @@ describe('Paystack verify callback', () => {
     expect(referralCalls).toHaveLength(0);
   });
 
+  it('does not show success for a charge held for review (B3)', async () => {
+    mockPaystack(successfulCharge({ metadata: { user_id: '11111111-1111-4111-8111-111111111111', plan: 'daily' }, amount: 50000 }));
+    rpcResult = { data: { credited: false, status: 'needs_review', review: true, plan: 'pro', expires_at: '2030-01-01T00:00:00Z' } };
+
+    const response = await GET(request('ref_review'));
+
+    expect(response.headers.get('location')).toBe('https://remotejobs.test/pricing?payment_review=1');
+    expect(referralCalls).toHaveLength(0);
+  });
+
   it('rejects a malformed reference without making a network request', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

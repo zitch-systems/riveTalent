@@ -46,9 +46,6 @@ export type InitializePaymentInput = z.infer<typeof initializePaymentSchema>;
  * preserving the route's original `body.autoApplied === true` semantics.
  */
 export const applicationCreateSchema = z.object({
-  // `z.guid()` rather than `z.uuid()`: zod 4's `uuid()` also enforces the
-  // RFC 9562 version/variant bits, but the Postgres uuid column (and zod 3's
-  // `uuid()`, used here before) accepts any 8-4-4-4-12 hex string.
   jobId: z.guid(),
   autoApplied: z.boolean().catch(false),
 });
@@ -73,8 +70,10 @@ export const paystackReferenceSchema = z
  * fields defensively with `?? {}`), so a new Paystack event type is never
  * rejected here.
  */
-export const paystackWebhookEnvelopeSchema = z.looseObject({
-  event: z.string().min(1),
-  data: z.record(z.string(), z.unknown()).optional(),
-});
+export const paystackWebhookEnvelopeSchema = z
+  .object({
+    event: z.string().min(1),
+    data: z.record(z.string(), z.unknown()).optional(),
+  })
+  .passthrough();
 export type PaystackWebhookEnvelope = z.infer<typeof paystackWebhookEnvelopeSchema>;

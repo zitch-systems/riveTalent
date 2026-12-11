@@ -113,50 +113,71 @@ export async function saveName(userId: string, name: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Best-effort: returns defaults if the preferences columns aren't present. */
+/**
+ * Job preferences (migration_v38). Throws on a failed read: the preferences
+ * screen writes skills / target_role back, so it must not mistake a failure
+ * for "the user has none" (see lib/profile-edit.ts canSavePreferences).
+ */
+export async function fetchPreferencesOrThrow(userId: string): Promise<UserPreferences> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('skills,target_role,headline')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    skills: (data?.skills as string[] | null) ?? [],
+    targetRole: (data?.target_role as string | null) ?? null,
+    headline: (data?.headline as string | null) ?? null,
+  };
+}
+
+/** Best-effort, display-only variant: defaults on a failed read. */
 export async function fetchPreferences(userId: string): Promise<UserPreferences> {
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('skills,target_role,headline')
-      .eq('id', userId)
-      .maybeSingle();
-    if (error) throw error;
-    return {
-      skills: (data?.skills as string[] | null) ?? [],
-      targetRole: (data?.target_role as string | null) ?? null,
-      headline: (data?.headline as string | null) ?? null,
-    };
+    return await fetchPreferencesOrThrow(userId);
   } catch {
     return { skills: [], targetRole: null, headline: null };
   }
 }
 
-/** Best-effort structured profile (bio / links / experience). Migration_v43. */
+/**
+ * Structured profile (bio / links / experience). Migration_v43. Throws on a
+ * failed read: a screen that writes these fields back must not mistake a
+ * failure for "the user has none" (see lib/profile-edit.ts).
+ */
+export async function fetchDetailsOrThrow(userId: string): Promise<ProfileDetails> {
+  const { data, error } = await supabase.from('profiles').select('bio,links,experience').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return {
+    bio: (data?.bio as string | null) ?? '',
+    links: (data?.links as ProfileLinks | null) ?? {},
+    experience: (data?.experience as ExperienceItem[] | null) ?? [],
+  };
+}
+
+/** Best-effort, display-only variant: empty values on a failed read. */
 export async function fetchDetails(userId: string): Promise<ProfileDetails> {
   try {
-    const { data, error } = await supabase.from('profiles').select('bio,links,experience').eq('id', userId).maybeSingle();
-    if (error) throw error;
-    return {
-      bio: (data?.bio as string | null) ?? '',
-      links: (data?.links as ProfileLinks | null) ?? {},
-      experience: (data?.experience as ExperienceItem[] | null) ?? [],
-    };
+    return await fetchDetailsOrThrow(userId);
   } catch {
     return EMPTY_DETAILS;
   }
 }
 
 /** Core profile with seed fallback (demo) + loading + reload. */
-export function useProfile(): { profile: UserProfile; loading: boolean; reload: () => void } {
+export function useProfile(): { profile: UserProfile; loading: boolean; found: boolean; reload: () => void } {
   const userId = useAppStore((s) => s.userId);
   const [profile, setProfile] = useState<UserProfile>(SEED_PROFILE);
+  // True only when `profile` is the signed-in user's real row, not the seed.
+  const [found, setFound] = useState(false);
   const [loading, setLoading] = useState(Boolean(isSupabaseConfigured && userId));
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => subscribeEntitlementInvalidation(() => {
     // Never leave paid state visible while the authoritative refresh runs.
     setProfile(SEED_PROFILE);
+    setFound(false);
     setLoading(true);
     setNonce((n) => n + 1);
   }), []);
@@ -164,6 +185,7 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
   useEffect(() => {
     if (!isSupabaseConfigured || !userId) {
       setProfile(SEED_PROFILE);
+      setFound(false);
       setLoading(false);
       return;
     }
@@ -175,6 +197,7 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
         // A null result (no profile row yet) must still clear loading — the
         // previous `p && …` short-circuit left the spinner up forever.
         if (p) setProfile(p);
+        setFound(Boolean(p));
         setLoading(false);
       })
       .catch(() => active && setLoading(false));
@@ -183,5 +206,5 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
     };
   }, [userId, nonce]);
 
-  return { profile, loading, reload: () => setNonce((n) => n + 1) };
+  return { profile, loading, found, reload: () => setNonce((n) => n + 1) };
 }

@@ -97,7 +97,15 @@ export async function GET(request: NextRequest) {
       }, { onConflict: 'id', ignoreDuplicates: true });
 
       const refCode = request.cookies.get('rj44_ref')?.value ?? null;
-      if (refCode) await attributeReferral(admin, { userId: authUser!.id, code: refCode });
+      // attributeReferral only credits genuinely new, never-paid accounts,
+      // so a lingering 30-day cookie can't claim an existing member here.
+      if (refCode) {
+        await attributeReferral(admin, {
+          userId: authUser!.id,
+          code: refCode,
+          accountCreatedAt: authUser!.created_at ?? null,
+        });
+      }
       await sendWelcomeEmailOnce(admin, {
         userId: authUser!.id,
         email: authUser!.email!,

@@ -126,7 +126,6 @@ describe('charge.success', () => {
     expect(markedProcessed).toBe(0);
     expect((await POST(makeReq(chargeBody()))).status).toBe(200);
     expect(markedProcessed).toBe(1);
-    expect(referralCalls).toHaveLength(1);
   });
 
   it('does not confuse a profile read outage with a missing customer', async () => {
@@ -168,7 +167,7 @@ describe('charge.success', () => {
     expect(sentEmails.some(e => /Orphan/i.test(e.subject))).toBe(true);
   });
 
-  it('credits a valid charge atomically and records referral', async () => {
+  it('credits a valid charge atomically (commission is recorded inside the RPC)', async () => {
     const updates: Record<string, unknown>[] = [];
     const calls: unknown[] = [];
     rpcResolver = (name, args) => {
@@ -189,7 +188,9 @@ describe('charge.success', () => {
     expect(res.status).toBe(200);
     expect(updates.length).toBe(0); // no independent profile writes
     expect(calls).toEqual([expect.objectContaining({ p_reference: 'ref_ok', p_user_id: VALID_UUID, p_selection: 'pro' })]);
-    expect(referralCalls.length).toBe(1);
+    // R2: fulfill_paystack_charge records the commission for every caller
+    // (credited or not); the route no longer does it only when it won.
+    expect(referralCalls.length).toBe(0);
   });
 
   it('does not double-credit when the reference is already claimed (23505)', async () => {
@@ -300,5 +301,142 @@ describe('invoice.payment_failed — end the paid period + email the user', () =
     expect(res.status).toBe(200);
     expect(subMutated).toBe(false);
     expect(sentEmails.length).toBe(0);
+  });
+});
+
+describe('charge.success — lower-tier charge while Pro is active (B3)', () => {
+  const dailyBody = {
+    event: 'charge.success',
+    data: {
+      reference: 'ref_late_daily', amount: 50000, currency: 'NGN', id: 77,
+      customer: { customer_code: 'CUS_x' },
+      metadata: { user_id: VALID_UUID, plan: 'daily' },
+    },
+  };
+
+  it('acknowledges with 200, alerts ops once, and does not loop', async () => {
+    let claims = 0;
+    rpcResolver = () => ({
+      data: { credited: false, review: true, status: 'needs_review', plan: 'pro', expires_at: '2030-01-01T00:00:00Z' },
+      error: null,
+    });
+    resolver = (ctx) => {
+      if (ctx.table === 'profiles') return { data: { id: VALID_UUID, role: 'user' } };
+      if (ctx.table === 'paystack_transactions' && ctx.steps.includes('update')) {
+        claims++;
+        // First claim wins; a later delivery finds review_notified_at already set.
+        return { data: claims === 1 ? [{ reference: 'ref_late_daily' }] : [] };
+      }
+      return {};
+    };
+    const first = await POST(makeReq(dailyBody));
+    expect(first.status).toBe(200);
+    expect(sentEmails.filter(e => /review/i.test(e.subject))).toHaveLength(1);
+
+    const again = await POST(makeReq(dailyBody));
+    expect(again.status).toBe(200);
+    expect(sentEmails.filter(e => /review/i.test(e.subject))).toHaveLength(1);
+    expect(referralCalls).toHaveLength(0);
+  });
+});
+
+describe('refund.processed / charge.dispute.* (B2)', () => {
+  type RpcCall = { name: string; args: any };
+  let rpcCalls: RpcCall[];
+  let reverseResult: { data?: unknown; error?: unknown };
+
+  beforeEach(() => {
+    rpcCalls = [];
+    reverseResult = {
+      data: {
+        status: 'reversed', user_id: VALID_UUID, charge_status: 'refunded', amount: 299900,
+        revoked_seconds: 2_592_000, previous_expires_at: '2030-02-01T00:00:00Z',
+        new_expires_at: '2030-01-01T00:00:00Z', downgraded: false,
+        commissions_reversed: 0, commission_paid_out: false,
+      },
+      error: null,
+    };
+    rpcResolver = (name, args) => { rpcCalls.push({ name, args }); return reverseResult; };
+  });
+
+  const refundBody = (over: Record<string, unknown> = {}) => ({
+    event: 'refund.processed',
+    data: {
+      status: 'processed', transaction_reference: 'ref_paid', refund_reference: 'RFD_1',
+      amount: '299900', currency: 'NGN', id: 5501, domain: 'live', ...over,
+    },
+  });
+
+  it('revokes the refunded charge via the atomic RPC and alerts ops', async () => {
+    const res = await POST(makeReq(refundBody()));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toEqual([{
+      name: 'reverse_paystack_charge',
+      args: { p_reference: 'ref_paid', p_reversal_key: 'refund:5501', p_kind: 'refund', p_amount: 299900 },
+    }]);
+    expect(sentEmails.some(e => /refund/i.test(e.subject))).toBe(true);
+  });
+
+  it('re-runs an already-processed refund delivery through the idempotent RPC without re-alerting', async () => {
+    resolver = (ctx) => {
+      if (ctx.table === 'paystack_webhook_events' && ctx.steps.includes('insert')) return { error: { code: '23505' } };
+      if (ctx.table === 'paystack_webhook_events' && ctx.steps.includes('select')) return { data: { processed: true } };
+      return {};
+    };
+    reverseResult = { data: { status: 'duplicate', user_id: VALID_UUID }, error: null };
+    const res = await POST(makeReq(refundBody()));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toHaveLength(1);
+    expect(sentEmails).toHaveLength(0);
+  });
+
+  it('returns 503 so Paystack retries when the reversal RPC fails', async () => {
+    reverseResult = { data: null, error: { message: 'db down' } };
+    expect((await POST(makeReq(refundBody()))).status).toBe(503);
+  });
+
+  it('alerts ops when the refunded charge is not in the ledger', async () => {
+    reverseResult = { data: { status: 'charge_not_found' }, error: null };
+    const res = await POST(makeReq(refundBody()));
+    expect(res.status).toBe(200);
+    expect(sentEmails.some(e => /not found|unmatched/i.test(e.subject))).toBe(true);
+  });
+
+  it('ignores refund events that are not yet processed', async () => {
+    const res = await POST(makeReq({ event: 'refund.pending', data: { transaction_reference: 'ref_paid', id: 1 } }));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toHaveLength(0);
+  });
+
+  const disputeBody = (event: string, over: Record<string, unknown> = {}) => ({
+    event,
+    data: {
+      id: 901, status: 'resolved', resolution: 'merchant-accepted', category: 'chargeback',
+      refund_amount: 299900, currency: 'NGN',
+      transaction: { id: 1, reference: 'ref_paid', amount: 299900, currency: 'NGN' },
+      ...over,
+    },
+  });
+
+  it('opening a dispute alerts ops but does not revoke yet', async () => {
+    const res = await POST(makeReq(disputeBody('charge.dispute.create', { status: 'awaiting-merchant-feedback', resolution: null })));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toHaveLength(0);
+    expect(sentEmails.some(e => /dispute/i.test(e.subject))).toBe(true);
+  });
+
+  it('a dispute resolved against the merchant revokes as a chargeback', async () => {
+    const res = await POST(makeReq(disputeBody('charge.dispute.resolve')));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toEqual([{
+      name: 'reverse_paystack_charge',
+      args: { p_reference: 'ref_paid', p_reversal_key: 'dispute:901', p_kind: 'chargeback', p_amount: null },
+    }]);
+  });
+
+  it('a dispute the merchant won (declined) revokes nothing', async () => {
+    const res = await POST(makeReq(disputeBody('charge.dispute.resolve', { resolution: 'declined' })));
+    expect(res.status).toBe(200);
+    expect(rpcCalls).toHaveLength(0);
   });
 });
