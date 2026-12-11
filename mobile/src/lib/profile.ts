@@ -132,31 +132,43 @@ export async function fetchPreferences(userId: string): Promise<UserPreferences>
   }
 }
 
-/** Best-effort structured profile (bio / links / experience). Migration_v43. */
+/**
+ * Structured profile (bio / links / experience). Migration_v43. Throws on a
+ * failed read: a screen that writes these fields back must not mistake a
+ * failure for "the user has none" (see lib/profile-edit.ts).
+ */
+export async function fetchDetailsOrThrow(userId: string): Promise<ProfileDetails> {
+  const { data, error } = await supabase.from('profiles').select('bio,links,experience').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return {
+    bio: (data?.bio as string | null) ?? '',
+    links: (data?.links as ProfileLinks | null) ?? {},
+    experience: (data?.experience as ExperienceItem[] | null) ?? [],
+  };
+}
+
+/** Best-effort, display-only variant: empty values on a failed read. */
 export async function fetchDetails(userId: string): Promise<ProfileDetails> {
   try {
-    const { data, error } = await supabase.from('profiles').select('bio,links,experience').eq('id', userId).maybeSingle();
-    if (error) throw error;
-    return {
-      bio: (data?.bio as string | null) ?? '',
-      links: (data?.links as ProfileLinks | null) ?? {},
-      experience: (data?.experience as ExperienceItem[] | null) ?? [],
-    };
+    return await fetchDetailsOrThrow(userId);
   } catch {
     return EMPTY_DETAILS;
   }
 }
 
 /** Core profile with seed fallback (demo) + loading + reload. */
-export function useProfile(): { profile: UserProfile; loading: boolean; reload: () => void } {
+export function useProfile(): { profile: UserProfile; loading: boolean; found: boolean; reload: () => void } {
   const userId = useAppStore((s) => s.userId);
   const [profile, setProfile] = useState<UserProfile>(SEED_PROFILE);
+  // True only when `profile` is the signed-in user's real row, not the seed.
+  const [found, setFound] = useState(false);
   const [loading, setLoading] = useState(Boolean(isSupabaseConfigured && userId));
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => subscribeEntitlementInvalidation(() => {
     // Never leave paid state visible while the authoritative refresh runs.
     setProfile(SEED_PROFILE);
+    setFound(false);
     setLoading(true);
     setNonce((n) => n + 1);
   }), []);
@@ -164,6 +176,7 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
   useEffect(() => {
     if (!isSupabaseConfigured || !userId) {
       setProfile(SEED_PROFILE);
+      setFound(false);
       setLoading(false);
       return;
     }
@@ -175,6 +188,7 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
         // A null result (no profile row yet) must still clear loading — the
         // previous `p && …` short-circuit left the spinner up forever.
         if (p) setProfile(p);
+        setFound(Boolean(p));
         setLoading(false);
       })
       .catch(() => active && setLoading(false));
@@ -183,5 +197,5 @@ export function useProfile(): { profile: UserProfile; loading: boolean; reload: 
     };
   }, [userId, nonce]);
 
-  return { profile, loading, reload: () => setNonce((n) => n + 1) };
+  return { profile, loading, found, reload: () => setNonce((n) => n + 1) };
 }
