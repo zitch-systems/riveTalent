@@ -109,6 +109,7 @@ function PricingContent() {
   const { pay, loading } = usePaystack();
   const [activePlan, setActivePlan] = useState<string | null>(null);
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
+  const paymentUnderReview = searchParams.get('payment_review') === '1';
 
   useEffect(() => {
     const success = searchParams.get('success');
@@ -236,6 +237,14 @@ function PricingContent() {
             <p className="font-bold text-base">Payment successful — welcome to {successPlan === 'daily' ? 'Day Pass' : successPlan === 'pro_annual' ? 'Pro Annual' : 'Pro'}!</p>
             <p className="text-sm opacity-80 mt-0.5">Your account has been upgraded. <Link href="/dashboard" className="underline font-semibold">Go to dashboard →</Link></p>
           </div>
+        </div>
+      )}
+
+      {/* Charge received but held for review (e.g. Day Pass bought while Pro is active) */}
+      {paymentUnderReview && !successPlan && (
+        <div role="status" className="mb-10 p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+          <p className="font-bold text-base">We received your payment and are reviewing it</p>
+          <p className="text-sm opacity-80 mt-0.5">Your current plan is unchanged. Our team will apply or refund this payment and email you shortly.</p>
         </div>
       )}
 

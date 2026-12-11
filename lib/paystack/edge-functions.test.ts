@@ -419,4 +419,26 @@ describe('paystack-verify edge function', () => {
       p_customer_code: 'CUS_123',
     });
   });
+
+  it('reports a charge queued for review (Day Pass while Pro) instead of claiming success (B3)', async () => {
+    const edge = await edgeRuntime('supabase/functions/paystack-verify/index.ts', {
+      fetchImpl: async () => jsonResponse(transactionBody({
+        amount: 50_000,
+        metadata: { user_id: USER.id, selection: 'daily' },
+      })),
+      fulfillment: {
+        data: { credited: false, review: true, status: 'needs_review', plan: 'pro', expires_at: '2030-01-01T00:00:00.000Z' },
+        error: null,
+      },
+    });
+    const response = await edge.request({ reference: 'late_daily' });
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body).toMatchObject({ ok: false, review: true, plan: 'pro', plan_expires_at: '2030-01-01T00:00:00.000Z' });
+    expect(body.error).toMatch(/review/i);
+    // Commission is recorded inside fulfill_paystack_charge (R2), so the edge
+    // makes exactly one RPC call.
+    expect(edge.rpc).toHaveBeenCalledOnce();
+  });
 });

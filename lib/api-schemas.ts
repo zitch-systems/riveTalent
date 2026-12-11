@@ -46,7 +46,7 @@ export type InitializePaymentInput = z.infer<typeof initializePaymentSchema>;
  * preserving the route's original `body.autoApplied === true` semantics.
  */
 export const applicationCreateSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.guid(),
   autoApplied: z.boolean().catch(false),
 });
 export type ApplicationCreateInput = z.infer<typeof applicationCreateSchema>;
@@ -73,7 +73,7 @@ export const paystackReferenceSchema = z
 export const paystackWebhookEnvelopeSchema = z
   .object({
     event: z.string().min(1),
-    data: z.record(z.unknown()).optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
 export type PaystackWebhookEnvelope = z.infer<typeof paystackWebhookEnvelopeSchema>;

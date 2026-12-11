@@ -22,13 +22,16 @@ const clean = (s: string) => s.replace(/[<>]/g, ' ');
 
 // Server-side entitlement check for the AI tools (a paid feature). Resolves the
 // caller's effective plan the same way the app does (admins always pass; a plan
-// whose plan_expires_at is in the past counts as 'free'). Uses the JWT-scoped
+// whose plan_expires_at is in the past counts as 'free'; suspended → not paid). Uses the JWT-scoped
 // client so profiles RLS confines the read to the caller's own row.
 // deno-lint-ignore no-explicit-any
 async function callerIsPaid(supabase: any, userId: string): Promise<boolean> {
   const { data: profile } = await supabase
-    .from('profiles').select('plan, role, plan_expires_at').eq('id', userId).maybeSingle();
-  const role = profile?.role ?? 'user';
+    .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', userId).maybeSingle();
+  // A suspended account is never paid, admins included (matches the web
+  // requireAdmin kill-switch and the job_apply_channel RPC).
+  if (!profile || profile.suspended === true) return false;
+  const role = profile.role ?? 'user';
   if (role === 'admin') return true;
   let plan = profile?.plan ?? 'free';
   if (plan !== 'admin' && profile?.plan_expires_at) {

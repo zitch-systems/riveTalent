@@ -111,6 +111,17 @@ Deno.serve(async (req: Request) => {
     console.error('paystack-verify fulfillment failed', error?.code ?? 'invalid_result');
     return Response.json({ ok: false, error: 'Payment processing temporarily unavailable. Please retry verification.' }, { status: 503 });
   }
+  // Paid but not credited (e.g. a Day Pass charge while Pro is active): the
+  // RPC recorded it for ops review (migration v80); the webhook/reconcile
+  // alert ops. Do not report it as a successful upgrade, and do not 503 —
+  // retrying cannot change the outcome. Referral commission is recorded
+  // inside fulfill_paystack_charge, so this path needs no separate call.
+  if (fulfillment.status === 'needs_review') {
+    return Response.json({
+      ok: false, review: true, plan: fulfillment.plan, plan_expires_at: fulfillment.expires_at,
+      error: 'Payment received but held for review because your current plan is higher. Our team will refund or credit it.',
+    }, { status: 409 });
+  }
   return Response.json({
     ok: true, plan: fulfillment.plan, already: !fulfillment.credited,
     plan_expires_at: fulfillment.expires_at,

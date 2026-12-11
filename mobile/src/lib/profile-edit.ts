@@ -21,3 +21,13 @@ export function canSaveProfileEdit(state: {
 }): boolean {
   return !state.profileLoading && state.profileFound && state.details === 'ready';
 }
+
+/**
+ * Job-preferences save gate (profile/preferences.tsx). The screen PATCHes
+ * skills and target_role from its form, so saving before the stored values
+ * have loaded — or after the load failed — would overwrite them with empty
+ * ones. Demo mode has nothing to load and nothing to overwrite.
+ */
+export function canSavePreferences(state: { configured: boolean; load: DetailsLoad }): boolean {
+  return !state.configured || state.load === 'ready';
+}

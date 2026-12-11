@@ -103,10 +103,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Recently viewed is device-local and may belong to a different
           // account even though its employer fields are stored masked.
           useRecentJobs.getState().clear();
-          // Remove this user's push tokens while still authenticated (RLS),
+          // Remove this device's push token while still authenticated (RLS),
           // so a shared device stops delivering their alerts after sign-out.
+          // Errors are checked and retried; if it still fails, the next account
+          // to register here claims the token (claim_push_token, migration_v82).
           const uid = session?.user?.id;
-          if (uid) await settleWithin(clearPushTokens(uid), 2000);
+          if (uid) {
+            await settleWithin(
+              clearPushTokens(uid).then((ok) => {
+                if (!ok) captureError(new Error('push token removal failed'), { scope: 'sign-out-push-token' });
+              }),
+              3000,
+            );
+          }
           await clearAuthSession({
             signOut: (options) => supabase.auth.signOut(options),
             removeItem: (key) => supabaseAuthStorage.removeItem(key),

@@ -42,6 +42,10 @@ type Options = {
   files?: Record<string, string[]>;
   storage?: FakeStorageOptions;
   deleteUserError?: { message: string } | null;
+  role?: string;
+  profileError?: { message: string } | null;
+  subscriptionError?: { message: string } | null;
+  failDeleteOn?: string;
 };
 
 async function edgeRuntime(options: Options = {}) {
@@ -66,10 +70,24 @@ async function edgeRuntime(options: Options = {}) {
     return {
       storage: storage.client.storage,
       from: (table: string) => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => {
+              events.push(`read ${table}`);
+              return { data: { role: options.role ?? 'user' }, error: options.profileError ?? null };
+            },
+          }),
+        }),
+        update: (values: Record<string, unknown>) => ({
+          eq: async (column: string) => {
+            events.push(`update ${table}.${column} status=${String(values.status)}`);
+            return { error: options.subscriptionError ?? null };
+          },
+        }),
         delete: () => ({
           eq: async (column: string) => {
             events.push(`delete ${table}.${column}`);
-            return { error: null };
+            return { error: options.failDeleteOn === table ? { message: `relation ${table} is locked` } : null };
           },
         }),
       }),
@@ -107,7 +125,7 @@ async function edgeRuntime(options: Options = {}) {
     Request,
     Response,
     require: (specifier: string) => {
-      if (specifier === 'https://esm.sh/@supabase/supabase-js@2') return { createClient };
+      if (specifier === 'https://esm.sh/@supabase/supabase-js@2.106.1') return { createClient };
       if (specifier === './remove-user-files.ts') return shared;
       throw new Error(`Unexpected edge import: ${specifier}`);
     },
@@ -177,7 +195,9 @@ describe('delete-account edge function — deleting the account', () => {
     const userDelete = edge.events.indexOf(`delete user ${USER}`);
     expect(lastFileOp).toBeGreaterThanOrEqual(0);
     expect(firstRowDelete).toBeGreaterThan(lastFileOp);
-    expect(edge.events).toContain('delete profiles.id');
+    // profiles cascade from auth.users; deleting them first could leave an auth user with no profile.
+    expect(edge.events).not.toContain('delete profiles.id');
+    expect(edge.events).toContain('update subscriptions.user_id status=cancelled');
     expect(userDelete).toBeGreaterThan(firstRowDelete);
   });
 
@@ -190,7 +210,7 @@ describe('delete-account edge function — deleting the account', () => {
 
     expect(res.status).toBe(500);
     expect((await res.json()).error).toMatch(/could not remove your files/i);
-    expect(edge.events.some((e) => e.startsWith('delete '))).toBe(false);
+    expect(edge.events.some((e) => e.startsWith('delete ') || e.startsWith('update '))).toBe(false);
     expect(edge.consoleError).toHaveBeenCalled();
     expect(edge.storage.buckets.cvs.size).toBe(2);
   });
@@ -201,6 +221,40 @@ describe('delete-account edge function — deleting the account', () => {
     const res = await edge.call();
 
     expect(res.status).toBe(500);
-    expect((await res.json()).error).toBe('boom');
+    expect((await res.json()).error).toBe('Account deletion failed. Please try again.');
+    expect(edge.consoleError).toHaveBeenCalled();
+  });
+
+  it('blocks admins from deleting themselves, touching nothing', async () => {
+    const edge = await edgeRuntime({ role: 'admin' });
+    const res = await edge.call();
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/admin accounts must be demoted/i);
+    expect(edge.events).toEqual(['read profiles']);
+    expect(edge.storage.calls).toHaveLength(0);
+  });
+
+  it('stops before deleting the auth user when a row delete fails, with a generic message', async () => {
+    const edge = await edgeRuntime({ failDeleteOn: 'applications' });
+    const res = await edge.call();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe('Account deletion failed. Please try again.');
+    expect(edge.events.some((e) => e.startsWith('delete user'))).toBe(false);
+    expect(edge.events).not.toContain('delete referrals.referrer_id');
+  });
+
+  it('stops when the subscription cannot be marked cancelled', async () => {
+    const edge = await edgeRuntime({ subscriptionError: { message: 'db down' } });
+    const res = await edge.call();
+    expect(res.status).toBe(500);
+    expect(edge.events.some((e) => e.startsWith('delete '))).toBe(false);
+  });
+
+  it('500s generically when the role check fails', async () => {
+    const edge = await edgeRuntime({ profileError: { message: 'internal detail' } });
+    const res = await edge.call();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe('Account deletion failed. Please try again.');
+    expect(edge.storage.calls).toHaveLength(0);
   });
 });

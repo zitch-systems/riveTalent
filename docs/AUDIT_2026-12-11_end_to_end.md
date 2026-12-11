@@ -28,28 +28,28 @@ project host. No database-side check (RLS, advisors, `pg_cron`, D2/D3/D4 status)
 | **P1** | **Critical** | Production | **The site is down for its core function: every Supabase call from production fails** | Owner action |
 | **S1** | **Critical** | Web deps | `next@16.4.0` in production has two unauthenticated RCE advisories (image optimizer, which the site uses) | **Fixed** |
 | M1 | High | Mobile | Edit profile could rename the user to the demo name "Ada Obi" | **Fixed** |
-| M2 | Medium-High | Mobile | Saving after a slow/failed load erased bio, links and experience | **Fixed** (edit screen); preferences screen open |
-| B1 | Medium | Payments | Cancelling a Day Pass blocked every apply ("still syncing" 503) despite the UI promising access until the end | **Fixed** (web); mobile RPC open |
+| M2 | Medium-High | Mobile | Saving after a slow/failed load erased bio, links and experience | **Fixed** (edit and preferences screens) |
+| B1 | Medium | Payments | Cancelling a Day Pass blocked every apply ("still syncing" 503) despite the UI promising access until the end | **Fixed** (web, and mobile via v81) |
 | W1 | Medium | Paywall | `/api/recommendations` leaked employer URLs / hiring emails (the paid apply channel) to free users | **Fixed** |
-| B2 | Medium | Payments | Refunds and chargebacks never revoke access | Open |
-| R1 | Medium | Referrals | Agents can claim commission on existing customers | Open |
-| R2 | Medium | Referrals | Commission is lost whenever the mobile verify or reconcile credits first | Open |
+| B2 | Medium | Payments | Refunds and chargebacks never revoke access | **Fixed** (needs v80) |
+| R1 | Medium | Referrals | Agents can claim commission on existing customers | **Fixed** |
+| R2 | Medium | Referrals | Commission is lost whenever the mobile verify or reconcile credits first | **Fixed** (needs v80) |
 
-Everything else is under "Other open findings".
+Every other finding (B3, B4, M3–M8, W2–W4, S2) is also fixed; see "Fixed in the follow-up commit". Only **P1** and **O1** remain, and both are owner actions. **The fixes need migrations and edge-function deploys before or with the code: see "Deploy steps".**
 
 ## Baseline and verification
 
-| Check | Before | After |
-|---|---|---|
-| Web `tsc --noEmit` | clean | clean |
-| Web `eslint .` | 0 errors, 47 warnings | 0 errors, 47 warnings (unchanged) |
-| Web `vitest run` | 79 files, 925 tests | 80 files, 929 tests |
-| Web `node --test tests/*.test.mjs` | 52 pass | 52 pass |
-| `npm audit --omit=dev` | 9 (2 critical, 7 high) | 1 high (`zod` 3.x, see S2) |
-| Web build (CI fixture) | — | succeeds on `next@16.4.6` |
-| Web e2e, exact CI command (chromium) | — | 84 / 84 pass |
-| Mobile `tsc --noEmit` | clean | clean |
-| Mobile `jest` | 25 suites, 175 tests | 26 suites, 179 tests |
+| Check | Before | After first commit | After all fixes |
+|---|---|---|---|
+| Web `tsc --noEmit` | clean | clean | clean |
+| Web `eslint .` | 0 errors, 47 warnings | 0 errors, 47 warnings | 0 errors, 47 warnings |
+| Web `vitest run` | 79 files, 925 tests | 80 files, 929 tests | 90 files, 1000 tests |
+| Web `node --test tests/*.test.mjs` (PGlite) | 52 pass | 52 pass | 88 pass |
+| `npm audit --omit=dev` | 9 (2 critical, 7 high) | 1 high (`zod` 3.x) | **0** |
+| Web build (CI fixture) | — | succeeds | succeeds |
+| Web e2e, exact CI command (chromium) | — | 84 / 84 | 84 / 84 |
+| Mobile `tsc --noEmit` | clean | clean | clean |
+| Mobile `jest` | 25 suites, 175 tests | 26 suites, 179 tests | 29 suites, 206 tests |
 
 ## P1 — Critical — Production cannot reach its database (owner action)
 
@@ -156,7 +156,61 @@ that Pro sells.
 **Fix:** the transform moved to `lib/jobs/recommendation-transform.ts` and now uses
 `scrubCompanyIdentity`. 3 tests; the leak test fails on the old scrubber.
 
-## Other open findings
+## Fixed in the follow-up commit
+
+Each fix has a test that fails on the old code. The original description of every finding is
+kept under "Original finding text" below.
+
+| # | Fix |
+|---|---|
+| B2 | Webhook handles `refund.processed` and resolved, merchant-accepted disputes (`lib/paystack/reversal.ts`, new `reverse_paystack_charge` in v80). It revokes only the still-unused part of that charge's own paid window (pro-rata for partial refunds). Later stacked purchases slide back, so refunding an old used-up charge revokes nothing. Idempotent per refund/dispute via `paystack_reversals`; marks the pending commission `reversed`; ops get an email for every reversal and for disputes it can't act on. Admins are never touched |
+| R1 | Attribution only applies to accounts created in the last 24 h with no paid ledger row (`REFERRAL_ATTRIBUTION_WINDOW_HOURS`), on both `/auth/callback` and `/api/referral/attribute` |
+| R2 | `fulfill_paystack_charge` (v80) records the commission inside the same transaction on every call, guarded so a commission failure can't undo the credit. That covers webhook, web verify, mobile verify and reconcile |
+| B3 | A lower-tier charge during active Pro is stored as `needs_review` instead of raising. Webhook and reconcile return normally; ops get one deduplicated email. Web verify shows a "payment under review" notice instead of a success page; the mobile edge verify returns 409 `{review:true}` |
+| B4 | `restore-subscription` uses `admin_restore_entitlement` (v80): one locked transaction, `greatest(now, current) + period`, and a Day Pass on top of Pro adds 24 h of Pro. Recorded in the admin audit log, not the payment ledger |
+| M2 | The preferences screen gets the same load-gating as the edit screen (`canSavePreferences`) |
+| B1 (mobile) | v81 makes the `job_apply_channel` RPC accept a cancelled-but-unexpired Day Pass |
+| M3 | Turning off job alerts deletes the push token server-side. The "Application updates" toggle, which nothing read, is removed |
+| M4 | `send-job-alerts` pages tokens 1000 at a time, chunks `.in()` to 200 ids, and aborts on query errors instead of sending generic alerts |
+| M5 | v82 `claim_push_token` reassigns a shared device's token to the signed-in user; sign-out deletes the token with a retry |
+| M6 | v83 sets a 2 MB `file_size_limit` and image-only `allowed_mime_types` on the `avatars` bucket. The upload path type-checks and returns safe errors |
+| M7 | `delete-account` edge function: pinned `supabase-js`, admin self-delete blocked, Paystack subscription disabled first, every delete error-checked, generic errors. The `profiles` row cascades from `auth.users` |
+| M8 | Referral code is read-only in the app; the invite screen hides the code until a real one exists. Saved-jobs `hydrate()` keeps saves made during hydration |
+| W2 | v85 adds `search_vector_public` (no `company`) and `search_jobs_public*` RPCs. `/api/jobs` uses them for callers without `seeCompany` |
+| W3 | Self-delete, admin single delete and bulk delete try Paystack `/subscription/disable` first (`lib/paystack/disable-subscription.ts`). Failures are logged and reported to the admin but never block deletion |
+| W4 | `suspended` is checked on `/api/profile` PATCH, `/api/cv` POST, both AI routes and the three AI edge functions. The AI routes validate the body before spending quota |
+| S2 | `zod` 3 → 4.6.7 (`z.guid()` keeps v3's UUID leniency; `z.record` takes a key schema). `npm audit --omit=dev` is now clean |
+
+## Deploy steps (owner)
+
+Order matters: v80 changes the return shape and adds functions the new code calls.
+
+1. Restore P1 first; none of this can be applied while the project is unreachable.
+2. Apply, in order, `supabase/migration_v80_payment_reversals.sql`, `migration_v81_…`,
+   `migration_v82_…`, `migration_v83_…` (check the bucket settings in the dashboard first),
+   and `migration_v85_search_without_company.sql`. v85 backfills a column and builds a GIN
+   index on `jobs`: run it off-peak. Do **not** re-run `payment_fulfillment.sql` afterwards;
+   it would put back the old `fulfill_paystack_charge`.
+3. `supabase functions deploy delete-account send-job-alerts ai-cv-review ai-cover-letter ai-interview-prep paystack-verify`
+4. Deploy the web app (merge), then ship a mobile build for the app-side changes.
+
+## Still open
+
+| # | Sev | Finding |
+|---|---|---|
+| P1 | Critical | Production database unreachable (owner action, above) |
+| O1 | Low | Runtime-log retention is about 1 hour, too short to investigate incidents like P1. Add a log drain or longer retention (Vercel setting) |
+
+Known limits of this round:
+
+* Edge functions were type-reviewed and unit-tested by source inspection, not run under Deno.
+* No screen-render tests exist for mobile; screen wiring is covered by `tsc` and pure-logic tests.
+* The mobile app's handling of the new 409 `{review:true}` from `paystack-verify` wasn't checked on a device.
+* Chargebacks reverse the full remaining amount: the unit of Paystack's dispute `refund_amount` isn't reliably documented.
+* The AI routes still count a request against quota when the AI provider itself returns 5xx.
+* Dev-only: `vitest`'s bundled `vite` has a high advisory (dev server only, not shipped); `npm audit fix` crashed on an npm internal error. Bump `vitest` separately.
+
+### Original finding text
 
 | # | Sev | Area | Finding and recommendation |
 |---|---|---|---|
@@ -205,8 +259,7 @@ that Pro sells.
 ## Suggested order
 
 1. **P1** — restore the Supabase project today; add an uptime check on job count.
-2. Merge this PR (S1 is a live RCE exposure; M1/M2/B1/W1 are user-facing).
-3. **B2** refunds/chargebacks, **R1/R2** referral integrity, the B1 mobile RPC, and the M2
-   preferences screen.
-4. **M3–M7** push and edge-function fixes before the next app release.
-5. Re-grant the Supabase connector and re-run the database checks (D2/D3/D4).
+2. Apply the migrations and deploy the edge functions ("Deploy steps"), then merge this PR.
+3. Ship a mobile build with the app-side fixes.
+4. Re-grant the Supabase connector and re-run the database checks (D2/D3/D4).
+5. **O1** — add a log drain.

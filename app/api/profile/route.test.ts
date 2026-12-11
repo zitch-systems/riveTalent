@@ -149,3 +149,22 @@ describe('PATCH /api/profile — existing behaviour', () => {
     expect((await PATCH(patch('bio'))).status).toBe(400);
   });
 });
+
+describe('PATCH /api/profile — suspended accounts (audit W4)', () => {
+  it('403s a suspended user without writing anything', async () => {
+    adminResolver = (ctx) => (ctx.table === 'profiles' ? { data: { ...profileRow, suspended: true } } : { count: 0 });
+    const res = await PATCH(patch({ bio: 'hi' }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/suspended/i);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('fails closed when the suspension lookup errors', async () => {
+    adminResolver = (ctx) => (ctx.table === 'profiles' && !ctx.steps.includes('update')
+      ? { error: { message: 'db down' } }
+      : { data: profileRow });
+    const res = await PATCH(patch({ bio: 'hi' }));
+    expect(res.status).toBe(500);
+    expect(writes).toHaveLength(0);
+  });
+});

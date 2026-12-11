@@ -1,5 +1,7 @@
 // src/app/profile/notifications.tsx — notification preferences. Persisted via
-// store/prefs; the push registration (lib/push) honours "New job matches".
+// store/prefs; lib/push registers this device's token while "New job matches"
+// is on and deletes it server-side when it's switched off. There is no
+// application-status push sender, so no toggle pretends to control one.
 import React from 'react';
 import { Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -43,9 +45,7 @@ export default function Notifications() {
   const { colors } = useTheme();
   const router = useRouter();
   const alertsMatches = usePrefs((s) => s.alertsMatches);
-  const alertsApplications = usePrefs((s) => s.alertsApplications);
   const setAlertsMatches = usePrefs((s) => s.setAlertsMatches);
-  const setAlertsApplications = usePrefs((s) => s.setAlertsApplications);
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
@@ -60,15 +60,9 @@ export default function Notifications() {
         <Card style={{ paddingVertical: 2 }}>
           <ToggleRow
             label="New job matches"
-            desc="Get a push when new roles match your skills."
+            desc="Get a push when new roles match your skills. Turning this off stops them on this device."
             value={alertsMatches}
             onValueChange={setAlertsMatches}
-          />
-          <ToggleRow
-            label="Application updates"
-            desc="Status changes on roles you've applied to."
-            value={alertsApplications}
-            onValueChange={setAlertsApplications}
             last
           />
         </Card>

@@ -13,7 +13,12 @@
 //
 // SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are injected automatically; runs with
 // the service role (bypasses RLS to read tokens + write everyone's inbox rows).
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.106.1';
+
+// PostgREST caps an unpaged select at 1000 rows (db max_rows), so read tokens
+// in pages; and keep each `.in()` list short enough for the request URL.
+const TOKEN_PAGE = 1000;
+const PROFILE_CHUNK = 200;
 
 const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send';
 
@@ -43,28 +48,54 @@ Deno.serve(async (req: Request) => {
     .gte('posted_at', since)
     .order('posted_at', { ascending: false })
     .limit(200);
-  if (jobsErr) return Response.json({ error: jobsErr.message }, { status: 500 });
+  if (jobsErr) {
+    console.error('send-job-alerts: jobs read failed', jobsErr);
+    return Response.json({ error: 'jobs read failed' }, { status: 500 });
+  }
   const newJobs = (jobsData ?? []) as NewJob[];
   if (newJobs.length === 0) return Response.json({ sent: 0, reason: 'no new jobs' });
 
-  // Devices, grouped by owner.
-  const { data: tokenRows, error: tokErr } = await supabase.from('device_push_tokens').select('user_id, token');
-  if (tokErr) return Response.json({ error: tokErr.message }, { status: 500 });
+  // Devices, grouped by owner. Paged (ordered by the primary key) so users past
+  // the first 1000 tokens aren't silently dropped.
   const tokensByUser = new Map<string, string[]>();
-  for (const r of (tokenRows ?? []) as { user_id: string; token: string }[]) {
-    if (!r.user_id || !r.token) continue;
-    const arr = tokensByUser.get(r.user_id) ?? [];
-    arr.push(r.token);
-    tokensByUser.set(r.user_id, arr);
+  for (let from = 0; ; from += TOKEN_PAGE) {
+    const { data: tokenRows, error: tokErr } = await supabase
+      .from('device_push_tokens')
+      .select('id, user_id, token')
+      .order('id', { ascending: true })
+      .range(from, from + TOKEN_PAGE - 1);
+    if (tokErr) {
+      console.error('send-job-alerts: token read failed', tokErr);
+      return Response.json({ error: 'token read failed' }, { status: 500 });
+    }
+    const rows = (tokenRows ?? []) as { user_id: string; token: string }[];
+    for (const r of rows) {
+      if (!r.user_id || !r.token) continue;
+      const arr = tokensByUser.get(r.user_id) ?? [];
+      arr.push(r.token);
+      tokensByUser.set(r.user_id, arr);
+    }
+    if (rows.length < TOKEN_PAGE) break;
   }
   const userIds = [...tokensByUser.keys()];
   if (userIds.length === 0) return Response.json({ sent: 0, reason: 'no devices' });
 
-  // Those users' skills / target role (for matching).
-  const { data: profs } = await supabase.from('profiles').select('id, skills, target_role').in('id', userIds);
+  // Those users' skills / target role (for matching), in chunks. A failed
+  // lookup aborts the run: treating everyone as "no preferences" would send
+  // the generic alert to every user who has opted into specific matches.
   const profById = new Map<string, { skills: string[]; targetRole: string }>();
-  for (const p of (profs ?? []) as { id: string; skills: string[] | null; target_role: string | null }[]) {
-    profById.set(p.id, { skills: (p.skills ?? []).map((s) => s.toLowerCase()), targetRole: (p.target_role ?? '').toLowerCase() });
+  for (let i = 0; i < userIds.length; i += PROFILE_CHUNK) {
+    const { data: profs, error: profErr } = await supabase
+      .from('profiles')
+      .select('id, skills, target_role')
+      .in('id', userIds.slice(i, i + PROFILE_CHUNK));
+    if (profErr) {
+      console.error('send-job-alerts: profile lookup failed', profErr);
+      return Response.json({ error: 'profile lookup failed' }, { status: 500 });
+    }
+    for (const p of (profs ?? []) as { id: string; skills: string[] | null; target_role: string | null }[]) {
+      profById.set(p.id, { skills: (p.skills ?? []).map((s) => s.toLowerCase()), targetRole: (p.target_role ?? '').toLowerCase() });
+    }
   }
 
   const total = newJobs.length;
@@ -73,6 +104,8 @@ Deno.serve(async (req: Request) => {
 
   for (const uid of userIds) {
     const prof = profById.get(uid);
+    // A token whose owner has no profile row (deleted account mid-run) gets nothing.
+    if (!prof) continue;
     const skillSet = new Set(prof?.skills ?? []);
     const role = prof?.targetRole ?? '';
     const personalised = skillSet.size > 0 || role.length > 0;
@@ -100,7 +133,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (notifications.length) await supabase.from('notifications').insert(notifications);
+  if (notifications.length) {
+    const { error: notifErr } = await supabase.from('notifications').insert(notifications);
+    if (notifErr) console.error('send-job-alerts: inbox insert failed', notifErr);
+  }
 
   // Expo accepts up to 100 messages per request.
   let sent = 0;

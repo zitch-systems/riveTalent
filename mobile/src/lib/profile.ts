@@ -113,20 +113,29 @@ export async function saveName(userId: string, name: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Best-effort: returns defaults if the preferences columns aren't present. */
+/**
+ * Job preferences (migration_v38). Throws on a failed read: the preferences
+ * screen writes skills / target_role back, so it must not mistake a failure
+ * for "the user has none" (see lib/profile-edit.ts canSavePreferences).
+ */
+export async function fetchPreferencesOrThrow(userId: string): Promise<UserPreferences> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('skills,target_role,headline')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    skills: (data?.skills as string[] | null) ?? [],
+    targetRole: (data?.target_role as string | null) ?? null,
+    headline: (data?.headline as string | null) ?? null,
+  };
+}
+
+/** Best-effort, display-only variant: defaults on a failed read. */
 export async function fetchPreferences(userId: string): Promise<UserPreferences> {
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('skills,target_role,headline')
-      .eq('id', userId)
-      .maybeSingle();
-    if (error) throw error;
-    return {
-      skills: (data?.skills as string[] | null) ?? [],
-      targetRole: (data?.target_role as string | null) ?? null,
-      headline: (data?.headline as string | null) ?? null,
-    };
+    return await fetchPreferencesOrThrow(userId);
   } catch {
     return { skills: [], targetRole: null, headline: null };
   }

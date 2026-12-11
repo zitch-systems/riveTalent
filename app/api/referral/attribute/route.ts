@@ -3,7 +3,9 @@
 // `rj44_ref` cookie (dropped by /r/<code>) and stamps the new user's
 // profiles.referred_by with the referring agent — once. Safe to call for any
 // logged-in user: attributeReferral only writes when referred_by is still
-// null, so an established user can't be (re)attributed by a stray cookie.
+// null AND the account is genuinely new (created within the attribution
+// window, never paid), so an established user can't be (re)attributed by a
+// stray cookie or a hand-posted {code}.
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase/server';
@@ -29,7 +31,11 @@ export async function POST(req: NextRequest) {
   if (!code) return NextResponse.json({ ok: true, attributed: false });
 
   const admin = createAdminSupabaseClient();
-  const { attributed } = await attributeReferral(admin, { userId: user.id, code });
+  const { attributed } = await attributeReferral(admin, {
+    userId: user.id,
+    code,
+    accountCreatedAt: user.created_at ?? null,
+  });
 
   const res = NextResponse.json({ ok: true, attributed });
   // One-shot: drop the cookie so a later signup on a shared browser isn't

@@ -16,11 +16,14 @@ import { fonts, spacing, useTheme } from '@/theme';
 export default function Invite() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { state, goal, loading } = useReferral();
+  const { state, goal, loading, reload } = useReferral();
   const { remaining, pct, reached } = rewardProgress(state.count, goal);
 
-  const link = referralLink(state.code);
+  // Only a code that exists server-side is ever shared (lib/referrals).
+  const code = state.code;
+  const link = code ? referralLink(code) : null;
   const share = () => {
+    if (!link) return;
     Share.share({
       message: `I'm using RemoteJobs44 to find verified remote jobs that pay in ₦ or $. Sign up with my link and we both get a perk: ${link}`,
     }).catch(() => {});
@@ -72,32 +75,43 @@ export default function Invite() {
               </Txt>
             </View>
 
-            <Pressable
-              onPress={share}
-              accessibilityRole="button"
-              accessibilityLabel={`Share your invite code ${state.code}`}
-              style={({ pressed }) => [
-                {
-                  alignSelf: 'stretch',
-                  alignItems: 'center',
-                  gap: 3,
-                  paddingVertical: spacing[3],
-                  borderRadius: 14,
-                  borderWidth: 1.5,
-                  borderStyle: 'dashed',
-                  borderColor: colors.border2,
-                  backgroundColor: colors.bgSection,
-                },
-                pressed && { transform: [{ scale: 0.99 }] },
-              ]}
-            >
-              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 22, letterSpacing: 2, color: colors.fg1 }}>{state.code}</Txt>
-              <Txt variant="meta" color={colors.fg4}>
-                Tap to share
-              </Txt>
-            </Pressable>
+            {code ? (
+              <>
+                <Pressable
+                  onPress={share}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Share your invite code ${code}`}
+                  style={({ pressed }) => [
+                    {
+                      alignSelf: 'stretch',
+                      alignItems: 'center',
+                      gap: 3,
+                      paddingVertical: spacing[3],
+                      borderRadius: 14,
+                      borderWidth: 1.5,
+                      borderStyle: 'dashed',
+                      borderColor: colors.border2,
+                      backgroundColor: colors.bgSection,
+                    },
+                    pressed && { transform: [{ scale: 0.99 }] },
+                  ]}
+                >
+                  <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 22, letterSpacing: 2, color: colors.fg1 }}>{code}</Txt>
+                  <Txt variant="meta" color={colors.fg4}>
+                    Tap to share
+                  </Txt>
+                </Pressable>
 
-            <Button label="Share invite" icon={<Share2 size={18} color="#fff" />} onPress={share} />
+                <Button label="Share invite" icon={<Share2 size={18} color="#fff" />} onPress={share} />
+              </>
+            ) : (
+              <>
+                <Txt variant="body" color={colors.fg3} center>
+                  Your invite code isn&apos;t available right now.
+                </Txt>
+                <Button label="Try again" variant="ghost" onPress={reload} />
+              </>
+            )}
           </Card>
 
           {/* progress */}

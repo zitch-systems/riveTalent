@@ -88,6 +88,13 @@ export async function GET(req: NextRequest) {
       subscriptionCode: paystackSub?.subscription_code,
       emailToken: paystackSub?.email_token,
     });
+    // B3: the charge was recorded but held for manual review (e.g. a Day Pass
+    // bought while Pro is still active). Nothing was credited, so don't show a
+    // success page or optimistically flip the plan client-side. Ops have
+    // already been alerted by fulfillment.
+    if (fulfillment.status === 'needs_review') {
+      return NextResponse.redirect(`${APP_URL}/pricing?payment_review=1`);
+    }
     if (!fulfillment.credited) {
       return NextResponse.redirect(`${APP_URL}/pricing?success=1&plan=${planTier}&upgraded=1`);
     }

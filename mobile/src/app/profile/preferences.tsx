@@ -8,7 +8,8 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft, Plus, X } from 'lucide-react-native';
 import { Button, Field, IconButton, Txt } from '@/components/ui';
 import { BrandLoader } from '@/components/BrandLoader';
-import { fetchPreferences, savePreferences } from '@/lib/profile';
+import { fetchPreferencesOrThrow, savePreferences } from '@/lib/profile';
+import { canSavePreferences, type DetailsLoad } from '@/lib/profile-edit';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAppStore } from '@/store/app';
 import { fonts, radii, spacing, useTheme } from '@/theme';
@@ -21,24 +22,30 @@ export default function Preferences() {
   const [targetRole, setTargetRole] = useState('');
   const [skills, setSkills] = useState<string[]>([]);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(Boolean(isSupabaseConfigured && userId));
+  // 'ready' only once the stored values are in the form: saving before that
+  // (or after a failed load) would overwrite skills / target_role with empties.
+  const [load, setLoad] = useState<DetailsLoad>(isSupabaseConfigured && userId ? 'loading' : 'ready');
+  const [nonce, setNonce] = useState(0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !userId) return;
     let active = true;
-    fetchPreferences(userId)
+    setLoad('loading');
+    fetchPreferencesOrThrow(userId)
       .then((p) => {
         if (!active) return;
         setTargetRole(p.targetRole ?? '');
         setSkills(p.skills);
-        setLoading(false);
+        setLoad('ready');
       })
-      .catch(() => active && setLoading(false));
+      .catch(() => active && setLoad('error'));
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, nonce]);
+
+  const saveAllowed = canSavePreferences({ configured: isSupabaseConfigured, load });
 
   function addSkill() {
     const s = input.trim();
@@ -52,6 +59,7 @@ export default function Preferences() {
       Alert.alert('Demo mode', 'Connect Supabase to save your preferences.');
       return;
     }
+    if (!saveAllowed) return;
     try {
       setBusy(true);
       await savePreferences(userId, { skills, targetRole: targetRole.trim() || null, headline: null });
@@ -72,9 +80,16 @@ export default function Preferences() {
         <Txt variant="h2">Job preferences</Txt>
       </View>
 
-      {loading ? (
+      {load === 'loading' ? (
         <View style={{ paddingTop: spacing[16], alignItems: 'center' }}>
           <BrandLoader />
+        </View>
+      ) : load === 'error' ? (
+        <View style={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[10], gap: spacing[4], alignItems: 'center' }}>
+          <Txt variant="body" color={colors.fg3} center>
+            We couldn&apos;t load your preferences. Check your connection and try again.
+          </Txt>
+          <Button label="Try again" variant="ghost" onPress={() => setNonce((n) => n + 1)} />
         </View>
       ) : (
         <ScrollView
@@ -128,7 +143,7 @@ export default function Preferences() {
             ) : null}
           </View>
 
-          <Button label="Save preferences" onPress={save} loading={busy} />
+          <Button label="Save preferences" onPress={save} loading={busy} disabled={!saveAllowed} />
         </ScrollView>
       )}
     </SafeAreaView>

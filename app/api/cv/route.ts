@@ -37,7 +37,12 @@ export async function POST(req: NextRequest) {
     // Effective plan (expired → free), not the raw column — the daily cron
     // is the only thing that flips profiles.plan after expiry.
     const { data: profile } = await supabase
-      .from('profiles').select('plan, role, plan_expires_at').eq('id', user.id).maybeSingle();
+      .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', user.id).maybeSingle();
+    // A suspended account keeps its paid plan columns; refuse before the plan
+    // gate so it can't keep writing to Storage (audit 2026-12-11, W4).
+    if (profile?.suspended === true) {
+      return NextResponse.json({ error: 'Account suspended' }, { status: 403 });
+    }
     const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const allowed = plan === 'daily' || plan === 'pro' || plan === 'admin';
     if (!allowed) {

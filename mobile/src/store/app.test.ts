@@ -164,3 +164,73 @@ describe('applyTo result', () => {
     expect(mockApplyRemote).not.toHaveBeenCalled();
   });
 });
+
+describe('saved jobs during hydration and concurrent toggles (M8)', () => {
+  const other = { id: '22222222-2222-4222-8222-222222222222' } as Job;
+  const flush = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+
+  it('keeps a save made while the initial rows were loading', async () => {
+    mockSetSavedRemote.mockResolvedValue(undefined);
+    useAppStore.getState().setUserId('user-a');
+    useAppStore.getState().toggleSaved(job.id);
+
+    // The fetch started before the save, so the server list doesn't have it.
+    useAppStore.getState().hydrate({ saved: [other.id], applied: {} });
+
+    expect(useAppStore.getState().saved).toEqual([other.id, job.id]);
+    expect(useAppStore.getState().hydrated).toBe(true);
+  });
+
+  it('keeps an unsave made while the initial rows were loading', () => {
+    mockSetSavedRemote.mockResolvedValue(undefined);
+    useAppStore.getState().setUserId('user-a');
+    useAppStore.setState({ saved: [job.id] });
+    useAppStore.getState().toggleSaved(job.id);
+
+    useAppStore.getState().hydrate({ saved: [job.id, other.id], applied: {} });
+
+    expect(useAppStore.getState().saved).toEqual([other.id]);
+  });
+
+  it('sends toggles for the same job one at a time, in tap order', async () => {
+    let resolveFirst!: () => void;
+    const firstWrite = new Promise<void>((resolve) => {
+      resolveFirst = resolve;
+    });
+    mockSetSavedRemote.mockReturnValueOnce(firstWrite).mockResolvedValueOnce(undefined);
+    useAppStore.setState({ userId: 'user-a', saved: [], applied: {}, hydrated: true });
+
+    useAppStore.getState().toggleSaved(job.id); // save
+    useAppStore.getState().toggleSaved(job.id); // unsave
+    await flush();
+    expect(mockSetSavedRemote).toHaveBeenCalledTimes(1);
+
+    resolveFirst();
+    await flush();
+    expect(mockSetSavedRemote.mock.calls.map((c) => c[2])).toEqual([true, false]);
+    expect(useAppStore.getState().saved).toEqual([]);
+  });
+
+  it('does not let an older failed write roll back a newer toggle', async () => {
+    mockSetSavedRemote.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+    useAppStore.setState({ userId: 'user-a', saved: [job.id], applied: {}, hydrated: true });
+
+    useAppStore.getState().toggleSaved(job.id); // unsave (fails)
+    useAppStore.getState().toggleSaved(job.id); // save again (succeeds)
+    await flush();
+
+    expect(useAppStore.getState().saved).toEqual([job.id]);
+  });
+
+  it('still rolls back the latest toggle when its write fails', async () => {
+    mockSetSavedRemote.mockRejectedValueOnce(new Error('offline'));
+    useAppStore.setState({ userId: 'user-a', saved: [], applied: {}, hydrated: true });
+
+    useAppStore.getState().toggleSaved(job.id);
+    await flush();
+
+    expect(useAppStore.getState().saved).toEqual([]);
+  });
+});

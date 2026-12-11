@@ -60,6 +60,13 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
   createAdminSupabaseClient: () => admin,
 }));
+let disableOutcome: { status: string; reason?: string };
+vi.mock('@/lib/paystack/disable-subscription', () => ({
+  disablePaystackSubscriptionForUser: async (_db: unknown, userId: string, source: string) => {
+    events.push(`disable paystack ${userId} ${source}`);
+    return disableOutcome;
+  },
+}));
 vi.mock('@/lib/log', () => ({
   logError: (entry: Record<string, unknown>) => logged.push(entry),
   logWarn: () => {},
@@ -84,6 +91,7 @@ beforeEach(() => {
   signedInUser = { id: USER };
   role = 'user';
   deleteUserError = null;
+  disableOutcome = { status: 'not_applicable' };
   events = [];
   logged = [];
   storage = makeFakeStorage(seed(), { log: events });
@@ -199,5 +207,30 @@ describe('POST /api/profile/delete-account — deleting the account', () => {
     expect(JSON.stringify(body)).not.toContain('GoTrueError');
     expect(logged).toEqual([expect.objectContaining({ event: 'account.delete_failed', user_id: USER })]);
     expect(events).not.toContain('sign out');
+  });
+});
+
+describe('POST /api/profile/delete-account — Paystack recurring subscription (W3)', () => {
+  it('disables the Paystack subscription before deleting the account', async () => {
+    disableOutcome = { status: 'disabled' };
+    expect((await POST(post({ confirm: 'DELETE' }))).status).toBe(200);
+    const disable = events.indexOf(`disable paystack ${USER} self_delete`);
+    expect(disable).toBeGreaterThanOrEqual(0);
+    expect(disable).toBeLessThan(events.indexOf(`delete user ${USER}`));
+  });
+
+  it('a Paystack failure is logged but does not block deletion', async () => {
+    disableOutcome = { status: 'failed', reason: 'http_500' };
+    expect((await POST(post({ confirm: 'DELETE' }))).status).toBe(200);
+    expect(events).toContain(`delete user ${USER}`);
+    expect(logged).toEqual([expect.objectContaining({
+      event: 'account.paystack_disable_failed', user_id: USER, reason: 'http_500',
+    })]);
+  });
+
+  it('does not touch Paystack when the request is refused', async () => {
+    role = 'admin';
+    await POST(post({ confirm: 'DELETE' }));
+    expect(events.some(e => e.startsWith('disable paystack'))).toBe(false);
   });
 });
