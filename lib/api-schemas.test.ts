@@ -29,6 +29,12 @@ describe('initializePaymentSchema', () => {
 describe('applicationCreateSchema', () => {
   const UUID = '11111111-1111-4111-8111-111111111111';
 
+  it('accepts any hex 8-4-4-4-12 jobId, as the Postgres uuid column does', () => {
+    // Version/variant bits that are not RFC 9562-conformant — Postgres still
+    // stores these, so the boundary must not reject them.
+    expect(applicationCreateSchema.safeParse({ jobId: '12345678-1234-1234-1234-123456789abc' }).success).toBe(true);
+  });
+
   it('accepts a uuid jobId and defaults autoApplied to false', () => {
     const r = applicationCreateSchema.safeParse({ jobId: UUID });
     expect(r.success).toBe(true);
