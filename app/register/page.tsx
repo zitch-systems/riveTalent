@@ -1,4 +1,5 @@
 'use client';
+import { AvailabilityNotice } from '@/components/ui/AvailabilityNotice';
 // app/register/page.tsx — Supabase email/password registration
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -259,13 +260,13 @@ export default function RegisterPage() {
               Start applying to remote roles today.
             </h2>
             <p className="mb-[26px] text-[17px] leading-[1.55] text-[#aebfd6]">
-              Create your free account to save jobs and set up alerts. Choose a paid plan when you’re ready to apply.
+              Save your shortlist and try up to three applications during your first seven days.
             </p>
             <ul className="flex list-none flex-col gap-[13px] p-0">
               {[
                 'Browse every role free, forever',
-                'Daily alerts for roles that fit you',
-                "Pay only when you're ready to apply",
+                'Filter jobs by hiring location',
+                "Get daily job alerts with Pro",
               ].map(point => (
                 <li key={point} className="flex items-center gap-3 text-[14.5px] text-[#d7e2f1]">
                   <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[rgba(34,197,94,0.18)] text-[#5fd99a]">
@@ -275,27 +276,16 @@ export default function RegisterPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-8 flex gap-[30px]">
-              {[
-                { n: 'Daily', l: 'New roles' },
-                { n: '150+', l: 'Countries' },
-                { n: '5,000+', l: 'Hired' },
-              ].map(s => (
-                <div key={s.l}>
-                  <div className="font-display text-[26px] font-extrabold tracking-[-0.02em] text-white">{s.n}</div>
-                  <div className="mt-0.5 text-[12.5px] text-[#9fb2cf]">{s.l}</div>
-                </div>
-              ))}
-            </div>
           </div>
         </aside>
 
         {/* Form panel */}
-        <main className="relative flex items-center justify-center px-8 py-12">
+        <div className="relative flex items-center justify-center px-5 sm:px-8 py-16">
           <ThemeToggle />
 
           <div className="w-full max-w-[416px]">
             <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Create your free account</h1>
+      <AvailabilityNotice />
             <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
               Already have an account?{' '}
               <Link href="/login" className="font-semibold text-[var(--brand-700)] no-underline hover:underline dark:text-[var(--brand-400)]">
@@ -350,7 +340,7 @@ export default function RegisterPage() {
                     id="reg-name"
                     type="text" required value={name} onChange={e => setName(e.target.value)}
                     placeholder="Ada Okeke" autoComplete="name"
-                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
+                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-base text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
                   />
                 </div>
               </div>
@@ -363,7 +353,7 @@ export default function RegisterPage() {
                     id="reg-email"
                     type="email" required value={email} onChange={e => setEmail(e.target.value)}
                     placeholder="you@email.com" autoComplete="email"
-                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
+                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-base text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
                   />
                 </div>
               </div>
@@ -377,7 +367,7 @@ export default function RegisterPage() {
                     type={showPass ? 'text' : 'password'} required value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="At least 8 characters" autoComplete="new-password" minLength={8}
-                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
+                    className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-base text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
                   />
                   <button type="button" onClick={() => setShowPass(!showPass)}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-[var(--fg-4)] hover:text-[var(--fg-2)]"
@@ -425,10 +415,10 @@ export default function RegisterPage() {
             </form>
 
             <p className="mt-[18px] text-center text-[12.5px] leading-relaxed text-[var(--fg-4)]">
-              Browse free. Upgrade only when you&apos;re ready to apply.
+              Includes up to three applications in your first seven days.
             </p>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

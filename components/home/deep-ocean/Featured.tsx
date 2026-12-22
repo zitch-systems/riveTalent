@@ -1,9 +1,7 @@
+import { CATEGORY_META } from '@/lib/utils';
 import Link from 'next/link';
 import { LandingJob, payLabel, ageLabel, tintFor, workplaceLabel } from './data';
 
-// Featured cards (fcard-grid) from real data. Prefers featured rows;
-// the data fetch already orders featured-first so the first 6 are the
-// most prominent. Each card links to /jobs/[id].
 export function Featured({ jobs }: { jobs: LandingJob[] }) {
   const cards = jobs.slice(0, 6);
   if (cards.length === 0) return null;
@@ -11,23 +9,23 @@ export function Featured({ jobs }: { jobs: LandingJob[] }) {
   return (
     <section className="sec">
       <div className="wrap">
-        <div className="section-head">
-          <span className="section-kicker">Featured this week</span>
-          <h2>Roles our team is excited about</h2>
-          <p>Review the employer-listed location and available salary before applying.</p>
+        <div className="discover-heading">
+          <h2>Latest remote jobs</h2>
+          <Link href="/jobs">See all <span aria-hidden>→</span></Link>
         </div>
         <div className="fcard-grid">
           {cards.map(job => {
-            const tint = tintFor(job.company);
+            const tint = tintFor(job.category);
+            const category = CATEGORY_META[job.category as keyof typeof CATEGORY_META]?.label ?? 'Other';
             return (
               <Link key={job.id} href={`/jobs/${job.id}`} prefetch={false} className={`fcard${job.featured ? ' fcard--featured' : ''}`}>
                 <div className="fcard-top">
-                  <span className="job-logo" style={{ ['--lm-bg' as string]: tint.bg, ['--lm-fg' as string]: tint.fg }}>
-                    {job.logo}
+                  <span className="category-tag" style={{ ['--lm-bg' as string]: tint.bg, ['--lm-fg' as string]: tint.fg }}>
+                    {category}
                   </span>
                 </div>
                 <h3 className="fcard-title">{job.title}</h3>
-                <p className="fcard-co">{job.company} · {job.location}</p>
+                <p className="fcard-co">{job.location}</p>
                 <div className="fcard-tags">
                   <span className="fcard-type">
                     {job.type.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-')}

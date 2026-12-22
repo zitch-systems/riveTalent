@@ -10,6 +10,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import Link from 'next/link';
+import { ListingUnavailable } from '@/components/jobs/ListingUnavailable';
 import { CompaniesDirectory, type Company } from '@/components/companies/CompaniesDirectory';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
   },
 };
 
-async function fetchCompanies(): Promise<Company[]> {
+async function fetchCompanies(): Promise<Company[] | null> {
   try {
     const supabase = createAdminSupabaseClient();
     // Server-side GROUP BY via the companies_aggregate() RPC — returns the
@@ -47,7 +48,7 @@ async function fetchCompanies(): Promise<Company[]> {
       featured:   !!r.featured,
     }));
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -58,11 +59,15 @@ export default async function CompaniesPage() {
       <div className="max-w-[680px] mx-auto px-5 py-20 text-center">
         <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 mb-3">Employer directory</h1>
         <p className="text-stone-500 dark:text-stone-400 mb-7">Employer names and company profiles are available with Pro monthly and annual plans.</p>
-        <Link href="/pricing" className="btn btn-primary">View Pro plans</Link>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <Link href="/pricing#pro" className="bg-brand-700 text-white rounded-xl font-semibold py-3 px-5">View Pro plans</Link>
+          <Link href="/jobs" className="border rounded-xl font-semibold py-3 px-5">Browse jobs free</Link>
+        </div>
       </div>
     );
   }
   const companies = await fetchCompanies();
+  if (!companies) return <ListingUnavailable title="Employer directory temporarily unavailable" retry="/companies" />;
 
   const itemList = {
     '@context': 'https://schema.org',

@@ -66,6 +66,18 @@ export function Header() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen && !userOpen) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (mobileMenuOpen) document.getElementById('menu-trigger')?.focus();
+      setMobileMenuOpen(false);
+      setUserOpen(false);
+    }
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [mobileMenuOpen, userOpen, setMobileMenuOpen]);
+
   async function handleLogout() {
     setUser(null);
     setUserOpen(false);
@@ -126,7 +138,7 @@ export function Header() {
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-0.5 ml-2">
           {NAV_LINKS.map(link => (
-            <Link key={link.href} href={link.href} className={cn(
+            <Link key={link.href} aria-current={pathname === link.href ? "page" : undefined} href={link.href} className={cn(
               'px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150',
               pathname.startsWith(link.href)
                 ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/20'
@@ -241,7 +253,7 @@ export function Header() {
           {/* Mobile menu button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
+            id="menu-trigger" aria-controls="mobile-links" aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
             // 44px square: an Apple-HIG tap target. md:hidden, so this only
             // affects the mobile bar — the desktop chrome is unchanged.
@@ -256,13 +268,13 @@ export function Header() {
 
       {/* Mobile menu — app-menu-top keeps it pinned directly under the
           (now safe-area-aware) header instead of a hard-coded top-[68px]. */}
-      <div className={cn(
-        'md:hidden fixed app-menu-top left-0 right-0 z-40 bg-white dark:bg-[#0a1628] border-b border-stone-200 dark:border-[#1e3a5f] shadow-lg transition-all duration-300 overflow-hidden',
-        mobileMenuOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
+      <div id="mobile-links" hidden={!mobileMenuOpen} className={cn(
+        'md:hidden fixed app-menu-top left-0 right-0 z-40 bg-white dark:bg-[#0a1628] border-b border-stone-200 dark:border-[#1e3a5f] shadow-lg transition-all duration-300 overflow-y-auto',
+        mobileMenuOpen ? 'max-h-[calc(100dvh-148px)] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
       )}>
         <div className="p-4 space-y-1">
           {NAV_LINKS.map(link => (
-            <Link key={link.href} href={link.href}
+            <Link key={link.href} aria-current={pathname === link.href ? "page" : undefined} href={link.href} onClick={() => setMobileMenuOpen(false)}
               className={cn('block px-4 py-3 rounded-xl text-base font-medium transition-colors',
                 pathname.startsWith(link.href)
                   ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/20'

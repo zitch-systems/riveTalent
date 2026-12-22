@@ -15,6 +15,7 @@ import {
   Clock, Globe2, Timer, Flag, Code2, Palette, BarChart2,
   DollarSign, Handshake, Database, Users, Package, Scale, Settings2, Sparkles,
 } from 'lucide-react';
+import { COUNTRIES, COUNTRY_GROUPS } from '@/lib/jobs/countries';
 import { parseWorkplace, WORKPLACE_OPTIONS } from '@/lib/jobs/workplace-filter';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import type { JobCategory, JobType, JobLevel } from '@/lib/types';
@@ -95,41 +96,6 @@ const REGIONS = [
   { value:'asia',         label:'🌏 Asia'             },
   { value:'worldwide',    label:'🌐 Worldwide mentioned'},
 ];
-const COUNTRIES: { value: string; label: string; group: string }[] = [
-  { value: 'nigeria',      label: '🇳🇬 Nigeria',             group: 'Africa'       },
-  { value: 'ghana',        label: '🇬🇭 Ghana',               group: 'Africa'       },
-  { value: 'kenya',        label: '🇰🇪 Kenya',               group: 'Africa'       },
-  { value: 'south-africa', label: '🇿🇦 South Africa',        group: 'Africa'       },
-  { value: 'egypt',        label: '🇪🇬 Egypt',               group: 'Africa'       },
-  { value: 'ethiopia',     label: '🇪🇹 Ethiopia',            group: 'Africa'       },
-  { value: 'tanzania',     label: '🇹🇿 Tanzania',            group: 'Africa'       },
-  { value: 'rwanda',       label: '🇷🇼 Rwanda',              group: 'Africa'       },
-  { value: 'senegal',      label: '🇸🇳 Senegal',             group: 'Africa'       },
-  { value: 'cameroon',     label: '🇨🇲 Cameroon',            group: 'Africa'       },
-  { value: 'us',           label: '🇺🇸 United States',       group: 'Americas'     },
-  { value: 'canada',       label: '🇨🇦 Canada',              group: 'Americas'     },
-  { value: 'brazil',       label: '🇧🇷 Brazil',              group: 'Americas'     },
-  { value: 'mexico',       label: '🇲🇽 Mexico',              group: 'Americas'     },
-  { value: 'colombia',     label: '🇨🇴 Colombia',            group: 'Americas'     },
-  { value: 'argentina',    label: '🇦🇷 Argentina',           group: 'Americas'     },
-  { value: 'uk',           label: '🇬🇧 United Kingdom',      group: 'Europe'       },
-  { value: 'germany',      label: '🇩🇪 Germany',             group: 'Europe'       },
-  { value: 'france',       label: '🇫🇷 France',              group: 'Europe'       },
-  { value: 'netherlands',  label: '🇳🇱 Netherlands',         group: 'Europe'       },
-  { value: 'spain',        label: '🇪🇸 Spain',               group: 'Europe'       },
-  { value: 'sweden',       label: '🇸🇪 Sweden',              group: 'Europe'       },
-  { value: 'poland',       label: '🇵🇱 Poland',              group: 'Europe'       },
-  { value: 'portugal',     label: '🇵🇹 Portugal',            group: 'Europe'       },
-  { value: 'india',        label: '🇮🇳 India',               group: 'Asia-Pacific' },
-  { value: 'singapore',    label: '🇸🇬 Singapore',           group: 'Asia-Pacific' },
-  { value: 'australia',    label: '🇦🇺 Australia',           group: 'Asia-Pacific' },
-  { value: 'indonesia',    label: '🇮🇩 Indonesia',           group: 'Asia-Pacific' },
-  { value: 'philippines',  label: '🇵🇭 Philippines',         group: 'Asia-Pacific' },
-  { value: 'uae',          label: '🇦🇪 UAE',                 group: 'Middle East'  },
-  { value: 'worldwide',    label: '🌐 Worldwide mentioned',   group: 'Global'       },
-];
-const COUNTRY_GROUPS = Array.from(new Set(COUNTRIES.map(c => c.group)));
-
 const CHEVRON_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`;
 const PILL_SELECT_CLASS =
   'text-xs font-semibold border border-stone-200 dark:border-[#1e3a5f] rounded-full px-3 py-1.5 bg-white dark:bg-[#0a1628] text-stone-600 dark:text-stone-300 focus:outline-none focus:border-brand-500 cursor-pointer appearance-none pr-7';
@@ -241,19 +207,23 @@ export function JobsFiltersBar() {
   function setParam(key: string, value: string) {
     const p = new URLSearchParams(searchParams.toString());
     if (value && (value !== 'all' || key === 'workplace')) p.set(key, value); else p.delete(key);
+    // Preserve a keyword entered just before changing another filter.
+    if (key !== 'q' && searchInput.trim() !== q) {
+      if (searchInput.trim()) p.set('q', searchInput.trim()); else p.delete('q');
+    }
     if (key === 'workplace') p.delete('remote');
     // The backend uses country before region. Prevent a visible region chip
     // from implying it is also applied when a country filter is selected.
     if (key === 'country' && value) p.delete('region');
     if (key === 'region' && value) p.delete('country');
     p.delete('page');
-    startTransition(() => { router.push(`/jobs?${p.toString()}`); });
+    startTransition(() => { router.push(`/jobs?${p.toString()}`, { scroll: false }); });
   }
   function handleSearch() {
     const p = new URLSearchParams(searchParams.toString());
     if (searchInput.trim()) p.set('q', searchInput.trim()); else p.delete('q');
     p.delete('page');
-    startTransition(() => { router.push(`/jobs?${p.toString()}`); });
+    startTransition(() => { router.push(`/jobs?${p.toString()}`, { scroll: false }); });
   }
   function clearAll() {
     setSearchInput('');
@@ -261,33 +231,17 @@ export function JobsFiltersBar() {
   }
 
   return (
-    <div className="mb-4">
-      <div role="group" aria-label="Work arrangement and relocation" className="grid grid-cols-6 sm:grid-cols-5 gap-2 mb-4">
-        {WORKPLACE_OPTIONS.map((option, index) => (
-          <button key={option.value} type="button" aria-pressed={workplace === option.value}
-            disabled={isPending} onClick={() => setParam('workplace', option.value)}
-            className={cn(index < 3 ? 'col-span-2' : 'col-span-3', 'sm:col-span-1 min-h-14 rounded-xl border-2 px-2 sm:px-4 py-3 text-sm sm:text-base font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-60',
-              workplace === option.value
-                ? 'bg-brand-700 border-brand-700 text-white shadow-md dark:bg-brand-600 dark:border-brand-600'
-                : 'bg-white dark:bg-[#0a1628] border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-200 hover:border-brand-500')}
-          >{option.label}</button>
-        ))}
-      </div>
-      <p className="mb-4 text-xs sm:text-sm text-stone-500 dark:text-stone-400" aria-live="polite">
-        {workplace === 'relocation'
-          ? 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'
-          : 'Choose where you work, then narrow by role and hiring location. Remote does not always mean worldwide.'}
-      </p>
+    <fieldset className="search-controls min-w-0 mb-4" disabled={isPending} aria-busy={isPending} aria-label="Job search filters">
       {/* Search row */}
-      <div className="flex gap-2 flex-col sm:flex-row">
-        <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:shadow-glow transition-all shadow-sm">
+      <div className="flex gap-2 flex-col lg:flex-row mb-4">
+        <div className="min-w-0 flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:shadow-glow transition-all shadow-sm">
           {isPending ? (
             <span className="w-4 h-4 border-2 border-stone-300 dark:border-stone-600 border-t-brand-600 rounded-full animate-spin shrink-0" aria-label="Searching" />
           ) : (
             <Search className="w-4 h-4 text-stone-400 shrink-0" />
           )}
           <input
-            type="text"
+            type="search" aria-label="Search jobs" maxLength={200}
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
             onKeyDown={e => {
@@ -301,8 +255,8 @@ export function JobsFiltersBar() {
                 handleSearch();
               }
             }}
-            placeholder="Job title, skill, or company…"
-            className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 disabled:opacity-60"
+            placeholder="Job title or skill…"
+            className="min-w-0 flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 disabled:opacity-60"
             disabled={isPending}
           />
           {searchInput && (
@@ -315,7 +269,7 @@ export function JobsFiltersBar() {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:flex gap-2">
+        <div className="grid grid-cols-2 lg:flex gap-2">
           <select aria-label="Sort jobs" value={effectiveSort} onChange={e => setParam('sort', e.target.value)}
             className="input text-sm py-3 pl-3 pr-8 rounded-xl w-full min-w-0 sm:w-auto sm:min-w-[140px]">
             {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -336,15 +290,29 @@ export function JobsFiltersBar() {
               </span>
             )}
           </button>
-          {searchInput && (
-            <button onClick={handleSearch} disabled={isPending}
-              className="col-span-2 sm:col-span-1 min-h-11 px-5 py-2.5 bg-brand-700 dark:bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
+          <button onClick={handleSearch} disabled={isPending}
+              className="col-span-2 lg:col-span-1 min-h-11 px-5 py-2.5 bg-brand-700 dark:bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
               {isPending ? 'Searching…' : 'Search'}
             </button>
-          )}
         </div>
       </div>
 
+      <div role="group" aria-label="Work arrangement and relocation" className="grid grid-cols-6 sm:grid-cols-5 gap-2 mb-3">
+        {WORKPLACE_OPTIONS.map((option, index) => (
+          <button key={option.value} type="button" aria-pressed={workplace === option.value}
+            disabled={isPending} onClick={() => setParam('workplace', option.value)}
+            className={cn(index < 3 ? 'col-span-2' : 'col-span-3', 'sm:col-span-1 min-h-11 rounded-xl border-2 px-1 sm:px-2 py-2 text-xs sm:text-sm font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-60',
+              workplace === option.value
+                ? 'bg-brand-700 border-brand-700 text-white shadow-md dark:bg-brand-600 dark:border-brand-600'
+                : 'bg-white dark:bg-[#0a1628] border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-200 hover:border-brand-500')}
+          >{option.label}</button>
+        ))}
+      </div>
+      <p className="mb-3 text-xs sm:text-sm text-stone-500 dark:text-stone-400" aria-live="polite">
+        {workplace === 'relocation'
+          ? 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'
+          : 'Remote roles can have location restrictions. Use Filters to narrow by country.'}
+      </p>
       {/* Quick filter pill row */}
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         {/* Job Type / Level / Posted Within are exact duplicates of fields already
@@ -428,7 +396,7 @@ export function JobsFiltersBar() {
         {CATEGORIES.map(cat => {
           const m = CATEGORY_META[cat as keyof typeof CATEGORY_META];
           return (
-            <button key={cat} onClick={() => setParam('category', cat)}
+            <button key={cat} aria-pressed={cat === category} onClick={() => setParam('category', cat)}
               className={cn('chip min-h-11 sm:min-h-0 shrink-0 text-xs transition-all flex items-center gap-1.5',
                 category === cat && 'active scale-[1.02]')}>
               {CAT_ICONS[cat]}
@@ -437,7 +405,7 @@ export function JobsFiltersBar() {
           );
         })}
       </div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -462,7 +430,7 @@ export function RemoteToggleLink() {
     const p = new URLSearchParams(searchParams.toString());
     if (remoteOnly) p.set('remote', 'false'); else p.delete('remote');
     p.delete('page');
-    router.push(`/jobs?${p.toString()}`);
+    router.push(`/jobs?${p.toString()}`, { scroll: false });
   }
   return (
     <button onClick={toggle}

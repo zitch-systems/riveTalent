@@ -16,19 +16,19 @@ export const metadata: Metadata = {
 const FAQS: { q: string; a: string }[] = [
   {
     q: 'Is RemoteJobs44 free to use?',
-    a: 'Yes — browsing all 70,000+ remote jobs and saving favourites is completely free. You only pay if you want to apply to roles via the platform or use the AI tools. The Day Pass (₦500) gives you 24 hours of full access with 10 applications. Pro Monthly (₦2,999) or Pro Annual (₦29,999) unlock unlimited applications and AI tools.',
+    a: 'Browsing and saving jobs is free. New accounts get three applications in their first seven days. A ₦500 Day Pass allows up to 10 applications in 24 hours. Pro includes unlimited applications, employer profiles and job alerts for ₦2,999 per month or ₦29,999 per year.',
   },
   {
     q: 'How do I get paid by remote employers?',
-    a: 'Most remote companies pay via Wise (TransferWise), Deel, Remote.com, Geegpay, Grey, Chipper Cash, or Payoneer. These route USD / GBP / EUR into your local Nigerian, Kenyan, South African, or Ghanaian bank account. For full-time roles, the employer typically uses Deel or Remote.com which handles payroll, contracts, and benefits for you.',
+    a: 'Payment methods depend on your employer and contract. Ask which currencies, payment providers and schedules are available where you live.',
   },
   {
     q: 'Will US / UK / EU companies actually hire from Africa?',
-    a: 'Yes — and increasingly so. Companies like Stripe, GitLab, Toptal, Andela, Automattic, and hundreds of YC-funded startups regularly hire from Nigeria, Kenya, South Africa, Ghana, Egypt, and Morocco. The key signals: clear written English, demonstrated output (portfolio / GitHub), and timezone overlap with the team’s core hours.',
+    a: 'Some employers hire internationally. Check each listing for permitted countries, working hours and visa requirements before you apply.',
   },
   {
     q: 'How are jobs sourced?',
-    a: 'We aggregate from 8+ major job APIs (Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, SerpApi-backed Google Jobs) and direct Greenhouse / Lever / Ashby / Workable ATS feeds, refreshed every 6 hours. Duplicates and expired listings are filtered automatically.',
+    a: 'We collect openings from employer career pages and external feeds. Check the original posting for requirements and closing dates.',
   },
   {
     q: 'What is the AI CV Review?',
@@ -39,8 +39,8 @@ const FAQS: { q: string; a: string }[] = [
     a: 'Type a role + level (e.g. "Senior Backend Engineer"), get back behavioural, technical, and remote-specific interview questions with answer skeletons and red-flag mistakes to avoid. Pro feature.',
   },
   {
-    q: 'Can I cancel my subscription?',
-    a: 'Yes, anytime. Cancellation is "soft" — you keep Pro access until the end of your current billing period, then auto-downgrade to Free. We never charge cancellation fees. Manage cancellation from /settings → Billing.',
+    q: 'Will I be charged automatically?',
+    a: 'Plans purchased through our current checkout are one-time payments. You can renew when your access ends. Check your billing page for your current access period.',
   },
   {
     q: 'Is my payment information secure?',
@@ -52,7 +52,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How is RemoteJobs44 different from Indeed or LinkedIn?',
-    a: 'Indeed and LinkedIn aren’t remote-first — most "remote" listings on those sites are actually hybrid or US-only. RemoteJobs44 only carries fully-remote roles, with explicit filters for African candidates: region, timezone overlap, and country eligibility. We also include AI CV review and interview prep, which neither offers.',
+    a: 'Search defaults to remote jobs. You can also find hybrid and on-site roles or look for relocation assistance. Use the country and timezone filters to narrow your results.',
   },
   {
     q: 'Where are you based and who runs this?',

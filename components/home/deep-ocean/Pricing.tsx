@@ -1,6 +1,3 @@
-// app/page.tsx landing — Pricing section ("Apply free. Pay only to unlock.").
-// Three tiers (Free / Day Pass / Pro); Pro is the highlighted "Most popular".
-// All CTAs route to /register; the real plan selection lives on /pricing.
 import Link from 'next/link';
 
 type Tier = {
@@ -19,11 +16,11 @@ const TIERS: Tier[] = [
     name: 'Free',
     price: '₦0',
     per: 'forever',
-    tag: 'Find, track and get alerted to roles.',
+    tag: 'Start a shortlist and try applying.',
     features: [
       'Browse and filter remote roles',
-      'Daily job alerts & saved searches',
-      'Filter by role, level & region',
+      'Save jobs for later',
+      '3 applications in your first 7 days',
     ],
     cta: 'Create free account',
   },
@@ -31,13 +28,13 @@ const TIERS: Tier[] = [
     name: 'Day Pass',
     price: '₦500',
     per: '/ 24 hours',
-    tag: 'Just need to fire off one application.',
+    tag: 'For a focused day of applications.',
     features: [
-      'Unlock every apply link & email',
-      'Apply directly to any role for 24 hours',
+      'Up to 10 applications',
+      'Access application links for 24 hours',
       'No subscription, no auto-renew',
     ],
-    cta: 'Get a Day Pass',
+    cta: 'View Day Pass',
   },
   {
     name: 'Pro',
@@ -48,9 +45,9 @@ const TIERS: Tier[] = [
       'Unlimited apply-link unlocks',
       'Save your CV to apply faster',
       'Application tracker',
-      'Early access to featured roles',
+      'Employer profiles and daily alerts',
     ],
-    cta: 'Go Pro',
+    cta: 'Compare Pro plans',
     primary: true,
     pop: true,
   },
@@ -62,10 +59,9 @@ export function Pricing() {
       <div className="wrap">
         <div className="section-head">
           <span className="section-kicker">Simple pricing</span>
-          <h2>Apply free. Pay only to unlock.</h2>
+          <h2>Choose how often you apply</h2>
           <p>
-            Browsing, job alerts and saved searches are free forever — upgrade only when
-            you&apos;re ready to hit apply.
+            Browse for free. Choose a Day Pass or Pro if you need more applications.
           </p>
         </div>
         <div className="price-grid">
@@ -83,7 +79,7 @@ export function Pricing() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <Link href="/register" className={`btn ${t.primary ? 'btn-primary' : 'btn-ghost'} btn-lg pt-cta`}>
+              <Link href={t.name === 'Free' ? '/register' : '/pricing#' + (t.primary ? 'pro' : 'daily')} className={`btn ${t.primary ? 'btn-primary' : 'btn-ghost'} btn-lg pt-cta`}>
                 {t.cta}
               </Link>
             </div>

@@ -1,4 +1,5 @@
 'use client';
+import { AvailabilityNotice } from '@/components/ui/AvailabilityNotice';
 // components/auth/ForgotPasswordForm.tsx
 //
 // Form-only client island. Always renders the "check your email"
@@ -39,9 +40,13 @@ export function ForgotPasswordForm() {
         setRequestError('The request is taking too long. Please try again.');
         return;
       }
-      if (result.error) console.error('[forgot-password]', result.error.message);
-    } catch (err) {
-      console.error('[forgot-password]', err);
+      if (result.error && (!result.error.status || result.error.status >= 500)) {
+        setRequestError('Password reset is temporarily unavailable. Please try again later.');
+        return;
+      }
+    } catch {
+      setRequestError('We could not reach the password service. Please try again later.');
+      return;
     } finally {
       if (timer) clearTimeout(timer);
       setLoading(false);
@@ -57,13 +62,14 @@ export function ForgotPasswordForm() {
       <div className="card p-6 text-center" aria-live="polite">
         <div className="text-4xl mb-3">📧</div>
         <p className="font-bold text-stone-900 dark:text-stone-100 mb-1">Check your email</p>
-        <p className="text-sm text-stone-400">We sent a password reset link to <strong>{email}</strong></p>
+        <p className="text-sm text-stone-400">If an account exists for <strong>{email}</strong>, check your inbox and spam folder for a reset link.</p>
       </div>
     );
   }
 
   return (
     <div className="card p-6">
+      <AvailabilityNotice />
       <form onSubmit={handleSubmit} className="space-y-4">
         <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
           <label>Website (leave blank)

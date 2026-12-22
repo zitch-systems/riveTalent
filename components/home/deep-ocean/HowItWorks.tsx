@@ -4,7 +4,7 @@ export function HowItWorks() {
       <div className="wrap">
         <div className="section-head">
           <span className="section-kicker">How it works</span>
-          <h2>From browse to offer letter — in three steps</h2>
+          <h2>From search to application</h2>
         </div>
         <div className="steps-grid">
           <div className="step">
@@ -14,8 +14,8 @@ export function HowItWorks() {
           </div>
           <div className="step">
             <div className="num">02</div>
-            <h3>Unlock access. Start applying.</h3>
-            <p>Unlock the available application link, then follow the employer&apos;s process for that role.</p>
+            <h3>Check your eligibility</h3>
+            <p>Check the working hours, location and experience requirements. New accounts get three applications in the first seven days.</p>
             <div className="price-row">
               <span className="price-pill">Day Pass · ₦500</span>
               <span className="price-pill">Pro · ₦2,999/mo</span>
@@ -23,8 +23,8 @@ export function HowItWorks() {
           </div>
           <div className="step">
             <div className="num">03</div>
-            <h3>Track every application</h3>
-            <p>Follow each application from sent to offer in your personal dashboard. Know exactly where you stand.</p>
+            <h3>Follow up</h3>
+            <p>Complete the employer’s application form, then update your tracker as you hear back.</p>
           </div>
         </div>
       </div>

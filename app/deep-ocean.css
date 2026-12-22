@@ -670,3 +670,24 @@
     animation: none !important;
   }
 }
+
+/* Search controls and results */
+.deep-ocean .job-search-banner { padding: 32px 0 53px; background-position:center 35%; }
+.deep-ocean .job-search-banner .sub { color:#e2e8f0; max-width:48ch; }
+.deep-ocean .search-controls {
+  position:relative; margin-top:-58px; padding:20px 20px 6px;
+  background:var(--bg-card); border:1px solid var(--border-2);
+  border-radius:18px; box-shadow:0 8px 28px #07182e0a;
+}
+.search-page .toolbar { flex-wrap:wrap; gap:10px; }
+.search-page .toolbar > div:first-child { min-width:0; overflow-wrap:anywhere; }
+.search-page .pager { flex-wrap:wrap; }
+.search-page .search-controls input[type=search] { font-size:16px; padding:0; box-shadow:none; }
+.search-page .search-controls input::-webkit-search-cancel-button { display:none; }
+.search-page article { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .deep-ocean .job-search-banner h1 { font-size:28px; }
+  .deep-ocean .job-search-banner .sub { font-size:15px; }
+  .deep-ocean .search-controls { padding:12px 12px 0; margin-top:-48px; }
+  .search-page .toolbar { align-items:center; }
+}

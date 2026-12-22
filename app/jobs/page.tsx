@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { unstable_cache } from 'next/cache';
-import { Zap, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
+import { Zap, ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
@@ -83,6 +83,7 @@ interface SearchParams {
   country?:     string;
   sort?:        string;
   page?:        string;
+  view?:        string;
 }
 
 function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
@@ -194,7 +195,7 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   query = applyWorkplaceFilter(query, workplace);
   if (safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
   const locFilter = country || region;
-  if (locFilter && REGION_TERMS[locFilter]) {
+  if (locFilter && Object.hasOwn(REGION_TERMS, locFilter)) {
     query = query.or(REGION_TERMS[locFilter].map(t => `location.ilike.%${t}%`).join(','));
   } else if (locFilter) {
     const safe = locFilter.replace(/[\\%_]/g, '\\$&').slice(0, 100);
@@ -225,7 +226,8 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   }
   if (sort === 'salary') {
     query = query.order('salary_max', { ascending: false, nullsFirst: false });
-  } else query = query.order('featured', { ascending: false }).order('posted_at', { ascending: false });
+  } else query = query.order('posted_at', { ascending: false, nullsFirst: false });
+  query = query.order('id', { ascending: false });
 
   const from = (page - 1) * JOBS_PER_PAGE;
   query = query.range(from, from + JOBS_PER_PAGE - 1);
@@ -243,7 +245,7 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
     /range not satisfiable/i.test(error.message)
   );
   if (error && !outOfRange) {
-    console.error('[fetchJobs] no-q SELECT failed:', error.message);
+    console.error('[fetchJobs] listing SELECT failed:', error.message);
   }
   const jobs = (data ?? []).map((j: any) => transform(j, seePaid, seeCompany));
   const total = count ?? jobs.length;
@@ -319,7 +321,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // shadowing the closure-captured prop in the helper calls below
   // (`paginationHref(sp, …)` is functionally identical to passing the
   // raw object that previously came in synchronously).
-  const sp = await searchParams;
+  // Next returns arrays for repeated parameters. Match URLSearchParams.get
+  // in the client by using the first value throughout the server render.
+  const sp: SearchParams = Object.fromEntries(
+    Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
+  );
+  const listMode = sp.view === 'list';
   const { jobs, total, page, pages, error: fetchError, outOfRange } = await fetchJobs(sp);
 
   // PostgREST returns PGRST103 before it gives us a count when an offset is
@@ -371,27 +378,16 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   };
 
   return (
-    <div className="deep-ocean">
-      <script
+    <div className="deep-ocean search-page">
+      {!fetchError && <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, '\\u003c') }}
-      />
+      />}
 
-      {/* Dark photo hero band — Deep Ocean look. Copy preserved from the
-          prototype; the live search/filter UI lives in JobsFiltersBar below. */}
-      <section className="photoband" style={{ '--pb-img': 'url(/redesign/ig-duo-laptops.jpg)' } as React.CSSProperties}>
+      <section className="photoband job-search-banner" style={{ '--pb-img': 'url(/redesign/ig-duo-laptops.jpg)' } as React.CSSProperties}>
         <div className="wrap wrap--wide">
-          <div className="crumb">
-            <Link href="/">Home</Link>
-            <ChevronRight aria-hidden />
-            <span>Browse jobs</span>
-          </div>
-          <h1>Find your next opportunity</h1>
-          <p className="sub">Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.</p>
-          <div className="bandstats">
-            <span><span className="pulse" />{total.toLocaleString()} live roles</span>
-            <span>Employer location shown when available</span>
-          </div>
+          <h1>Explore jobs</h1>
+          <p className="sub">Choose how you want to work. Check each listing for hiring locations.</p>
         </div>
       </section>
 
@@ -405,8 +401,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100">
               {q ? `Results for "${q}"` : category === 'all' ? `${workplaceLabel} opportunities` : `${catMeta.label} Jobs`}
             </h2>
-            <div className="count mt-0.5">
-              <span className="pulse" /><b>{total.toLocaleString()}</b> matching jobs
+            {!fetchError && <div className="count mt-0.5" role="status">
+              <span className="pulse" /><b>{total.toLocaleString()}</b> matching {total === 1 ? 'job' : 'jobs'}
               {total > 0 && (
                 <span className="ml-1.5 inline-flex items-center gap-1 text-brand-700 dark:text-brand-400">
                   <Zap className="w-3 h-3" />
@@ -414,14 +410,24 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 </span>
               )}
 
-            </div>
+            </div>}
           </div>
           <div className="flex items-center gap-2">
             {hasActive && <ClearAllButton />}
             <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628]">
-              <span aria-label="Grid view" className="p-1.5 rounded-md bg-brand-700 text-white">
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </span>
+              {(['grid', 'list'] as const).map(view => {
+                const active = listMode === (view === 'list');
+                const Icon = view === 'list' ? List : LayoutGrid;
+                return (
+                  <Link key={view} scroll={false} prefetch={false}
+                    href={paginationHref({ ...sp, view: view === 'list' ? view : '' }, page)}
+                    aria-label={view === 'list' ? 'List view' : 'Grid view'}
+                    aria-current={active ? 'true' : undefined}
+                    className={cn('grid place-items-center h-11 w-11 rounded-lg', active ? 'bg-brand-700 text-white' : 'text-stone-600 dark:text-stone-300')}>
+                    <Icon className="w-4 h-4" />
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -429,41 +435,35 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       {/* Grid */}
       {jobs.length === 0 ? (
         fetchError ? (
-          // Distinguish a DB error from an honest empty result so users
-          // don't see "No jobs found" when the actual cause was a query
-          // timeout. Refresh works because the next request retries the
-          // same SDK call (cold-lambda was the most common cause).
-          <div className="bg-white dark:bg-[#0a1628] border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
-            <div className="text-5xl mb-3">⚠️</div>
-            <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Couldn&rsquo;t load jobs</h2>
-            <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">
-              We hit a hiccup talking to the database. Refresh the page to try again.
+          <div role="alert" className="card px-5 py-10 text-center">
+            <h2 className="font-display font-bold text-xl mb-2">Job search is temporarily unavailable</h2>
+            <p className="text-stone-600 dark:text-stone-300 mb-5 max-w-sm mx-auto">
+              Your search and filters are still in the address bar. Try again in a moment.
             </p>
-            <Link href="/jobs" className="px-6 py-2.5 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-800 transition-colors inline-block">
-              Try again
-            </Link>
+            <a href={paginationHref(sp, page)} className="px-6 py-3 bg-brand-700 text-white font-bold rounded-xl hover:bg-brand-800 inline-block">Try again</a>
+            <Link href="/resources" className="block mt-5 underline">Read career guides</Link>
           </div>
         ) : (
-        <div className="bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-2xl p-16 text-center">
+        <div className="bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-2xl px-5 py-12 text-center">
           <div className="text-5xl mb-4">🔍</div>
           <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">No jobs found</h2>
           {salary ? (
             <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-md mx-auto text-sm">
               Most jobs on the site don&rsquo;t publish a salary range, so the salary filter
-              excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">Clear the salary filter</Link> to see all matching jobs.
+              excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">Clear the salary filter</Link> to see all matching {total === 1 ? 'job' : 'jobs'}.
             </p>
           ) : (
             <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">Try different keywords or remove some filters.</p>
           )}
           <Link href="/jobs" className="px-6 py-2.5 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-800 transition-colors inline-block">
-            Show all jobs
+            Show remote jobs
           </Link>
         </div>
         )
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">
-            {jobs.map(job => <JobCard key={job.id} job={job} />)}
+          <div className={cn("grid gap-4 mb-8 grid-cols-1", !listMode && "md:grid-cols-2 xl:grid-cols-3")}>
+            {jobs.map(job => <JobCard key={job.id} job={job} listMode={listMode} />)}
           </div>
 
           {/* Pagination — plain <Link>s so it works without JS. Deep Ocean .pager skin. */}
@@ -479,7 +479,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 </span>
               )}
               {pageWindow(page, pages).map(p => (
-                <Link key={p} href={paginationHref(sp, p)} className={cn(p === page && 'on')}>
+                <Link key={p} aria-current={p === page ? "page" : undefined} href={paginationHref(sp, p)} className={cn(p === page && 'on')}>
                   {p}
                 </Link>
               ))}

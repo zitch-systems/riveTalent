@@ -22,47 +22,21 @@ const SAFE_COLUMNS =
   'id,title,company,location,category,type,salary_min,salary_max,currency,posted_at,created_at,featured,workplace_type,remote,relocation_supported';
 
 // Fetch the freshest visible jobs once; all landing sections share the result.
-export async function fetchLandingJobs(limit = 40): Promise<LandingJob[]> {
+export async function fetchLandingJobs(limit = 6): Promise<LandingJob[] | null> {
   try {
     const supabase = createAdminSupabaseClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('jobs')
       .select(SAFE_COLUMNS)
       .eq('is_active', true)
       .or(notExpired())
       .or(NOT_FLAGGED)
-      .order('featured', { ascending: false })
-      .order('posted_at', { ascending: false })
+      .eq('workplace_type', 'remote')
+      .order('posted_at', { ascending: false, nullsFirst: false })
       .limit(limit);
+    if (error) return null;
     return (data ?? []).map(toPublicLandingJob);
   } catch {
-    return [];
-  }
-}
-
-// Live open-role count per category slug (same visibility filters as the
-// rest of the landing). Used by the categories grid + the listings filter
-// rail. Runs hourly behind the page's revalidate, so the per-slug count
-// queries are cheap in aggregate. The DB `category` column value equals the
-// URL slug (see VALID_CATEGORIES in app/api/jobs/route.ts). Returns {} on
-// failure so callers fall back to a generic label.
-export async function fetchCategoryCounts(slugs: string[]): Promise<Record<string, number>> {
-  try {
-    const supabase = createAdminSupabaseClient();
-    const entries = await Promise.all(
-      slugs.map(async (slug) => {
-        const { count } = await supabase
-          .from('jobs')
-          .select('id', { count: 'exact', head: true })
-          .eq('is_active', true)
-          .eq('category', slug)
-          .or(notExpired())
-          .or(NOT_FLAGGED);
-        return [slug, count ?? 0] as const;
-      }),
-    );
-    return Object.fromEntries(entries);
-  } catch {
-    return {};
+    return null;
   }
 }

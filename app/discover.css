@@ -1,0 +1,79 @@
+.discover .discovery-hero {
+  background: #07182e;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.discovery-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 33%;
+  z-index: -1;
+  background: linear-gradient(90deg,#07182e 0%,rgba(7,24,46,.85) 13%,rgba(7,24,46,.08) 65%),
+              linear-gradient(0deg,rgba(7,24,46,.34),transparent 56%),
+              url('/redesign/hero-videocall-sm.avif') 50% 50% / cover no-repeat;
+}
+.discover .discovery-copy { padding: clamp(54px,5.4vw,82px) 0; max-width: 690px; color: #fff; }
+.discovery-kicker { display:flex; gap:12px; align-items:center; color:#83e7dc; font:700 12px var(--font-display); text-transform:uppercase; letter-spacing:.16em; }
+.discovery-kicker::before { content:""; width:30px; height:2px; background:currentColor; }
+.discover .discovery-hero h1 { color:#fff; letter-spacing:-.052em; font-size:clamp(52px,5.6vw,80px); line-height:1.06; margin:18px 0; text-wrap:initial; }
+.discovery-hero em { color:#79e5d8; font-style:normal; }
+.discovery-hero .intro { font-size:19px; line-height:1.5; color:#d8e6f7; max-width:495px; margin:0 0 30px; }
+.discover-search { background:white; padding:8px; border-radius:16px; display:grid; grid-template-columns:minmax(0,1.28fr) minmax(0,1fr) auto; align-items:center; box-shadow:0 14px 40px #02102340; }
+.discover-search label { min-width:0; display:flex; gap:10px; align-items:center; padding:0 15px; color:#536480; }
+.discover-search label + label { border-left:1px solid #d1dbe7; }
+.discover-search svg { flex-shrink:0; }
+.discover .discover-search :is(input, select) { min-width:0; width:100%; color:#132541; background:none; padding:0; border:0; font:500 16px var(--font-body); height:44px; appearance:none; text-overflow:ellipsis; box-shadow:none; }
+.discover-search input::placeholder { color:#586882; }
+.discover-search select { cursor:pointer; }
+.discover-search label:focus-within { outline:2px solid #2563eb; border-radius:8px; }
+.discover-search :is(input,select):focus { outline:none; }
+.discover-search button { background:#1d4ed8; color:#fff; border-radius:10px; font-size:16px; font-weight:700; padding:0 24px; height:52px; }
+.discover-search button:hover { background:#193fb2; }
+.discovery-hero .shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.discovery-hero .shortcuts a { border:1px solid #ffffff55; background:#0b2039ad; border-radius:24px; padding:9px 15px; font-size:14px; font-weight:500; }
+.discovery-hero .shortcuts a:hover { border-color:#79e5d8; color:#79e5d8; }
+.discover .board-notice { background:#fff5de; color:#71431a; padding:14px 0; line-height:1.6; font-size:15px; }
+.board-notice a { text-decoration:underline; text-underline-offset:3px; }
+.discover .sec { padding:52px 0; }
+.discover .discover-heading { display:flex; justify-content:space-between; gap:14px; align-items:center; margin-bottom:24px; }
+.discover .discover-heading h2 { font-size:clamp(21px,2.4vw,32px); letter-spacing:-.04em; line-height:1.2; }
+.discover-heading a { color:var(--brand-700); font-weight:700; white-space:nowrap; font-size:15px; padding:10px 0; }
+.discover-heading a:hover { text-decoration:underline; }
+.dark .discover-heading a { color:var(--brand-300); }
+.discover .cat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.discover .cat-grid .cat-tile { display:flex; flex-direction:row; align-items:center; padding:17px; gap:12px; }
+.discover .cat-tile .cn { font-size:15px; }
+.discover .cat-arrow { margin-left:auto; color:var(--fg-3); font-size:20px; }
+.discover .category-tag { font-size:13px; padding:5px 10px; border-radius:7px; font-weight:700; color:color-mix(in srgb,var(--lm-fg),#14213b 27%); background:var(--lm-bg); }
+.discover .fcard { min-width:0; overflow-wrap:anywhere; }
+.discover .fcard-title { line-height:1.35; }
+.discover :is(a,button,summary):focus-visible { outline:3px solid #3786ff; outline-offset:3px; }
+@media (max-width:980px) {
+  .discover .cat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .discovery-hero::before { left:22%; opacity:.52; }
+}
+@media (max-width:700px) {
+  .discover .wrap { padding-inline:19px; }
+  .discovery-hero::before { inset:0 0 auto 0; height:340px; background-image:linear-gradient(90deg,#07182ef5,rgba(7,24,46,.35)),linear-gradient(0deg,#07182e,transparent),url('/redesign/hero-videocall-sm.avif'); opacity:.88; }
+  .discover .discovery-copy { padding:36px 0; }
+  .discover .discovery-hero h1 { font-size:clamp(35px,10.4vw,54px); margin:16px 0; }
+  .discovery-hero .intro { font-size:16px; margin-bottom:22px; }
+  .discover-search { grid-template-columns:1fr; padding:10px; }
+  .discover-search label { padding:0 9px; }
+  .discover-search label + label { border:0; border-top:1px solid #dde6f1; margin-bottom:7px; }
+  .discover-search button { height:46px; }
+  .discovery-hero .shortcuts { gap:6px; margin-top:14px; }
+  .discovery-hero .shortcuts a { font-size:13px; padding:10px 12px; }
+  .discover .sec { padding:34px 0; }
+  .discover .discover-heading { margin-bottom:14px; }
+  .discover-heading a { font-size:14px; }
+  .discover .cat-grid .cat-tile { padding:13px 10px; gap:8px; }
+  .discover .cat-tile .cn { font-size:13px; }
+  .discover .cat-tile .ci { width:32px; height:32px; flex-shrink:0; }
+  .discover .cat-arrow { display:none; }
+  .discover .price-grid { display:grid; grid-template-columns:1fr; margin:0; padding:12px 0; overflow:visible; }
+}
+@media (max-width:375px) {
+  .discover .cat-grid .cat-tile { flex-direction:column; align-items:flex-start; }
+}

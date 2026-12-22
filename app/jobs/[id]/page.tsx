@@ -18,6 +18,7 @@
 // sat in the tab title, view-source, and the structured data for everyone.
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { ListingUnavailable } from '@/components/jobs/ListingUnavailable';
 import { MapPin, Clock, ArrowLeft, Flag, ChevronRight, Check, Lock } from 'lucide-react';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
@@ -73,11 +74,12 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean } 
     let applyUrl: string | undefined;
     let applyEmail: string | undefined;
     if (seePaid) {
-      const { data: paid } = await createAdminSupabaseClient()
+      const { data: paid, error: paidError } = await createAdminSupabaseClient()
         .from('jobs')
         .select('apply_url, apply_email')
         .eq('id', id)
         .maybeSingle();
+      if (paidError) throw new Error('Application details unavailable');
       applyUrl   = paid?.apply_url   ?? undefined;
       applyEmail = paid?.apply_email ?? undefined;
     }
@@ -266,14 +268,22 @@ function ExpiredJobView({ title, company, showCompany }: { title: string; compan
 
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const id = (await params).id;
-  const result = await fetchJob(id);
+  const unavailable = <ListingUnavailable title="Job details are temporarily unavailable" retry={`/jobs/${encodeURIComponent(id)}`} />;
+  let result;
+  let expired;
+  try {
+    result = await fetchJob(id);
+    if (!result) expired = await getExpiredJobMeta(id);
+  } catch (error) {
+    console.error('[job detail] Read failed', error instanceof Error ? error.message : 'unknown');
+    return unavailable;
+  }
   if (!result) {
     // Existed once but is now hidden (expired/flagged/inactive) → serve a
     // helpful, noindex "position closed" page with links back to live roles,
     // which is Google's recommended treatment for expired job postings
     // (better than a hard 404 for both users and crawl signals). The noindex
     // is set in generateMetadata; a genuinely unknown id still 404s.
-    const expired = await getExpiredJobMeta(id);
     if (expired) {
       return (
         <ExpiredJobView

@@ -174,7 +174,7 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
     return (
       <article
         className={cn(
-          'group relative flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-[#0a1628] cursor-pointer transition-all duration-200',
+          'group relative flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 rounded-xl border bg-white dark:bg-[#0a1628] cursor-pointer transition-all duration-200',
           'hover:shadow-sm hover:border-brand-400 dark:hover:border-brand-600',
           'border-stone-200 dark:border-[#1e3a5f]',
         )}
@@ -188,13 +188,13 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
         />
         <CompanyLogo src={hideCompany ? undefined : job.logo} company={hideCompany ? 'Company' : job.company} size={36} className="text-sm" />
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors truncate">{job.title}</p>
+          <p className="font-semibold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2">{job.title}</p>
           <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
-            {hideCompany ? <span className="blur-[2px] select-none">Company</span> : job.company}
+            {hideCompany ? <span className="text-stone-500 dark:text-stone-400">Pro</span> : job.company}
             {' · '}{locationInfo.uncertain ? locationInfo.label : job.location}{job.timezone ? ` · ${job.timezone}` : ''}
           </p>
         </div>
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
+        <div className="hidden xl:flex flex-wrap max-w-[40%] items-center gap-2">
           <span className={cn('badge text-[10px]', catMeta.color)}>{catMeta.label}</span>
           <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px]">{capitalize(job.type.replace('-', ' '))}</span>
           {job.workplaceType && job.workplaceType !== 'unknown' && <span className="badge bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-300 text-[10px] capitalize">{job.workplaceType}</span>}
@@ -254,7 +254,7 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
           {hideCompany ? (
             <p className="text-sm font-medium mt-0.5 flex items-center gap-1 text-stone-400">
               <Lock className="w-3 h-3 shrink-0" />
-              <span className="blur-[3px] select-none pointer-events-none">{isDaily ? 'Click Apply' : 'Company Name'}</span>
+              <span className="text-stone-500 dark:text-stone-400 text-xs">Employer shown with Pro</span>
             </p>
           ) : (
             <p className="text-sm text-stone-400 dark:text-stone-500 mt-0.5 font-medium">{job.company}</p>

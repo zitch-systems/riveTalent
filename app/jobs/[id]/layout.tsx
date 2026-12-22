@@ -80,7 +80,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       alternates: { canonical: `https://remotejobs44.com/jobs/${(await params).id}` },
     };
   } catch {
-    return { title: 'Remote Job' };
+    return { title: 'Job details temporarily unavailable', robots: { index: false, follow: true } };
   }
 }
 

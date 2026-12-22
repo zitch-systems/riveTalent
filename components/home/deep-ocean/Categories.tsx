@@ -1,11 +1,7 @@
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 
-// Browse-by-category grid. Each tile links to /jobs/category/<slug>
-// (slugs from lib/seo-slices.ts). --cat-bg / --cat-fg set inline per tile.
-// Counts come live from fetchCategoryCounts (keyed by the same slug, which
-// equals the DB `category` value); falls back to a generic label when a
-// count is unavailable so we never render "0 open roles" from a query miss.
 interface Cat {
   slug: string;
   name: string;
@@ -13,10 +9,6 @@ interface Cat {
   fg: string;
   icon: ReactNode;
 }
-
-// Exported so the page fetches every count in one place and shares the map
-// with the listings filter rail.
-export const CATEGORY_SLUGS = ['engineering', 'design', 'marketing', 'data', 'finance', 'operations', 'hr', 'sales'];
 
 const CATS: Cat[] = [
   {
@@ -40,7 +32,7 @@ const CATS: Cat[] = [
     icon: <><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></>,
   },
   {
-    slug: 'operations', name: 'Customer Support', bg: '#fff7ed', fg: '#ea580c',
+    slug: 'operations', name: 'Operations', bg: '#fff7ed', fg: '#ea580c',
     icon: <><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></>,
   },
   {
@@ -53,36 +45,31 @@ const CATS: Cat[] = [
   },
 ];
 
-export function Categories({ counts = {} }: { counts?: Record<string, number> }) {
+export function Categories() {
   return (
     <section className="sec sec--tint">
       <div className="wrap">
-        <div className="section-head">
-          <span className="section-kicker">Browse by category</span>
-          <h2>Wherever your skills are, there&apos;s a remote role</h2>
-          <p>10+ categories, updated daily. Pick a lane and jump straight into live openings.</p>
+        <div className="discover-heading">
+          <h2>Browse by category</h2>
+          <Link href="/jobs">All jobs <span aria-hidden>→</span></Link>
         </div>
         <div className="cat-grid">
           {CATS.map(c => {
-            const n = counts[c.slug];
             return (
               <Link
                 key={c.slug}
                 className="cat-tile"
-                href={`/jobs/category/${c.slug}`}
+                prefetch={false}
+                href={`/jobs?category=${c.slug}`}
                 style={{ ['--cat-bg' as string]: c.bg, ['--cat-fg' as string]: c.fg }}
               >
                 <span className="ci">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                     {c.icon}
                   </svg>
                 </span>
                 <span className="cn">{c.name}</span>
-                <span className="cc">
-                  {n && n > 0
-                    ? <><b>{n.toLocaleString()}</b> open {n === 1 ? 'role' : 'roles'}</>
-                    : 'Browse open roles'}
-                </span>
+                <ArrowUpRight size={17} className="cat-arrow" aria-hidden />
               </Link>
             );
           })}

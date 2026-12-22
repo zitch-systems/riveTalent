@@ -48,10 +48,10 @@ export const metadata: Metadata = {
   // of the homepage. With no default, those pages self-canonicalize (correct);
   // content pages set their own `alternates.canonical` explicitly.
   title: { default: 'RemoteJobs44 – Remote Jobs in Nigeria & Worldwide', template: '%s | RemoteJobs44' },
-  description: 'Find 70,000+ verified remote jobs from top global companies. Search engineering, design, marketing, finance, and more. Browse free.',
+  description: 'Find remote jobs from top global companies. Search engineering, design, marketing, finance, and more. Browse free.',
   keywords: [
     'remote jobs Nigeria', 'work from home Nigeria', 'remote work Africa', 'online jobs Nigeria',
-    'remote jobs 2025', 'remote jobs Lagos', 'remote jobs Abuja', 'remote engineering jobs',
+    'remote jobs Lagos', 'remote jobs Abuja', 'remote engineering jobs',
     'remote design jobs', 'remote marketing jobs', 'remote finance jobs', 'work from home Africa',
     'global remote jobs', 'telecommute jobs Nigeria', 'work remotely Nigeria'
   ],
@@ -59,10 +59,10 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website', locale: 'en_NG', siteName: 'RemoteJobs44',
     title: 'RemoteJobs44 – Find Remote Jobs in Nigeria & Worldwide',
-    description: 'Browse 70,000+ verified remote jobs. Engineering, design, marketing and more.',
+    description: 'Browse remote jobs. Engineering, design, marketing and more.',
     images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RemoteJobs44 – Remote Jobs Board' }],
   },
-  twitter: { card: 'summary_large_image', title: 'RemoteJobs44 – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
+  twitter: { card: 'summary_large_image', title: 'RemoteJobs44 – Remote Jobs', description: 'Find remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -109,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               '@id': 'https://remotejobs44.com/#website',
               name:'RemoteJobs44',
               url: 'https://remotejobs44.com',
-              description:'Remote job board for Nigerian and African job seekers. 70,000+ verified fully-remote roles — engineering, design, marketing, product and more. Browse free.',
+              description:'Job board for remote work worldwide. remote roles — engineering, design, marketing, product and more. Browse free.',
               potentialAction:{
                 '@type':'SearchAction',
                 target:{ '@type':'EntryPoint', urlTemplate:'https://remotejobs44.com/jobs?q={search_term_string}' },
@@ -157,9 +157,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               inLanguage: 'en',
               isAccessibleForFree: true,
               publisher: { '@id': 'https://remotejobs44.com/#organization' },
-              description: 'Subscription remote job board for African talent applying to global companies — 70,000+ verified fully-remote roles, application tracking, AI CV review and AI interview prep.',
+              description: 'A global job board with application tracking, CV review and interview preparation.',
               featureList: [
-                'Search 70,000+ verified fully-remote jobs from global companies',
+                'Search remote jobs from global companies',
                 'Filter by category, country, region, timezone, skill and salary',
                 'Application tracker',
                 'AI CV review with ATS keyword gaps and a 0–100 score',

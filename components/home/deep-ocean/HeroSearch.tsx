@@ -1,46 +1,43 @@
-'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { MapPin, Search, ChevronDown } from 'lucide-react';
+import { COUNTRIES, COUNTRY_GROUPS } from '@/lib/jobs/countries';
 
-// Hero search island: input + "Search Jobs" → /jobs?q=<value>.
-// Trending chips below navigate to category queries.
+const shortcuts = [
+  ['Entry level', 'level=entry'],
+  ['Part-time', 'type=part-time'],
+  ['Worldwide', 'country=worldwide'],
+];
+
+// A GET form works before hydration and makes every search shareable.
 export function HeroSearch() {
-  const router = useRouter();
-  const [q, setQ] = useState('');
-
-  function go() {
-    const v = q.trim();
-    router.push(v ? `/jobs?q=${encodeURIComponent(v)}` : '/jobs');
-  }
-
-  const chips = ['Engineering', 'Design', 'Data', 'Marketing'];
-  const chipLabels: Record<string, string> = { Data: 'Data & AI' };
-
   return (
     <>
-      <div className="hb-search" role="search">
-        <svg className="s-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="8" />
-          <path d="M21 21l-4.3-4.3" />
-        </svg>
-        <input
-          type="text"
-          placeholder="Search remote jobs by role or skill…"
-          aria-label="Search jobs"
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') go(); }}
-        />
-        <button type="button" className="btn btn-primary" onClick={go}>Search Jobs</button>
-      </div>
-      <div className="hb-chips">
-        <span className="lbl">Trending:</span>
-        {chips.map(c => (
-          <a key={c} className="hb-chip" href={`/jobs?q=${encodeURIComponent(c)}`}>
-            {chipLabels[c] ?? c}
-          </a>
+      <form className="discover-search" role="search" action="/jobs" method="get">
+        <label>
+          <Search size={21} aria-hidden />
+          <input name="q" aria-label="Search jobs" type="search" placeholder="Job title or skill" maxLength={200} />
+        </label>
+        <label>
+          <MapPin size={20} aria-hidden />
+          <select aria-label="Hiring location" name="country" defaultValue="">
+            <option value="">Any location</option>
+            {COUNTRY_GROUPS.map(group => (
+              <optgroup key={group} label={group}>
+                {COUNTRIES.filter(c => c.group === group).map(c => (
+                  <option key={c.value} value={c.value}>{c.label.replace(/^\S+\s/, '')}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden />
+        </label>
+        <button type="submit">Search jobs</button>
+      </form>
+      <nav className="shortcuts" aria-label="Quick searches">
+        {shortcuts.map(([label, params]) => (
+          <Link key={label} href={'/jobs?' + params} prefetch={false}>{label}</Link>
         ))}
-      </div>
+      </nav>
     </>
   );
 }

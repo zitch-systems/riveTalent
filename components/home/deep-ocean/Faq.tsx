@@ -1,12 +1,12 @@
 const FAQS = [
   {
     q: 'Is it really free to browse?',
-    a: 'Yes. Browse roles and filter by category, location and date without a card. A subscription or eligible free trial may be needed to unlock an application link.',
+    a: 'Yes. Browse roles and filter by category, location and date without a card. New accounts get up to three applications in the first seven days.',
     open: true,
   },
   {
     q: 'What do I get with a Day Pass vs Pro?',
-    a: 'The ₦500 Day Pass unlocks every apply link and email for 24 hours. Pro (₦2,999/mo) adds unlimited unlocks, one-click apply with a saved CV, application tracking, and early access to featured roles.',
+    a: 'The ₦500 Day Pass covers up to 10 applications in 24 hours. Pro includes unlimited applications, employer profiles and daily alerts for ₦2,999 a month or ₦29,999 a year.',
   },
   {
     q: 'Does remote mean I can apply from any country?',
@@ -24,7 +24,7 @@ export function Faq() {
       <div className="wrap">
         <div className="section-head">
           <span className="section-kicker">Questions</span>
-          <h2>Everything you need to know</h2>
+          <h2>Common questions</h2>
         </div>
         <div className="faq-grid">
           {FAQS.map(f => (

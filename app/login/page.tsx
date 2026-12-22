@@ -1,6 +1,6 @@
 'use client';
+import { AvailabilityNotice } from '@/components/ui/AvailabilityNotice';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -268,6 +268,7 @@ function LoginForm() {
   return (
     <div className="w-full max-w-[416px]">
       <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Welcome back</h1>
+      <AvailabilityNotice />
       <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
         New to RemoteJobs44?{' '}
         <Link href="/register" className="font-semibold text-[var(--brand-700)] no-underline hover:underline dark:text-[var(--brand-400)]">
@@ -342,7 +343,7 @@ function LoginForm() {
               value={email} onChange={e => setEmail(e.target.value)}
               placeholder="you@email.com"
               disabled={loading}
-              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
+              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-base text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
             />
           </div>
         </div>
@@ -357,7 +358,7 @@ function LoginForm() {
               value={password} onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
               disabled={loading}
-              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
+              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-base text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
             />
             <button type="button" onClick={() => setShowPass(!showPass)}
               className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-[var(--fg-4)] hover:text-[var(--fg-2)]"
@@ -445,19 +446,19 @@ export default function LoginPage() {
 
           <div className="relative z-[2] my-auto max-w-[440px]">
             <span className="eyebrow-pill" style={{ background: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.18)', color: '#dbeafe' }}>
-              <span className="dot" />Fresh remote roles, updated daily
+              <span className="dot" />Your job search
             </span>
             <h2 className="mb-3.5 mt-[18px] font-display text-[clamp(2rem,3vw,2.85rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-white">
-              Your next remote role is already posted.
+              Pick up where you left off.
             </h2>
             <p className="mb-[26px] text-[17px] leading-[1.55] text-[#aebfd6]">
-              Pick up where you left off — saved searches, tracked applications, and one-click apply, all in one place.
+              Return to your shortlist, review requirements and keep track of your next steps.
             </p>
             <ul className="flex list-none flex-col gap-[13px] p-0">
               {[
-                'Every listing verified genuinely remote',
-                'Salary shown upfront, in USD',
-                'Track every application to offer',
+                'Filter by hiring location',
+                'Compare published salary ranges',
+                'Organise your applications',
               ].map(point => (
                 <li key={point} className="flex items-center gap-3 text-[14.5px] text-[#d7e2f1]">
                   <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[rgba(34,197,94,0.18)] text-[#5fd99a]">
@@ -469,17 +470,10 @@ export default function LoginPage() {
             </ul>
           </div>
 
-          <div className="relative z-[2] mt-[34px] flex items-center gap-3.5 rounded-2xl border border-white/[0.12] bg-white/[0.06] p-4">
-            <Image src="/redesign/people-4-portrait.jpg" alt="Adaeze O." width={46} height={46} sizes="46px" className="h-[46px] w-[46px] shrink-0 rounded-full object-cover" />
-            <div>
-              <div className="text-[13.5px] leading-[1.5] text-[#eaf0f9]">&ldquo;Two interviews in my first week — I&apos;d never seen so many genuinely remote roles in one place.&rdquo;</div>
-              <div className="mt-[3px] text-[12.5px] text-[#9fb2cf]">Adaeze O. · Frontend Engineer → Vercel</div>
-            </div>
-          </div>
         </aside>
 
         {/* Form panel */}
-        <main className="relative flex items-center justify-center px-8 py-12">
+        <div className="relative flex items-center justify-center px-5 sm:px-8 py-16">
           <ThemeToggle />
           <Suspense fallback={
             <div className="w-full max-w-[416px] animate-pulse">
@@ -490,7 +484,7 @@ export default function LoginPage() {
           }>
             <LoginForm />
           </Suspense>
-        </main>
+        </div>
       </div>
     </div>
   );

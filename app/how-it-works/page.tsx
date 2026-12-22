@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { n: 1, icon: Search,     title: 'Browse for free', body: 'Search 70,000+ remote jobs from 8+ aggregators and direct ATS feeds, refreshed every 6 hours. No signup required to browse.' },
-  { n: 2, icon: Filter,     title: 'Filter aggressively', body: 'Filter by category, role, country, timezone, salary, and posting date. Save searches and bookmark roles to revisit.' },
-  { n: 3, icon: CreditCard, title: 'Unlock apply links', body: 'A ₦500 Day Pass gives 24 hours of full access with 10 applications. Or go Pro for unlimited applications + AI tools.' },
+  { n: 1, icon: Search,     title: 'Browse for free', body: 'Search employer listings by job title or skill. You can browse without an account.' },
+  { n: 2, icon: Filter,     title: 'Check the hiring location', body: 'Filter by category, role, country, timezone, salary, and posting date. Save searches and bookmark roles to revisit.' },
+  { n: 3, icon: CreditCard, title: 'Unlock apply links', body: 'Start with up to three applications in your first seven days. A ₦500 Day Pass covers up to 10 applications in 24 hours. Pro includes unlimited applications.' },
   { n: 4, icon: Brain,      title: 'AI CV review', body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords, and rewrite tips. Tailor your CV before applying.' },
   { n: 5, icon: FileText,   title: 'AI interview prep', body: 'Type a role + level, get behavioural and technical questions with answer skeletons. Practice before the call.' },
-  { n: 6, icon: Send,       title: 'Track applications', body: 'Every apply is saved to your tracker. Status updates as you progress through interviews. Never lose track of where you stand.' },
+  { n: 6, icon: Send,       title: 'Track applications', body: 'Complete the application with the employer, then update your tracker as you move through interviews.' },
 ];
 
 export default function HowItWorks() {
@@ -33,11 +33,11 @@ export default function HowItWorks() {
           From browsing to landing a remote job
         </h1>
         <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          RemoteJobs44 takes you from &ldquo;where do I even start&rdquo; to &ldquo;I got the offer&rdquo; — with honest pricing built for African talent and AI tools that make a real difference.
+          Find roles that fit your location and skills, prepare your CV and follow up with employers.
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {STEPS.map(({ n, icon: Icon, title, body }) => (
           <div key={n} className="card p-5 flex items-start gap-4">
             <div className="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0 font-display font-extrabold text-xl">
@@ -56,7 +56,7 @@ export default function HowItWorks() {
       <div className="card p-6 mt-8 bg-brand-50/40 dark:bg-brand-900/10 border-brand-200 dark:border-brand-800 text-center">
         <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-2">Ready to start?</h2>
         <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
-          Browse free, then unlock with a ₦500 Day Pass when you find roles worth applying to.
+          Browse for free. Register to save roles and try applying.
         </p>
         <div className="flex gap-3 justify-center flex-wrap">
           <Link href="/jobs" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">

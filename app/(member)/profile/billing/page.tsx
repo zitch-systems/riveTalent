@@ -164,7 +164,7 @@ export default function BillingPage() {
                 <Calendar className="w-3 h-3" />
                 {subscription.status === 'cancelled'
                   ? `Access ends ${new Date(subscription.current_period_end).toLocaleDateString()}`
-                  : `Renews ${new Date(subscription.current_period_end).toLocaleDateString()}`}
+                  : `Access through ${new Date(subscription.current_period_end).toLocaleDateString()}`}
               </p>
             )}
           </div>

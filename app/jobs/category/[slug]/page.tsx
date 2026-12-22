@@ -1,3 +1,4 @@
+import { ListingUnavailable } from '@/components/jobs/ListingUnavailable';
 // app/jobs/category/[slug]/page.tsx
 // Programmatic SEO landing page for each job category. Server-rendered with
 // per-slug metadata so Google / Bing / AI search engines can index each one.
@@ -48,18 +49,22 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   let total = 0;
   try {
     const supabase = createAdminSupabaseClient();
-    const { data, count } = await supabase
+    const { data, count, error } = await supabase
       .from('jobs')
       .select('id, title, company, location, posted_at', { count: 'exact' })
       .eq('is_active', true)
       .or(notExpired())
       .or(NOT_FLAGGED)
       .eq('category', cat.slug)
+      .eq('workplace_type', 'remote')
       .order('posted_at', { ascending: false })
       .limit(30);
+    if (error) throw error;
     jobs = data ?? [];
     total = count ?? jobs.length;
-  } catch {}
+  } catch {
+    return <ListingUnavailable title="Category listings temporarily unavailable" retry={`/jobs?category=${cat.slug}`} />;
+  }
 
   // 5 sibling categories + 4 skills, so PageRank flows back into the SEO
   // surface. Skills are sampled from the top of the catalogue (the most
