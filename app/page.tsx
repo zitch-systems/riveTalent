@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import ReactDOM from 'react-dom';
 import { fetchLandingJobs } from '@/components/home/deep-ocean/data';
@@ -11,7 +12,7 @@ import { CtaBand } from '@/components/home/deep-ocean/CtaBand';
 import './discover.css';
 
 export const metadata: Metadata = {
-  title: 'Find Remote Jobs by Role and Location',
+  title: 'Find Remote Jobs by Role and Location | RemoteJobs44',
   description: 'Browse remote jobs by skill and location. Check hiring restrictions, compare published salaries and save roles for later.',
   alternates: { canonical: '/' },
 };
@@ -28,7 +29,7 @@ export default async function HomePage() {
         <div className="board-notice" role="status">
           <div className="wrap">
             <strong>Live listings are temporarily unavailable.</strong>{' '}
-            <a href="/jobs">Retry job search</a> or <a href="/resources">explore career guides</a>.
+            <Link href="/jobs" prefetch={false}>Retry job search</Link> or <Link href="/resources">explore career guides</Link>.
           </div>
         </div>
       )}

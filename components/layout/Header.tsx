@@ -136,7 +136,7 @@ export function Header() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-0.5 ml-2">
+        <nav className="hidden lg:flex items-center gap-0.5 ml-2">
           {NAV_LINKS.map(link => (
             <Link key={link.href} aria-current={pathname === link.href ? "page" : undefined} href={link.href} className={cn(
               'px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150',
@@ -166,7 +166,7 @@ export function Header() {
           {/* Auth */}
           {mounted && (
             isLoggedIn() ? (
-              <div ref={userRef} className="relative hidden md:block">
+              <div ref={userRef} className="relative hidden lg:block">
                 <button
                   onClick={() => setUserOpen(o => !o)}
                   className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-stone-100 dark:hover:bg-[#0a1628] transition-colors"
@@ -237,7 +237,7 @@ export function Header() {
                 )}
               </div>
             ) : (
-              <div className="hidden md:flex items-center gap-2">
+              <div className="hidden lg:flex items-center gap-2">
                 <Link href="/login"
                   className="px-4 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-[#1e3a5f] rounded-lg hover:bg-stone-50 dark:hover:bg-[#0a1628] transition-all">
                   Log in
@@ -255,9 +255,9 @@ export function Header() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             id="menu-trigger" aria-controls="mobile-links" aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
-            // 44px square: an Apple-HIG tap target. md:hidden, so this only
+            // 44px square: an Apple-HIG tap target. lg:hidden, so this only
             // affects the mobile bar — the desktop chrome is unchanged.
-            className="md:hidden w-11 h-11 flex flex-col items-center justify-center gap-[5px] rounded-lg border border-stone-200 dark:border-[#1e3a5f] hover:bg-stone-100 dark:hover:bg-[#0a1628] transition-colors"
+            className="lg:hidden w-11 h-11 flex flex-col items-center justify-center gap-[5px] rounded-lg border border-stone-200 dark:border-[#1e3a5f] hover:bg-stone-100 dark:hover:bg-[#0a1628] transition-colors"
           >
             <span className={cn('block w-4 h-[1.5px] bg-stone-600 dark:bg-stone-300 rounded-full transition-all duration-200', mobileMenuOpen && 'translate-y-[6.5px] rotate-45')} />
             <span className={cn('block w-4 h-[1.5px] bg-stone-600 dark:bg-stone-300 rounded-full transition-all duration-200', mobileMenuOpen && 'opacity-0')} />
@@ -269,7 +269,7 @@ export function Header() {
       {/* Mobile menu — app-menu-top keeps it pinned directly under the
           (now safe-area-aware) header instead of a hard-coded top-[68px]. */}
       <div id="mobile-links" hidden={!mobileMenuOpen} className={cn(
-        'md:hidden fixed app-menu-top left-0 right-0 z-40 bg-white dark:bg-[#0a1628] border-b border-stone-200 dark:border-[#1e3a5f] shadow-lg transition-all duration-300 overflow-y-auto',
+        'lg:hidden fixed app-menu-top left-0 right-0 z-40 bg-white dark:bg-[#0a1628] border-b border-stone-200 dark:border-[#1e3a5f] shadow-lg transition-all duration-300 overflow-y-auto',
         mobileMenuOpen ? 'max-h-[calc(100dvh-148px)] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
       )}>
         <div className="p-4 space-y-1">

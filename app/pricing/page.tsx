@@ -77,7 +77,7 @@ const PLANS = [
       { text: 'Ongoing job alerts', ok: true },
       { text: 'Priority support', ok: true },
       { text: 'One-time payment', ok: true },
-      { text: '30 days of access', ok: true },
+      { text: 'One month of access', ok: true },
     ],
   },
   {
@@ -197,7 +197,7 @@ function PricingContent() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto px-5 py-16">
+    <div className="max-w-[1200px] mx-auto px-5 py-9 md:py-16">
       <AvailabilityNotice />
       {returning && (
         <div role="status" className="mb-6 p-5 rounded-xl bg-blue-50 text-blue-950 dark:bg-blue-950 dark:text-blue-100">
@@ -222,18 +222,18 @@ function PricingContent() {
       )}
 
       {/* Header */}
-      <div className="text-center mb-14">
-        <h1 className="font-display font-extrabold text-4xl md:text-5xl text-stone-900 dark:text-stone-100 tracking-tight mb-4">
+      <div className="text-center mb-6">
+        <h1 className="font-display font-extrabold text-[30px] leading-tight md:text-5xl text-stone-900 dark:text-stone-100 tracking-tight mb-4">
           Plans for every job seeker
         </h1>
-        <p className="text-stone-600 dark:text-stone-300 text-lg max-w-xl mx-auto">
+        <p className="text-stone-600 dark:text-stone-300 text-base md:text-lg max-w-xl mx-auto">
           Browse free and use up to 3 applications in your first week. Choose a Day Pass for 24 hours or Pro for ongoing access.
         </p>
       </div>
 
       {/* Limited-time promo banner — reinforces the struck-through anchor prices below */}
-      <div className="flex justify-center mb-12">
-        <span className="inline-flex max-w-full items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 text-accent text-xs font-bold uppercase tracking-wider text-center">
+      <div className="flex justify-center mb-9">
+        <span className="inline-flex max-w-full items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs dark:bg-amber-950 dark:text-amber-100 font-bold uppercase tracking-wider text-center">
           <PartyPopper className="w-4 h-4" />
           Limited-time launch promo · save up to 75%
         </span>
@@ -295,7 +295,7 @@ function PricingContent() {
                   // Per-month framing for the annual plan (₦29,999 / 12 ≈ ₦2,500).
                   // Kept as a guarded regression check in tests/e2e/pricing.spec.ts.
                   <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">
-                    <span className="text-accent font-semibold">= ₦2,500/mo</span>
+                    <span className="text-amber-800 dark:text-amber-300 font-semibold">= ₦2,500/mo</span>
                   </p>
                 )}
               </div>

@@ -322,7 +322,7 @@ describe('POST happy path', () => {
 describe('GET', () => {
   it('401 when unauthenticated', async () => {
     authUser = null;
-    const res = await GET();
+    const res = await GET(new NextRequest('https://example.test/api/applications'));
     expect(res.status).toBe(401);
   });
 
@@ -334,7 +334,7 @@ describe('GET', () => {
       }
       return {};
     };
-    const res = await GET();
+    const res = await GET(new NextRequest('https://example.test/api/applications'));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.applications).toHaveLength(1);
@@ -354,7 +354,7 @@ describe('GET', () => {
       ? { data: [{ id: JOB_UUID, title: 'Engineer', company: 'Acme', logo: 'https://cdn.test/acme.png' }] }
       : {};
 
-    const json = await (await GET()).json();
+    const json = await (await GET(new NextRequest('https://example.test/api/applications'))).json();
     expect(json.applications[0]).toMatchObject({ company: 'Acme', companyLogo: 'https://cdn.test/acme.png' });
   });
 
@@ -380,7 +380,7 @@ describe('GET', () => {
     };
     const channelReq = { url: `https://example.test/api/applications?channel=${JOB_UUID}` } as any;
     expect((await GET(channelReq)).status).toBe(403);
-    expect((await GET()).status).toBe(200);
+    expect((await GET(new NextRequest('https://example.test/api/applications'))).status).toBe(200);
   });
 });
 

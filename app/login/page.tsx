@@ -3,8 +3,7 @@ import { AvailabilityNotice } from '@/components/ui/AvailabilityNotice';
 import Link from 'next/link';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
-import { Eye, EyeOff, Mail, Lock, Check, Moon, Sun, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Check, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
@@ -12,24 +11,6 @@ import { resolvePlan } from '@/lib/auth/plan';
 import { describeAuthCallbackError } from '@/lib/auth/callback-error';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { ResendVerificationLink } from '@/components/auth/ResendVerificationLink';
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  const isDark = theme === 'dark';
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      aria-label="Toggle dark mode"
-      aria-pressed={mounted ? isDark : undefined}
-      className="absolute top-5 right-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-2)] bg-[var(--bg-card)] text-[var(--fg-3)] transition-colors hover:text-[var(--brand-600)] dark:hover:text-[var(--brand-400)]"
-    >
-      {mounted && isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-    </button>
-  );
-}
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -267,7 +248,7 @@ function LoginForm() {
 
   return (
     <div className="w-full max-w-[416px]">
-      <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Welcome back</h1>
+      <h1 className="font-display text-[26px] sm:text-[30px] leading-tight font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Welcome back</h1>
       <AvailabilityNotice />
       <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
         New to RemoteJobs44?{' '}
@@ -473,8 +454,7 @@ export default function LoginPage() {
         </aside>
 
         {/* Form panel */}
-        <div className="relative flex items-center justify-center px-5 sm:px-8 py-16">
-          <ThemeToggle />
+        <div className="relative flex items-center justify-center px-5 sm:px-8 py-9 md:py-16">
           <Suspense fallback={
             <div className="w-full max-w-[416px] animate-pulse">
               <div className="skeleton mb-4 h-10 w-full rounded" />

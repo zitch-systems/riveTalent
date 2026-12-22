@@ -8,7 +8,7 @@
 //
 // State lives in the URL — each control updates the querystring via
 // router.push, which re-runs the server component's data fetch.
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Search, SlidersHorizontal, X, MapPin, Banknote, Briefcase, TrendingUp,
@@ -168,7 +168,7 @@ export function JobsFiltersBar() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
-  const [searchInput, setSearchInput] = useState(searchParams.get('q') ?? '');
+  const searchField = useRef<HTMLInputElement>(null);
   // useTransition surfaces the in-flight SSR navigation so the search
   // input can spin and the Search button can show "Searching…" while
   // the new /jobs?q=... route is rendered. Without this the user sees
@@ -176,7 +176,6 @@ export function JobsFiltersBar() {
   const [isPending, startTransition] = useTransition();
 
   const q           = searchParams.get('q')           ?? '';
-  const previousQ = useRef(q);
   const category    = (searchParams.get('category')   ?? 'all') as JobCategory | 'all';
   const type        = searchParams.get('type')        ?? '';
   const level       = searchParams.get('level')       ?? '';
@@ -196,20 +195,19 @@ export function JobsFiltersBar() {
 
   const effectiveSort = SORTS.some(s => s.value === sort) ? sort : 'newest';
 
-  // The initial state already comes from q. Skipping the redundant first
-  // sync prevents hydration from erasing text a user enters immediately.
-  useEffect(() => {
-    if (q === previousQ.current) return;
-    previousQ.current = q;
-    setSearchInput(q);
-  }, [q]);
+  // Leave the draft in the native input so typing before hydration is safe.
+  // key={q} below also restores the correct value on history navigation.
+  function keyword() {
+    return (searchField.current?.value ?? q).trim();
+  }
 
   function setParam(key: string, value: string) {
     const p = new URLSearchParams(searchParams.toString());
     if (value && (value !== 'all' || key === 'workplace')) p.set(key, value); else p.delete(key);
     // Preserve a keyword entered just before changing another filter.
-    if (key !== 'q' && searchInput.trim() !== q) {
-      if (searchInput.trim()) p.set('q', searchInput.trim()); else p.delete('q');
+    const searchInput = keyword();
+    if (key !== 'q' && searchInput !== q) {
+      if (searchInput) p.set('q', searchInput); else p.delete('q');
     }
     if (key === 'workplace') p.delete('remote');
     // The backend uses country before region. Prevent a visible region chip
@@ -220,13 +218,14 @@ export function JobsFiltersBar() {
     startTransition(() => { router.push(`/jobs?${p.toString()}`, { scroll: false }); });
   }
   function handleSearch() {
+    const searchInput = keyword();
     const p = new URLSearchParams(searchParams.toString());
-    if (searchInput.trim()) p.set('q', searchInput.trim()); else p.delete('q');
+    if (searchInput) p.set('q', searchInput); else p.delete('q');
     p.delete('page');
     startTransition(() => { router.push(`/jobs?${p.toString()}`, { scroll: false }); });
   }
   function clearAll() {
-    setSearchInput('');
+    if (searchField.current) searchField.current.value = '';
     startTransition(() => { router.push('/jobs'); });
   }
 
@@ -242,8 +241,9 @@ export function JobsFiltersBar() {
           )}
           <input
             type="search" aria-label="Search jobs" maxLength={200}
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
+            ref={searchField}
+            key={q}
+            defaultValue={q}
             onKeyDown={e => {
               // Skip Enter while an IME composition session is in progress
               // (CJK input methods use Enter to confirm candidate text and
@@ -259,9 +259,9 @@ export function JobsFiltersBar() {
             className="min-w-0 flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 disabled:opacity-60"
             disabled={isPending}
           />
-          {searchInput && (
+          {q && (
             <button
-              onClick={() => { setSearchInput(''); setParam('q', ''); }}
+              onClick={() => setParam('q', '')}
               aria-label="Clear search"
               className="p-3 -m-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
             >

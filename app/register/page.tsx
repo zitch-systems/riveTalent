@@ -4,31 +4,12 @@ import { AvailabilityNotice } from '@/components/ui/AvailabilityNotice';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
-import { Eye, EyeOff, Mail, Lock, User, Check, Moon, Sun, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Check, ArrowRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore, useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
 import { passwordChecks, validatePassword, friendlyAuthError } from '@/lib/auth/password';
 import { setRememberChoice } from '@/lib/auth/remember';
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  const isDark = theme === 'dark';
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      aria-label="Toggle dark mode"
-      aria-pressed={mounted ? isDark : undefined}
-      className="absolute top-5 right-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-2)] bg-[var(--bg-card)] text-[var(--fg-3)] transition-colors hover:text-[var(--brand-600)] dark:hover:text-[var(--brand-400)]"
-    >
-      {mounted && isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-    </button>
-  );
-}
 
 function StrengthBar({ password }: { password: string }) {
   const checks = passwordChecks(password);
@@ -280,11 +261,10 @@ export default function RegisterPage() {
         </aside>
 
         {/* Form panel */}
-        <div className="relative flex items-center justify-center px-5 sm:px-8 py-16">
-          <ThemeToggle />
+        <div className="relative flex items-center justify-center px-5 sm:px-8 py-9 md:py-16">
 
           <div className="w-full max-w-[416px]">
-            <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Create your free account</h1>
+            <h1 className="font-display text-[26px] sm:text-[30px] leading-tight font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Create your free account</h1>
       <AvailabilityNotice />
             <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
               Already have an account?{' '}

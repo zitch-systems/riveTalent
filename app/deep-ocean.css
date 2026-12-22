@@ -683,7 +683,7 @@
 .search-page .toolbar > div:first-child { min-width:0; overflow-wrap:anywhere; }
 .search-page .pager { flex-wrap:wrap; }
 .search-page .search-controls input[type=search] { font-size:16px; padding:0; box-shadow:none; }
-.search-page .search-controls input::-webkit-search-cancel-button { display:none; }
+.search-page .search-controls input:not(:placeholder-shown):has(+ button)::-webkit-search-cancel-button { display:none; }
 .search-page article { min-width:0; overflow-wrap:anywhere; }
 @media (max-width:640px) {
   .deep-ocean .job-search-banner h1 { font-size:28px; }
