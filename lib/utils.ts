@@ -1,8 +1,20 @@
 // lib/utils.ts
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 import { formatDistanceToNow, format } from 'date-fns';
 import type { JobCategory } from './types';
+
+// tailwind-merge only knows Tailwind's default scales. Register the custom
+// font sizes and shadows from tailwind.config.js, otherwise it reads
+// `text-display-2` as a text colour and drops it next to `text-ink`.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ['2xs', 'md', 'display-1', 'display-2', 'display-3', 'fluid-h2', 'fluid-lead'],
+      shadow: ['xs', 'card', 'raised', 'float', 'glow', 'sm-brand', 'md-brand', 'lg-brand', 'xl-brand'],
+    },
+  },
+});
 
 // Proper Tailwind class merging — resolves conflicts (e.g. p-2 + p-4 → p-4)
 export function cn(...inputs: ClassValue[]) {
@@ -40,12 +52,12 @@ export function formatSalary(min?: number, max?: number, currency = 'USD'): stri
     const amount = scaled ? n / 1000 : n;
     try {
       const formatted = new Intl.NumberFormat(undefined, {
-        style: 'currency', currency: code, minimumFractionDigits: scaled ? 1 : 0,
+        style: 'currency', currency: code, minimumFractionDigits: 0,
         maximumFractionDigits: scaled ? 1 : 0,
       }).format(amount);
       return scaled ? `${formatted}k` : formatted;
     } catch {
-      const formatted = new Intl.NumberFormat(undefined, { minimumFractionDigits: scaled ? 1 : 0, maximumFractionDigits: scaled ? 1 : 0 }).format(amount);
+      const formatted = new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: scaled ? 1 : 0 }).format(amount);
       return scaled ? `${code} ${formatted}k` : `${code} ${formatted}`;
     }
   };

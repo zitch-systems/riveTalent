@@ -184,7 +184,7 @@ export default function AgentPortalPage() {
           </div>
           <div className="space-y-2">
             {stats!.planBreakdown.map(row => (
-              <div key={row.plan} className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-[#1e2d4a] last:border-0">
+              <div key={row.plan} className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-night-700 last:border-0">
                 <div className="flex items-center gap-2">
                   <span className="badge bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-400">{planLabel(row.plan)}</span>
                   <span className="text-sm text-slate-500 dark:text-slate-400">{row.count} {row.count === 1 ? 'payment' : 'payments'}</span>
@@ -207,7 +207,7 @@ export default function AgentPortalPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-slate-400 border-b border-slate-100 dark:border-[#1e2d4a]">
+                <tr className="text-left text-xs text-slate-400 border-b border-slate-100 dark:border-night-700">
                   <th className="py-2 pr-4 font-medium">Plan</th>
                   <th className="py-2 pr-4 font-medium">Billing</th>
                   <th className="py-2 pr-4 font-medium text-right">Amount</th>
@@ -218,7 +218,7 @@ export default function AgentPortalPage() {
               </thead>
               <tbody>
                 {stats!.recent.map((r, i) => (
-                  <tr key={i} className="border-b border-slate-50 dark:border-[#162033] last:border-0">
+                  <tr key={i} className="border-b border-slate-50 dark:border-night-850 last:border-0">
                     <td className="py-2.5 pr-4"><span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{planLabel(r.plan)}</span></td>
                     <td className="py-2.5 pr-4 text-slate-500 dark:text-slate-400">{billingLabel(r.billing)}</td>
                     <td className="py-2.5 pr-4 text-right tabular-nums text-slate-500 dark:text-slate-400">{naira(r.amount)}</td>
@@ -240,7 +240,7 @@ export default function AgentPortalPage() {
       </div>
 
       {/* How it works */}
-      <div className="card p-5 sm:p-6 bg-slate-50/60 dark:bg-[#0d1a2e]">
+      <div className="card p-5 sm:p-6 bg-slate-50/60 dark:bg-night-900">
         <h2 className="font-bold text-sm text-slate-900 dark:text-slate-100 mb-3">How it works</h2>
         <ol className="space-y-2 text-sm text-slate-500 dark:text-slate-400 list-decimal list-inside">
           <li>Share your referral link anywhere you have an audience.</li>

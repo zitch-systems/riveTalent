@@ -12,7 +12,7 @@ describe('formatSalary', () => {
 
   it('preserves a legitimate zero floor and formats a single bound', () => {
     expect(formatSalary(0, 50_000, 'USD')).toContain('$0');
-    expect(formatSalary(undefined, 50_000, 'USD')).toContain('Up to $50.0k');
+    expect(formatSalary(undefined, 50_000, 'USD')).toContain('Up to $50k');
     expect(formatSalary(50_000, undefined, 'USD')).toMatch(/\+\/yr$/);
   });
 

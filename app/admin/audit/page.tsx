@@ -137,7 +137,7 @@ export default function AdminAuditPage() {
         </div>
         {anyFilter && (
           <button onClick={resetFilters}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             <RotateCcw className="w-3.5 h-3.5" /> Clear filters
           </button>
         )}
@@ -155,7 +155,7 @@ export default function AdminAuditPage() {
         </div>
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Admin email</label>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-[#0d1a2e] border border-stone-200 dark:border-[#1e3a5f] rounded-md">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-md">
             <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
             <input value={adminEmail} onChange={e => setAdminEmail(e.target.value)}
               placeholder="substring…"
@@ -195,7 +195,7 @@ export default function AdminAuditPage() {
               className={cn('px-2.5 py-1 rounded-full text-xs font-bold transition-colors',
                 isActive
                   ? 'bg-brand-700 text-white dark:bg-brand-500'
-                  : 'bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#1e3a5f]'
+                  : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
               )}>
               {c.label}
             </button>
@@ -220,8 +220,8 @@ export default function AdminAuditPage() {
             No audit actions match these filters.
           </div>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
-            <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 bg-stone-50 dark:bg-[#162033] text-xs font-bold uppercase tracking-wider text-stone-400">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
+            <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400">
               <div className="col-span-3">When</div>
               <div className="col-span-3">Admin</div>
               <div className="col-span-3">Action</div>
@@ -239,7 +239,7 @@ export default function AdminAuditPage() {
                   className={cn(
                     'px-4 py-3 transition-colors',
                     hasMetadata
-                      ? 'hover:bg-stone-50 dark:hover:bg-[#162033] cursor-pointer'
+                      ? 'hover:bg-stone-50 dark:hover:bg-night-850 cursor-pointer'
                       : 'cursor-default',
                   )}
                   onClick={hasMetadata ? () => setExpanded(isOpen ? null : r.id) : undefined}>
@@ -271,7 +271,7 @@ export default function AdminAuditPage() {
                     </div>
                   </div>
                   {isOpen && r.metadata && Object.keys(r.metadata).length > 0 && (
-                    <pre className="mt-3 p-3 rounded bg-stone-50 dark:bg-[#0a1628] text-[11px] text-stone-700 dark:text-stone-300 overflow-x-auto max-h-60 whitespace-pre-wrap break-words">
+                    <pre className="mt-3 p-3 rounded bg-stone-50 dark:bg-night-950 text-[11px] text-stone-700 dark:text-stone-300 overflow-x-auto max-h-60 whitespace-pre-wrap break-words">
 {JSON.stringify(r.metadata, null, 2)}
                     </pre>
                   )}
@@ -288,11 +288,11 @@ export default function AdminAuditPage() {
           <p className="text-xs text-stone-400">Page {page} of {pages}</p>
           <div className="flex items-center gap-2">
             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
             <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

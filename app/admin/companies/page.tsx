@@ -252,7 +252,7 @@ export default function AdminCompaniesPage() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={load} disabled={loading || bulkRefreshing}
-            className="flex items-center gap-2 px-3 py-2 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 text-sm font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+            className="flex items-center gap-2 px-3 py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-sm font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
             <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} /> Reload
           </button>
           <button onClick={handleRefreshAll} disabled={loading || bulkRefreshing || companies.length === 0}
@@ -265,7 +265,7 @@ export default function AdminCompaniesPage() {
 
       {/* Filters */}
       <div className="flex gap-2 mb-3 flex-wrap items-center">
-        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#0d1a2e] border border-stone-200 dark:border-[#1e3a5f] rounded-lg w-64">
+        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg w-64">
           <Search className="w-4 h-4 text-stone-400 shrink-0" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search company or slug…"
             className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400" />
@@ -273,7 +273,7 @@ export default function AdminCompaniesPage() {
         <div className="ml-auto flex items-center gap-2">
           <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
           <select value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)}
-            className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-md px-2 py-1.5 bg-white dark:bg-[#0d1a2e] text-stone-700 dark:text-stone-300 cursor-pointer">
+            className="text-xs border border-stone-200 dark:border-night-700 rounded-md px-2 py-1.5 bg-white dark:bg-night-900 text-stone-700 dark:text-stone-300 cursor-pointer">
             <option value="vacancies">Most vacancies</option>
             <option value="name">Name A→Z</option>
             <option value="last_updated">Recently updated</option>
@@ -288,7 +288,7 @@ export default function AdminCompaniesPage() {
             'px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
             platform === 'all'
               ? 'bg-brand-700 text-white dark:bg-brand-500'
-              : 'bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#1e3a5f]'
+              : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
           )}>
           All ({companies.length})
         </button>
@@ -298,7 +298,7 @@ export default function AdminCompaniesPage() {
               'px-3 py-1.5 rounded-full text-xs font-bold transition-colors capitalize',
               platform === p
                 ? 'bg-brand-700 text-white dark:bg-brand-500'
-                : 'bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#1e3a5f]'
+                : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
             )}>
             {p} ({count})
           </button>
@@ -318,8 +318,8 @@ export default function AdminCompaniesPage() {
               : 'No companies match these filters.'}
           </div>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
-            <div className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 bg-stone-50 dark:bg-[#162033] text-xs font-bold uppercase tracking-wider text-stone-400">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
+            <div className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400">
               <div className="col-span-4">Company</div>
               <div className="col-span-2">Platform</div>
               <div className="col-span-2 text-right">Active</div>
@@ -332,7 +332,7 @@ export default function AdminCompaniesPage() {
               const isUnknown    = row.platform === 'unknown' || !row.slug;
               return (
                 <div key={row.company}
-                  className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 items-center hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                  className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 items-center hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                   <div className="col-span-4 min-w-0">
                     <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{row.company}</p>
                     {row.slug && <p className="text-xs text-stone-400 font-mono truncate">{row.slug}</p>}
@@ -358,7 +358,7 @@ export default function AdminCompaniesPage() {
                   <div className="col-span-2 flex justify-end items-center gap-1">
                     {row.apply_url_sample && (
                       <a href={row.apply_url_sample} target="_blank" rel="noopener noreferrer"
-                        className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors"
+                        className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors"
                         title="Open a sample job">
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -374,7 +374,7 @@ export default function AdminCompaniesPage() {
                       className={cn(
                         'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
                         isRefreshing
-                          ? 'bg-stone-100 dark:bg-[#162033] text-stone-500'
+                          ? 'bg-stone-100 dark:bg-night-850 text-stone-500'
                           : 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/30'
                       )}>
                       {isRefreshing

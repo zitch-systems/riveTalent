@@ -77,7 +77,7 @@ export function ResendVerificationLink() {
   }
 
   return (
-    <form onSubmit={handleResend} className="card p-3 mt-3 border-slate-200 dark:border-[#1e3a5f] flex flex-col gap-2">
+    <form onSubmit={handleResend} className="card p-3 mt-3 border-slate-200 dark:border-night-700 flex flex-col gap-2">
       <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
         Email address
       </label>

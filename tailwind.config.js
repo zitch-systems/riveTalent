@@ -1,4 +1,30 @@
 /** @type {import('tailwindcss').Config} */
+
+// RiveTalent AI design tokens. The values live as CSS variables in
+// app/globals.css (light under :root, dark under .dark), stored as bare
+// "R G B" channels so every colour below still takes Tailwind's opacity
+// modifier (bg-surface/80, text-ink/60 ...). See docs/RIVETALENT_DESIGN_SYSTEM.md.
+const v = (name) => `rgb(var(${name}) / <alpha-value>)`;
+
+// One cool, navy-tinted neutral scale. The app's ~2,000 existing stone-*
+// and slate-* utilities resolve to it, so legacy screens pick up the new
+// palette (and the fixed mid-tone contrast) without a class-by-class rewrite.
+// Steps 400-600 are theme-aware: lighter under .dark so `dark:text-stone-500`
+// style meta text clears AA on the navy surfaces.
+const neutral = {
+  50: v('--n-50'),
+  100: v('--n-100'),
+  200: v('--n-200'),
+  300: v('--n-300'),
+  400: v('--n-400'),
+  500: v('--n-500'),
+  600: v('--n-600'),
+  700: v('--n-700'),
+  800: v('--n-800'),
+  900: v('--n-900'),
+  950: v('--n-950'),
+};
+
 module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
@@ -12,14 +38,10 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Brand palette is the actual design blue. Earlier the palette here
-        // was a green scale, the app rendered blue elsewhere, and a 40-line
-        // !important block in globals.css forcibly overrode every utility
-        // class. That's now collapsed into a single source of truth — same
-        // values the inline <style> in app/layout.tsx already exposes as
-        // CSS variables.
+        // Brand blue. 600 is the primary (#2563EB), 900 is the brand navy
+        // (#0F1E38) and 50 is Mist (#EFF6FF) from the approved brand sheet.
         brand: {
-          50:  '#eff6ff',
+          50: '#eff6ff',
           100: '#dbeafe',
           200: '#bfdbfe',
           300: '#93c5fd',
@@ -27,81 +49,157 @@ module.exports = {
           500: '#3b82f6',
           600: '#2563eb',
           700: '#1d4ed8',
-          800: '#1e3a5f',
+          800: '#1a3a7a',
           900: '#0f1e38',
-          950: '#060e1f',
+          950: '#070f1f',
           DEFAULT: '#2563eb',
         },
+        navy: {
+          DEFAULT: '#0f1e38',
+          deep: '#070e1c',
+        },
+        mist: '#eff6ff',
+        // The AI spark: a luminous cyan used sparingly for AI moments (match
+        // rings, AI badges, gradient ends). Replaces the old orange accent,
+        // which is not part of the RiveTalent identity. Use accent-dark for
+        // text on light backgrounds (AA).
         accent: {
-          // "Sunrise orange" — Deep Ocean accent (logo dot, featured stripe,
-          // saved icon). Was #F5A623 (yellower amber); the design token is the
-          // warmer #f97316, matching the inline --accent var in app/layout.tsx.
-          DEFAULT: '#f97316',
-          light:   '#fbbf46',
-          dark:    '#d48a0a',
+          DEFAULT: '#06b6d4',
+          light: '#67e8f9',
+          dark: '#0e7490',
+        },
+        // Dark-mode surfaces (fixed values, used with the dark: variant).
+        night: {
+          950: '#070e1c',
+          900: '#0b1527',
+          850: '#0f1b30',
+          800: '#14223b',
+          750: '#192a46',
+          700: '#1e3150',
+          600: '#2a4066',
+        },
+        stone: neutral,
+        slate: neutral,
+
+        // Semantic, theme-aware tokens. Prefer these in new code: no dark:
+        // variant needed.
+        canvas: v('--rt-canvas'),
+        surface: {
+          DEFAULT: v('--rt-surface'),
+          2: v('--rt-surface-2'),
+          3: v('--rt-surface-3'),
+        },
+        line: {
+          DEFAULT: v('--rt-line'),
+          strong: v('--rt-line-strong'),
+        },
+        ink: {
+          DEFAULT: v('--rt-ink'),
+          2: v('--rt-ink-2'),
+          3: v('--rt-ink-3'),
+          4: v('--rt-ink-4'),
+          5: v('--rt-ink-5'),
+        },
+        primary: {
+          DEFAULT: v('--rt-primary'),
+          hover: v('--rt-primary-hover'),
+          ink: v('--rt-primary-ink'),
+          soft: v('--rt-primary-soft'),
+          'soft-ink': v('--rt-primary-soft-ink'),
+        },
+        ai: {
+          DEFAULT: v('--rt-ai'),
+          ink: v('--rt-ai-ink'),
+          soft: v('--rt-ai-soft'),
+        },
+        success: {
+          DEFAULT: v('--rt-success'),
+          ink: v('--rt-success-ink'),
+          soft: v('--rt-success-soft'),
+        },
+        warning: {
+          DEFAULT: v('--rt-warning'),
+          ink: v('--rt-warning-ink'),
+          soft: v('--rt-warning-soft'),
+        },
+        danger: {
+          DEFAULT: v('--rt-danger'),
+          ink: v('--rt-danger-ink'),
+          soft: v('--rt-danger-soft'),
         },
       },
       fontFamily: {
-        display: ['var(--font-sora)',    'system-ui', 'sans-serif'],
-        body:    ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
-        sans:    ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
+        // Plus Jakarta Sans for everything: display at 700-800 with tight
+        // tracking, UI and body at 400-600.
+        display: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
+        body: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
         '2xs': ['10px', { lineHeight: '1.4' }],
-        xs:    ['11px', { lineHeight: '1.5' }],
-        sm:    ['13px', { lineHeight: '1.55' }],
-        base:  ['15px', { lineHeight: '1.6' }],
-        md:    ['17px', { lineHeight: '1.6' }],
-        lg:    ['20px', { lineHeight: '1.5' }],
-        xl:    ['24px', { lineHeight: '1.4' }],
-        '2xl': ['30px', { lineHeight: '1.25' }],
-        '3xl': ['38px', { lineHeight: '1.15' }],
-        '4xl': ['50px', { lineHeight: '1.08' }],
-        '5xl': ['64px', { lineHeight: '1.05' }],
+        xs: ['11px', { lineHeight: '1.5' }],
+        sm: ['13px', { lineHeight: '1.55' }],
+        base: ['15px', { lineHeight: '1.6' }],
+        md: ['17px', { lineHeight: '1.6' }],
+        lg: ['20px', { lineHeight: '1.45' }],
+        xl: ['24px', { lineHeight: '1.35' }],
+        '2xl': ['30px', { lineHeight: '1.2' }],
+        '3xl': ['38px', { lineHeight: '1.12' }],
+        '4xl': ['50px', { lineHeight: '1.06' }],
+        '5xl': ['64px', { lineHeight: '1.02' }],
 
-        // ---- Fluid display scale (clamp) -------------------------------
-        // Each token is clamp(min, rem-anchor + vw-slope, max). The rem
-        // anchor (not a bare vw) is what keeps the size responsive to the
-        // user's browser zoom / root font-size — pure `6vw` headings ignore
-        // that and fail WCAG 1.4.4 (Resize Text). Min sizes target a 360px
-        // phone, max sizes a ~1280px desktop, so headings scale smoothly
-        // between the two with no media queries. Tuned to land on the same
-        // visual sizes the landing page already used.
-        'display-1': ['clamp(2rem, 1.18rem + 4.1vw, 3.75rem)',   { lineHeight: '1.05', letterSpacing: '-0.02em' }],
-        'display-2': ['clamp(1.75rem, 1.2rem + 2.75vw, 3rem)',   { lineHeight: '1.1',  letterSpacing: '-0.02em' }],
-        'display-3': ['clamp(1.5rem, 1.18rem + 1.6vw, 2.25rem)', { lineHeight: '1.15', letterSpacing: '-0.01em' }],
-        'fluid-h2':  ['clamp(1.5rem, 1.29rem + 1.05vw, 2rem)',   { lineHeight: '1.2',  letterSpacing: '-0.01em' }],
-        'fluid-lead':['clamp(1.0625rem, 1.01rem + 0.28vw, 1.25rem)', { lineHeight: '1.6' }],
+        // Fluid display scale: clamp(min, rem anchor + vw slope, max). The
+        // rem anchor keeps headings responsive to browser zoom (WCAG 1.4.4).
+        // Min sizes target a 360px phone, max sizes a ~1280px desktop.
+        'display-1': ['clamp(2.25rem, 1.3rem + 4.4vw, 4.25rem)', { lineHeight: '1.02', letterSpacing: '-0.035em' }],
+        'display-2': ['clamp(1.875rem, 1.25rem + 2.9vw, 3.25rem)', { lineHeight: '1.06', letterSpacing: '-0.03em' }],
+        'display-3': ['clamp(1.5rem, 1.18rem + 1.6vw, 2.25rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],
+        'fluid-h2': ['clamp(1.5rem, 1.29rem + 1.05vw, 2rem)', { lineHeight: '1.18', letterSpacing: '-0.02em' }],
+        'fluid-lead': ['clamp(1.0625rem, 1.01rem + 0.28vw, 1.25rem)', { lineHeight: '1.6' }],
       },
       borderRadius: {
-        sm:    '6px',
-        md:    '10px',
-        lg:    '16px',
-        xl:    '24px',
+        sm: '6px',
+        md: '10px',
+        lg: '16px',
+        xl: '24px',
         '2xl': '32px',
       },
       boxShadow: {
-        // rgba(37,99,235) = brand-600 (#2563eb). The previous values used
-        // the old green palette and silently mismatched every blue surface.
-        'sm-brand': '0 1px 4px rgba(37,99,235,0.06)',
-        'md-brand': '0 4px 16px rgba(37,99,235,0.10)',
-        'lg-brand': '0 8px 32px rgba(37,99,235,0.14)',
-        'xl-brand': '0 16px 56px rgba(37,99,235,0.18)',
+        // Soft navy-tinted elevation. The *-brand names are kept for the
+        // existing call sites and now share the same scale.
+        xs: '0 1px 2px rgba(15,30,56,0.06)',
+        card: '0 1px 2px rgba(15,30,56,0.05), 0 1px 3px rgba(15,30,56,0.06)',
+        raised: '0 8px 24px -10px rgba(15,30,56,0.18), 0 2px 6px -2px rgba(15,30,56,0.06)',
+        float: '0 24px 64px -20px rgba(15,30,56,0.30), 0 8px 20px -8px rgba(15,30,56,0.12)',
+        glow: '0 10px 30px -10px rgba(37,99,235,0.55)',
+        'sm-brand': '0 1px 3px rgba(15,30,56,0.07)',
+        'md-brand': '0 6px 18px -8px rgba(15,30,56,0.16)',
+        'lg-brand': '0 14px 36px -14px rgba(15,30,56,0.22)',
+        'xl-brand': '0 24px 64px -20px rgba(15,30,56,0.30)',
+      },
+      transitionTimingFunction: {
+        out: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        standard: 'cubic-bezier(0.2, 0, 0, 1)',
       },
       animation: {
-        'fade-in':  'fadeIn 0.24s ease both',
-        'slide-up': 'slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) both',
-        'modal-in': 'modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both',
-        'toast-in': 'toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both',
-        'shimmer':  'shimmer 1.5s ease infinite',
-        'spin-slow':'spin 2s linear infinite',
+        'fade-in': 'fadeIn 0.24s ease both',
+        'slide-up': 'slideUp 0.42s cubic-bezier(0.16,1,0.3,1) both',
+        'modal-in': 'modalIn 0.28s cubic-bezier(0.16,1,0.3,1) both',
+        'toast-in': 'toastIn 0.3s cubic-bezier(0.16,1,0.3,1) both',
+        shimmer: 'shimmer 1.5s ease infinite',
+        'spin-slow': 'spin 2s linear infinite',
+        marquee: 'marquee 40s linear infinite',
+        'float-soft': 'floatSoft 7s ease-in-out infinite',
       },
       keyframes: {
-        fadeIn:  { from: { opacity: '0' }, to: { opacity: '1' } },
-        slideUp: { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
-        modalIn: { from: { transform: 'scale(0.94) translateY(12px)', opacity: '0' }, to: { transform: 'scale(1) translateY(0)', opacity: '1' } },
-        toastIn: { from: { transform: 'translateY(20px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
+        fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+        slideUp: { from: { transform: 'translateY(14px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
+        modalIn: { from: { transform: 'scale(0.97) translateY(8px)', opacity: '0' }, to: { transform: 'scale(1) translateY(0)', opacity: '1' } },
+        toastIn: { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
         shimmer: { '0%': { backgroundPosition: '200% 0' }, '100%': { backgroundPosition: '-200% 0' } },
+        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
+        floatSoft: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
       },
       screens: { xs: '480px' },
     },

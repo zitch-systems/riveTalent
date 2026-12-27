@@ -107,7 +107,7 @@ export default function AdminAgentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-slate-400 border-b border-slate-100 dark:border-[#1e2d4a] bg-slate-50/50 dark:bg-[#0d1a2e]">
+                <tr className="text-left text-xs text-slate-400 border-b border-slate-100 dark:border-night-700 bg-slate-50/50 dark:bg-night-900">
                   <th className="py-3 px-4 font-medium">Agent</th>
                   <th className="py-3 px-4 font-medium">Code</th>
                   <th className="py-3 px-4 font-medium text-right">Rate</th>
@@ -119,7 +119,7 @@ export default function AdminAgentsPage() {
               </thead>
               <tbody>
                 {filtered.map(a => (
-                  <tr key={a.id} className="border-b border-slate-50 dark:border-[#162033] last:border-0 hover:bg-slate-50/50 dark:hover:bg-[#0d1a2e] transition-colors">
+                  <tr key={a.id} className="border-b border-slate-50 dark:border-night-850 last:border-0 hover:bg-slate-50/50 dark:hover:bg-night-900 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-2">
                         {a.name || a.email.split('@')[0]}

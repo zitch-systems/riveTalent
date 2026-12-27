@@ -132,19 +132,19 @@ export default function AdminJobsPage() {
 
       {/* Search — server-side across the whole table */}
       <div className="flex flex-wrap items-center gap-3 mb-5">
-        <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-[#0d1a2e] border border-stone-200 dark:border-[#1e3a5f] rounded-lg w-full max-w-sm">
+        <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg w-full max-w-sm">
           <Search className="w-4 h-4 text-stone-400 shrink-0" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search all jobs…"
             aria-label="Search jobs by title or company"
             className="flex-1 bg-transparent border-none outline-none text-sm placeholder:text-stone-400" />
         </div>
-        <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-[#162033] rounded-lg" role="group" aria-label="Job visibility">
+        <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-night-850 rounded-lg" role="group" aria-label="Job visibility">
           {VIEWS.map(v => (
             <button key={v.key || 'live'} onClick={() => { setView(v.key); setPage(1); }}
               aria-pressed={view === v.key}
               className={cn('px-3 py-1.5 rounded-md text-xs font-bold transition-colors',
                 view === v.key
-                  ? 'bg-white dark:bg-[#0d1a2e] text-stone-900 dark:text-stone-100 shadow-sm'
+                  ? 'bg-white dark:bg-night-900 text-stone-900 dark:text-stone-100 shadow-sm'
                   : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300')}>
               {v.label}
             </button>
@@ -178,9 +178,9 @@ export default function AdminJobsPage() {
             <p className="text-xs text-stone-500 mt-1">{debouncedQ ? 'Try a different title or company.' : 'Post a job to get started.'}</p>
           </div>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
             {/* Header */}
-            <div className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 bg-stone-50 dark:bg-[#162033] text-xs font-bold uppercase tracking-wider text-stone-500">
+            <div className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-500">
               <div className="col-span-5">Job</div>
               <div className="col-span-2">Category</div>
               <div className="col-span-2">Posted</div>
@@ -189,9 +189,9 @@ export default function AdminJobsPage() {
             {jobs.map(job => {
               const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
               return (
-                <div key={job.id} className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 items-center hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                <div key={job.id} className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 items-center hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                   <div className="col-span-5 flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-[#162033] flex items-center justify-center text-xs font-black text-brand-700 shrink-0">
+                    <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">
                       {job.logo ?? job.company?.[0] ?? '?'}
                     </div>
                     <div className="min-w-0">
@@ -221,7 +221,7 @@ export default function AdminJobsPage() {
                   </div>
                   <div className="col-span-3 flex items-center gap-2">
                     <Link href={`/jobs/${job.id}`} target="_blank" aria-label={`View “${job.title}” (opens in new tab)`}
-                      className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors">
+                      className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors">
                       <Eye className="w-4 h-4" />
                     </Link>
                     <button onClick={() => toggleFeatured(job)} disabled={toggling === job.id}
@@ -247,12 +247,12 @@ export default function AdminJobsPage() {
       {!loading && !error && pages > 1 && (
         <div className="flex items-center justify-between mt-5">
           <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-[#1e3a5f] rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-night-700 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             <ChevronLeft className="w-4 h-4" /> Prev
           </button>
           <span className="text-sm text-stone-500">Page {page.toLocaleString()} of {pages.toLocaleString()}</span>
           <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page >= pages}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-[#1e3a5f] rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-night-700 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>

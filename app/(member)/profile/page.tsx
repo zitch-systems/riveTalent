@@ -323,7 +323,7 @@ function ProfileContent() {
           <button onClick={() => window.location.reload()} className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
             Reload
           </button>
-          <Link href="/login?next=/profile" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+          <Link href="/login?next=/profile" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             Sign in again
           </Link>
         </div>
@@ -403,7 +403,7 @@ function ProfileContent() {
             <div className="relative inline-block">
               <svg className="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3"
-                  className="stroke-stone-100 dark:stroke-[#1e3a5f]" />
+                  className="stroke-stone-100 dark:stroke-night-700" />
                 <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3"
                   strokeDasharray={`${(profileCompletion / 100) * 94.25} 94.25`}
                   strokeLinecap="round"
@@ -476,7 +476,7 @@ function ProfileContent() {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] mb-3">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 mb-3">
             <FileText className="w-5 h-5 text-stone-400 shrink-0" />
             <p className="text-sm text-stone-400">No CV uploaded yet</p>
           </div>
@@ -485,7 +485,7 @@ function ProfileContent() {
         <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={handleCvUpload} />
         {isPro() ? (
           <button onClick={() => fileRef.current?.click()} disabled={uploading}
-            className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+            className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-night-700 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
             <Upload className="w-4 h-4" />
             {uploading ? 'Uploading…' : cvUrl ? 'Replace CV' : 'Upload CV'}
           </button>
@@ -547,7 +547,7 @@ function ProfileContent() {
             {/* Persist Target Role + Your CV Text (and any name edit above)
                 without needing to scroll back up to "Save changes". */}
             <button type="button" onClick={saveProfile} disabled={saving || !dirty}
-              className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+              className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-night-700 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
               <Save className="w-4 h-4" />
               {saving ? 'Saving…' : 'Save'}
             </button>
@@ -575,7 +575,7 @@ function ProfileContent() {
                 <h3 className="font-bold text-xs uppercase tracking-wider text-stone-500 mb-2">ATS keywords missing</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {review.ats_keywords_missing.map((k: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-xs font-medium">{k}</span>
+                    <span key={i} className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-xs font-medium">{k}</span>
                   ))}
                 </div>
               </div>
@@ -628,7 +628,7 @@ function ProfileContent() {
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="w-full text-left flex items-center gap-3 p-3 rounded-lg border border-stone-100 dark:border-[#1e3a5f] hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors"
+            className="w-full text-left flex items-center gap-3 p-3 rounded-lg border border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors"
           >
             <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
               {mounted && theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -684,7 +684,7 @@ function SettingsLink({ href, icon, title, sub, danger }: {
     <Tag href={href} className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
       danger
         ? 'border-red-100 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/10'
-        : 'border-stone-100 dark:border-[#1e3a5f] hover:bg-stone-50 dark:hover:bg-[#162033]'
+        : 'border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850'
     }`}>
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
         danger

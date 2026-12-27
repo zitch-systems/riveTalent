@@ -418,7 +418,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           </div>
           <div className="flex items-center gap-2">
             {hasActive && <ClearAllButton />}
-            <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628]">
+            <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950">
               <span aria-label="Grid view" className="p-1.5 rounded-md bg-brand-700 text-white">
                 <LayoutGrid className="w-3.5 h-3.5" />
               </span>
@@ -433,7 +433,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           // don't see "No jobs found" when the actual cause was a query
           // timeout. Refresh works because the next request retries the
           // same SDK call (cold-lambda was the most common cause).
-          <div className="bg-white dark:bg-[#0a1628] border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
+          <div className="bg-white dark:bg-night-950 border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
             <div className="text-5xl mb-3">⚠️</div>
             <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Couldn&rsquo;t load jobs</h2>
             <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">
@@ -444,7 +444,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             </Link>
           </div>
         ) : (
-        <div className="bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-2xl p-16 text-center">
+        <div className="bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-2xl p-16 text-center">
           <div className="text-5xl mb-4">🔍</div>
           <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">No jobs found</h2>
           {salary ? (

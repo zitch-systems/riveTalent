@@ -77,14 +77,14 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
       {/* Salary table */}
       <div className="card overflow-hidden mt-6">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 dark:bg-[#0f1e38] border-b border-stone-100 dark:border-[#1e3a5f]">
+          <thead className="bg-stone-50 dark:bg-night-900 border-b border-stone-100 dark:border-night-700">
             <tr>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Level</th>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">USD / year</th>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">NGN / year</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+          <tbody className="divide-y divide-stone-100 dark:divide-night-700">
             {r.bands.map(b => (
               <tr key={b.level}>
                 <td className="p-4 font-bold text-stone-900 dark:text-stone-100">{b.level}</td>
@@ -103,7 +103,7 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
         </h2>
         <div className="flex flex-wrap gap-2">
           {r.skills.map(s => (
-            <span key={s} className="px-3 py-1.5 rounded-full bg-stone-100 dark:bg-[#162033] text-stone-700 dark:text-stone-300 text-xs font-semibold">
+            <span key={s} className="px-3 py-1.5 rounded-full bg-stone-100 dark:bg-night-850 text-stone-700 dark:text-stone-300 text-xs font-semibold">
               {s}
             </span>
           ))}

@@ -47,7 +47,7 @@ export default function ForEmployers() {
             Email us <ArrowRight className="w-4 h-4" />
           </a>
           <a href={waLink('Hi RemoteJobs44 — I’d like to post a role / partner with you.')} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             WhatsApp
           </a>
         </div>

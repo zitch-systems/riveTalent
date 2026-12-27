@@ -30,8 +30,8 @@ const PLAN_LABEL: Record<string, string> = {
 
 const BTN =
   'inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-xl border ' +
-  'border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 ' +
-  'hover:bg-stone-50 dark:hover:bg-[#0a1628] transition-colors disabled:opacity-50';
+  'border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 ' +
+  'hover:bg-stone-50 dark:hover:bg-night-950 transition-colors disabled:opacity-50';
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—';
@@ -117,7 +117,7 @@ export default function PaymentsPage() {
       )}
 
       {/* Search */}
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl mb-5 max-w-sm">
+      <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl mb-5 max-w-sm">
         <Search className="w-4 h-4 text-stone-400 shrink-0" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search email, name or reference…"
           className="flex-1 bg-transparent border-none outline-none text-sm placeholder:text-stone-400 text-stone-900 dark:text-stone-100" />
@@ -129,8 +129,8 @@ export default function PaymentsPage() {
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center text-stone-400">{error ? 'No payments to show.' : 'No payments yet'}</div>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
-            <div className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3 bg-stone-50 dark:bg-[#0a1628] text-xs font-bold uppercase tracking-wider text-stone-400">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
+            <div className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3 bg-stone-50 dark:bg-night-950 text-xs font-bold uppercase tracking-wider text-stone-400">
               <div className="col-span-2">Date</div>
               <div className="col-span-4">Customer</div>
               <div className="col-span-2">Plan</div>
@@ -139,7 +139,7 @@ export default function PaymentsPage() {
             </div>
             {filtered.map(p => (
               <div key={p.reference || `${p.customerEmail}-${p.paidAt}`}
-                className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3.5 items-center hover:bg-stone-50 dark:hover:bg-[#0a1628] transition-colors">
+                className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3.5 items-center hover:bg-stone-50 dark:hover:bg-night-950 transition-colors">
                 <div className="col-span-2 text-xs text-stone-500 dark:text-stone-400">{fmtDate(p.paidAt)}</div>
                 <div className="col-span-4 min-w-0">
                   <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{p.customerName || '—'}</p>

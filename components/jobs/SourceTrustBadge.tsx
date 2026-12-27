@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 const TONE_CLASSES: Record<'green' | 'blue' | 'stone', string> = {
   green: 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 border-brand-200 dark:border-brand-800',
   blue:  'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800',
-  stone: 'bg-stone-50 dark:bg-[#162033] text-stone-500 dark:text-stone-400 border-stone-200 dark:border-[#1e3a5f]',
+  stone: 'bg-stone-50 dark:bg-night-850 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-night-700',
 };
 
 export function SourceTrustBadge({
