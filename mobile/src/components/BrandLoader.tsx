@@ -1,5 +1,5 @@
 // src/components/BrandLoader.tsx — branded loading animation.
-// The RemoteJobs44 logo mark (blue gradient tile + white chart-line + orange
+// The RiveTalent AI logo mark (blue gradient tile + white chart-line + orange
 // dot) gently pulses inside a spinning brand-blue arc. Used wherever items are
 // loading. All animation is transform-based (useNativeDriver) so it's smooth.
 import React, { useEffect, useRef } from 'react';
@@ -61,17 +61,7 @@ export function BrandLoader({ size = 60, label }: { size?: number; label?: strin
 
         {/* pulsing logo tile */}
         <Animated.View style={{ width: tile, height: tile, transform: [{ scale }] }}>
-          <Svg width={tile} height={tile} viewBox="0 0 40 40">
-            <Defs>
-              <LinearGradient id="brandLoader" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={palette.brand600} />
-                <Stop offset="1" stopColor={palette.brand700} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="40" height="40" rx="11" fill="url(#brandLoader)" />
-            <Path d="M8 27 Q15 11 21 20 Q26 27 31 13" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
-            <Circle cx="31" cy="13" r="3.4" fill={palette.accent} />
-          </Svg>
+          <Svg width={tile} height={tile} viewBox="0 0 120 120"><Rect width={120} height={120} rx={25} fill="#0F1E38" /><Path d="M55 79 A21 21 0 1 1 65 68" stroke="#fff" strokeWidth={9} fill="none" /><Path d="M66 41 A21 21 0 1 1 57 52" stroke="#2563EB" strokeWidth={9} fill="none" /></Svg>
         </Animated.View>
       </View>
 

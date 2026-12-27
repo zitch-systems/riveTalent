@@ -25,7 +25,7 @@ export default function Invite() {
   const share = () => {
     if (!link) return;
     Share.share({
-      message: `I'm using RemoteJobs44 to find verified remote jobs that pay in ₦ or $. Sign up with my link and we both get a perk: ${link}`,
+      message: `I'm using RiveTalent AI to find verified remote jobs that pay in ₦ or $. Sign up with my link and we both get a perk: ${link}`,
     }).catch(() => {});
   };
 

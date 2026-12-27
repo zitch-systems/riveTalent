@@ -1,5 +1,5 @@
 // src/theme/tokens.ts
-// RemoteJobs44 design tokens — a 1:1 port of design-reference/colors_and_type.css
+// RiveTalent AI design tokens — a 1:1 port of design-reference/colors_and_type.css
 // (itself lifted from the web app's tailwind.config.js + globals.css). This is
 // the single source of truth for the native app's colors, type, spacing,
 // radii and shadows. Keep it in sync with the web tokens.

@@ -115,12 +115,9 @@ export function Header() {
             <svg viewBox="0 0 40 40" className="absolute inset-0 w-9 h-9" fill="none" aria-hidden="true">
               <rect width="40" height="40" rx="10" fill="#2563eb"/>
             </svg>
-            <svg viewBox="0 0 40 40" className="absolute inset-0 w-9 h-9 logo-icon-3d" fill="none" aria-hidden="true">
-              <path d="M10 26 Q15 12 20 20 Q25 28 29 15" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none"/>
-              <circle cx="29" cy="15" r="3.5" fill="#f97316"/>
-            </svg>
+            <svg viewBox="0 0 120 120" className="absolute inset-0 w-9 h-9 logo-icon-3d" fill="none" aria-hidden="true"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
           </span>
-          RemoteJobs44
+          RiveTalent AI
         </Link>
 
         {/* Desktop nav */}

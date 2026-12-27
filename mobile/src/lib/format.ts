@@ -171,7 +171,7 @@ export function dbToStatus(s: string): AppStatus {
 
 // The public invite URL the web resolves to attribute a signup (?ref / /r/).
 export function referralLink(code: string): string {
-  return `https://remotejobs44.com/r/${encodeURIComponent(code)}`;
+  return `https://www.rivetalent.com/r/${encodeURIComponent(code)}`;
 }
 
 export interface RewardProgress {

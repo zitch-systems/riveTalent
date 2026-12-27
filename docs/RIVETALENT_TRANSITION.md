@@ -13,3 +13,7 @@ Before production cutover:
 - Update social URLs only after new accounts exist. Remove inactive old accounts from public content; no invented handles.
 - Review remaining old-brand display text, OG artwork, logos, icons, landing and member UI in the design pass. Audit legal business identity separately before replacing legal terms.
 - Review build and functional flows (auth, payments, job ingestion, email and mobile) before merging/deploying. No production deployment is part of this branch.
+
+## Brand asset update
+
+The supplied Match Link brand sheet provides navy #0F1E38 and blue #2563EB. New web favicons, PWA icons, mail icon and mobile app/splash icons retain existing filenames; light/dark wordmarks and reusable SVG mark are under public/brand/. Web and native loader marks, authentication templates, social OG card, and app display names are updated. The native bundle identifier and URL scheme remain stable for compatibility. Claude should use these assets in the visual redesign. The new Resend sender domain is registered; DNS verification and working support mailboxes must precede switching sender/contact addresses.

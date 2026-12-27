@@ -28,7 +28,7 @@ Inside the template, Supabase replaces these placeholders:
 
 ## Logo
 
-All templates link to `https://remotejobs44.com/icons/icon-192.png`. If you change the production domain, update the `<img src>` in each file.
+All templates link to `https://www.rivetalent.com/icons/icon-192.png`. If you change the production domain, update the `<img src>` in each file.
 
 ## Why not just edit `lib/email/templates.ts`?
 

@@ -24,17 +24,7 @@ type Mode = 'signin' | 'signup';
 function HeroLogo() {
   return (
     <View style={[{ width: 52, height: 52, borderRadius: 15, overflow: 'hidden' }, shadows.primary]}>
-      <Svg width={52} height={52} viewBox="0 0 40 40">
-        <Defs>
-          <LinearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={palette.brand500} />
-            <Stop offset="1" stopColor={palette.brand700} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={40} height={40} rx={11} fill="url(#logo)" />
-        <Path d="M10 26 Q15 12 20 20 Q25 28 29 15" stroke="#fff" strokeWidth={3} strokeLinecap="round" fill="none" />
-        <Circle cx={29} cy={15} r={3.5} fill={palette.accent} />
-      </Svg>
+      <Svg width={52} height={52} viewBox="0 0 120 120"><Rect width={120} height={120} rx={25} fill="#0F1E38" /><Path d="M55 79 A21 21 0 1 1 65 68" stroke="#fff" strokeWidth={9} fill="none" /><Path d="M66 41 A21 21 0 1 1 57 52" stroke="#2563EB" strokeWidth={9} fill="none" /></Svg>
     </View>
   );
 }
@@ -298,7 +288,7 @@ export default function SignIn() {
             <View style={{ marginTop: spacing[6], alignItems: 'center', gap: spacing[3] }}>
               <Pressable onPress={() => setMode(isSignup ? 'signin' : 'signup')}>
                 <Txt center color={colors.fg3} style={{ fontSize: 13.5 }}>
-                  {isSignup ? 'Already have an account? ' : 'New to RemoteJobs44? '}
+                  {isSignup ? 'Already have an account? ' : 'New to RiveTalent AI? '}
                   <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13.5, color: colors.brandStrong }}>
                     {isSignup ? 'Sign in' : 'Create account'}
                   </Txt>

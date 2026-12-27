@@ -46,7 +46,7 @@ const NAV = [
 // the switcher.
 const SIBLING_NAME = (process.env.NEXT_PUBLIC_ADMIN_SIBLING_NAME ?? 'TransformCV').trim();
 
-// Cross-project switcher. "RemoteJobs44 (current)" + a link to /admin/switch,
+// Cross-project switcher. "RiveTalent AI (current)" + a link to /admin/switch,
 // a server route that redirects into the sibling project's admin.
 function ProjectSwitcher() {
   if (!SIBLING_NAME) return null;
@@ -55,7 +55,7 @@ function ProjectSwitcher() {
       <div className="rounded-lg border border-[#1e2d4a] overflow-hidden">
         <div className="flex items-center gap-2 px-3 py-2 bg-[#111c35]">
           <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#60a5fa' }} />
-          <span className="text-xs font-bold text-white truncate">RemoteJobs44</span>
+          <span className="text-xs font-bold text-white truncate">RiveTalent AI</span>
           <span className="ml-auto text-[10px] uppercase tracking-wider text-slate-500 shrink-0">current</span>
         </div>
         {/* Plain <a>: this hits a server route that 302s to another origin, so
@@ -221,7 +221,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Shield className="w-5 h-5 text-white" />
           </div>
           <div className="leading-tight min-w-0">
-            <p className="text-sm font-bold text-white truncate">RemoteJobs44</p>
+            <p className="text-sm font-bold text-white truncate">RiveTalent AI</p>
             <p className="text-[10px] font-mono uppercase tracking-[0.2em]" style={{ color: '#60a5fa' }}>
               Admin
             </p>

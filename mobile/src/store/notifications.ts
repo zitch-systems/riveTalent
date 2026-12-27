@@ -10,7 +10,7 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString
 const SEED: AppNotification[] = [
   { id: 's1', type: 'job_alert', title: 'New remote jobs for you', body: '4 new verified roles just landed. Tap to view.', jobId: '1', read: false, createdAt: hoursAgo(2) },
   { id: 's2', type: 'application', title: 'Application update', body: 'Paystack moved your application forward.', jobId: '2', read: false, createdAt: hoursAgo(26) },
-  { id: 's3', type: 'system', title: 'Welcome to RemoteJobs44', body: 'Add your skills to sharpen your matches.', jobId: null, read: true, createdAt: hoursAgo(72) },
+  { id: 's3', type: 'system', title: 'Welcome to RiveTalent AI', body: 'Add your skills to sharpen your matches.', jobId: null, read: true, createdAt: hoursAgo(72) },
 ];
 
 interface NotifState {

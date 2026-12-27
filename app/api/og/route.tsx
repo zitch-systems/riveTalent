@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   // the edge renderer), so anything not starting with '$' is dropped.
   const salaryRaw = clamp(searchParams.get('salary'), '');
   const salary  = salaryRaw.startsWith('$') ? salaryRaw : '';
-  const sub     = imageSafeText(clamp(searchParams.get('subtitle'), '70,000+ remote jobs - remotejobs44.com'));
+  const sub     = imageSafeText(clamp(searchParams.get('subtitle'), '70,000+ remote jobs - rivetalent.com'));
 
   return new ImageResponse(
     (
@@ -56,8 +56,8 @@ export async function GET(req: NextRequest) {
             width: 48, height: 48, borderRadius: 12,
             background: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 24, fontWeight: 900, color: '#fff',
-          }}>R</div>
-          <span style={{ color: '#93c5fd', fontSize: 22, fontWeight: 700 }}>RemoteJobs44</span>
+          }}><svg width="42" height="42" viewBox="0 0 120 120"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg></div>
+          <span style={{ color: '#93c5fd', fontSize: 22, fontWeight: 700 }}>RiveTalent AI</span>
         </div>
 
         {/* Main content */}
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
       // rendered once at the CDN and reused. Without this header every
       // crawler hit re-rendered.
       headers: {
-        'Cache-Control': 'public, immutable, no-transform, max-age=31536000, s-maxage=31536000',
+        'Cache-Control': 'public, no-transform, max-age=3600, s-maxage=3600',
       },
     }
   );

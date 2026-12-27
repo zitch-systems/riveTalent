@@ -1,5 +1,5 @@
 // components/ui/BrandLoader.tsx — branded loading animation for the web app.
-// The RemoteJobs44 logo mark (blue tile + white chart-line + orange dot) pulses
+// The RiveTalent AI logo mark (blue tile + white chart-line + orange dot) pulses
 // inside a spinning brand-blue ring. Mirrors the mobile BrandLoader so loading
 // states look consistent across app + web.
 export function BrandLoader({ size = 64, label }: { size?: number; label?: string }) {
@@ -14,15 +14,11 @@ export function BrandLoader({ size = 64, label }: { size?: number; label?: strin
         {/* pulsing logo mark */}
         <div className="absolute inset-0 flex items-center justify-center">
           <svg
-            viewBox="0 0 40 40"
+            viewBox="0 0 120 120"
             fill="none"
             className="animate-pulse"
             style={{ width: size * 0.55, height: size * 0.55 }}
-          >
-            <rect width="40" height="40" rx="11" fill="#2563eb" />
-            <path d="M10 26 Q15 12 20 20 Q25 28 29 15" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
-            <circle cx="29" cy="15" r="3.5" fill="#f97316" />
-          </svg>
+          ><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
         </div>
       </div>
       {label ? <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p> : null}

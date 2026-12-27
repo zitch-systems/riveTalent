@@ -1,4 +1,4 @@
-// src/components/ui.tsx — the shared primitive library for RemoteJobs44 mobile.
+// src/components/ui.tsx — the shared primitive library for RiveTalent AI mobile.
 // Everything theme-aware (light/dark) and built from the design tokens.
 import React from 'react';
 import {

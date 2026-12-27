@@ -145,12 +145,8 @@ export function Footer() {
           {/* Brand */}
           <div className="col-span-2 lg:col-span-2">
             <Link href="/" className="flex items-center gap-2.5 font-display font-bold text-[18px] text-stone-900 dark:text-stone-100 tracking-tight mb-3 hover:opacity-80 transition-opacity">
-              <svg viewBox="0 0 32 32" className="w-8 h-8" fill="none">
-                <rect width="32" height="32" rx="8" fill="#2563eb"/>
-                <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
-                <circle cx="23" cy="12" r="2.5" fill="#f97316"/>
-              </svg>
-              RemoteJobs44
+              <svg viewBox="0 0 120 120" className="w-8 h-8" fill="none"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
+              RiveTalent AI
             </Link>
             <p className="text-sm text-stone-400 dark:text-stone-500 max-w-[220px] leading-relaxed mb-3">
               Your global remote career starts here. Find jobs from anywhere. Subscribe from ₦500.
@@ -202,7 +198,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-8 border-t border-stone-100 dark:border-[#1e3a5f]">
           <p className="text-xs text-stone-400 dark:text-stone-500">
-                        © {new Date().getFullYear()} RemoteJobs44. All rights reserved.
+                        © {new Date().getFullYear()} RiveTalent AI. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="text-xs text-stone-400 dark:text-stone-500 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">Privacy</Link>
