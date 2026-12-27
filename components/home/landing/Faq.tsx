@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { Container, SectionHeading } from '@/components/ui/primitives';
+import { PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 
 const FAQS = [
   {
     q: 'Is it really free to browse?',
-    a: 'Yes. Browse roles and filter by category, location and date without a card. Every new account gets 3 free applications in its first week; after that, a Day Pass or Pro plan unlocks application links.',
+    a: `Yes. Browse roles and filter by category, location and date without a card. Every new account gets ${FREE_TRIAL_APPLICATIONS} free applications in its first ${FREE_TRIAL_DAYS} days; after that, a Day Pass or Pro plan unlocks application links.`,
   },
   {
     q: 'What do I get with a Day Pass vs Pro?',
-    a: 'The ₦500 Day Pass gives you 24 hours with up to 10 applications, every apply link and contact email, CV upload and the application tracker. Pro (₦2,999 a month) keeps all of that going, adds ongoing job alerts and priority support, and you can cancel anytime.',
+    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Cancel anytime.`,
   },
   {
     q: 'Does remote mean I can apply from any country?',

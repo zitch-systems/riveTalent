@@ -4,6 +4,7 @@ import heroImg from '@/public/images/hero-talent.jpg';
 import { Container } from '@/components/ui/primitives';
 import { LogoMark } from '@/components/brand/Logo';
 import { HeroSearch } from './HeroSearch';
+import { PLAN_PRICE } from '@/lib/plan-display';
 import type { LandingJob } from '@/components/home/deep-ocean/helpers';
 import { workplaceLabel } from '@/components/home/deep-ocean/helpers';
 
@@ -43,7 +44,7 @@ export function Hero({ latest, totalRoles }: { latest?: LandingJob; totalRoles?:
 
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-ink-3">
             <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" aria-hidden="true" />Free to browse</li>
-            <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" aria-hidden="true" />Plans from ₦500</li>
+            <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" aria-hidden="true" />Plans from {PLAN_PRICE.dayPass}</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />Secure checkout by Paystack</li>
           </ul>
         </div>

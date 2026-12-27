@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { Check, ArrowRight } from 'lucide-react';
-import { PLAN_AMOUNTS_KOBO } from '@/lib/paystack/plans';
+import { PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { Container, SectionHeading, Badge } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 
-// Landing pricing teaser. Amounts come from lib/paystack/plans.ts (the same
-// source checkout validates against), so the page can't drift from billing.
+// Landing pricing teaser. Prices and limits come from lib/plan-display.ts
+// (billing config + free-trial rules) and features match the server's plan
+// checks (lib/auth/requester-plan.ts), so the page can't drift from billing.
 // CTAs route to /register; plan selection and checkout live on /pricing.
-const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;
 
 // Feature lists mirror app/pricing/page.tsx (the plan-selection page).
 const TIERS = [
@@ -17,25 +17,25 @@ const TIERS = [
     price: '₦0',
     per: 'forever',
     tag: 'Browse everything, apply free in your first week.',
-    features: ['Browse the full remote jobs directory', '3 free applications in your first week', 'Search, filters and saved jobs', 'Career tools'],
+    features: ['Browse the full remote jobs directory', `${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, 'Search, filters and saved jobs', 'Career tools'],
     cta: 'Create free account',
     href: '/register',
   },
   {
     name: 'Day Pass',
-    price: naira(PLAN_AMOUNTS_KOBO.daily),
+    price: PLAN_PRICE.dayPass,
     per: '24 hours',
     tag: 'One focused day of applying.',
-    features: ['Up to 10 job applications', 'All apply links and contact emails', 'CV upload and auto-apply', 'No subscription, no auto-renew'],
+    features: [`Up to ${DAY_PASS_APPLICATIONS} job applications`, 'All apply links and contact emails', 'CV upload and auto-apply', 'No subscription, no auto-renew'],
     cta: 'Get a Day Pass',
     href: '/pricing',
   },
   {
     name: 'Pro',
-    price: naira(PLAN_AMOUNTS_KOBO.pro),
+    price: PLAN_PRICE.pro,
     per: 'month',
     tag: 'Everything you need, month after month.',
-    features: ['All apply links and contact emails', 'CV upload and auto-apply', 'Full application tracker', 'Ongoing job alerts and priority support'],
+    features: ['Unlimited applications', 'See every employer’s name', 'All apply links and contact emails', 'Job alerts and priority support'],
     cta: 'Go Pro',
     href: '/pricing',
     popular: true,
@@ -50,7 +50,7 @@ export function PricingTeaser() {
           align="center"
           eyebrow="Simple pricing"
           title="Search free. Pay only when you’re ready to apply."
-          description={`Browsing is free forever and every new account gets 3 free applications. Pro is also available yearly for ${naira(PLAN_AMOUNTS_KOBO.pro_annual)}.`}
+          description={`Browsing is free forever and every new account gets ${FREE_TRIAL_APPLICATIONS} free applications. Pro is also available yearly for ${PLAN_PRICE.proAnnual}.`}
         />
 
         <div className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-stretch">

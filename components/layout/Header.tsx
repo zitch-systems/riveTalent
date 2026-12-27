@@ -9,7 +9,7 @@
 // `user / isLoggedIn / isAdmin / hydrated` and renders.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTheme } from 'next-themes';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useUIStore } from '@/lib/store';
+import { PLAN_PRICE } from '@/lib/plan-display';
 import { cn } from '@/lib/utils';
 import { isMemberRoute } from '@/lib/member-routes';
 import { Logo } from '@/components/brand/Logo';
@@ -38,6 +39,8 @@ const NAV_LINKS = [
 // (interview prep: /api/ai/interview-prep). Job Match, the mock interview and
 // the cover-letter generator currently score locally, so their copy describes
 // what they do without claiming AI.
+const noopSubscribe = () => () => {};
+
 const CAREER_TOOLS = [
   { href: '/match',          label: 'Job Match',      desc: 'Compare your skills with any job description', icon: Target,        ai: false },
   { href: '/cv',             label: 'CV Builder',     desc: 'An ATS-ready CV with a live score',            icon: FileText,      ai: false },
@@ -67,14 +70,13 @@ const menuItem =
 export function Header() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted,  setMounted]  = useState(false);
+  // true only on the client, without a post-mount re-render (theme and auth state live client-side)
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [scrolled, setScrolled] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const { mobileMenuOpen, setMobileMenuOpen } = useUIStore();
   const { user, isLoggedIn, isAdmin, isAgent, setUser, hydrated } = useAuthStore();
-
-  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8);
@@ -248,7 +250,7 @@ export function Header() {
                     <DropdownMenu.Item asChild>
                       <Link href="/pricing" className="flex items-center gap-2 border-b border-line bg-primary-soft px-4 py-3 text-sm font-semibold text-primary-soft-ink outline-none data-[highlighted]:bg-brand-100 dark:data-[highlighted]:bg-night-600">
                         <Zap className="h-4 w-4" />
-                        Unlock every job and AI tool from ₦500
+                        Unlock apply links from {PLAN_PRICE.dayPass}
                       </Link>
                     </DropdownMenu.Item>
                   )}
