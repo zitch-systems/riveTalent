@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
         email: user.email,
         amount: cfg.amount,
         currency: 'NGN',
-        callback_url: 'https://remotejobs44.com/mobile/payment-return',
+        callback_url: 'https://www.rivetalent.com/mobile/payment-return',
         metadata: { user_id: user.id, plan: cfg.plan, days: cfg.days, selection: plan },
       }),
       signal: AbortSignal.timeout(20_000),
