@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Sora, DM_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import './deep-ocean.css';
 // NOTE: member.css is intentionally NOT imported here. It's ~28KB of
@@ -24,30 +24,25 @@ import { PWAInstall }     from '@/components/ui/PWAInstall';
 // that were the single biggest LCP contributor (~1.6s of blocking time
 // per the Lighthouse report). `display: 'swap'` shows the system fallback
 // immediately and swaps in the web font when it lands.
-const fontSora = Sora({
+// Plus Jakarta Sans is the RiveTalent AI typeface (the wordmark is set in
+// its Bold). One variable font file covers display (700-800) and UI/body
+// (400-600). Loaded once here and exposed as --font-jakarta.
+const fontJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight:  ['400', '500', '600', '700', '800'],
   display: 'swap',
-  variable: '--font-sora',
-  fallback: ['system-ui', 'sans-serif'],
-});
-const fontDmSans = DM_Sans({
-  subsets: ['latin'],
-  weight:  ['300', '400', '500'],
-  display: 'swap',
-  variable: '--font-dm-sans',
-  fallback: ['system-ui', 'sans-serif'],
+  variable: '--font-jakarta',
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://remotejobs44.com'),
+  metadataBase: new URL('https://www.rivetalent.com'),
   // NOTE: do NOT set a site-wide `alternates.canonical` here. In the Next
   // Metadata API a root-layout canonical is inherited by every page that
   // doesn't set its own — which previously stamped the HOMEPAGE URL onto
   // /blog, /about, the legal pages, etc., telling Google they're duplicates
   // of the homepage. With no default, those pages self-canonicalize (correct);
   // content pages set their own `alternates.canonical` explicitly.
-  title: { default: 'RemoteJobs44 – Remote Jobs in Nigeria & Worldwide', template: '%s | RemoteJobs44' },
+  title: { default: 'RiveTalent AI – Remote Jobs in Nigeria & Worldwide', template: '%s | RiveTalent AI' },
   description: 'Find 70,000+ verified remote jobs from top global companies. Search engineering, design, marketing, finance, and more. Browse free.',
   keywords: [
     'remote jobs Nigeria', 'work from home Nigeria', 'remote work Africa', 'online jobs Nigeria',
@@ -57,12 +52,12 @@ export const metadata: Metadata = {
   ],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 } },
   openGraph: {
-    type: 'website', locale: 'en_NG', siteName: 'RemoteJobs44',
-    title: 'RemoteJobs44 – Find Remote Jobs in Nigeria & Worldwide',
+    type: 'website', locale: 'en_NG', siteName: 'RiveTalent AI',
+    title: 'RiveTalent AI – Find Remote Jobs in Nigeria & Worldwide',
     description: 'Browse 70,000+ verified remote jobs. Engineering, design, marketing and more.',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RemoteJobs44 – Remote Jobs Board' }],
+    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RiveTalent AI – Remote Jobs Board' }],
   },
-  twitter: { card: 'summary_large_image', title: 'RemoteJobs44 – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
+  twitter: { card: 'summary_large_image', title: 'RiveTalent AI – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -73,7 +68,7 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
     shortcut: '/icons/icon-32.png',
   },
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'RemoteJobs44' },
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'RiveTalent AI' },
   other: { 'mobile-web-app-capable': 'yes' },
 };
 
@@ -84,15 +79,16 @@ export const viewport: Viewport = {
   // .pb-safe on the BottomNav + the .app-main offsets below are no-ops, which
   // is exactly why content was clipping under the home indicator / nav bar.
   viewportFit: 'cover',
+  // Matches the header surface so the mobile browser chrome blends in.
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#2563eb' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0a1628' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)',  color: '#070e1c' },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${fontSora.variable} ${fontDmSans.variable}`}>
+    <html lang="en" suppressHydrationWarning className={fontJakarta.variable}>
       <head>
         {/* Canonical is set per-page via `alternates.canonical` in each
             page's Metadata. A hard-coded site-wide <link rel="canonical">
@@ -106,27 +102,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           '@graph': [
             {
               '@type':'WebSite',
-              '@id': 'https://remotejobs44.com/#website',
-              name:'RemoteJobs44',
-              url: 'https://remotejobs44.com',
+              '@id': 'https://www.rivetalent.com/#website',
+              name:'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
               description:'Remote job board for Nigerian and African job seekers. 70,000+ verified fully-remote roles — engineering, design, marketing, product and more. Browse free.',
               potentialAction:{
                 '@type':'SearchAction',
-                target:{ '@type':'EntryPoint', urlTemplate:'https://remotejobs44.com/jobs?q={search_term_string}' },
+                target:{ '@type':'EntryPoint', urlTemplate:'https://www.rivetalent.com/jobs?q={search_term_string}' },
                 'query-input':'required name=search_term_string'
               }
             },
             {
               '@type': 'Organization',
-              '@id': 'https://remotejobs44.com/#organization',
-              name: 'RemoteJobs44',
-              url: 'https://remotejobs44.com',
-              logo: 'https://remotejobs44.com/icons/apple-touch-icon.png',
+              '@id': 'https://www.rivetalent.com/#organization',
+              name: 'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
+              logo: 'https://www.rivetalent.com/icons/apple-touch-icon.png',
               // sameAs tells search engines (and AI assistants) which social
               // profiles are officially ours, so they link to the right ones
               // in Knowledge Panels and answer snippets.
               sameAs: [
-                'https://instagram.com/remotejobs_44',
                 'https://x.com/remotejobs44',
                 'https://facebook.com/remotejobs44',
                 'https://linkedin.com/company/remotejobs44',
@@ -140,23 +135,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               // itself (the PWA), distinct from the WebSite (the pages) and
               // the Organization (the company). It's what lets Google show a
               // pricing/app rich result and lets ChatGPT / Perplexity / Claude
-              // answer "how much is RemoteJobs44 / what does it do" with the
+              // answer "how much is RiveTalent AI / what does it do" with the
               // canonical tiers + feature list instead of guessing.
               // NOTE: no aggregateRating is emitted on purpose — we don't yet
               // collect first-party reviews, and inventing star ratings
               // violates Google's structured-data policy. Add it here once a
               // real review pipeline exists.
               '@type': 'WebApplication',
-              '@id': 'https://remotejobs44.com/#app',
-              name: 'RemoteJobs44',
-              url: 'https://remotejobs44.com',
+              '@id': 'https://www.rivetalent.com/#app',
+              name: 'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
               applicationCategory: 'BusinessApplication',
               applicationSubCategory: 'Job Search',
               operatingSystem: 'Web, iOS, Android',
               browserRequirements: 'Requires a modern browser. Installable as a PWA.',
               inLanguage: 'en',
               isAccessibleForFree: true,
-              publisher: { '@id': 'https://remotejobs44.com/#organization' },
+              publisher: { '@id': 'https://www.rivetalent.com/#organization' },
               description: 'Subscription remote job board for African talent applying to global companies — 70,000+ verified fully-remote roles, application tracking, AI CV review and AI interview prep.',
               featureList: [
                 'Search 70,000+ verified fully-remote jobs from global companies',
@@ -175,27 +170,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }
           ]
         }).replace(/</g, '\\u003c') }} />
-        {/* --font-sora and --font-dm-sans now come from next/font on the
-            <html> className. Only brand-color vars + accent remain inline
-            so they're available before globals.css fully loads. */}
+        {/* Brand colour vars for any inline style that renders before the
+            stylesheets land. The full token set lives in app/globals.css. */}
         <style dangerouslySetInnerHTML={{ __html: `
           :root {
             --brand-50:#eff6ff; --brand-100:#dbeafe; --brand-200:#bfdbfe;
             --brand-300:#93c5fd; --brand-400:#60a5fa; --brand-500:#3b82f6;
-            --brand-600:#2563eb; --brand-700:#1d4ed8; --brand-800:#1e3a5f;
-            --brand-900:#0f1e38; --brand-950:#060e1f;
-            --accent:#f97316;
+            --brand-600:#2563eb; --brand-700:#1d4ed8; --brand-800:#1a3a7a;
+            --brand-900:#0f1e38; --brand-950:#070f1f;
+            --accent:#06b6d4;
           }
         `}} />
       </head>
-      <body className="min-h-dvh flex flex-col antialiased bg-[#f8faff] text-[#0f172a] dark:bg-[#0a1628] dark:text-[#e2e8f4] font-sans">
+      <body className="min-h-dvh flex flex-col antialiased bg-canvas text-ink font-sans">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange={false}>
           {/* AuthSyncProvider drives the Supabase session sync + the
               random-logout-protection auth-state listener exactly once
               per session. It renders {children} directly so it doesn't
               introduce a wrapper DOM node. */}
           <AuthSyncProvider>
-            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-[#2563eb] focus:text-white focus:rounded-lg focus:font-semibold">
+            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg focus:font-semibold">
               Skip to content
             </a>
             <Header />

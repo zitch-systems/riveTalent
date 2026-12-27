@@ -33,17 +33,7 @@ function getInitials(name: string) {
 /** Brand glyph — the squiggle + orange dot, matching the design files. */
 function BrandMark() {
   return (
-    <svg viewBox="0 0 32 32" fill="none" style={{ width: 30, height: 30 }} aria-hidden="true">
-      <defs>
-        <linearGradient id="rj-member-lg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#1e3a5f" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="8" fill="url(#rj-member-lg)" />
-      <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <circle cx="23" cy="12" r="2.5" fill="#f97316" />
-    </svg>
+    <svg viewBox="0 0 120 120" fill="none" style={{ width: 30, height: 30 }} aria-hidden="true"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
   );
 }
 
@@ -132,7 +122,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
       <header className="member-topbar">
         <Link href="/dashboard" className="member-brand">
           <BrandMark />
-          <b className="member-brand-wordmark">RemoteJobs<span>44</span></b>
+          <b className="member-brand-wordmark">RiveTalent <span>AI</span></b>
         </Link>
 
         <form className="member-topsearch" onSubmit={onSearch} role="search">

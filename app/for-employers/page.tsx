@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { Users, Globe2, Brain, Send, ArrowRight, CheckCircle } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'For Employers — Hire Remote Talent from Africa | RemoteJobs44',
-  description: 'Post remote roles and reach 5,000+ vetted African professionals — engineers, designers, marketers, and customer success. Direct apply to your ATS. List on RemoteJobs44.',
+  title: 'For Employers — Hire Remote Talent from Africa | RiveTalent AI',
+  description: 'Post remote roles and reach 5,000+ vetted African professionals — engineers, designers, marketers, and customer success. Direct apply to your ATS. List on RiveTalent AI.',
   alternates: { canonical: `${BASE}/for-employers` },
 };
 
@@ -47,7 +47,7 @@ export default function ForEmployers() {
             Email us <ArrowRight className="w-4 h-4" />
           </a>
           <a href={waLink('Hi RemoteJobs44 — I’d like to post a role / partner with you.')} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             WhatsApp
           </a>
         </div>

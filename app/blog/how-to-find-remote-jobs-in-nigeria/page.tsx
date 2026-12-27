@@ -8,15 +8,15 @@ const POST = {
   description:   'A complete guide to landing international remote work from Nigeria — platforms, payment methods, in-demand skills, and salary expectations.',
   datePublished: '2026-01-15',
   dateModified:  '2026-06-27',
-  author:        'RemoteJobs44 Editorial',
+  author:        'RiveTalent AI Editorial',
   category:      'Job Search',
   readingTime:   '8 min read',
 } as const;
 
-const URL = `https://remotejobs44.com/blog/${POST.slug}`;
+const URL = `https://www.rivetalent.com/blog/${POST.slug}`;
 
 export const metadata: Metadata = {
-  title: `${POST.title} | RemoteJobs44`,
+  title: `${POST.title} | RiveTalent AI`,
   description: POST.description,
   alternates: { canonical: URL },
   openGraph: { title: POST.title, description: POST.description, url: URL, type: 'article', publishedTime: POST.datePublished },
@@ -32,7 +32,7 @@ export default function Post() {
         datePublished={POST.datePublished}
         dateModified={POST.dateModified}
         authorName={POST.author}
-        authorUrl="https://remotejobs44.com/about#editorial"
+        authorUrl="https://www.rivetalent.com/about#editorial"
       />
       <Link href="/blog" className="text-sm text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors mb-8 inline-block">← Back to Blog</Link>
 

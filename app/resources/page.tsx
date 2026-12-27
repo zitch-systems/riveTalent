@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Sparkles, Brain, FileText, Globe2 } from 'lucide-react';
 import { ARTICLES } from '@/lib/resources';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const metadata: Metadata = {
   title: 'Career Resources — Remote Work Guides for Africa',
@@ -51,7 +51,7 @@ export default function ResourcesPage() {
           <Link href="/interview-prep" className="inline-flex items-center gap-2 px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
             <Brain className="w-4 h-4" /> AI Interview Prep
           </Link>
-          <Link href="/profile" className="inline-flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+          <Link href="/profile" className="inline-flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             <FileText className="w-4 h-4" /> AI CV Review
           </Link>
         </div>

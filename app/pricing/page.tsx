@@ -340,7 +340,7 @@ function PricingContent() {
                 className={cn(
                   'w-full py-3 rounded-xl font-bold text-sm transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed',
                   plan.id === 'free'
-                    ? 'border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033]'
+                    ? 'border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850'
                     : plan.popular
                     ? 'bg-brand-700 dark:bg-brand-500 text-white hover:bg-brand-600 dark:hover:bg-brand-400'
                     : 'border border-brand-600 dark:border-brand-500 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20'

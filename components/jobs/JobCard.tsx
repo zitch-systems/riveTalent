@@ -174,9 +174,9 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
     return (
       <article
         className={cn(
-          'group relative flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-[#0a1628] cursor-pointer transition-all duration-200',
+          'group relative flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-night-950 cursor-pointer transition-all duration-200',
           'hover:shadow-sm hover:border-brand-400 dark:hover:border-brand-600',
-          'border-stone-200 dark:border-[#1e3a5f]',
+          'border-stone-200 dark:border-night-700',
         )}
       >
         <Link
@@ -227,9 +227,9 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
   return (
     <article
       className={cn(
-        'group relative flex flex-col gap-3 p-4 rounded-xl border bg-white dark:bg-[#0a1628] cursor-pointer transition-all duration-200 overflow-hidden',
+        'group relative flex flex-col gap-3 p-4 rounded-xl border bg-white dark:bg-night-950 cursor-pointer transition-all duration-200 overflow-hidden',
         'hover:-translate-y-0.5 hover:shadow-md-brand hover:border-brand-500 dark:hover:border-brand-600',
-        'border-stone-200 dark:border-[#1e3a5f]',
+        'border-stone-200 dark:border-night-700',
       )}
     >
       <Link
@@ -262,7 +262,7 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
         </div>
         <button onClick={handleSave} onAuxClick={cancelAux} aria-label={saved ? 'Unsave' : 'Save job'}
           className={cn('relative z-10 shrink-0 min-h-11 min-w-11 p-1.5 rounded-lg transition-all duration-150 inline-flex items-center justify-center',
-            saved ? 'text-accent' : 'text-stone-300 dark:text-stone-600 hover:text-stone-500 dark:hover:text-stone-400 hover:bg-stone-100 dark:hover:bg-[#0f1e38]')}>
+            saved ? 'text-accent' : 'text-stone-300 dark:text-stone-600 hover:text-stone-500 dark:hover:text-stone-400 hover:bg-stone-100 dark:hover:bg-night-900')}>
           {saved ? <BookmarkCheck className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
         </button>
       </div>
@@ -304,7 +304,7 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-[#1e3a5f] flex-wrap gap-2 mt-auto">
+      <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-night-700 flex-wrap gap-2 mt-auto">
         <div>
           <span className={cn('font-display font-bold text-sm flex items-center gap-1', salary === 'Salary not listed' ? 'text-stone-500 dark:text-stone-400' : 'text-brand-700 dark:text-brand-400')}><Banknote className="w-3.5 h-3.5" />{salary}</span>
           <p className="text-xs text-stone-500 dark:text-stone-500 mt-0.5">{formatRelativeDate(job.posted)}</p>

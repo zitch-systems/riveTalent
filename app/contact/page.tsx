@@ -4,15 +4,15 @@
 import type { Metadata } from 'next';
 import { ContactForm } from '@/components/contact/ContactForm';
 
-const URL = 'https://remotejobs44.com/contact';
+const URL = 'https://www.rivetalent.com/contact';
 
 export const metadata: Metadata = {
-  title: 'Contact RemoteJobs44',
-  description: 'Have a question, feedback, or need help? Reach the RemoteJobs44 team. We respond within 24–48 hours.',
+  title: 'Contact RiveTalent AI',
+  description: 'Have a question, feedback, or need help? Reach the RiveTalent AI team. We respond within 24–48 hours.',
   alternates: { canonical: URL },
   openGraph: {
-    title: 'Contact RemoteJobs44',
-    description: 'Have a question, feedback, or need help? Reach the RemoteJobs44 team.',
+    title: 'Contact RiveTalent AI',
+    description: 'Have a question, feedback, or need help? Reach the RiveTalent AI team.',
     url: URL,
     type: 'website',
   },

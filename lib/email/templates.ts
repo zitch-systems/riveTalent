@@ -16,10 +16,10 @@
 //     color-scheme lets Apple Mail / Outlook.com skip the forced inversion.
 
 // Normalize once at module load. A trailing slash on NEXT_PUBLIC_APP_URL
-// would produce `https://remotejobs44.com//logo-white.png` after our
+// would produce `https://www.rivetalent.com//logo-white.png` after our
 // `${APP_URL}/path` interpolation — most clients tolerate but Outlook
 // mangles. Strip it here so all template strings just concat safely.
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com').replace(/\/+$/, '');
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/+$/, '');
 
 // Repeated on every cell that holds copy — see the Word note above.
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -163,7 +163,7 @@ ${preheader(o.preview)}
                 <img src="${APP_URL}/logo-white.png" alt="" width="36" height="36" style="display:block;border-radius:8px;">
               </td>
               <td style="vertical-align:middle;font-family:${FONT};">
-                <span style="color:#ffffff;font-size:21px;font-weight:700;letter-spacing:-0.2px;line-height:1;">RemoteJobs44</span>
+                <span style="color:#ffffff;font-size:21px;font-weight:700;letter-spacing:-0.2px;line-height:1;">RiveTalent AI</span>
               </td>
             </tr></table>${o.eyebrow ? `
             <div style="margin:10px 0 0;font-family:${FONT};font-size:13px;line-height:1.4;color:${accent.soft};">${o.eyebrow}</div>` : ''}
@@ -180,7 +180,7 @@ ${o.body}
           <td class="rj-pad" style="padding:20px 40px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted};">
 ${o.footer ?? ''}
             <div style="margin-top:10px;">
-              <a href="${APP_URL}" style="color:${C.muted};text-decoration:underline;">RemoteJobs44</a> — remote jobs, worldwide.
+              <a href="${APP_URL}" style="color:${C.muted};text-decoration:underline;">RiveTalent AI</a> — remote jobs, worldwide.
             </div>
           </td>
         </tr>
@@ -195,14 +195,14 @@ ${o.footer ?? ''}
 export function welcomeEmail(name: string) {
   const safeName = escapeHtml(name);
   return {
-    subject: 'Welcome to RemoteJobs44 🌍',
+    subject: 'Welcome to RiveTalent AI 🌍',
     html: shell({
-      title: 'Welcome to RemoteJobs44',
+      title: 'Welcome to RiveTalent AI',
       preview: '70,000+ remote jobs in one place — here’s how to get started.',
       eyebrow: 'Your global remote career starts here',
       body: `
             <h1 style="margin:0 0 14px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Welcome, ${safeName}! 👋</h1>
-            <p style="margin:0 0 24px;color:${C.body};font-size:15px;line-height:1.65;">You’re now part of RemoteJobs44 — your platform for finding the best remote jobs worldwide.</p>
+            <p style="margin:0 0 24px;color:${C.body};font-size:15px;line-height:1.65;">You’re now part of RiveTalent AI — your platform for finding the best remote jobs worldwide.</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.blueTint};border-radius:10px;margin:0 0 28px;">
               <tr><td style="padding:20px 22px;font-family:${FONT};">
                 <div style="margin:0 0 10px;color:${C.blue};font-weight:700;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;">What you can do for free</div>
@@ -364,10 +364,10 @@ ${jobCards}${hidden > 0 ? `
 export function adminLoginCodeEmail(code: string, ttlMinutes = 10) {
   const safeCode = escapeHtml(code);
   return {
-    subject: 'RemoteJobs44 admin login code',
+    subject: 'RiveTalent AI admin login code',
     html: shell({
       title: 'Admin login code',
-      preview: 'Finish signing in to the RemoteJobs44 admin area.',
+      preview: 'Finish signing in to the RiveTalent AI admin area.',
       eyebrow: 'Admin sign-in',
       body: `
             <h1 style="margin:0 0 14px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Your login code</h1>
@@ -376,7 +376,7 @@ export function adminLoginCodeEmail(code: string, ttlMinutes = 10) {
               <tr><td align="center" style="padding:24px 16px;font-family:${FONT};font-size:34px;font-weight:800;letter-spacing:10px;color:${C.blueInk};line-height:1.1;">${safeCode}</td></tr>
             </table>
             <p style="margin:0;color:${C.body};font-size:14px;line-height:1.6;">If you didn’t try to sign in, ignore this email and consider changing the admin password.</p>`,
-      footer: '<div>This is an automated security message — nobody from RemoteJobs44 will ever ask you for this code.</div>',
+      footer: '<div>This is an automated security message — nobody from RiveTalent AI will ever ask you for this code.</div>',
     }),
   };
 }

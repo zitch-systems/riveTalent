@@ -62,7 +62,7 @@ function notifyOrphanCharge(reference: string, userId: string, plan: string, amo
   const planHtml = notifyOrphanChargeEscape(plan);
   sendEmail({
     to: ADMIN_NOTIFY,
-    subject: `[RemoteJobs44] Orphan Paystack charge — refund or fix profile`,
+    subject: `[RiveTalent AI] Orphan Paystack charge — refund or fix profile`,
     html: `<p>A successful Paystack <strong>charge.success</strong> event arrived for a user_id that does not exist in <code>public.profiles</code>.</p>
       <ul>
         <li><strong>Reference:</strong> ${refHtml}</li>

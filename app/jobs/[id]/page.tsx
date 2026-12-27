@@ -239,7 +239,7 @@ function ExpiredJobView({ title, company, showCompany }: { title: string; compan
   return (
     <div className="deep-ocean">
       <div className="max-w-[680px] mx-auto px-5 py-20 text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-[#162033] text-stone-500 dark:text-stone-400 text-xs font-bold uppercase tracking-wider mb-5">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-night-850 text-stone-500 dark:text-stone-400 text-xs font-bold uppercase tracking-wider mb-5">
           Position Closed
         </div>
         <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-stone-900 dark:text-stone-100 tracking-tight mb-3">
@@ -254,7 +254,7 @@ function ExpiredJobView({ title, company, showCompany }: { title: string; compan
             Browse live remote jobs
           </Link>
           {showCompany && company && (
-            <Link href={`/companies/${companySlug(company)}`} className="px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-200 font-bold rounded-xl hover:border-brand-600 dark:hover:border-brand-500 transition-colors text-sm">
+            <Link href={`/companies/${companySlug(company)}`} className="px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-200 font-bold rounded-xl hover:border-brand-600 dark:hover:border-brand-500 transition-colors text-sm">
               More roles at {company}
             </Link>
           )}
@@ -323,7 +323,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     nowMs + MIN_FUTURE_DAYS * DAY_MS,
   );
   const validThrough = new Date(validThroughMs).toISOString();
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com';
 
   // Google recommends an HTML-formatted description; fall back to plaintext
   // if the scraped body had no recoverable structure.
@@ -474,12 +474,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               <ArrowLeft className="w-4 h-4" /> Back to Jobs
             </Link>
 
-            <section aria-label="Hiring location" className="rounded-xl border border-stone-200 dark:border-[#1e3a5f] bg-stone-50 dark:bg-[#101e32] p-4 sm:p-5 mb-7">
+            <section aria-label="Hiring location" className="rounded-xl border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850 p-4 sm:p-5 mb-7">
               <h2 className="!mt-0 !mb-2 text-base">{locationInfo.label}</h2>
               <p className="text-sm text-stone-600 dark:text-stone-300 !mb-0 break-words">{locationInfo.detail}</p>
             </section>
 
-            <div className="mb-6 pb-5 border-b border-stone-100 dark:border-[#1e3a5f]">
+            <div className="mb-6 pb-5 border-b border-stone-100 dark:border-night-700">
               <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-0.5">Salary</p>
               <p className={cn('font-display font-extrabold text-xl', salary === 'Salary not listed' ? 'text-stone-500 dark:text-stone-400' : 'text-brand-700 dark:text-brand-400')}>{salary}</p>
             </div>
@@ -496,7 +496,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
             {job.description && job.description.trim().length > 40 ? (
               renderJobDescription(job.description)
             ) : (
-              <div className="rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-stone-50 dark:bg-[#162033] p-4 text-sm text-stone-500 dark:text-stone-400">
+              <div className="rounded-lg border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850 p-4 text-sm text-stone-500 dark:text-stone-400">
                 <p>
                   Full description is on the company&rsquo;s site. Click <strong>Apply Now</strong> on the right to view and apply.
                 </p>

@@ -132,7 +132,7 @@ const COUNTRY_GROUPS = Array.from(new Set(COUNTRIES.map(c => c.group)));
 
 const CHEVRON_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`;
 const PILL_SELECT_CLASS =
-  'text-xs font-semibold border border-stone-200 dark:border-[#1e3a5f] rounded-full px-3 py-1.5 bg-white dark:bg-[#0a1628] text-stone-600 dark:text-stone-300 focus:outline-none focus:border-brand-500 cursor-pointer appearance-none pr-7';
+  'text-xs font-semibold border border-stone-200 dark:border-night-700 rounded-full px-3 py-1.5 bg-white dark:bg-night-950 text-stone-600 dark:text-stone-300 focus:outline-none focus:border-brand-500 cursor-pointer appearance-none pr-7';
 const PILL_BG_STYLE: React.CSSProperties = {
   backgroundImage: CHEVRON_SVG,
   backgroundRepeat: 'no-repeat',
@@ -153,7 +153,7 @@ function FilterSelect({ label, value, onChange, options, icon }: {
         aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628] text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
+        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950 text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
       >
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -183,7 +183,7 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (v: strin
         aria-label="Country"
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628] text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
+        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950 text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
       >
         <option value="">Any country</option>
         {COUNTRY_GROUPS.map(group => (
@@ -269,7 +269,7 @@ export function JobsFiltersBar() {
             className={cn(index < 3 ? 'col-span-2' : 'col-span-3', 'sm:col-span-1 min-h-14 rounded-xl border-2 px-2 sm:px-4 py-3 text-sm sm:text-base font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-60',
               workplace === option.value
                 ? 'bg-brand-700 border-brand-700 text-white shadow-md dark:bg-brand-600 dark:border-brand-600'
-                : 'bg-white dark:bg-[#0a1628] border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-200 hover:border-brand-500')}
+                : 'bg-white dark:bg-night-950 border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-200 hover:border-brand-500')}
           >{option.label}</button>
         ))}
       </div>
@@ -280,7 +280,7 @@ export function JobsFiltersBar() {
       </p>
       {/* Search row */}
       <div className="flex gap-2 flex-col sm:flex-row">
-        <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:shadow-glow transition-all shadow-sm">
+        <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:shadow-glow transition-all shadow-sm">
           {isPending ? (
             <span className="w-4 h-4 border-2 border-stone-300 dark:border-stone-600 border-t-brand-600 rounded-full animate-spin shrink-0" aria-label="Searching" />
           ) : (
@@ -327,7 +327,7 @@ export function JobsFiltersBar() {
             className={cn('min-h-11 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-sm',
               showFilters || activeFilterCount > 0
                 ? 'bg-brand-700 dark:bg-brand-600 text-white border-brand-700 dark:border-brand-600'
-                : 'bg-white dark:bg-[#0a1628] border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 hover:border-brand-600 dark:hover:border-brand-500')}>
+                : 'bg-white dark:bg-night-950 border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 hover:border-brand-600 dark:hover:border-brand-500')}>
             <SlidersHorizontal className="w-4 h-4" />
             Filters
             {activeFilterCount > 0 && (
@@ -397,7 +397,7 @@ export function JobsFiltersBar() {
 
       {/* Advanced filters panel */}
       {showFilters && (
-        <div id="advanced-filters-panel" className="mt-3 p-5 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl shadow-sm">
+        <div id="advanced-filters-panel" className="mt-3 p-5 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl shadow-sm">
           <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">Location filters match text in the job listing. Confirm eligible hiring countries with the employer.</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             <div className="col-span-1 sm:col-span-2 lg:col-span-2">

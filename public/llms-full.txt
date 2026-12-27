@@ -1,10 +1,10 @@
-# RemoteJobs44 — Full Reference
+# RiveTalent AI — Full Reference
 
 ## Company overview
 
-RemoteJobs44 is a remote job board built specifically for African job seekers, with particular focus on Nigeria. Founded to bridge the gap between global companies posting remote roles and African talent seeking legitimate remote work.
+RiveTalent AI is a remote job board built specifically for African job seekers, with particular focus on Nigeria. Founded to bridge the gap between global companies posting remote roles and African talent seeking legitimate remote work.
 
-URL: https://remotejobs44.com
+URL: https://www.rivetalent.com
 Contact: hello@remotejobs44.com
 
 ## Product description
@@ -50,11 +50,11 @@ Payment processed via Paystack (supports Nigerian bank cards, USSD, bank transfe
 
 ## Sitemap
 
-- Homepage: https://remotejobs44.com
-- All Jobs: https://remotejobs44.com/jobs
-- Pricing: https://remotejobs44.com/pricing
-- About: https://remotejobs44.com/about
-- Blog: https://remotejobs44.com/blog
-- Contact: https://remotejobs44.com/contact
-- Login: https://remotejobs44.com/login
-- Register: https://remotejobs44.com/register
+- Homepage: https://www.rivetalent.com
+- All Jobs: https://www.rivetalent.com/jobs
+- Pricing: https://www.rivetalent.com/pricing
+- About: https://www.rivetalent.com/about
+- Blog: https://www.rivetalent.com/blog
+- Contact: https://www.rivetalent.com/contact
+- Login: https://www.rivetalent.com/login
+- Register: https://www.rivetalent.com/register

@@ -214,7 +214,7 @@ export default function JobSpyPage() {
           {jobs.length > 0 && (
             <>
               <button onClick={exportCSV}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                 <Download className="w-4 h-4" /> Export CSV
               </button>
               <button onClick={importAll} disabled={importing || unsavedCount === 0}
@@ -297,7 +297,7 @@ export default function JobSpyPage() {
                 className={cn('px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors',
                   sites.includes(s.key)
                     ? 'bg-brand-600 text-white border-brand-600'
-                    : 'border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
+                    : 'border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
                 {s.label}
               </button>
             ))}
@@ -328,7 +328,7 @@ export default function JobSpyPage() {
               className="w-full accent-brand-600" />
           </div>
           {/* Remote only */}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-stone-50 dark:bg-[#162033]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-stone-50 dark:bg-night-850">
             <span className="flex items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-200">
               <Globe className="w-4 h-4 text-brand-600" /> Remote only
             </span>
@@ -341,7 +341,7 @@ export default function JobSpyPage() {
           </div>
         </div>
 
-        <div className="flex gap-3 p-3 mt-4 bg-stone-50 dark:bg-[#162033] rounded-lg text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex gap-3 p-3 mt-4 bg-stone-50 dark:bg-night-850 rounded-lg text-xs text-stone-500 dark:text-stone-400">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-brand-600" />
           <p>
             Search runs live against the JobSpy service and lists everything it returns — nothing is saved until you
@@ -375,7 +375,7 @@ export default function JobSpyPage() {
             </span>
             {sitesInResults.length > 1 && (
               <select value={filterSite} onChange={e => setFilterSite(e.target.value)}
-                className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#0a1628] text-stone-600 dark:text-stone-300 focus:outline-none">
+                className="text-xs border border-stone-200 dark:border-night-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-night-950 text-stone-600 dark:text-stone-300 focus:outline-none">
                 <option value="">All boards</option>
                 {sitesInResults.map(s => (
                   <option key={s} value={s}>{s} ({jobs.filter(j => j.site === s).length})</option>
@@ -389,9 +389,9 @@ export default function JobSpyPage() {
               const salary = fmtSalary(job);
               return (
                 <div key={job._id}
-                  className={cn('flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-[#0a1628] transition-all',
-                    job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-[#1e3a5f]')}>
-                  <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-[#162033] flex items-center justify-center text-sm font-black text-brand-700 dark:text-brand-400 shrink-0">
+                  className={cn('flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-night-950 transition-all',
+                    job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-night-700')}>
+                  <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-night-850 flex items-center justify-center text-sm font-black text-brand-700 dark:text-brand-400 shrink-0">
                     {job.company[0]?.toUpperCase() ?? '?'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -407,7 +407,7 @@ export default function JobSpyPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isSafeOpenUrl(job.applyUrl) && (
                       <a href={job.applyUrl} target="_blank" rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-brand-700 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors"
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-brand-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors"
                         title="Open job">
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>

@@ -11,7 +11,7 @@
 
 interface Crumb { name: string; href: string }
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export function BreadcrumbJsonLd({ items }: { items: Crumb[] }) {
   if (items.length === 0) return null;

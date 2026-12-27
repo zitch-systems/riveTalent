@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { Check, X, ArrowLeft, ArrowRight } from 'lucide-react';
 import { COMPETITORS } from '@/lib/seo-extra';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
@@ -65,14 +65,14 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
       {/* Comparison table */}
       <div className="card overflow-hidden mt-6">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 dark:bg-[#0f1e38] border-b border-stone-100 dark:border-[#1e3a5f]">
+          <thead className="bg-stone-50 dark:bg-night-900 border-b border-stone-100 dark:border-night-700">
             <tr>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Feature</th>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">RemoteJobs44</th>
               <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">{c.name}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+          <tbody className="divide-y divide-stone-100 dark:divide-night-700">
             {RJ44_ROWS.map(row => (
               <tr key={row.feature}>
                 <td className="p-4 font-bold text-stone-900 dark:text-stone-100">{row.feature}</td>

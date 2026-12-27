@@ -36,7 +36,7 @@ export default function Onboarding() {
         {/* top: wordmark + skip */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Txt style={{ fontSize: 15 }} variant="h2">
-            RemoteJobs<Txt variant="h2" color={palette.accent} style={{ fontSize: 15 }}>44</Txt>
+            RiveTalent <Txt variant="h2" color={palette.accent} style={{ fontSize: 15 }}>AI</Txt>
           </Txt>
           {!last ? (
             <Pressable onPress={finish} hitSlop={8}>

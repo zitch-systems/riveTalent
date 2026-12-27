@@ -19,7 +19,7 @@ export function CompanyLogo({ src, company, size, className }: CompanyLogoProps)
 
   return (
     <div
-      className={cn('shrink-0 rounded-lg bg-stone-100 dark:bg-[#0f1e38] border border-stone-200 dark:border-[#1e3a5f] flex items-center justify-center overflow-hidden text-brand-700 dark:text-brand-400 font-black', className)}
+      className={cn('shrink-0 rounded-lg bg-stone-100 dark:bg-night-900 border border-stone-200 dark:border-night-700 flex items-center justify-center overflow-hidden text-brand-700 dark:text-brand-400 font-black', className)}
       style={{ width: size, height: size }}
       aria-label={`${company} logo`}
     >

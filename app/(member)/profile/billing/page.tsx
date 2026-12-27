@@ -177,7 +177,7 @@ export default function BillingPage() {
         </div>
 
         {subscription && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-stone-100 dark:border-[#1e3a5f] text-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-stone-100 dark:border-night-700 text-sm">
             <Meta label="Billing"        value={subscription.billing} />
             <Meta label="Price"          value={fmtMoney(subscription.price, subscription.currency)} />
             <Meta label="Status"         value={subscription.status} statusBadge />
@@ -209,7 +209,7 @@ export default function BillingPage() {
                 Yes, cancel
               </button>
               <button onClick={() => setShowCancel(false)} disabled={cancelling}
-                className="px-4 py-2 border border-stone-200 dark:border-[#1e3a5f] text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                className="px-4 py-2 border border-stone-200 dark:border-night-700 text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                 Keep it
               </button>
             </div>
@@ -250,13 +250,13 @@ export default function BillingPage() {
               const checked = emailPrefs[row.key] ?? true;
               const forced  = row.key === 'billing'; // can't turn off receipts
               return (
-                <label key={row.key} className="flex items-start gap-3 p-3 rounded-lg border border-stone-100 dark:border-[#1e3a5f] hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors cursor-pointer">
+                <label key={row.key} className="flex items-start gap-3 p-3 rounded-lg border border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors cursor-pointer">
                   <input
                     type="checkbox"
                     checked={forced ? true : checked}
                     disabled={forced || savingPref === row.key}
                     onChange={e => !forced && togglePref(row.key, e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-stone-300 dark:border-[#1e3a5f] text-brand-600 focus:ring-brand-500 cursor-pointer disabled:cursor-not-allowed"
+                    className="mt-0.5 w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-600 focus:ring-brand-500 cursor-pointer disabled:cursor-not-allowed"
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{row.label}</p>
@@ -301,7 +301,7 @@ export default function BillingPage() {
                 Permanently delete
               </button>
               <button onClick={() => { setShowDelete(false); setDeleteConfirm(''); }} disabled={deleting}
-                className="px-4 py-2 border border-stone-200 dark:border-[#1e3a5f] text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                className="px-4 py-2 border border-stone-200 dark:border-night-700 text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                 Nevermind
               </button>
             </div>

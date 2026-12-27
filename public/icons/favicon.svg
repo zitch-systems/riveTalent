@@ -1,12 +1,1 @@
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="none">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#1e3a5f"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="8" fill="url(#g)"/>
-  <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-  <circle cx="23" cy="12" r="2.5" fill="#f97316"/>
-  <circle cx="8" cy="20" r="1.5" fill="rgba(255,255,255,0.5)"/>
-</svg>
+<svg width="32" height="32" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>RiveTalent AI</title><rect width="32" height="32" rx="7" fill="#0F1E38"/><path d="M14.768 23.468A7.932 7.932 0 1 1 19.269 19.379A3.439 3.439 0 0 1 16.581 16.87A4.572 4.572 0 1 0 12.079 20.572A9.066 9.066 0 0 0 14.768 23.468Z" fill="#FFFFFF"/><path d="M17.232 8.532A7.932 7.932 0 1 1 12.731 12.621A3.439 3.439 0 0 1 15.419 15.13A4.572 4.572 0 1 0 19.921 11.428A9.066 9.066 0 0 0 17.232 8.532Z" fill="#2563EB"/></svg>

@@ -29,9 +29,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         const expTitle = showCompany ? expired.title : scrubCompanyIdentity(expired.title, expired.company);
         return {
           title: `${expTitle}${showCompany && expired.company ? ` at ${expired.company}` : ''} — Position Closed`,
-          description: 'This role is no longer accepting applications. Browse thousands of live remote jobs on RemoteJobs44.',
+          description: 'This role is no longer accepting applications. Browse thousands of live remote jobs on RiveTalent AI.',
           robots: { index: false, follow: true },
-          alternates: { canonical: `https://remotejobs44.com/jobs/${id}` },
+          alternates: { canonical: `https://www.rivetalent.com/jobs/${id}` },
         };
       }
       return { title: 'Job Not Found', robots: { index: false, follow: true } };
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         title,
         description,
         type: 'article',
-        url: `https://remotejobs44.com/jobs/${(await params).id}`,
+        url: `https://www.rivetalent.com/jobs/${(await params).id}`,
         // Company name is intentionally omitted from the share image. The OG
         // PNG is a single public asset cached for a year and fetched by social
         // crawlers with no auth context, so it can't honour the subscriber-only
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         images: [{ url: `/api/og?title=${encodeURIComponent(jobTitle)}&salary=${encodeURIComponent(salary)}`, width: 1200, height: 630 }],
       },
       twitter: { card: 'summary_large_image', title, description },
-      alternates: { canonical: `https://remotejobs44.com/jobs/${(await params).id}` },
+      alternates: { canonical: `https://www.rivetalent.com/jobs/${(await params).id}` },
     };
   } catch {
     return { title: 'Remote Job' };

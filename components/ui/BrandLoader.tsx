@@ -1,39 +1,48 @@
-// components/ui/BrandLoader.tsx — branded loading animation for the web app.
-// The RemoteJobs44 logo mark (blue tile + white chart-line + orange dot) pulses
-// inside a spinning brand-blue ring. Mirrors the mobile BrandLoader so loading
-// states look consistent across app + web.
-export function BrandLoader({ size = 64, label }: { size?: number; label?: string }) {
+// components/ui/BrandLoader.tsx: branded loading state for the web app.
+// The Match Link mark sits inside a thin track while a blue arc orbits it and
+// the two rings take turns, the same motion as the mobile BrandLoader.
+// Reduced motion: the arc and pulse stop and the static mark remains.
+import { LogoMark } from '@/components/brand/Logo';
+import { cn } from '@/lib/utils';
+
+export function BrandLoader({ size = 64, label, className }: { size?: number; label?: string; className?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3.5">
-      <div className="relative" style={{ width: size, height: size }}>
-        {/* spinning brand ring */}
-        <div
-          className="absolute inset-0 rounded-full border-[3px] border-slate-200 dark:border-slate-700 animate-spin"
-          style={{ borderTopColor: '#2563eb', animationDuration: '0.9s' }}
-        />
-        {/* pulsing logo mark */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <svg
-            viewBox="0 0 40 40"
-            fill="none"
-            className="animate-pulse"
-            style={{ width: size * 0.55, height: size * 0.55 }}
-          >
-            <rect width="40" height="40" rx="11" fill="#2563eb" />
-            <path d="M10 26 Q15 12 20 20 Q25 28 29 15" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
-            <circle cx="29" cy="15" r="3.5" fill="#f97316" />
-          </svg>
-        </div>
+    <div className={cn('flex flex-col items-center gap-4', className)} role="status" aria-live="polite">
+      <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="none" strokeWidth="2" className="stroke-line" />
+          <g className="rt-orbit">
+            <circle
+              cx="32" cy="32" r="30" fill="none" strokeWidth="2.5" strokeLinecap="round"
+              strokeDasharray="44 200" className="stroke-brand-600"
+            />
+          </g>
+        </svg>
+        <LoaderMark width={size * 0.56} />
       </div>
-      {label ? <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p> : null}
+      <span className={label ? 'text-sm font-medium text-ink-3' : 'sr-only'}>{label || 'Loading'}</span>
     </div>
+  );
+}
+
+// The mark split into its two rings so each can pulse on its own.
+function LoaderMark({ width }: { width: number }) {
+  return (
+    <span className="relative block" style={{ width, height: (width * 39) / 59 }} aria-hidden="true">
+      <span className="rt-link-a absolute inset-0 [&_path:last-child]:hidden">
+        <LogoMark title="" className="h-full w-full" />
+      </span>
+      <span className="rt-link-b absolute inset-0 [&_path:first-child]:hidden">
+        <LogoMark title="" className="h-full w-full" />
+      </span>
+    </span>
   );
 }
 
 /** Full-height centered branded loader for route/page loading states. */
 export function BrandLoaderScreen({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center px-6">
+    <div className="flex min-h-[60vh] items-center justify-center px-6">
       <BrandLoader label={label} />
     </div>
   );

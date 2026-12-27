@@ -7,11 +7,11 @@ export const metadata: Metadata = {
   // Self-canonical. Without this the page inherited the root metadataBase
   // and (previously) the homepage canonical, telling Google /blog was a
   // duplicate of /. Now it points at itself.
-  alternates: { canonical: 'https://remotejobs44.com/blog' },
+  alternates: { canonical: 'https://www.rivetalent.com/blog' },
   openGraph: {
-    title: 'RemoteJobs44 Blog — Remote Work & Job Search Guides for African Professionals',
+    title: 'RiveTalent AI Blog — Remote Work & Job Search Guides for African Professionals',
     description: 'Guides and tips for finding remote jobs, landing interviews, and building a remote career from Nigeria, Kenya, South Africa and across Africa.',
-    url: 'https://remotejobs44.com/blog',
+    url: 'https://www.rivetalent.com/blog',
     type: 'website',
   },
 };
@@ -46,15 +46,15 @@ const POSTS = [
 const BLOG_JSONLD = {
   '@context': 'https://schema.org',
   '@type': 'Blog',
-  '@id': 'https://remotejobs44.com/blog#blog',
-  name: 'RemoteJobs44 Blog',
-  url: 'https://remotejobs44.com/blog',
+  '@id': 'https://www.rivetalent.com/blog#blog',
+  name: 'RiveTalent AI Blog',
+  url: 'https://www.rivetalent.com/blog',
   description: 'Tips for finding remote jobs, landing interviews, and building a remote career from anywhere in the world.',
-  publisher: { '@type': 'Organization', name: 'RemoteJobs44', url: 'https://remotejobs44.com' },
+  publisher: { '@type': 'Organization', name: 'RiveTalent AI', url: 'https://www.rivetalent.com' },
   blogPost: POSTS.map(p => ({
     '@type': 'BlogPosting',
     headline: p.title,
-    url: `https://remotejobs44.com/blog/${p.slug}`,
+    url: `https://www.rivetalent.com/blog/${p.slug}`,
     datePublished: p.date,
     articleSection: p.category,
   })),

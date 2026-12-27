@@ -1,0 +1,50 @@
+// Form fields: label, control, hint and error wired together for screen
+// readers. Use with react-hook-form via {...register('name')}.
+import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type SelectHTMLAttributes, type LabelHTMLAttributes } from 'react';
+import { cn } from '@/lib/utils';
+
+export const controlClass = [
+  'w-full rounded-md border border-line-strong bg-surface text-[15px] text-ink shadow-xs',
+  'placeholder:text-ink-5 transition-[border-color,box-shadow] duration-150',
+  'hover:border-ink-5 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15',
+  'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-4',
+  'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15',
+  'dark:bg-surface-2',
+].join(' ');
+
+export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
+  return <label className={cn('mb-1.5 block text-[13px] font-semibold text-ink-2', className)} {...props} />;
+}
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
+  return <input ref={ref} className={cn(controlClass, 'h-11 px-3.5', className)} {...props} />;
+});
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...props }, ref) {
+  return <textarea ref={ref} className={cn(controlClass, 'min-h-[120px] px-3.5 py-3 leading-relaxed', className)} {...props} />;
+});
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...props }, ref) {
+  return <select ref={ref} className={cn(controlClass, 'h-11 pl-3.5 pr-9', className)} {...props} />;
+});
+
+export function Field({ id, label, hint, error, children, className, optional }: {
+  id: string; label?: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string; optional?: boolean;
+}) {
+  return (
+    <div className={className}>
+      {label && (
+        <Label htmlFor={id}>
+          {label}
+          {optional && <span className="ml-1 font-normal text-ink-4">(optional)</span>}
+        </Label>
+      )}
+      {children}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-danger-ink">{error}</p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-[13px] text-ink-4">{hint}</p>
+      ) : null}
+    </div>
+  );
+}

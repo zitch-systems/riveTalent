@@ -1,8 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Mail } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 import { isMemberRoute } from '@/lib/member-routes';
+import { Logo, LogoMark } from '@/components/brand/Logo';
 
 // High-res SVG social icons - crisp at any resolution
 const SOCIAL = [
@@ -89,43 +91,56 @@ const SOCIAL = [
 ];
 
 // Point to the indexable programmatic landing pages
-// (`/jobs/category/[slug]`), not the faceted `/jobs?category=` query —
+// (`/jobs/category/[slug]`), not the faceted `/jobs?category=` query:
 // the latter is client-rendered and not separately indexed, so PageRank
 // arriving on the canonical pages had nowhere to flow back to.
 const FOOTER_LINKS = {
-  Jobs: [
-    { label: 'All Remote Jobs',  href: '/jobs' },
+  'Find work': [
+    { label: 'All remote jobs',  href: '/jobs' },
     { label: 'Engineering',      href: '/jobs/category/engineering' },
     { label: 'Design',           href: '/jobs/category/design' },
     { label: 'Marketing',        href: '/jobs/category/marketing' },
     { label: 'Finance',          href: '/jobs/category/finance' },
-    { label: 'By Industry',      href: '/jobs/industry' },
-    { label: 'By City',          href: '/jobs/city' },
+    { label: 'By industry',      href: '/jobs/industry' },
+    { label: 'By city',          href: '/jobs/city' },
   ],
   // Surface the programmatic-SEO hub pages here so they get a sitewide
-  // internal link (PageRank) on every page — previously they were reachable
+  // internal link (PageRank) on every page; previously they were reachable
   // only from the sitemap, which passes no internal anchor signal.
-  Explore: [
-    { label: 'Salary Guide',     href: '/salary-guide' },
+  'Career tools': [
+    { label: 'Job Match',        href: '/match' },
+    { label: 'CV Builder',       href: '/cv' },
+    { label: 'Cover Letters',    href: '/cover-letters' },
+    { label: 'AI Interview',     href: '/interview' },
+    { label: 'Interview prep',   href: '/interview-prep' },
+    { label: 'Salary guide',     href: '/salary-guide' },
     { label: 'Resources',        href: '/resources' },
-    { label: 'Compare Boards',   href: '/compare' },
-    { label: 'Companies Hiring', href: '/companies' },
-    { label: 'How It Works',     href: '/how-it-works' },
-    { label: 'For Employers',    href: '/for-employers' },
+  ],
+  Explore: [
+    { label: 'Companies hiring', href: '/companies' },
+    { label: 'Compare job boards', href: '/compare' },
+    { label: 'How it works',     href: '/how-it-works' },
+    { label: 'For employers',    href: '/for-employers' },
+    { label: 'Blog',             href: '/blog' },
   ],
   Company: [
-    { label: 'About',      href: '/about' },
-    { label: 'Blog',       href: '/blog' },
-    { label: 'Pricing',    href: '/pricing' },
-    { label: 'FAQ',        href: '/faq' },
-    { label: 'Contact',    href: '/contact' },
-  ],
-  Legal: [
-    { label: 'Privacy Policy',     href: '/privacy' },
-    { label: 'Terms & Conditions', href: '/terms' },
-    { label: 'Cookie Policy',      href: '/cookies' },
+    { label: 'About',            href: '/about' },
+    { label: 'Pricing',          href: '/pricing' },
+    { label: 'FAQ',              href: '/faq' },
+    { label: 'Contact',          href: '/contact' },
   ],
 };
+
+const LEGAL_LINKS = [
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Terms',   href: '/terms' },
+  { label: 'Cookies', href: '/cookies' },
+];
+
+// The working support mailbox stays on the legacy domain until the new
+// sender domain's DNS and mailboxes are verified (docs/RIVETALENT_TRANSITION.md),
+// so the address is linked but not printed as old-brand text.
+const SUPPORT_EMAIL = 'hello@remotejobs44.com';
 
 export function Footer() {
   // Signed-in member routes use the MemberShell chrome instead of the
@@ -133,81 +148,79 @@ export function Footer() {
   const pathname = usePathname();
   // Hidden on member routes AND the /admin portal (chromeless, own sidebar).
   if (isMemberRoute(pathname) || pathname.startsWith('/admin')) return null;
-  // Rendered on every breakpoint (was `hidden md:block`). Under mobile-first
-  // indexing Googlebot crawls the mobile viewport, so a footer hidden on
-  // mobile starved the programmatic landing pages of their sitewide internal
-  // links. Extra bottom padding on mobile clears the fixed BottomNav.
+  // Rendered on every breakpoint. Under mobile-first indexing Googlebot crawls
+  // the mobile viewport, so a footer hidden on mobile starved the
+  // programmatic landing pages of their sitewide internal links. Extra bottom
+  // padding on mobile clears the fixed BottomNav.
   return (
-    <footer className="bg-white dark:bg-[#0f1e38] border-t border-stone-200 dark:border-[#1e3a5f] pt-16 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8 block">
-      <div className="max-w-[1440px] mx-auto px-5">
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-8 mb-12">
+    <footer className="relative overflow-hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
+      {/* Oversized mark as a quiet watermark */}
+      <LogoMark tone="dark" title="" className="pointer-events-none absolute -right-24 -top-10 h-[340px] w-auto opacity-[0.04]" />
+
+      <div className="relative mx-auto max-w-[1200px] px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 md:pb-10 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:grid-cols-12">
 
           {/* Brand */}
-          <div className="col-span-2 lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2.5 font-display font-bold text-[18px] text-stone-900 dark:text-stone-100 tracking-tight mb-3 hover:opacity-80 transition-opacity">
-              <svg viewBox="0 0 32 32" className="w-8 h-8" fill="none">
-                <rect width="32" height="32" rx="8" fill="#2563eb"/>
-                <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
-                <circle cx="23" cy="12" r="2.5" fill="#f97316"/>
-              </svg>
-              RemoteJobs44
+          <div className="col-span-2 sm:col-span-4 lg:col-span-4 lg:pr-8">
+            <Link href="/" aria-label="RiveTalent AI home" className="inline-flex rounded-md transition-opacity hover:opacity-85">
+              <Logo tone="dark" title="" className="h-[26px]" />
             </Link>
-            <p className="text-sm text-stone-400 dark:text-stone-500 max-w-[220px] leading-relaxed mb-3">
-              Your global remote career starts here. Find jobs from anywhere. Subscribe from ₦500.
+            <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/65">
+              AI-powered job discovery and career tools that connect talent with global opportunities.
             </p>
-            <a href="mailto:hello@remotejobs44.com"
-              className="inline-flex items-center gap-1.5 text-sm text-brand-700 dark:text-brand-400 hover:underline mb-5 font-medium">
-              <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 shrink-0">
-                <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-                <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-              </svg>
-              hello@remotejobs44.com
+            <a href={`mailto:${SUPPORT_EMAIL}`}
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition-colors hover:text-white">
+              <Mail className="h-4 w-4 text-brand-400" aria-hidden="true" />
+              Email support
             </a>
 
             {/* Social icons */}
-            <div className="flex flex-wrap gap-2">
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="RiveTalent AI on social media">
               {SOCIAL.map(s => (
-                <a
-                  key={s.name}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={s.name}
-                  className="w-11 h-11 flex items-center justify-center rounded-lg border border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 hover:border-brand-600 hover:text-brand-700 dark:hover:border-brand-500 dark:hover:text-brand-400 transition-all duration-150 hover:scale-110"
-                  style={{ '--hover-color': s.color } as React.CSSProperties}
-                >
-                  {s.svg}
-                </a>
+                <li key={s.name}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.name}
+                    className="grid h-11 w-11 place-items-center rounded-md border border-white/15 text-white/70 transition-colors duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white [&_svg]:h-[18px] [&_svg]:w-[18px]"
+                  >
+                    {s.svg}
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           {/* Link columns */}
           {Object.entries(FOOTER_LINKS).map(([title, links]) => (
-            <div key={title}>
-              <h4 className="text-xs font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-4">{title}</h4>
-              <ul className="space-y-2.5">
+            <nav key={title} aria-label={title} className="lg:col-span-2">
+              <h2 className="text-[13px] font-bold text-white">{title}</h2>
+              <ul className="mt-4 space-y-3">
                 {links.map(link => (
                   <li key={link.href}>
-                    <Link href={link.href} prefetch={false} className="text-sm text-stone-500 dark:text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors duration-100">
+                    <Link href={link.href} prefetch={false} className="text-sm text-white/65 transition-colors duration-100 hover:text-white">
                       {link.label}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-8 border-t border-stone-100 dark:border-[#1e3a5f]">
-          <p className="text-xs text-stone-400 dark:text-stone-500">
-                        © {new Date().getFullYear()} RemoteJobs44. All rights reserved.
+        <div className="mt-14 flex flex-col-reverse gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13px] text-white/55">
+            © {new Date().getFullYear()} RiveTalent AI. All rights reserved.
           </p>
-          <div className="flex items-center gap-4">
-            <Link href="/privacy" className="text-xs text-stone-400 dark:text-stone-500 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">Privacy</Link>
-            <Link href="/terms"   className="text-xs text-stone-400 dark:text-stone-500 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">Terms</Link>
-          </div>
+          <ul className="flex items-center gap-5">
+            {LEGAL_LINKS.map(l => (
+              <li key={l.href}>
+                <Link href={l.href} prefetch={false} className="text-[13px] text-white/55 transition-colors hover:text-white">{l.label}</Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

@@ -89,7 +89,7 @@ export default function Settings() {
   };
 
   const contactSupport = () => {
-    Linking.openURL('mailto:hello@remotejobs44.com?subject=RemoteJobs44%20app').catch(() =>
+    Linking.openURL('mailto:hello@remotejobs44.com?subject=RiveTalent AI%20app').catch(() =>
       toast('No email app found. Email hello@remotejobs44.com', 'error'),
     );
   };
@@ -146,8 +146,8 @@ export default function Settings() {
         <View>
           <SectionLabel>Legal</SectionLabel>
           <Card style={{ paddingVertical: 2 }}>
-            <Row icon={<ShieldCheck size={18} color={colors.fg3} />} label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync('https://remotejobs44.com/privacy')} />
-            <Row icon={<FileText size={18} color={colors.fg3} />} label="Terms of Service" onPress={() => WebBrowser.openBrowserAsync('https://remotejobs44.com/terms')} last />
+            <Row icon={<ShieldCheck size={18} color={colors.fg3} />} label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync('https://www.rivetalent.com/privacy')} />
+            <Row icon={<FileText size={18} color={colors.fg3} />} label="Terms of Service" onPress={() => WebBrowser.openBrowserAsync('https://www.rivetalent.com/terms')} last />
           </Card>
         </View>
 
@@ -166,7 +166,7 @@ export default function Settings() {
         </View>
 
         <Txt variant="meta" color={colors.fg4} center style={{ marginTop: spacing[2] }}>
-          RemoteJobs44 · v{version}
+          RiveTalent AI · v{version}
         </Txt>
       </ScrollView>
     </SafeAreaView>

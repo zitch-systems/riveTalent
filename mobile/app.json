@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RemoteJobs44",
+    "name": "RiveTalent AI",
     "slug": "remotejobs44",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#2563eb",
+        "backgroundColor": "#0F1E38",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "softwareKeyboardLayoutMode": "pan",
@@ -41,7 +41,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2563eb",
+          "backgroundColor": "#0F1E38",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
           "android": {
@@ -54,7 +54,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-foreground.png",
-          "color": "#2563eb"
+          "color": "#0F1E38"
         }
       ]
     ],

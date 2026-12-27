@@ -77,19 +77,15 @@ export function PWAInstall() {
 
   return (
     <div className="fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:w-[22rem] z-[600] animate-slide-up">
-      <div className="bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-2xl shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-2xl shadow-2xl overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center gap-3 p-4 border-b border-stone-100 dark:border-[#1e3a5f]">
+        <div className="flex items-center gap-3 p-4 border-b border-stone-100 dark:border-night-700">
           <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0 shadow-md">
-            <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#2563eb"/>
-              <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
-              <circle cx="23" cy="12" r="2.5" fill="#f97316"/>
-            </svg>
+            <svg viewBox="0 0 120 120" className="w-6 h-6" fill="none" aria-hidden="true"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">Install RemoteJobs44</p>
+            <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">Install RiveTalent AI</p>
             <p className="text-xs text-stone-400 dark:text-stone-500">
               {platform === 'ios'     ? 'Add to Home Screen'   :
                platform === 'android' ? 'Add to your Android'  :
@@ -98,7 +94,7 @@ export function PWAInstall() {
           </div>
           <button
             onClick={dismiss}
-            className="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-[#1e3a5f] transition-colors shrink-0"
+            className="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-night-700 transition-colors shrink-0"
             aria-label="Dismiss install banner"
           >
             <X className="w-4 h-4" />

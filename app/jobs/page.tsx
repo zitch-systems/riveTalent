@@ -46,16 +46,16 @@ export const metadata: Metadata = {
   title: 'Browse Remote Jobs — Engineering, Design, Marketing & More',
   description: 'Search remote jobs across engineering, design, product, marketing, finance and operations. Filter by role, country, timezone and salary. Browse free.',
   keywords: ['remote jobs', 'work from home jobs', 'remote jobs Nigeria', 'remote jobs Africa', 'online jobs', 'telecommute jobs', 'remote engineering jobs', 'remote design jobs'],
-  alternates: { canonical: 'https://remotejobs44.com/jobs' },
+  alternates: { canonical: 'https://www.rivetalent.com/jobs' },
   openGraph: {
-    title: 'Browse Remote Jobs | RemoteJobs44',
+    title: 'Browse Remote Jobs | RiveTalent AI',
     description: 'Filter remote roles by category, country, timezone and salary. Updated daily.',
-    url: 'https://remotejobs44.com/jobs',
+    url: 'https://www.rivetalent.com/jobs',
     images: [{ url: '/api/og', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Browse Remote Jobs | RemoteJobs44',
+    title: 'Browse Remote Jobs | RiveTalent AI',
     description: 'Search remote jobs — engineering, design, marketing and more. Filter by country, timezone, salary. Browse free.',
   },
 };
@@ -352,11 +352,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // structured signal that this page is a real, fresh job feed worth
   // citing. We emit lightweight stubs (no full description in the list)
   // and let crawlers follow to /jobs/[id] for the detailed JobPosting.
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com';
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `${workplaceLabel} jobs on RemoteJobs44`,
+    name: `${workplaceLabel} jobs on RiveTalent AI`,
     // The full size of the live result set for this view, not just the
     // current page slice — previously this reported `jobs.length` (≤ one
     // page), understating the feed and undercutting the "fresh, large job
@@ -418,7 +418,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           </div>
           <div className="flex items-center gap-2">
             {hasActive && <ClearAllButton />}
-            <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628]">
+            <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950">
               <span aria-label="Grid view" className="p-1.5 rounded-md bg-brand-700 text-white">
                 <LayoutGrid className="w-3.5 h-3.5" />
               </span>
@@ -433,7 +433,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           // don't see "No jobs found" when the actual cause was a query
           // timeout. Refresh works because the next request retries the
           // same SDK call (cold-lambda was the most common cause).
-          <div className="bg-white dark:bg-[#0a1628] border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
+          <div className="bg-white dark:bg-night-950 border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
             <div className="text-5xl mb-3">⚠️</div>
             <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Couldn&rsquo;t load jobs</h2>
             <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">
@@ -444,7 +444,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             </Link>
           </div>
         ) : (
-        <div className="bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-2xl p-16 text-center">
+        <div className="bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-2xl p-16 text-center">
           <div className="text-5xl mb-4">🔍</div>
           <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">No jobs found</h2>
           {salary ? (

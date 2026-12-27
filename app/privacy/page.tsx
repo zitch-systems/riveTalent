@@ -19,7 +19,7 @@ const SECTIONS: LegalSection[] = [
         <p>
           RemoteJobs44 (&ldquo;RemoteJobs44&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
           &ldquo;our&rdquo;) operates the website at{' '}
-          <a href="https://remotejobs44.com">remotejobs44.com</a>{' '}and related services (together, the
+          <a href="https://www.rivetalent.com">remotejobs44.com</a>{' '}and related services (together, the
           &ldquo;Service&rdquo;), a job-search platform that helps people find verified remote roles
           in Nigeria and worldwide.
         </p>

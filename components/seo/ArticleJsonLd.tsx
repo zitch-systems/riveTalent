@@ -20,7 +20,7 @@ interface ArticleJsonLdProps {
   datePublished: string;
   /** Optional ISO 8601 string; falls back to datePublished. */
   dateModified?: string;
-  /** Human author name. Use a real one — "RemoteJobs44 Editorial" is fine
+  /** Human author name. Use a real one — "RiveTalent AI Editorial" is fine
    *  if it's a team byline, but Google prefers a person where possible. */
   authorName: string;
   /** Optional URL for the author (their /about page, LinkedIn, etc.). */
@@ -31,11 +31,11 @@ interface ArticleJsonLdProps {
 
 const PUBLISHER = {
   '@type': 'Organization',
-  name:    'RemoteJobs44',
-  url:     'https://remotejobs44.com',
+  name:    'RiveTalent AI',
+  url:     'https://www.rivetalent.com',
   logo: {
     '@type': 'ImageObject',
-    url:     'https://remotejobs44.com/icons/apple-touch-icon.png',
+    url:     'https://www.rivetalent.com/icons/apple-touch-icon.png',
     width:   192,
     height:  192,
   },

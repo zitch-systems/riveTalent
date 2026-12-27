@@ -11,16 +11,16 @@ import { Building2, ArrowRight } from 'lucide-react';
 import { INDUSTRIES } from '@/lib/seo-extra';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'Remote Jobs by Industry — Fintech, AI, SaaS, Crypto & More | RemoteJobs44',
+  title: 'Remote Jobs by Industry — Fintech, AI, SaaS, Crypto & More | RiveTalent AI',
   description: `Browse 70,000+ remote jobs across ${INDUSTRIES.length} industries — fintech, AI & ML, SaaS, crypto, e-commerce, health tech and more. Apply from Nigeria, Africa & worldwide.`,
   alternates: { canonical: `${BASE}/jobs/industry` },
   openGraph: {
-    title: 'Remote Jobs by Industry | RemoteJobs44',
+    title: 'Remote Jobs by Industry | RiveTalent AI',
     description: 'Explore remote roles by industry vertical — fintech, AI, SaaS, crypto, e-commerce, climate and more.',
     url: `${BASE}/jobs/industry`,
     type: 'website',

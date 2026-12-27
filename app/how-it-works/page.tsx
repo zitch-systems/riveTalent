@@ -3,13 +3,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Search, Filter, Send, FileText, Brain, CreditCard, ArrowRight } from 'lucide-react';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'How RemoteJobs44 Works — From Browsing to Landing a Remote Job',
-  description: 'Step-by-step: how to use RemoteJobs44 to find, apply to, and land a remote job from Africa. Free browsing, ₦500 Day Pass, Pro plans with AI tools.',
+  title: 'How RiveTalent AI Works — From Browsing to Landing a Remote Job',
+  description: 'Step-by-step: how to use RiveTalent AI to find, apply to, and land a remote job from Africa. Free browsing, ₦500 Day Pass, Pro plans with AI tools.',
   alternates: { canonical: `${BASE}/how-it-works` },
 };
 
@@ -62,7 +62,7 @@ export default function HowItWorks() {
           <Link href="/jobs" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
             Browse jobs <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link href="/pricing" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+          <Link href="/pricing" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             See pricing
           </Link>
         </div>

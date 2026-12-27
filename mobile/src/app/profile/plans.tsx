@@ -42,8 +42,8 @@ const TIERS: {
 ];
 
 const PLAN_LABEL: Record<string, string> = { free: 'Free', daily: 'Day Pass', pro: 'Pro', admin: 'Admin' };
-const WEB_PRICING = 'https://remotejobs44.com/pricing';
-const WEB_BILLING = 'https://remotejobs44.com/settings';
+const WEB_PRICING = 'https://www.rivetalent.com/pricing';
+const WEB_BILLING = 'https://www.rivetalent.com/settings';
 
 export default function Plans() {
   const { colors } = useTheme();

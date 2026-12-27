@@ -14,7 +14,7 @@ import { LegalDoc, type LegalSection } from '@/components/legal/LegalDoc';
 export const metadata: Metadata = {
   title: 'Delete your account',
   description:
-    'How to delete your RemoteJobs44 account from the Android app or the website, what is removed — including your CV and profile photo — and what we keep.',
+    'How to delete your RiveTalent AI account from the Android app or the website, what is removed — including your CV and profile photo — and what we keep.',
   alternates: { canonical: '/delete-account' },
 };
 
@@ -27,7 +27,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <ol>
-          <li>Open the RemoteJobs44 app and sign in.</li>
+          <li>Open the RiveTalent AI app and sign in.</li>
           <li>
             Go to the <strong>Profile</strong> tab and tap <strong>Settings</strong>.
           </li>
@@ -49,7 +49,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <ol>
           <li>
-            Sign in at <a href="https://remotejobs44.com/login">remotejobs44.com</a>.
+            Sign in at <a href="https://www.rivetalent.com/login">remotejobs44.com</a>.
           </li>
           <li>
             Open your <strong>Profile</strong> and choose <strong>Delete account</strong>, or go
@@ -138,7 +138,7 @@ export default function DeleteAccountPage() {
   return (
     <LegalDoc
       title="Delete your account"
-      subtitle="How to delete your RemoteJobs44 account — from the Android app or the website — and what happens to your data."
+      subtitle="How to delete your RiveTalent AI account — from the Android app or the website — and what happens to your data."
       updated={UPDATED}
       sections={SECTIONS}
     />

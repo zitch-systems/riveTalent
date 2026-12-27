@@ -132,7 +132,7 @@ export default function TwoFactorPage() {
                 autoComplete="one-time-code"
                 placeholder="123456"
                 aria-label="6-digit code"
-                className="w-full text-center tracking-[0.4em] font-mono text-lg py-3 rounded-xl border border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0d1a2e] text-stone-900 dark:text-stone-100 mb-3 focus:outline-none focus:border-brand-500"
+                className="w-full text-center tracking-[0.4em] font-mono text-lg py-3 rounded-xl border border-stone-200 dark:border-night-700 bg-white dark:bg-night-900 text-stone-900 dark:text-stone-100 mb-3 focus:outline-none focus:border-brand-500"
               />
               {error && <p className="text-xs text-red-600 dark:text-red-400 mb-3 text-center">{error}</p>}
               <button

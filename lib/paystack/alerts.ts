@@ -28,7 +28,7 @@ function list(items: Record<string, unknown>): string {
 
 async function notifyOps(subject: string, html: string, context: Record<string, unknown>): Promise<void> {
   try {
-    await sendEmail({ to: ADMIN_NOTIFY, subject: `[RemoteJobs44] ${subject}`, html });
+    await sendEmail({ to: ADMIN_NOTIFY, subject: `[RiveTalent AI] ${subject}`, html });
   } catch (err: any) {
     logError({ event: 'paystack.ops_alert_failed', subject, error: err?.message ?? String(err), ...context });
   }

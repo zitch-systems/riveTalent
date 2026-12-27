@@ -163,7 +163,7 @@ export default function AdminUsersPage() {
             {total.toLocaleString()} total · showing {users.length} on page {page} of {totalPages}
           </p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#0d1a2e] border border-stone-200 dark:border-[#1e3a5f] rounded-lg w-64">
+        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg w-64">
           <Search className="w-4 h-4 text-stone-400 shrink-0" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or email…"
             className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400" />
@@ -184,7 +184,7 @@ export default function AdminUsersPage() {
               'px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
               plan === chip.id
                 ? 'bg-brand-700 text-white dark:bg-brand-500'
-                : 'bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#1e3a5f]'
+                : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
             )}>
             {chip.label}
             <span className={cn('ml-1.5 px-1.5 py-0.5 rounded-full text-[10px]',
@@ -196,7 +196,7 @@ export default function AdminUsersPage() {
         <div className="ml-auto flex items-center gap-2">
           <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
           <select value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)}
-            className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-md px-2 py-1.5 bg-white dark:bg-[#0d1a2e] text-stone-700 dark:text-stone-300 cursor-pointer">
+            className="text-xs border border-stone-200 dark:border-night-700 rounded-md px-2 py-1.5 bg-white dark:bg-night-900 text-stone-700 dark:text-stone-300 cursor-pointer">
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
             <option value="name">Name A→Z</option>
@@ -223,13 +223,13 @@ export default function AdminUsersPage() {
               Suspend
             </button>
             <button onClick={() => runBulk('unsuspend')} disabled={bulkAction !== 'idle'}
-              className="px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-60 transition-colors flex items-center gap-1.5">
+              className="px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-60 transition-colors flex items-center gap-1.5">
               {bulkAction === 'unsuspending' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Unsuspend
             </button>
             <div className="flex items-center gap-1">
               <select id="bulk-plan"
-                className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-md px-2 py-1.5 bg-white dark:bg-[#0d1a2e] text-stone-700 dark:text-stone-300"
+                className="text-xs border border-stone-200 dark:border-night-700 rounded-md px-2 py-1.5 bg-white dark:bg-night-900 text-stone-700 dark:text-stone-300"
                 disabled={bulkAction !== 'idle'}
                 onChange={e => { if (e.target.value) { runBulk('set_plan', { plan: e.target.value }); e.target.value = ''; } }}
                 defaultValue="">
@@ -259,15 +259,15 @@ export default function AdminUsersPage() {
             No users match these filters.
           </div>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
-            <div className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 bg-stone-50 dark:bg-[#162033] text-xs font-bold uppercase tracking-wider text-stone-400 items-center">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
+            <div className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400 items-center">
               <div className="col-span-1 flex items-center">
                 <input
                   type="checkbox"
                   aria-label="Select all on this page"
                   checked={allOnPageSelected}
                   onChange={togglePageAll}
-                  className="w-4 h-4 rounded border-stone-300 dark:border-[#1e3a5f] text-brand-700 focus:ring-brand-600 cursor-pointer"
+                  className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer"
                 />
               </div>
               <div className="col-span-4">User</div>
@@ -281,7 +281,7 @@ export default function AdminUsersPage() {
                   'grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 items-center transition-colors',
                   selected.has(user.id)
                     ? 'bg-brand-50/40 dark:bg-brand-900/10'
-                    : 'hover:bg-stone-50 dark:hover:bg-[#162033]'
+                    : 'hover:bg-stone-50 dark:hover:bg-night-850'
                 )}>
                 <div className="col-span-1 flex items-center">
                   <input
@@ -289,7 +289,7 @@ export default function AdminUsersPage() {
                     aria-label={`Select ${user.email}`}
                     checked={selected.has(user.id)}
                     onChange={() => toggleRow(user.id)}
-                    className="w-4 h-4 rounded border-stone-300 dark:border-[#1e3a5f] text-brand-700 focus:ring-brand-600 cursor-pointer"
+                    className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer"
                   />
                 </div>
                 <Link href={`/admin/users/${user.id}`}
@@ -338,11 +338,11 @@ export default function AdminUsersPage() {
           <p className="text-xs text-stone-400">Page {page} of {totalPages}</p>
           <div className="flex items-center gap-2">
             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
             <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-[#1e3a5f] text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

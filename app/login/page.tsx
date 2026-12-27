@@ -269,7 +269,7 @@ function LoginForm() {
     <div className="w-full max-w-[416px]">
       <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Welcome back</h1>
       <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
-        New to RemoteJobs44?{' '}
+        New to RiveTalent AI?{' '}
         <Link href="/register" className="font-semibold text-[var(--brand-700)] no-underline hover:underline dark:text-[var(--brand-400)]">
           Create a free account
         </Link>
@@ -433,13 +433,8 @@ export default function LoginPage() {
         >
           <div className="relative z-[2]">
             <Link href="/" className="inline-flex items-center gap-2.5 font-display font-bold text-white no-underline">
-              <svg viewBox="0 0 32 32" fill="none" className="h-[30px] w-[30px]">
-                <defs><linearGradient id="lg-login" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#2563eb"/><stop offset="100%" stopColor="#1e3a5f"/></linearGradient></defs>
-                <rect width="32" height="32" rx="8" fill="url(#lg-login)"/>
-                <path d="M8 20 Q12 10 16 16 Q20 22 23 12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
-                <circle cx="23" cy="12" r="2.5" fill="#f97316"/>
-              </svg>
-              <span className="text-lg">RemoteJobs<span className="text-[var(--accent-light)]">44</span></span>
+              <svg viewBox="0 0 120 120" fill="none" className="h-[30px] w-[30px]"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
+              <span className="text-lg">RiveTalent <span className="text-[var(--accent-light)]">AI</span></span>
             </Link>
           </div>
 

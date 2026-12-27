@@ -18,7 +18,7 @@ import { companySlug } from '@/lib/company-slug';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { formatRelativeDate, formatSalary } from '@/lib/utils';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
@@ -91,8 +91,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const plan = await getRequesterPlan(await createServerSupabaseClient());
   if (!canSeeCompanyName(plan)) {
     return {
-      title: 'Employer profile | RemoteJobs44',
-      description: 'Employer profiles are available to RemoteJobs44 Pro subscribers.',
+      title: 'Employer profile | RiveTalent AI',
+      description: 'Employer profiles are available to RiveTalent AI Pro subscribers.',
       robots: { index: false, follow: false },
     };
   }
@@ -192,12 +192,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       </div>
 
       {/* Job list */}
-      <div className="card divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+      <div className="card divide-y divide-stone-100 dark:divide-night-700">
         {jobs.map(j => {
           const salary = formatSalary(j.salary_min ?? undefined, j.salary_max ?? undefined, j.currency ?? 'USD');
           return (
             <Link key={j.id} href={`/jobs/${j.id}`}
-              className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+              className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">{j.title}</p>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 inline-flex items-center gap-2 flex-wrap">
@@ -219,21 +219,21 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       </div>
 
       {/* Footer nav back into the SEO surface */}
-      <div className="mt-10 pt-8 border-t border-stone-200 dark:border-[#1e3a5f]">
+      <div className="mt-10 pt-8 border-t border-stone-200 dark:border-night-700">
         <h2 className="font-display font-bold text-sm uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-4">
           Explore more
         </h2>
         <div className="flex flex-wrap gap-2">
-          <Link href="/companies" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
+          <Link href="/companies" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
             All companies
           </Link>
-          <Link href="/jobs/category/engineering" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
+          <Link href="/jobs/category/engineering" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
             Remote Engineering Jobs
           </Link>
-          <Link href="/jobs/category/design" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
+          <Link href="/jobs/category/design" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
             Remote Design Jobs
           </Link>
-          <Link href="/jobs" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
+          <Link href="/jobs" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
             Browse all jobs →
           </Link>
         </div>

@@ -3,7 +3,7 @@
 import { logError, logWarn } from '@/lib/log';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY ?? '';
-const FROM_EMAIL     = process.env.RESEND_FROM_EMAIL ?? 'RemoteJobs44 <hello@remotejobs44.com>';
+const FROM_EMAIL     = process.env.RESEND_FROM_EMAIL ?? 'RiveTalent AI <hello@remotejobs44.com>';
 
 // Resend's API accepts a request in well under a second in the normal case.
 // Without an explicit deadline a hung connection keeps the whole invocation

@@ -296,7 +296,7 @@ export default function AdminUserDetailPage() {
               {profile.referral_code ? (
                 <div>
                   <p className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Referral link</p>
-                  <code className="block text-xs break-all bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-md px-2.5 py-2 text-stone-700 dark:text-stone-300">
+                  <code className="block text-xs break-all bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-md px-2.5 py-2 text-stone-700 dark:text-stone-300">
                     {referralBase}/r/{profile.referral_code}
                   </code>
                 </div>
@@ -315,7 +315,7 @@ export default function AdminUserDetailPage() {
               Save changes
             </button>
             <button onClick={handleReset} disabled={resetting}
-              className="flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 text-sm font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+              className="flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-sm font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
               {resetting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               Send password reset
             </button>
@@ -356,7 +356,7 @@ export default function AdminUserDetailPage() {
             auto-downgrade bug or a failed webhook. Sets profile + subscription
             row to a fresh window so they have everything a fresh purchase would. */}
         {profile.role !== 'admin' && (
-          <div className="border-t border-stone-100 dark:border-[#1e3a5f] pt-4">
+          <div className="border-t border-stone-100 dark:border-night-700 pt-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 flex items-center gap-1.5">
               <RotateCw className="w-3 h-3" /> Restore subscription
             </p>
@@ -392,7 +392,7 @@ export default function AdminUserDetailPage() {
         {applications.length === 0 ? (
           <p className="text-sm text-stone-400">No applications yet.</p>
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+          <div className="divide-y divide-stone-100 dark:divide-night-700">
             {applications.map(app => (
               <div key={app.id} className="flex items-center gap-3 py-2">
                 <div className="flex-1 min-w-0">

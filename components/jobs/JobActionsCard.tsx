@@ -193,7 +193,7 @@ export function JobActionsCard({ job }: { job: Job }) {
               }
             }}
             className={cn('flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-colors',
-              saved ? 'border-amber-300 text-amber-600 bg-amber-50 dark:bg-amber-900/20' : 'border-stone-200 dark:border-[#1e3a5f] text-stone-500 hover:bg-stone-50 dark:hover:bg-[#162033]')}>
+              saved ? 'border-amber-300 text-amber-600 bg-amber-50 dark:bg-amber-900/20' : 'border-stone-200 dark:border-night-700 text-stone-500 hover:bg-stone-50 dark:hover:bg-night-850')}>
             {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
             {saved ? 'Saved' : 'Save'}
           </button>
@@ -211,14 +211,14 @@ export function JobActionsCard({ job }: { job: Job }) {
               toast('Copy failed — long-press the URL bar to copy instead', 'error', 3000);
             }
           }}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-stone-200 dark:border-[#1e3a5f] text-stone-500 text-sm font-semibold hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-stone-200 dark:border-night-700 text-stone-500 text-sm font-semibold hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             <Share2 className="w-4 h-4" /> Share
           </button>
         </div>
 
         {/* Admin-only quick-delete — handy when triaging spam / dead postings. */}
         {isAdmin() && (
-          <div className="mt-3 pt-3 border-t border-stone-100 dark:border-[#1e3a5f]">
+          <div className="mt-3 pt-3 border-t border-stone-100 dark:border-night-700">
             <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-2 flex items-center gap-1.5">
               <Shield className="w-3 h-3" /> Admin
             </p>
@@ -242,7 +242,7 @@ export function JobActionsCard({ job }: { job: Job }) {
             ].map(({ label, value }) => value ? (
               <button key={label}
                 onClick={() => copyToClipboard(value, label)}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-stone-50 dark:bg-[#162033] border border-stone-100 dark:border-[#1e3a5f] hover:border-brand-400 transition-colors group text-left"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-stone-50 dark:bg-night-850 border border-stone-100 dark:border-night-700 hover:border-brand-400 transition-colors group text-left"
               >
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">{label}</p>

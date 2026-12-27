@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: 'About RemoteJobs44 — Remote Jobs for African Professionals',
-  description: 'RemoteJobs44 is a remote job board built for African professionals — 70,000+ verified roles across engineering, design, product, and more. Based in Nigeria.',
+  title: 'About RiveTalent AI — Remote Jobs for African Professionals',
+  description: 'RiveTalent AI is a remote job board built for African professionals — 70,000+ verified roles across engineering, design, product, and more. Based in Nigeria.',
   openGraph: {
-    title: 'About RemoteJobs44',
+    title: 'About RiveTalent AI',
     description: 'Remote job board built for African professionals. 70,000+ verified roles. Based in Nigeria.',
   },
 };
@@ -153,7 +153,7 @@ export default async function AboutPage() {
             Browse Jobs
           </Link>
           <Link href="/register"
-            className="px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 font-bold rounded-xl hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-xl hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             Create Free Account
           </Link>
         </div>

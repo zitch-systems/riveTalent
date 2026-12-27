@@ -117,9 +117,9 @@ export function SliceListing({
           </Link>
         </div>
       ) : (
-        <div className="card divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+        <div className="card divide-y divide-stone-100 dark:divide-night-700">
           {jobs.map(j => (
-            <Link key={j.id} href={`/jobs/${j.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            <Link key={j.id} href={`/jobs/${j.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
               <div className="w-10 h-10 shrink-0 rounded-xl bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center text-sm font-black">
                 {j.company[0]?.toUpperCase() ?? '?'}
               </div>
@@ -138,7 +138,7 @@ export function SliceListing({
       )}
 
       <div className="mt-6 text-center">
-        <Link href={browseHref} className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+        <Link href={browseHref} className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
           See all {total.toLocaleString()} jobs <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
@@ -147,7 +147,7 @@ export function SliceListing({
           above. Users get the content directly; Google + Perplexity +
           ChatGPT can extract the rich-result accordion from the schema. */}
       {faqs && faqs.length > 0 && (
-        <section className="mt-12 pt-8 border-t border-stone-200 dark:border-[#1e3a5f]">
+        <section className="mt-12 pt-8 border-t border-stone-200 dark:border-night-700">
           <h2 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight mb-5">
             Frequently asked
           </h2>
@@ -167,7 +167,7 @@ export function SliceListing({
       )}
 
       {relatedLinks && relatedLinks.length > 0 && (
-        <div className="mt-12 pt-8 border-t border-stone-200 dark:border-[#1e3a5f]">
+        <div className="mt-12 pt-8 border-t border-stone-200 dark:border-night-700">
           <h2 className="font-display font-bold text-sm uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-4">
             Browse related
           </h2>
@@ -176,7 +176,7 @@ export function SliceListing({
               <Link
                 key={link.href}
                 href={link.href}
-                className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-[#162033] text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors"
               >
                 {link.label}
               </Link>

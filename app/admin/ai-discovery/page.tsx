@@ -463,7 +463,7 @@ export default function AIDiscoveryPage() {
           {jobs.length > 0 && !saving && (
             <>
               <button onClick={exportCSV}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
                 <Download className="w-4 h-4" /> Export CSV
               </button>
               <button onClick={saveAllJobs} disabled={saving || jobs.every(j => j.saved)}
@@ -498,7 +498,7 @@ export default function AIDiscoveryPage() {
 
       {/* Progress bar */}
       {status === 'running' && (
-        <div className="mb-5 p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+        <div className="mb-5 p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
           <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mb-2">
             <span className="flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-600" />
@@ -508,7 +508,7 @@ export default function AIDiscoveryPage() {
             </span>
             <span className="font-bold">{progressPct}% · {progress.current}/{progress.total}</span>
           </div>
-          <div className="h-2 bg-stone-100 dark:bg-[#162033] rounded-full overflow-hidden">
+          <div className="h-2 bg-stone-100 dark:bg-night-850 rounded-full overflow-hidden">
             <div className="h-full bg-brand-600 rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
           </div>
           <p className="text-xs text-stone-400 dark:text-stone-500 mt-1.5">{jobs.length} jobs discovered so far…</p>
@@ -516,7 +516,7 @@ export default function AIDiscoveryPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-stone-100 dark:bg-[#0d1a2e] rounded-xl border border-stone-200 dark:border-[#1e3a5f] mb-6 w-fit">
+      <div className="flex gap-1 p-1 bg-stone-100 dark:bg-night-900 rounded-xl border border-stone-200 dark:border-night-700 mb-6 w-fit">
         {[
           { id: 'config',  label: 'Configuration', icon: <Settings className="w-3.5 h-3.5" /> },
           { id: 'results', label: `Results ${jobs.length > 0 ? `(${jobs.length})` : ''}`, icon: <BarChart2 className="w-3.5 h-3.5" /> },
@@ -525,7 +525,7 @@ export default function AIDiscoveryPage() {
           <button key={tab.id} onClick={() => setActiveTab(tab.id as any)}
             className={cn('flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-colors',
               activeTab === tab.id
-                ? 'bg-white dark:bg-[#162033] text-stone-900 dark:text-stone-100 shadow-sm'
+                ? 'bg-white dark:bg-night-850 text-stone-900 dark:text-stone-100 shadow-sm'
                 : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300')}>
             {tab.icon}{tab.label}
           </button>
@@ -551,7 +551,7 @@ export default function AIDiscoveryPage() {
                   className={cn('rounded-xl border p-4 transition-all',
                     cfg.enabled && cfg.apiKey
                       ? 'border-brand-300 dark:border-brand-700 bg-brand-50/50 dark:bg-brand-900/10'
-                      : 'border-stone-200 dark:border-[#1e3a5f] bg-white dark:bg-[#0a1628]')}>
+                      : 'border-stone-200 dark:border-night-700 bg-white dark:bg-night-950')}>
                   <div className="flex items-center gap-3 mb-3">
                     <span className="text-xl leading-none">{provider.logo}</span>
                     <div className="flex-1 min-w-0">
@@ -585,7 +585,7 @@ export default function AIDiscoveryPage() {
 
                   {/* API Key input */}
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] rounded-lg">
+                    <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 rounded-lg">
                       <KeyRound className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                       <input
                         type={showKeys[provider.id] ? 'text' : 'password'}
@@ -612,7 +612,7 @@ export default function AIDiscoveryPage() {
                         value={cfg.model || provider.model}
                         onChange={e => updateConfig(provider.id, { model: e.target.value })}
                         placeholder="Model name…"
-                        className="w-full px-3 py-1.5 text-xs bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-stone-600 dark:text-stone-300 font-mono placeholder:text-stone-400 focus:outline-none focus:border-brand-500"
+                        className="w-full px-3 py-1.5 text-xs bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 rounded-lg text-stone-600 dark:text-stone-300 font-mono placeholder:text-stone-400 focus:outline-none focus:border-brand-500"
                       />
                     </div>
                   )}
@@ -629,7 +629,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Remote only toggle */}
-            <div className="flex items-center justify-between p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="flex items-center justify-between p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <div className="flex items-center gap-3">
                 <Globe className="w-4 h-4 text-brand-600" />
                 <div>
@@ -647,7 +647,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Max jobs per provider */}
-            <div className="p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <label className="flex items-center justify-between text-sm font-semibold text-stone-900 dark:text-stone-100 mb-3">
                 <span className="flex items-center gap-2"><BarChart2 className="w-4 h-4 text-brand-600" /> Max jobs per query</span>
                 <span className="font-bold text-brand-700 dark:text-brand-400">{searchConfig.maxPerProvider}</span>
@@ -662,7 +662,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Search queries */}
-            <div className="p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <p className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-stone-100 mb-3">
                 <Search className="w-4 h-4 text-brand-600" />
                 Search Queries
@@ -670,7 +670,7 @@ export default function AIDiscoveryPage() {
               </p>
               <div className="space-y-1.5 mb-3">
                 {searchConfig.queries.map(q => (
-                  <div key={q} className="flex items-center gap-2 px-3 py-2 bg-stone-50 dark:bg-[#162033] rounded-lg">
+                  <div key={q} className="flex items-center gap-2 px-3 py-2 bg-stone-50 dark:bg-night-850 rounded-lg">
                     <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                     <span className="text-xs text-stone-700 dark:text-stone-300 flex-1">{q}</span>
                     <button onClick={() => removeQuery(q)} className="text-stone-300 hover:text-red-400 transition-colors">
@@ -683,7 +683,7 @@ export default function AIDiscoveryPage() {
                 <input type="text" value={newQuery} onChange={e => setNewQuery(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && addQuery()}
                   placeholder="Add search query…"
-                  className="flex-1 px-3 py-2 text-xs bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-stone-700 dark:text-stone-300 placeholder:text-stone-400 focus:outline-none focus:border-brand-500" />
+                  className="flex-1 px-3 py-2 text-xs bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 rounded-lg text-stone-700 dark:text-stone-300 placeholder:text-stone-400 focus:outline-none focus:border-brand-500" />
                 <button onClick={addQuery}
                   className="px-3 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors">
                   <Plus className="w-4 h-4" />
@@ -692,7 +692,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Category filter */}
-            <div className="p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <p className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-stone-100 mb-3">
                 <Tag className="w-4 h-4 text-brand-600" />
                 Target Categories
@@ -709,7 +709,7 @@ export default function AIDiscoveryPage() {
                     className={cn('px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors capitalize',
                       searchConfig.categories.includes(cat)
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
+                        : 'border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
                     {cat}
                   </button>
                 ))}
@@ -717,7 +717,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Level filter */}
-            <div className="p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <p className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-stone-100 mb-3">
                 <Zap className="w-4 h-4 text-brand-600" />
                 Target Levels
@@ -734,7 +734,7 @@ export default function AIDiscoveryPage() {
                     className={cn('px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors capitalize',
                       searchConfig.levels.includes(lv)
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
+                        : 'border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
                     {lv}
                   </button>
                 ))}
@@ -742,7 +742,7 @@ export default function AIDiscoveryPage() {
             </div>
 
             {/* Regions */}
-            <div className="p-4 bg-white dark:bg-[#0a1628] border border-stone-200 dark:border-[#1e3a5f] rounded-xl">
+            <div className="p-4 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl">
               <p className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-stone-100 mb-3">
                 <MapPin className="w-4 h-4 text-brand-600" /> Target Regions
               </p>
@@ -757,7 +757,7 @@ export default function AIDiscoveryPage() {
                     className={cn('px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors',
                       searchConfig.regions.includes(r)
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'border-stone-200 dark:border-[#1e3a5f] text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
+                        : 'border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 hover:border-brand-500')}>
                     {r}
                   </button>
                 ))}
@@ -787,24 +787,24 @@ export default function AIDiscoveryPage() {
             </span>
 
             <select value={filterCat} onChange={e => setFilterCat(e.target.value)}
-              className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#0a1628] text-stone-600 dark:text-stone-300 focus:outline-none capitalize">
+              className="text-xs border border-stone-200 dark:border-night-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-night-950 text-stone-600 dark:text-stone-300 focus:outline-none capitalize">
               <option value="">All categories</option>
               {JOB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
 
             <select value={filterProvider} onChange={e => setFilterProvider(e.target.value)}
-              className="text-xs border border-stone-200 dark:border-[#1e3a5f] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#0a1628] text-stone-600 dark:text-stone-300 focus:outline-none">
+              className="text-xs border border-stone-200 dark:border-night-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-night-950 text-stone-600 dark:text-stone-300 focus:outline-none">
               <option value="">All providers</option>
               {PROVIDERS.filter(p => statsByProvider[p.id] > 0).map(p => (
                 <option key={p.id} value={p.id}>{p.name} ({statsByProvider[p.id]})</option>
               ))}
             </select>
 
-            <div className="ml-auto flex items-center gap-1 p-1 bg-stone-100 dark:bg-[#162033] rounded-lg">
-              <button onClick={() => setViewMode('list')} className={cn('p-1.5 rounded transition-colors', viewMode==='list' ? 'bg-white dark:bg-[#0a1628] shadow-sm' : 'text-stone-400')}>
+            <div className="ml-auto flex items-center gap-1 p-1 bg-stone-100 dark:bg-night-850 rounded-lg">
+              <button onClick={() => setViewMode('list')} className={cn('p-1.5 rounded transition-colors', viewMode==='list' ? 'bg-white dark:bg-night-950 shadow-sm' : 'text-stone-400')}>
                 <List className="w-3.5 h-3.5" />
               </button>
-              <button onClick={() => setViewMode('grid')} className={cn('p-1.5 rounded transition-colors', viewMode==='grid' ? 'bg-white dark:bg-[#0a1628] shadow-sm' : 'text-stone-400')}>
+              <button onClick={() => setViewMode('grid')} className={cn('p-1.5 rounded transition-colors', viewMode==='grid' ? 'bg-white dark:bg-night-950 shadow-sm' : 'text-stone-400')}>
                 <LayoutGrid className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -832,9 +832,9 @@ export default function AIDiscoveryPage() {
           ) : viewMode === 'list' ? (
             <div className="space-y-2">
               {filteredJobs.map(job => (
-                <div key={job.id} className={cn('flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-[#0a1628] transition-all',
-                  job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-[#1e3a5f]')}>
-                  <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-[#162033] flex items-center justify-center text-sm font-black text-brand-700 dark:text-brand-400 shrink-0">
+                <div key={job.id} className={cn('flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-night-950 transition-all',
+                  job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-night-700')}>
+                  <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-night-850 flex items-center justify-center text-sm font-black text-brand-700 dark:text-brand-400 shrink-0">
                     {job.company[0]?.toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -854,7 +854,7 @@ export default function AIDiscoveryPage() {
                     </span>
                     {isSafeOpenUrl(job.applyUrl) && (
                       <a href={job.applyUrl} target="_blank" rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-brand-700 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors">
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-brand-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors">
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}
@@ -869,10 +869,10 @@ export default function AIDiscoveryPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredJobs.map(job => (
-                <div key={job.id} className={cn('flex flex-col gap-2 p-4 rounded-xl border bg-white dark:bg-[#0a1628] transition-all',
-                  job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-[#1e3a5f]')}>
+                <div key={job.id} className={cn('flex flex-col gap-2 p-4 rounded-xl border bg-white dark:bg-night-950 transition-all',
+                  job.saved ? 'border-green-200 dark:border-green-900' : 'border-stone-200 dark:border-night-700')}>
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-stone-100 dark:bg-[#162033] flex items-center justify-center text-base font-black text-brand-700 dark:text-brand-400 shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-stone-100 dark:bg-night-850 flex items-center justify-center text-base font-black text-brand-700 dark:text-brand-400 shrink-0">
                       {job.company[0]?.toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -889,7 +889,7 @@ export default function AIDiscoveryPage() {
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400">Remote</span>
                   </div>
                   <p className="text-xs text-stone-400 dark:text-stone-500 line-clamp-2 leading-relaxed">{job.description}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-[#1e3a5f] mt-auto">
+                  <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-night-700 mt-auto">
                     {job.salary
                       ? <span className="text-xs font-bold text-brand-700 dark:text-brand-400">{job.salary}</span>
                       : <span className="text-xs text-stone-400">{job.location}</span>}
@@ -913,7 +913,7 @@ export default function AIDiscoveryPage() {
 
       {/* ── LOGS TAB ───────────────────────────────────────────────────────── */}
       {activeTab === 'logs' && (
-        <div className="bg-[#0a1628] rounded-xl border border-[#1e3a5f] p-4 font-mono text-xs overflow-auto max-h-[600px]">
+        <div className="bg-night-950 rounded-xl border border-night-700 p-4 font-mono text-xs overflow-auto max-h-[600px]">
           {logs.length === 0 ? (
             <p className="text-stone-500 text-center py-8">No logs yet. Run a discovery to see activity here.</p>
           ) : (

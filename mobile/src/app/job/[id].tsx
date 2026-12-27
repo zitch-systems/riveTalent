@@ -198,7 +198,7 @@ export default function JobDetail() {
     if (!job) return;
     try {
       await Share.share({
-        message: `${job.role} at ${job.company} — found on RemoteJobs44. https://remotejobs44.com/jobs/${job.id}`,
+        message: `${job.role} at ${job.company} — found on RiveTalent AI. https://www.rivetalent.com/jobs/${job.id}`,
       });
     } catch {
       /* user dismissed the share sheet */
