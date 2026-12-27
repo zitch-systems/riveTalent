@@ -8,7 +8,7 @@
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 
-export const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com').replace(/\/$/, '');
+export const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/$/, '');
 
 // Google caps a single sitemap at 50k URLs / 50MB. 20k keeps each shard well
 // inside both with room for long job-id URLs.

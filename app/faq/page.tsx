@@ -3,13 +3,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HelpCircle, ArrowRight } from 'lucide-react';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions',
-  description: 'Frequently asked questions about RemoteJobs44 — pricing, payments, AI tools, application tracking, and remote work from Africa.',
+  description: 'Frequently asked questions about RiveTalent AI — pricing, payments, AI tools, application tracking, and remote work from Africa.',
   alternates: { canonical: `${BASE}/faq` },
 };
 

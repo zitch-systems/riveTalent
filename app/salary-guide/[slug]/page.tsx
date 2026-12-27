@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Banknote, TrendingUp } from 'lucide-react';
 import { SALARY_ROLES } from '@/lib/seo-extra';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 

@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { Users, Globe2, Brain, Send, ArrowRight, CheckCircle } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'For Employers — Hire Remote Talent from Africa | RemoteJobs44',
-  description: 'Post remote roles and reach 5,000+ vetted African professionals — engineers, designers, marketers, and customer success. Direct apply to your ATS. List on RemoteJobs44.',
+  title: 'For Employers — Hire Remote Talent from Africa | RiveTalent AI',
+  description: 'Post remote roles and reach 5,000+ vetted African professionals — engineers, designers, marketers, and customer success. Direct apply to your ATS. List on RiveTalent AI.',
   alternates: { canonical: `${BASE}/for-employers` },
 };
 

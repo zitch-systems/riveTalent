@@ -18,7 +18,7 @@ import { companySlug } from '@/lib/company-slug';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { formatRelativeDate, formatSalary } from '@/lib/utils';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
@@ -91,8 +91,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const plan = await getRequesterPlan(await createServerSupabaseClient());
   if (!canSeeCompanyName(plan)) {
     return {
-      title: 'Employer profile | RemoteJobs44',
-      description: 'Employer profiles are available to RemoteJobs44 Pro subscribers.',
+      title: 'Employer profile | RiveTalent AI',
+      description: 'Employer profiles are available to RiveTalent AI Pro subscribers.',
       robots: { index: false, follow: false },
     };
   }

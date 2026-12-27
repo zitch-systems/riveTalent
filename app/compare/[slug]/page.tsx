@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { Check, X, ArrowLeft, ArrowRight } from 'lucide-react';
 import { COMPETITORS } from '@/lib/seo-extra';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 

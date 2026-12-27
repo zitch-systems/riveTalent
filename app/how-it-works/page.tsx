@@ -3,13 +3,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Search, Filter, Send, FileText, Brain, CreditCard, ArrowRight } from 'lucide-react';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'How RemoteJobs44 Works — From Browsing to Landing a Remote Job',
-  description: 'Step-by-step: how to use RemoteJobs44 to find, apply to, and land a remote job from Africa. Free browsing, ₦500 Day Pass, Pro plans with AI tools.',
+  title: 'How RiveTalent AI Works — From Browsing to Landing a Remote Job',
+  description: 'Step-by-step: how to use RiveTalent AI to find, apply to, and land a remote job from Africa. Free browsing, ₦500 Day Pass, Pro plans with AI tools.',
   alternates: { canonical: `${BASE}/how-it-works` },
 };
 

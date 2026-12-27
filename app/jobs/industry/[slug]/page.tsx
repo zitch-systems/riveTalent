@@ -9,7 +9,7 @@ import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
 import { SliceListing } from '@/components/jobs/SliceListing';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 export const revalidate = 3600;

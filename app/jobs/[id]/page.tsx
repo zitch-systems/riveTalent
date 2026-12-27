@@ -323,7 +323,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     nowMs + MIN_FUTURE_DAYS * DAY_MS,
   );
   const validThrough = new Date(validThroughMs).toISOString();
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com';
 
   // Google recommends an HTML-formatted description; fall back to plaintext
   // if the scraped body had no recoverable structure.

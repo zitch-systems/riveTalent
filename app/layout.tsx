@@ -40,14 +40,14 @@ const fontDmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://remotejobs44.com'),
+  metadataBase: new URL('https://www.rivetalent.com'),
   // NOTE: do NOT set a site-wide `alternates.canonical` here. In the Next
   // Metadata API a root-layout canonical is inherited by every page that
   // doesn't set its own — which previously stamped the HOMEPAGE URL onto
   // /blog, /about, the legal pages, etc., telling Google they're duplicates
   // of the homepage. With no default, those pages self-canonicalize (correct);
   // content pages set their own `alternates.canonical` explicitly.
-  title: { default: 'RemoteJobs44 – Remote Jobs in Nigeria & Worldwide', template: '%s | RemoteJobs44' },
+  title: { default: 'RiveTalent AI – Remote Jobs in Nigeria & Worldwide', template: '%s | RiveTalent AI' },
   description: 'Find 70,000+ verified remote jobs from top global companies. Search engineering, design, marketing, finance, and more. Browse free.',
   keywords: [
     'remote jobs Nigeria', 'work from home Nigeria', 'remote work Africa', 'online jobs Nigeria',
@@ -57,12 +57,12 @@ export const metadata: Metadata = {
   ],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 } },
   openGraph: {
-    type: 'website', locale: 'en_NG', siteName: 'RemoteJobs44',
-    title: 'RemoteJobs44 – Find Remote Jobs in Nigeria & Worldwide',
+    type: 'website', locale: 'en_NG', siteName: 'RiveTalent AI',
+    title: 'RiveTalent AI – Find Remote Jobs in Nigeria & Worldwide',
     description: 'Browse 70,000+ verified remote jobs. Engineering, design, marketing and more.',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RemoteJobs44 – Remote Jobs Board' }],
+    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RiveTalent AI – Remote Jobs Board' }],
   },
-  twitter: { card: 'summary_large_image', title: 'RemoteJobs44 – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
+  twitter: { card: 'summary_large_image', title: 'RiveTalent AI – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
     shortcut: '/icons/icon-32.png',
   },
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'RemoteJobs44' },
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'RiveTalent AI' },
   other: { 'mobile-web-app-capable': 'yes' },
 };
 
@@ -106,27 +106,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           '@graph': [
             {
               '@type':'WebSite',
-              '@id': 'https://remotejobs44.com/#website',
-              name:'RemoteJobs44',
-              url: 'https://remotejobs44.com',
+              '@id': 'https://www.rivetalent.com/#website',
+              name:'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
               description:'Remote job board for Nigerian and African job seekers. 70,000+ verified fully-remote roles — engineering, design, marketing, product and more. Browse free.',
               potentialAction:{
                 '@type':'SearchAction',
-                target:{ '@type':'EntryPoint', urlTemplate:'https://remotejobs44.com/jobs?q={search_term_string}' },
+                target:{ '@type':'EntryPoint', urlTemplate:'https://www.rivetalent.com/jobs?q={search_term_string}' },
                 'query-input':'required name=search_term_string'
               }
             },
             {
               '@type': 'Organization',
-              '@id': 'https://remotejobs44.com/#organization',
-              name: 'RemoteJobs44',
-              url: 'https://remotejobs44.com',
-              logo: 'https://remotejobs44.com/icons/apple-touch-icon.png',
+              '@id': 'https://www.rivetalent.com/#organization',
+              name: 'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
+              logo: 'https://www.rivetalent.com/icons/apple-touch-icon.png',
               // sameAs tells search engines (and AI assistants) which social
               // profiles are officially ours, so they link to the right ones
               // in Knowledge Panels and answer snippets.
               sameAs: [
-                'https://instagram.com/remotejobs_44',
                 'https://x.com/remotejobs44',
                 'https://facebook.com/remotejobs44',
                 'https://linkedin.com/company/remotejobs44',
@@ -140,23 +139,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               // itself (the PWA), distinct from the WebSite (the pages) and
               // the Organization (the company). It's what lets Google show a
               // pricing/app rich result and lets ChatGPT / Perplexity / Claude
-              // answer "how much is RemoteJobs44 / what does it do" with the
+              // answer "how much is RiveTalent AI / what does it do" with the
               // canonical tiers + feature list instead of guessing.
               // NOTE: no aggregateRating is emitted on purpose — we don't yet
               // collect first-party reviews, and inventing star ratings
               // violates Google's structured-data policy. Add it here once a
               // real review pipeline exists.
               '@type': 'WebApplication',
-              '@id': 'https://remotejobs44.com/#app',
-              name: 'RemoteJobs44',
-              url: 'https://remotejobs44.com',
+              '@id': 'https://www.rivetalent.com/#app',
+              name: 'RiveTalent AI',
+              url: 'https://www.rivetalent.com',
               applicationCategory: 'BusinessApplication',
               applicationSubCategory: 'Job Search',
               operatingSystem: 'Web, iOS, Android',
               browserRequirements: 'Requires a modern browser. Installable as a PWA.',
               inLanguage: 'en',
               isAccessibleForFree: true,
-              publisher: { '@id': 'https://remotejobs44.com/#organization' },
+              publisher: { '@id': 'https://www.rivetalent.com/#organization' },
               description: 'Subscription remote job board for African talent applying to global companies — 70,000+ verified fully-remote roles, application tracking, AI CV review and AI interview prep.',
               featureList: [
                 'Search 70,000+ verified fully-remote jobs from global companies',

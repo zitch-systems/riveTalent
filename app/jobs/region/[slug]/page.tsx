@@ -7,7 +7,7 @@ import { buildSliceFaqs } from '@/lib/seo-faqs';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { SliceListing } from '@/components/jobs/SliceListing';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 const REGION_KEYWORDS: Record<string, string[]> = {
   africa:       ['africa', 'nigeria', 'kenya', 'south africa', 'ghana', 'egypt', 'morocco', 'rwanda', 'uganda'],

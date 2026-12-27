@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 // Mirror sitemap.ts — use the deploy URL so preview deploys aren't
 // pointing search engines at prod.
-const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com').replace(/\/$/, '');
+const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/$/, '');
 
 // Explicitly allow /api/og: every page's og:image / twitter:image
 // resolves to /api/og?..., and social crawlers (Twitter/X, LinkedIn)

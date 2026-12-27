@@ -7,8 +7,8 @@ import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 
 export const metadata: Metadata = {
   title: 'Reset your password',
-  description: 'Forgot your RemoteJobs44 password? Enter your email and we will send a reset link.',
-  alternates: { canonical: 'https://remotejobs44.com/forgot-password' },
+  description: 'Forgot your RiveTalent AI password? Enter your email and we will send a reset link.',
+  alternates: { canonical: 'https://www.rivetalent.com/forgot-password' },
   robots: { index: false, follow: false }, // password-reset isn't indexable
 };
 

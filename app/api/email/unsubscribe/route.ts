@@ -33,7 +33,7 @@ function page(title: string, body: string, status: number): NextResponse {
 <div style="max-width:520px;margin:64px auto;background:#fff;border-radius:12px;padding:40px;box-shadow:0 2px 8px rgba(0,0,0,0.06)">
   <h1 style="margin:0 0 12px;font-size:20px;color:#1c1917">${title}</h1>
   <p style="margin:0 0 24px;color:#57534e;line-height:1.6">${body}</p>
-  <a href="https://remotejobs44.com/profile" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:15px">Manage all email settings →</a>
+  <a href="https://www.rivetalent.com/profile" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:15px">Manage all email settings →</a>
 </div>
 </body></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },

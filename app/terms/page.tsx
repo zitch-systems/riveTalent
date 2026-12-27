@@ -20,7 +20,7 @@ const SECTIONS: LegalSection[] = [
           These Terms &amp; Conditions (the &ldquo;Terms&rdquo;) are a binding agreement between you
           and RemoteJobs44 (&ldquo;RemoteJobs44&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
           &ldquo;our&rdquo;) governing your access to and use of the website at{' '}
-          <a href="https://remotejobs44.com">remotejobs44.com</a>{' '}and all related services (the
+          <a href="https://www.rivetalent.com">remotejobs44.com</a>{' '}and all related services (the
           &ldquo;Service&rdquo;).
         </p>
         <p>

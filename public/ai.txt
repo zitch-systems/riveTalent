@@ -1,7 +1,7 @@
 # ai.txt — content-use declaration for AI training & retrieval
 # https://spawning.ai/ai-txt
 
-# RemoteJobs44 — https://remotejobs44.com
+# RiveTalent AI — https://www.rivetalent.com
 # Maintainer: hello@remotejobs44.com
 
 # The content on remotejobs44.com is:
@@ -9,7 +9,7 @@
 #     RemoteOK, Arbeitnow, Greenhouse / Lever / Ashby / Workable ATS
 #     feeds, and SerpApi-backed Google Jobs results).
 #   - Editorial articles (about, how-it-works, resources/, blog/) written
-#     by the RemoteJobs44 editorial team.
+#     by the RiveTalent AI editorial team.
 #   - Structured data (sitemap, robots, JobPosting / Article / Organization
 #     / BreadcrumbList JSON-LD) generated server-side from the same
 #     sources.

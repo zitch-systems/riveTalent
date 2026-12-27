@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'AI Interview Prep',
   description: 'Practice for your remote job interview with AI-generated questions tailored to the role and company.',
-  alternates: { canonical: 'https://remotejobs44.com/interview-prep' },
+  alternates: { canonical: 'https://www.rivetalent.com/interview-prep' },
 };
 
 export default function InterviewPrepLayout({ children }: { children: React.ReactNode }) {

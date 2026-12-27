@@ -7,7 +7,7 @@ import { ARTICLES, findArticle } from '@/lib/resources';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export function generateStaticParams() {
   return ARTICLES.map(a => ({ slug: a.slug }));
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // Per-article OG image — was sharing the generic site OG before.
   const ogImage = `${BASE}/api/og?title=${encodeURIComponent(a.title)}&subtitle=${encodeURIComponent('RemoteJobs44 Resources')}`;
   return {
-    title: `${a.title} | RemoteJobs44`,
+    title: `${a.title} | RiveTalent AI`,
     description: a.description,
     alternates: { canonical: url },
     openGraph: {

@@ -7,15 +7,15 @@ const POST = {
   title:         '12 Remote Job Interview Tips That Actually Work',
   description:   'Prepare for remote job interviews with proven tips — from technical setup to answering async communication questions.',
   datePublished: '2025-01-10',
-  author:        'RemoteJobs44 Editorial',
+  author:        'RiveTalent AI Editorial',
   category:      'Interviews',
   readingTime:   '6 min read',
 } as const;
 
-const URL = `https://remotejobs44.com/blog/${POST.slug}`;
+const URL = `https://www.rivetalent.com/blog/${POST.slug}`;
 
 export const metadata: Metadata = {
-  title: `${POST.title} | RemoteJobs44`,
+  title: `${POST.title} | RiveTalent AI`,
   description: POST.description,
   alternates: { canonical: URL },
   openGraph: { title: POST.title, description: POST.description, url: URL, type: 'article', publishedTime: POST.datePublished },
@@ -39,7 +39,7 @@ export default function Post() {
         description={POST.description}
         datePublished={POST.datePublished}
         authorName={POST.author}
-        authorUrl="https://remotejobs44.com/about#editorial"
+        authorUrl="https://www.rivetalent.com/about#editorial"
       />
       <Link href="/blog" className="text-sm text-stone-400 hover:text-brand-700 transition-colors mb-8 inline-block">← Back to Blog</Link>
       <div className="mb-8">

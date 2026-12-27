@@ -31,7 +31,7 @@ export function isUnsubscribeTopic(v: unknown): v is UnsubscribeTopic {
   return typeof v === 'string' && (UNSUBSCRIBE_TOPICS as readonly string[]).includes(v);
 }
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com').replace(/\/+$/, '');
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/+$/, '');
 
 // Domain separator so a signature minted here can never be replayed against
 // some other HMAC that happens to share the key material.

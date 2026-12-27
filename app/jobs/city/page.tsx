@@ -10,16 +10,16 @@ import { MapPin, ArrowRight } from 'lucide-react';
 import { CITIES } from '@/lib/seo-extra';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'Remote Jobs by City — Lagos, Nairobi, Accra, Cairo & More | RemoteJobs44',
+  title: 'Remote Jobs by City — Lagos, Nairobi, Accra, Cairo & More | RiveTalent AI',
   description: `Remote jobs open to candidates in ${CITIES.length} African cities — Lagos, Abuja, Nairobi, Accra, Cairo, Cape Town and more. Work from home for global companies.`,
   alternates: { canonical: `${BASE}/jobs/city` },
   openGraph: {
-    title: 'Remote Jobs by City | RemoteJobs44',
+    title: 'Remote Jobs by City | RiveTalent AI',
     description: 'Find remote roles open to your city — Lagos, Nairobi, Accra, Cairo, Cape Town, Kigali and more.',
     url: `${BASE}/jobs/city`,
     type: 'website',

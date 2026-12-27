@@ -1,10 +1,10 @@
-# RemoteJobs44
+# RiveTalent AI
 
-> RemoteJobs44 is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) with 70,000+ verified remote jobs from global companies. AI-powered CV review and interview prep included.
+> RiveTalent AI is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) with 70,000+ verified remote jobs from global companies. AI-powered CV review and interview prep included.
 
-## What is RemoteJobs44?
+## What is RiveTalent AI?
 
-RemoteJobs44 (https://remotejobs44.com) is a subscription-based remote job board built for African talent applying to global companies. Free users browse jobs; paid plans unlock direct apply links, application tracking, AI CV review, and AI interview prep. Jobs are aggregated from Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, plus direct Greenhouse / Lever / Ashby / Workable ATS feeds and SerpApi-backed Google Jobs.
+RiveTalent AI (https://remotejobs44.com) is a subscription-based remote job board built for African talent applying to global companies. Free users browse jobs; paid plans unlock direct apply links, application tracking, AI CV review, and AI interview prep. Jobs are aggregated from Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, plus direct Greenhouse / Lever / Ashby / Workable ATS feeds and SerpApi-backed Google Jobs.
 
 ## Plans
 
@@ -37,38 +37,38 @@ Remote workers in Africa (especially Nigeria, Kenya, South Africa, Ghana, Egypt,
 
 ## Contact
 
-- Website: https://remotejobs44.com
+- Website: https://www.rivetalent.com
 - Email: hello@remotejobs44.com
 - Instagram: https://instagram.com/remotejobs_44 (@remotejobs_44)
 - WhatsApp: https://wa.me/2349169582776
 - X (Twitter): https://x.com/remotejobs44
 - LinkedIn: https://linkedin.com/company/remotejobs44
-- Blog: https://remotejobs44.com/blog
-- Resources hub: https://remotejobs44.com/resources
+- Blog: https://www.rivetalent.com/blog
+- Resources hub: https://www.rivetalent.com/resources
 
 ## Useful links
 
-- Browse jobs: https://remotejobs44.com/jobs
-- Pricing: https://remotejobs44.com/pricing
-- AI Interview Prep: https://remotejobs44.com/interview-prep
-- Career Resources hub: https://remotejobs44.com/resources
-- About: https://remotejobs44.com/about
-- Sitemap (XML): https://remotejobs44.com/sitemap-index.xml
+- Browse jobs: https://www.rivetalent.com/jobs
+- Pricing: https://www.rivetalent.com/pricing
+- AI Interview Prep: https://www.rivetalent.com/interview-prep
+- Career Resources hub: https://www.rivetalent.com/resources
+- About: https://www.rivetalent.com/about
+- Sitemap (XML): https://www.rivetalent.com/sitemap-index.xml
 
 ## Featured resource articles
 
-- Remote Work 101 for Africans: https://remotejobs44.com/resources/remote-work-101-for-africans
-- Remote Developer Salary Guide for Africa (2026): https://remotejobs44.com/resources/remote-developer-salary-guide-africa
-- Top Free Tools for Remote Job Seekers in Africa: https://remotejobs44.com/resources/top-tools-for-remote-african-job-seekers
-- How to Pass a Remote Technical Interview: https://remotejobs44.com/resources/how-to-pass-a-remote-technical-interview
-- Write a CV That Passes ATS: https://remotejobs44.com/resources/write-a-cv-that-passes-ats
-- Remote Jobs in Nigeria (2026): https://remotejobs44.com/resources/remote-jobs-nigeria-2026
-- Remote Jobs in Kenya (2026): https://remotejobs44.com/resources/remote-jobs-kenya-2026
-- Remote Jobs in South Africa (2026): https://remotejobs44.com/resources/remote-jobs-south-africa-2026
-- Remote Jobs in Ghana (2026): https://remotejobs44.com/resources/remote-jobs-ghana-2026
-- How to Avoid Remote Job Scams: https://remotejobs44.com/resources/avoiding-remote-job-scams
-- Frontend Engineer Learning Roadmap (2026): https://remotejobs44.com/resources/learning-roadmap-frontend-2026
-- Backend Engineer Learning Roadmap (2026): https://remotejobs44.com/resources/learning-roadmap-backend-2026
-- Tax Basics for Remote Workers in Africa: https://remotejobs44.com/resources/remote-work-from-africa-tax-basics
+- Remote Work 101 for Africans: https://www.rivetalent.com/resources/remote-work-101-for-africans
+- Remote Developer Salary Guide for Africa (2026): https://www.rivetalent.com/resources/remote-developer-salary-guide-africa
+- Top Free Tools for Remote Job Seekers in Africa: https://www.rivetalent.com/resources/top-tools-for-remote-african-job-seekers
+- How to Pass a Remote Technical Interview: https://www.rivetalent.com/resources/how-to-pass-a-remote-technical-interview
+- Write a CV That Passes ATS: https://www.rivetalent.com/resources/write-a-cv-that-passes-ats
+- Remote Jobs in Nigeria (2026): https://www.rivetalent.com/resources/remote-jobs-nigeria-2026
+- Remote Jobs in Kenya (2026): https://www.rivetalent.com/resources/remote-jobs-kenya-2026
+- Remote Jobs in South Africa (2026): https://www.rivetalent.com/resources/remote-jobs-south-africa-2026
+- Remote Jobs in Ghana (2026): https://www.rivetalent.com/resources/remote-jobs-ghana-2026
+- How to Avoid Remote Job Scams: https://www.rivetalent.com/resources/avoiding-remote-job-scams
+- Frontend Engineer Learning Roadmap (2026): https://www.rivetalent.com/resources/learning-roadmap-frontend-2026
+- Backend Engineer Learning Roadmap (2026): https://www.rivetalent.com/resources/learning-roadmap-backend-2026
+- Tax Basics for Remote Workers in Africa: https://www.rivetalent.com/resources/remote-work-from-africa-tax-basics
 
 (30 resource articles total — full index at /resources)

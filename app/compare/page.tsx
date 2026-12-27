@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { ArrowRight, Scale } from 'lucide-react';
 import { COMPETITORS } from '@/lib/seo-extra';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'RemoteJobs44 vs Other Remote Job Boards — Honest Comparisons',
-  description: 'Side-by-side comparisons of RemoteJobs44 with Remote.co, FlexJobs, WeWorkRemotely, RemoteOK, and Indeed. Pricing, AI tools, and fit for African talent.',
+  title: 'RiveTalent AI vs Other Remote Job Boards — Honest Comparisons',
+  description: 'Side-by-side comparisons of RiveTalent AI with Remote.co, FlexJobs, WeWorkRemotely, RemoteOK, and Indeed. Pricing, AI tools, and fit for African talent.',
   alternates: { canonical: `${BASE}/compare` },
 };
 

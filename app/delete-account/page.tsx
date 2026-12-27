@@ -49,7 +49,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <ol>
           <li>
-            Sign in at <a href="https://remotejobs44.com/login">remotejobs44.com</a>.
+            Sign in at <a href="https://www.rivetalent.com/login">remotejobs44.com</a>.
           </li>
           <li>
             Open your <strong>Profile</strong> and choose <strong>Delete account</strong>, or go

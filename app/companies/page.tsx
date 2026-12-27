@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { CompaniesDirectory, type Company } from '@/components/companies/CompaniesDirectory';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 // Re-aggregate every 5 minutes (matches the old /api/companies revalidate) so
 // fresh ingests surface without rebuilding on every request.
@@ -21,10 +21,10 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Remote Companies Hiring Worldwide',
-  description: 'Browse remote-first companies hiring worldwide on RemoteJobs44 and explore their open roles — filter by name and see live role counts.',
+  description: 'Browse remote-first companies hiring worldwide on RiveTalent AI and explore their open roles — filter by name and see live role counts.',
   alternates: { canonical: `${BASE}/companies` },
   openGraph: {
-    title: 'Remote Companies Hiring | RemoteJobs44',
+    title: 'Remote Companies Hiring | RiveTalent AI',
     description: 'Explore remote-first companies actively hiring and their open roles.',
     url: `${BASE}/companies`,
     type: 'website',

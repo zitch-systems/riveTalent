@@ -18,7 +18,7 @@ import { CtaBand }         from '@/components/home/deep-ocean/CtaBand';
 import { LiveFeed }        from '@/components/home/deep-ocean/LiveFeed';
 
 export const metadata: Metadata = {
-  title: 'RemoteJobs44 – Global Remote Jobs',
+  title: 'RiveTalent AI – Global Remote Jobs',
   description:
     'Browse remote jobs from employer boards and external feeds. Review each role’s listed location, source and application details.',
 };

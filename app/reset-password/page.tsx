@@ -7,9 +7,9 @@ import Link from 'next/link';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 
 export const metadata: Metadata = {
-  title: 'Set new password | RemoteJobs44',
-  description: 'Set a new password for your RemoteJobs44 account.',
-  alternates: { canonical: 'https://remotejobs44.com/reset-password' },
+  title: 'Set new password | RiveTalent AI',
+  description: 'Set a new password for your RiveTalent AI account.',
+  alternates: { canonical: 'https://www.rivetalent.com/reset-password' },
   robots: { index: false, follow: false }, // password-reset isn't indexable
 };
 

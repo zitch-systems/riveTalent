@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Sparkles, Brain, FileText, Globe2 } from 'lucide-react';
 import { ARTICLES } from '@/lib/resources';
 
-const BASE = 'https://remotejobs44.com';
+const BASE = 'https://www.rivetalent.com';
 
 export const metadata: Metadata = {
   title: 'Career Resources — Remote Work Guides for Africa',

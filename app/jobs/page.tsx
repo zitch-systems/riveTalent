@@ -46,16 +46,16 @@ export const metadata: Metadata = {
   title: 'Browse Remote Jobs — Engineering, Design, Marketing & More',
   description: 'Search remote jobs across engineering, design, product, marketing, finance and operations. Filter by role, country, timezone and salary. Browse free.',
   keywords: ['remote jobs', 'work from home jobs', 'remote jobs Nigeria', 'remote jobs Africa', 'online jobs', 'telecommute jobs', 'remote engineering jobs', 'remote design jobs'],
-  alternates: { canonical: 'https://remotejobs44.com/jobs' },
+  alternates: { canonical: 'https://www.rivetalent.com/jobs' },
   openGraph: {
-    title: 'Browse Remote Jobs | RemoteJobs44',
+    title: 'Browse Remote Jobs | RiveTalent AI',
     description: 'Filter remote roles by category, country, timezone and salary. Updated daily.',
-    url: 'https://remotejobs44.com/jobs',
+    url: 'https://www.rivetalent.com/jobs',
     images: [{ url: '/api/og', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Browse Remote Jobs | RemoteJobs44',
+    title: 'Browse Remote Jobs | RiveTalent AI',
     description: 'Search remote jobs — engineering, design, marketing and more. Filter by country, timezone, salary. Browse free.',
   },
 };
@@ -352,11 +352,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // structured signal that this page is a real, fresh job feed worth
   // citing. We emit lightweight stubs (no full description in the list)
   // and let crawlers follow to /jobs/[id] for the detailed JobPosting.
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com';
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `${workplaceLabel} jobs on RemoteJobs44`,
+    name: `${workplaceLabel} jobs on RiveTalent AI`,
     // The full size of the live result set for this view, not just the
     // current page slice — previously this reported `jobs.length` (≤ one
     // page), understating the feed and undercutting the "fresh, large job
