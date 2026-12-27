@@ -37,7 +37,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-[#0d1a2e] border-t border-stone-200 dark:border-[#1e3a5f] grid grid-cols-5 pb-safe"
+      className="glass-nav fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-line pb-safe md:hidden"
       aria-label="Mobile navigation"
     >
       {NAV.map(({ href, icon: Icon, label }) => {
@@ -52,16 +52,17 @@ export function BottomNav() {
           && isLoggedIn()
           && savedJobIds.length > 0;
         return (
-          <Link key={href} href={href} className={cn('bottom-nav-item relative', active && 'active')}>
+          <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn('bottom-nav-item relative', active && 'active')}>
+            {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-primary" aria-hidden="true" />}
             <div className="relative">
-              <Icon className="w-5 h-5" />
+              <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} />
               {showBadge && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand-700 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-white ring-2 ring-surface">
                   {savedJobIds.length > 9 ? '9+' : savedJobIds.length}
                 </span>
               )}
             </div>
-            <span className="text-[10px] font-medium">{label}</span>
+            <span className={cn('text-[10.5px]', active ? 'font-semibold' : 'font-medium')}>{label}</span>
           </Link>
         );
       })}

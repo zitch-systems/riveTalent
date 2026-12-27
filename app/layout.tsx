@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Sora, DM_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import './deep-ocean.css';
 // NOTE: member.css is intentionally NOT imported here. It's ~28KB of
@@ -24,19 +24,14 @@ import { PWAInstall }     from '@/components/ui/PWAInstall';
 // that were the single biggest LCP contributor (~1.6s of blocking time
 // per the Lighthouse report). `display: 'swap'` shows the system fallback
 // immediately and swaps in the web font when it lands.
-const fontSora = Sora({
+// Plus Jakarta Sans is the RiveTalent AI typeface (the wordmark is set in
+// its Bold). One variable font file covers display (700-800) and UI/body
+// (400-600). Loaded once here and exposed as --font-jakarta.
+const fontJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight:  ['400', '500', '600', '700', '800'],
   display: 'swap',
-  variable: '--font-sora',
-  fallback: ['system-ui', 'sans-serif'],
-});
-const fontDmSans = DM_Sans({
-  subsets: ['latin'],
-  weight:  ['300', '400', '500'],
-  display: 'swap',
-  variable: '--font-dm-sans',
-  fallback: ['system-ui', 'sans-serif'],
+  variable: '--font-jakarta',
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
@@ -84,15 +79,16 @@ export const viewport: Viewport = {
   // .pb-safe on the BottomNav + the .app-main offsets below are no-ops, which
   // is exactly why content was clipping under the home indicator / nav bar.
   viewportFit: 'cover',
+  // Matches the header surface so the mobile browser chrome blends in.
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#2563eb' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0a1628' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)',  color: '#070e1c' },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${fontSora.variable} ${fontDmSans.variable}`}>
+    <html lang="en" suppressHydrationWarning className={fontJakarta.variable}>
       <head>
         {/* Canonical is set per-page via `alternates.canonical` in each
             page's Metadata. A hard-coded site-wide <link rel="canonical">
@@ -174,27 +170,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }
           ]
         }).replace(/</g, '\\u003c') }} />
-        {/* --font-sora and --font-dm-sans now come from next/font on the
-            <html> className. Only brand-color vars + accent remain inline
-            so they're available before globals.css fully loads. */}
+        {/* Brand colour vars for any inline style that renders before the
+            stylesheets land. The full token set lives in app/globals.css. */}
         <style dangerouslySetInnerHTML={{ __html: `
           :root {
             --brand-50:#eff6ff; --brand-100:#dbeafe; --brand-200:#bfdbfe;
             --brand-300:#93c5fd; --brand-400:#60a5fa; --brand-500:#3b82f6;
-            --brand-600:#2563eb; --brand-700:#1d4ed8; --brand-800:#1e3a5f;
-            --brand-900:#0f1e38; --brand-950:#060e1f;
-            --accent:#f97316;
+            --brand-600:#2563eb; --brand-700:#1d4ed8; --brand-800:#1a3a7a;
+            --brand-900:#0f1e38; --brand-950:#070f1f;
+            --accent:#06b6d4;
           }
         `}} />
       </head>
-      <body className="min-h-dvh flex flex-col antialiased bg-[#f8faff] text-[#0f172a] dark:bg-[#0a1628] dark:text-[#e2e8f4] font-sans">
+      <body className="min-h-dvh flex flex-col antialiased bg-canvas text-ink font-sans">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange={false}>
           {/* AuthSyncProvider drives the Supabase session sync + the
               random-logout-protection auth-state listener exactly once
               per session. It renders {children} directly so it doesn't
               introduce a wrapper DOM node. */}
           <AuthSyncProvider>
-            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-[#2563eb] focus:text-white focus:rounded-lg focus:font-semibold">
+            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg focus:font-semibold">
               Skip to content
             </a>
             <Header />

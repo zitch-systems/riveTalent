@@ -180,12 +180,12 @@ export default function AdminPage() {
             of wrapping mid-label. */}
         <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
           <button onClick={handleSync} disabled={syncing}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
             <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
             <span className="truncate">{syncing ? 'Syncing…' : 'Sync Jobs'}</span>
           </button>
           <button onClick={handleReconcile} disabled={reconciling}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-[#162033] disabled:opacity-50 transition-colors">
+            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
             <DollarSign className={`w-4 h-4 shrink-0 ${reconciling ? 'animate-pulse' : ''}`} />
             <span className="truncate">{reconciling ? 'Reconciling…' : 'Reconcile'}</span>
           </button>
@@ -197,7 +197,7 @@ export default function AdminPage() {
       </div>
 
       {syncResult && (
-        <div className="mb-5 px-4 py-3 rounded-lg bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] text-sm text-stone-700 dark:text-stone-300">
+        <div className="mb-5 px-4 py-3 rounded-lg bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 text-sm text-stone-700 dark:text-stone-300">
           {syncResult}
         </div>
       )}
@@ -279,12 +279,12 @@ export default function AdminPage() {
 
       {/* Recent jobs with search + bulk actions */}
       <div className="card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-[#1e3a5f] gap-3 flex-wrap">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-night-700 gap-3 flex-wrap">
           <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 shrink-0">Recent Jobs</h2>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             {/* Inline job search — grows to fill the row on mobile instead of a
                 fixed 144px box that left the field barely tappable. */}
-            <div className="flex items-center gap-2 px-2.5 py-1.5 bg-stone-50 dark:bg-[#162033] border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-sm flex-1 sm:flex-none min-w-0">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 rounded-lg text-sm flex-1 sm:flex-none min-w-0">
               <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
               <input value={jobSearch} onChange={e => setJobSearch(e.target.value)} placeholder="Filter jobs…"
                 className="bg-transparent border-none outline-none text-sm w-full sm:w-36 min-w-0 placeholder:text-stone-400 text-stone-700 dark:text-stone-300" />
@@ -295,7 +295,7 @@ export default function AdminPage() {
           </div>
         </div>
         {/* Table header */}
-        <div className="hidden sm:grid grid-cols-12 gap-2 px-5 py-2 bg-stone-50 dark:bg-[#162033] text-xs font-bold uppercase tracking-wider text-stone-400">
+        <div className="hidden sm:grid grid-cols-12 gap-2 px-5 py-2 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400">
           <div className="col-span-6">Job</div>
           <div className="col-span-2">Category</div>
           <div className="col-span-2">Posted</div>
@@ -311,9 +311,9 @@ export default function AdminPage() {
         {!jobsLoading && filteredJobs.slice(0, 8).map(job => {
           const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
           return (
-            <div key={job.id} className="flex sm:grid sm:grid-cols-12 gap-2 items-center px-5 py-3 hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors border-b border-stone-50 dark:border-[#162033] last:border-0">
+            <div key={job.id} className="flex sm:grid sm:grid-cols-12 gap-2 items-center px-5 py-3 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors border-b border-stone-50 dark:border-night-850 last:border-0">
               <div className="flex items-center gap-3 min-w-0 sm:col-span-6 flex-1">
-                <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-[#162033] flex items-center justify-center text-xs font-black text-brand-700 shrink-0">{job.logo}</div>
+                <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">{job.logo}</div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
                     <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{job.title}</p>
@@ -328,7 +328,7 @@ export default function AdminPage() {
               <div className="hidden sm:block sm:col-span-2 text-xs text-stone-400">{formatRelativeDate(job.posted)}</div>
               <div className="flex items-center gap-1.5 sm:col-span-2 shrink-0">
                 <Link href={`/jobs/${job.id}`} target="_blank"
-                  className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors">
+                  className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors">
                   <Eye className="w-3.5 h-3.5" />
                 </Link>
                 <button onClick={() => handleToggleFeatured(job)}

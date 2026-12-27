@@ -148,14 +148,14 @@ export default function InterviewPrepPage() {
 function Section({ icon, title, questions }: { icon: React.ReactNode; title: string; questions: PrepQ[] }) {
   return (
     <div className="card overflow-hidden">
-      <div className="px-5 py-3 border-b border-stone-100 dark:border-[#1e3a5f] bg-stone-50 dark:bg-[#0f1e38] flex items-center gap-2">
+      <div className="px-5 py-3 border-b border-stone-100 dark:border-night-700 bg-stone-50 dark:bg-night-900 flex items-center gap-2">
         <span className="text-brand-600">{icon}</span>
         <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100">{title}</h2>
       </div>
-      <div className="divide-y divide-stone-100 dark:divide-[#1e3a5f]">
+      <div className="divide-y divide-stone-100 dark:divide-night-700">
         {questions.map((q, i) => (
           <details key={i} className="group">
-            <summary className="px-5 py-3 cursor-pointer text-sm font-semibold text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            <summary className="px-5 py-3 cursor-pointer text-sm font-semibold text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
               {q.q}
             </summary>
             <div className="px-5 pb-4 space-y-2 text-xs">

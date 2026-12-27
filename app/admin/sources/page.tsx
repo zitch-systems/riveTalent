@@ -247,7 +247,7 @@ export default function SourcesPage() {
                   ⏳ {ingestResult.reason ?? 'Another ingest is already running. Try again in a few minutes.'}
                 </div>
               ) : (
-                <div className="mt-3 p-3 rounded-lg bg-stone-50 dark:bg-[#162033] text-xs">
+                <div className="mt-3 p-3 rounded-lg bg-stone-50 dark:bg-night-850 text-xs">
                   <p className="font-bold text-brand-700 dark:text-brand-400 mb-1">Added {ingestResult.totalAdded} new jobs</p>
                   <ul className="space-y-0.5 text-stone-600 dark:text-stone-300">
                     {Object.entries(ingestResult.results).map(([k, v]) => (
@@ -315,7 +315,7 @@ export default function SourcesPage() {
           <div className="flex flex-wrap gap-2">
             {PRESETS.map(p => (
               <button key={p.url} onClick={() => { setUrlInput(p.url); setNameInput(p.name); urlRef.current?.focus(); }}
-                className="px-3 py-1.5 text-xs font-medium border border-stone-200 dark:border-[#1e3a5f] rounded-lg text-stone-500 dark:text-stone-400 hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
+                className="px-3 py-1.5 text-xs font-medium border border-stone-200 dark:border-night-700 rounded-lg text-stone-500 dark:text-stone-400 hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
                 + {p.name}
               </button>
             ))}
@@ -340,7 +340,7 @@ export default function SourcesPage() {
           className="input text-sm font-mono resize-y mb-3"
           disabled={bulkProgress !== null} />
         {bulkProgress && (
-          <div className="w-full bg-stone-100 dark:bg-[#162033] rounded-full h-1.5 mb-3 overflow-hidden">
+          <div className="w-full bg-stone-100 dark:bg-night-850 rounded-full h-1.5 mb-3 overflow-hidden">
             <div className="h-full bg-brand-600 rounded-full transition-all duration-300" style={{ width: `${(bulkProgress.done / Math.max(1, bulkProgress.total)) * 100}%` }} />
           </div>
         )}
@@ -410,12 +410,12 @@ export default function SourcesPage() {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <a href={source.url} target="_blank" rel="noopener noreferrer"
-                    className="p-1.5 rounded-md text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors"
+                    className="p-1.5 rounded-md text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors"
                     title="Open source URL">
                     <ExternalLink className="w-4 h-4" />
                   </a>
                   <button onClick={() => handleTogglePause(source)}
-                    className="p-1.5 rounded-md text-stone-400 hover:text-amber-600 hover:bg-stone-100 dark:hover:bg-[#162033] transition-colors"
+                    className="p-1.5 rounded-md text-stone-400 hover:text-amber-600 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors"
                     aria-label={isPaused || isError ? `Resume ${source.name}` : `Pause ${source.name}`}
                     title={isPaused ? 'Resume' : isError ? 'Retry — clears the error and re-enables this source' : 'Pause'}>
                     {isPaused || isError ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}

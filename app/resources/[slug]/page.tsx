@@ -99,7 +99,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <Link href="/jobs" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
             Browse jobs <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link href="/interview-prep" className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-200 dark:border-[#1e3a5f] text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+          <Link href="/interview-prep" className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             AI Interview Prep
           </Link>
         </div>

@@ -223,7 +223,7 @@
 .member-shell .kw { font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid transparent; }
 .member-shell .kw.match { background: var(--success-bg); color: var(--success); border-color: rgba(34, 197, 94, 0.25); }
 .member-shell .kw.gap { background: var(--danger-bg); color: var(--danger); border-color: rgba(239, 68, 68, 0.25); }
-.member-shell .kw.partial { background: rgba(249, 115, 22, 0.1); color: var(--accent); border-color: rgba(249, 115, 22, 0.28); }
+.member-shell .kw.partial { background: rgba(6, 182, 212, 0.1); color: var(--accent); border-color: rgba(6, 182, 212, 0.28); }
 .member-shell .tip-row { display: flex; gap: 11px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border-3); font-size: 13px; color: var(--fg-2); line-height: 1.5; }
 .member-shell .tip-row:first-of-type { border-top: none; }
 .member-shell .tip-row svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--brand-600); margin-top: 1px; }

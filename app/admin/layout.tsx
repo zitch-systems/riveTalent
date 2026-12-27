@@ -52,8 +52,8 @@ function ProjectSwitcher() {
   if (!SIBLING_NAME) return null;
   return (
     <div className="px-3 pt-3">
-      <div className="rounded-lg border border-[#1e2d4a] overflow-hidden">
-        <div className="flex items-center gap-2 px-3 py-2 bg-[#111c35]">
+      <div className="rounded-lg border border-night-700 overflow-hidden">
+        <div className="flex items-center gap-2 px-3 py-2 bg-night-850">
           <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#60a5fa' }} />
           <span className="text-xs font-bold text-white truncate">RiveTalent AI</span>
           <span className="ml-auto text-[10px] uppercase tracking-wider text-slate-500 shrink-0">current</span>
@@ -61,7 +61,7 @@ function ProjectSwitcher() {
         {/* Plain <a>: this hits a server route that 302s to another origin, so
             we want a full navigation, not a client-router push. */}
         <a href="/admin/switch"
-          className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-400 hover:text-white hover:bg-[#111c35] border-t border-[#1e2d4a] transition-colors">
+          className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-400 hover:text-white hover:bg-night-850 border-t border-night-700 transition-colors">
           <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
           Switch to {SIBLING_NAME}
         </a>
@@ -200,7 +200,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!ready) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#f8faff] dark:bg-[#0f1e38]">
+      <div className="min-h-dvh flex items-center justify-center bg-canvas dark:bg-night-900">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full animate-spin"
             style={{ border: '3px solid #bfdbfe', borderTopColor: '#2563eb' }} />
@@ -214,8 +214,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="flex min-h-dvh">
       {/* Sidebar — always-dark ink chrome (matches the TransformCV admin tone);
           the content area to the right stays light. */}
-      <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-[#1e2d4a] bg-[#0a1628] text-slate-300">
-        <div className="flex items-center gap-2.5 px-5 h-16 border-b border-[#1e2d4a]">
+      <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-night-700 bg-night-950 text-slate-300">
+        <div className="flex items-center gap-2.5 px-5 h-16 border-b border-night-700">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             style={{ background: '#2563eb' }}>
             <Shield className="w-5 h-5 text-white" />
@@ -240,7 +240,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all',
                 active
                   ? 'text-white font-semibold'
-                  : 'text-slate-400 hover:text-white hover:bg-[#111c35]',
+                  : 'text-slate-400 hover:text-white hover:bg-night-850',
                 indent && 'pl-9 text-xs',
               )}
               style={active ? { background: '#2563eb' } : {}}>
@@ -252,12 +252,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#1e2d4a] space-y-1">
+        <div className="p-3 border-t border-night-700 space-y-1">
           <div className="px-3 pb-1.5">
             <p className="text-sm font-semibold text-white truncate">{adminName || 'Admin'}</p>
             <p className="text-xs text-slate-500 truncate">{persistedUser?.email ?? ''}</p>
           </div>
-          <Link href="/" className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400 hover:text-white rounded-lg hover:bg-[#111c35] transition-colors">
+          <Link href="/" className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400 hover:text-white rounded-lg hover:bg-night-850 transition-colors">
             ← Back to site
           </Link>
           <button onClick={handleLogout}
@@ -276,7 +276,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* top-0 (not app-menu-top): the marketing header no longer renders on
           /admin, so this bar pins to the viewport top; safe-area padding keeps
           it below a notch. */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-[#0a1628] border-b border-[#1e2d4a] px-4 py-2 flex items-center gap-2"
+      <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-night-950 border-b border-night-700 px-4 py-2 flex items-center gap-2"
         style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
         <select
           aria-label="Admin section"
@@ -287,7 +287,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? '/admin'
           }
           onChange={e => router.push(e.target.value)}
-          className="flex-1 min-w-0 h-11 px-3 rounded-lg border border-[#1e2d4a] bg-[#111c35] text-sm font-medium text-slate-200"
+          className="flex-1 min-w-0 h-11 px-3 rounded-lg border border-night-700 bg-night-850 text-sm font-medium text-slate-200"
         >
           {NAV.map(({ href, label, indent }) => (
             <option key={href} value={href}>{indent ? `— ${label}` : label}</option>
@@ -298,13 +298,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           // dropdown, so the switcher never squeezes the select. The full
           // labelled "Switch to <project>" control lives in the desktop sidebar.
           <a href="/admin/switch" aria-label={`Switch to ${SIBLING_NAME}`} title={`Switch to ${SIBLING_NAME}`}
-            className="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-[#1e2d4a] bg-[#111c35] text-slate-300 hover:text-white hover:bg-[#16233f] shrink-0 transition-colors">
+            className="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-night-700 bg-night-850 text-slate-300 hover:text-white hover:bg-night-800 shrink-0 transition-colors">
             <ArrowLeftRight className="w-4 h-4" />
           </a>
         )}
       </div>
 
-      <main className="flex-1 min-w-0 min-h-0 overflow-auto bg-[#f8faff] dark:bg-[#0f1e38] pt-[calc(3.75rem+env(safe-area-inset-top))] md:pt-0">
+      <main className="flex-1 min-w-0 min-h-0 overflow-auto bg-canvas dark:bg-night-900 pt-[calc(3.75rem+env(safe-area-inset-top))] md:pt-0">
         {children}
       </main>
     </div>

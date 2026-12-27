@@ -34,9 +34,9 @@ export function LegalDoc({
   sections: LegalSection[];
 }) {
   return (
-    <div className="bg-white dark:bg-[#0a1628]">
+    <div className="bg-white dark:bg-night-950">
       {/* Header band */}
-      <header className="border-b border-stone-200 dark:border-[#1e3a5f] bg-stone-50 dark:bg-[#0f1e38]">
+      <header className="border-b border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-900">
         <div className="max-w-[820px] mx-auto px-5 py-14 sm:py-16">
           <Link
             href="/"
@@ -73,7 +73,7 @@ export function LegalDoc({
         {/* Table of contents */}
         <nav
           aria-label="Table of contents"
-          className="mb-12 rounded-2xl border border-stone-200 dark:border-[#1e3a5f] bg-stone-50/70 dark:bg-[#0f1e38]/60 p-5 sm:p-6"
+          className="mb-12 rounded-2xl border border-stone-200 dark:border-night-700 bg-stone-50/70 dark:bg-night-900/60 p-5 sm:p-6"
         >
           <h2 className="text-xs font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-4">
             On this page
@@ -111,7 +111,7 @@ export function LegalDoc({
         </div>
 
         {/* Related documents + contact */}
-        <div className="mt-16 pt-8 border-t border-stone-200 dark:border-[#1e3a5f] flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <div className="mt-16 pt-8 border-t border-stone-200 dark:border-night-700 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <span className="text-stone-400 dark:text-stone-500">Related:</span>
           {RELATED.filter((r) => r.label.toLowerCase() !== title.toLowerCase()).map((r) => (
             <Link key={r.href} href={r.href} className="text-brand-700 dark:text-brand-400 hover:underline">

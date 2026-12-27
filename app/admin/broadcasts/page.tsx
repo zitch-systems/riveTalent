@@ -212,7 +212,7 @@ export default function BroadcastComposerPage() {
                     'px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
                     plan === p
                       ? 'bg-brand-700 text-white dark:bg-brand-500'
-                      : 'bg-stone-100 dark:bg-[#162033] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#1e3a5f]'
+                      : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
                   )}>
                   {p === 'all' ? 'All users' : p === 'daily' ? 'Day Pass' : p.charAt(0).toUpperCase() + p.slice(1)}
                 </button>
@@ -220,7 +220,7 @@ export default function BroadcastComposerPage() {
             </div>
             <label className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer mb-2">
               <input type="checkbox" checked={onlyConfirmed} onChange={e => setOnlyConfirmed(e.target.checked)}
-                className="w-4 h-4 rounded border-stone-300 dark:border-[#1e3a5f] text-brand-700 focus:ring-brand-600 cursor-pointer" />
+                className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer" />
               Only confirmed emails
             </label>
             <div className="flex items-center justify-between text-xs">
@@ -272,7 +272,7 @@ export default function BroadcastComposerPage() {
             <Eye className="w-4 h-4 text-stone-400" /> Preview
           </div>
           <div className="card overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-stone-100 dark:border-[#1e3a5f] bg-stone-50 dark:bg-[#162033]">
+            <div className="px-4 py-2.5 border-b border-stone-100 dark:border-night-700 bg-stone-50 dark:bg-night-850">
               <p className="text-[10px] uppercase tracking-wider text-stone-400">Subject</p>
               <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{subject || '— empty —'}</p>
             </div>

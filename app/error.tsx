@@ -29,7 +29,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
             Try Again
           </button>
           <Link href="/"
-            className="px-6 py-3 border border-stone-200 dark:border-[#1e3a5f] text-stone-600 dark:text-stone-300 font-bold rounded-xl hover:bg-stone-50 dark:hover:bg-[#162033] transition-colors">
+            className="px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-xl hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
             Go Home
           </Link>
         </div>
