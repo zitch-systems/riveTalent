@@ -46,7 +46,7 @@ export default function AiReview() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.screenX, paddingTop: spacing[2] }}>
-        <IconButton onPress={() => router.back()}>
+        <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
           <ArrowLeft size={18} color={colors.fg1} />
         </IconButton>
         <Txt variant="h2">AI CV review</Txt>
@@ -55,8 +55,8 @@ export default function AiReview() {
       {gated ? (
         <View style={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[6] }}>
           <PaywallCard
-            title="AI CV review is a Pro feature"
-            subtitle="Upgrade to get an instant, recruiter-grade review — score, strengths, gaps, rewrite tips and missing ATS keywords."
+            title="AI CV review needs a Day Pass or Pro"
+            subtitle="Get a score for your CV, with strengths, gaps, rewrite tips and missing ATS keywords for the role you want."
           />
         </View>
       ) : (
@@ -73,9 +73,10 @@ export default function AiReview() {
               <TextInput
                 value={role}
                 onChangeText={setRole}
+                accessibilityLabel="Target role"
                 placeholder="e.g. Senior Frontend Engineer"
                 placeholderTextColor={colors.fg4}
-                style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1 }}
+                style={{ fontFamily: fonts.body, fontSize: 15, color: colors.fg1 }}
               />
             </Card>
           </View>
@@ -88,11 +89,12 @@ export default function AiReview() {
               <TextInput
                 value={cv}
                 onChangeText={setCv}
+                accessibilityLabel="Your CV text"
                 placeholder="Paste your CV here…"
                 placeholderTextColor={colors.fg4}
                 multiline
                 textAlignVertical="top"
-                style={{ minHeight: 150, fontFamily: fonts.body, fontSize: 13, color: colors.fg1, lineHeight: 20 }}
+                style={{ minHeight: 150, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, lineHeight: 22 }}
               />
             </Card>
           </View>
@@ -107,9 +109,9 @@ export default function AiReview() {
             <View style={{ gap: spacing[4] }}>
               {/* score + summary */}
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4], padding: spacing[4] }}>
-                <MatchRing pct={review.overall_score} size={76} />
+                <MatchRing pct={review.overall_score} size={76} label="CV score" />
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Txt variant="eyebrow" color={colors.success}>
+                  <Txt variant="eyebrow" color={colors.successText}>
                     Overall score
                   </Txt>
                   <Txt color={colors.fg2} style={{ fontSize: 13.5, lineHeight: 19 }}>
@@ -133,7 +135,7 @@ export default function AiReview() {
               <Section title="Rewrite tips">
                 {review.rewrite_tips.map((t, i) => (
                   <View key={i} style={{ gap: 2 }}>
-                    <Txt variant="eyebrow" color={colors.brand}>
+                    <Txt variant="eyebrow" color={colors.primaryInk}>
                       {t.section}
                     </Txt>
                     <Txt color={colors.fg2} style={{ fontSize: 13.5, lineHeight: 19 }}>

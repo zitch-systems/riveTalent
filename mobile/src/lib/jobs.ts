@@ -406,14 +406,15 @@ export function useJobs(pageSize = 20, query: JobQuery = {}): JobsFeed {
   };
 }
 
-/** Server-side relevance: jobs ranked for the signed-in user (migration_v44). */
+/** The newest active jobs from /api/jobs. Not ranked per person: the
+ *  recommended_jobs RPC (migration_v44) is not called from the app yet. */
 export async function fetchRecommendedJobs(limit = 30): Promise<Job[]> {
   return fetchJobs({}, { limit });
 }
 
 const seedRecommended = (): Job[] => [...SEED_JOBS].sort((a, b) => b.match - a.match);
 
-/** Personalised "For you" list (server-ranked live; seed fallback in demo). */
+/** "For you" list: the newest jobs live; seed jobs sorted by match in demo. */
 export function useRecommendedJobs(limit = 30): { jobs: Job[]; loading: boolean; error: string | null; refresh: () => void } {
   const [jobs, setJobs] = useState<Job[]>(isSupabaseConfigured ? [] : seedRecommended());
   const [loading, setLoading] = useState(isSupabaseConfigured);

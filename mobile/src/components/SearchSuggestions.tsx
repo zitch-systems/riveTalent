@@ -1,11 +1,13 @@
 // src/components/SearchSuggestions.tsx — recent + popular search terms, shown
-// under the feed search field when it's focused.
+// under the feed search field when it's focused. Every control is at least
+// 44pt in the layout itself (Android delivers no touches to hitSlop outside a
+// parent's bounds); the chips draw a 36pt pill inside a 44pt pressable.
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Clock, Search, X } from 'lucide-react-native';
 import { Card, Txt } from './ui';
 import { useSearchHistory } from '@/store/search';
-import { fonts, spacing, useTheme } from '@/theme';
+import { fonts, spacing, touch, useTheme } from '@/theme';
 
 const POPULAR = ['React', 'Python', 'Design', 'Marketing', 'DevOps', 'Senior', 'Remote'];
 
@@ -23,22 +25,37 @@ export function SearchSuggestions({ onSelect }: { onSelect: (q: string) => void 
             <Txt variant="eyebrow" color={colors.fg4}>
               Recent
             </Txt>
-            <Pressable onPress={clear} hitSlop={8}>
-              <Txt variant="meta" color={colors.brand}>
+            <Pressable
+              onPress={clear}
+              accessibilityRole="button"
+              accessibilityLabel="Clear recent searches"
+              style={{ minHeight: touch.min, minWidth: touch.min, alignItems: 'flex-end', justifyContent: 'center' }}
+            >
+              <Txt variant="meta" color={colors.brandStrong} style={{ fontFamily: fonts.displaySemibold }}>
                 Clear
               </Txt>
             </Pressable>
           </View>
           {recent.map((term) => (
-            <View key={term} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 4 }}>
+            <View key={term} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: touch.min }}>
               <Clock size={15} color={colors.fg4} />
-              <Pressable style={{ flex: 1 }} onPress={() => onSelect(term)}>
-                <Txt color={colors.fg1} style={{ fontSize: 14 }} numberOfLines={1}>
+              <Pressable
+                style={{ flex: 1, minHeight: touch.min, justifyContent: 'center' }}
+                onPress={() => onSelect(term)}
+                accessibilityRole="button"
+                accessibilityLabel={`Search ${term}`}
+              >
+                <Txt color={colors.fg1} style={{ fontSize: 15, lineHeight: 20 }} numberOfLines={1}>
                   {term}
                 </Txt>
               </Pressable>
-              <Pressable hitSlop={8} onPress={() => remove(term)}>
-                <X size={14} color={colors.fg4} />
+              <Pressable
+                style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => remove(term)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${term} from recent searches`}
+              >
+                <X size={15} color={colors.fg4} />
               </Pressable>
             </View>
           ))}
@@ -49,25 +66,33 @@ export function SearchSuggestions({ onSelect }: { onSelect: (q: string) => void 
         <Txt variant="eyebrow" color={colors.fg4}>
           Popular
         </Txt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], rowGap: 0 }}>
           {POPULAR.map((term) => (
             <Pressable
               key={term}
               onPress={() => onSelect(term)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: 999,
-                borderWidth: 1.5,
-                borderColor: colors.border2,
-                backgroundColor: colors.bgCard,
-              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Search ${term}`}
+              style={{ height: touch.min, justifyContent: 'center' }}
             >
-              <Search size={12} color={colors.fg4} />
-              <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.fg2 }}>{term}</Txt>
+              {({ pressed }) => (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    height: 36,
+                    paddingHorizontal: 14,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: pressed ? colors.primary : colors.border2,
+                    backgroundColor: pressed ? colors.primarySoft : colors.bgCard,
+                  }}
+                >
+                  <Search size={13} color={colors.fg4} />
+                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13, color: colors.fg2 }}>{term}</Txt>
+                </View>
+              )}
             </Pressable>
           ))}
         </View>

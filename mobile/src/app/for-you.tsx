@@ -1,6 +1,7 @@
-// src/app/for-you.tsx — personalised recommendations. Server-ranked by the
-// user's skills / target role (lib/jobs → recommended_jobs RPC, migration_v44),
-// with a seed fallback in demo. Entered from Home.
+// src/app/for-you.tsx — the newest open roles (lib/jobs useRecommendedJobs:
+// the plain /api/jobs list, not ranked per person yet), with a seed fallback
+// in demo. Entered from Home. The copy must not claim skill ranking until the
+// list is ranked.
 import React from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ export default function ForYou() {
 
       {loading && jobs.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <BrandLoader label="Finding roles for you…" />
+          <BrandLoader label="Loading roles…" />
         </View>
       ) : (
         <ScrollView
@@ -37,7 +38,7 @@ export default function ForYou() {
           refreshControl={<RefreshControl refreshing={loading && jobs.length > 0} onRefresh={refresh} tintColor={colors.brand} />}
         >
           <Txt variant="meta" color={colors.fg3} style={{ marginBottom: spacing[1] }}>
-            Ranked from your skills and target role.
+            The newest open roles across every category.
           </Txt>
           {jobs.length === 0 ? (
             <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[16], gap: spacing[3] }}>
@@ -45,10 +46,10 @@ export default function ForYou() {
                 <Sparkles size={26} color={colors.fg4} />
               </View>
               <Txt variant="h3" color={colors.fg1}>
-                No recommendations yet
+                No roles to show yet
               </Txt>
               <Txt center color={colors.fg3} style={{ maxWidth: 260 }}>
-                Add your skills in Job preferences to get roles picked for you.
+                Pull down to refresh, or search every role from Home.
               </Txt>
             </View>
           ) : (

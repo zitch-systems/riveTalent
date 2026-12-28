@@ -35,7 +35,7 @@ export function SimilarRoles({ job }: { job: Job }) {
 
   return (
     <View style={{ gap: spacing[3] }}>
-      <Txt variant="h3" color={colors.fg1}>
+      <Txt variant="h2" color={colors.fg1} accessibilityRole="header">
         Similar roles
       </Txt>
       <View style={{ gap: spacing[2] }}>
@@ -43,21 +43,22 @@ export function SimilarRoles({ job }: { job: Job }) {
           <Pressable
             key={j.id}
             onPress={() => router.push({ pathname: '/job/[id]', params: { id: j.id } })}
+            accessibilityRole="button"
             style={({ pressed }) => [
               {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: spacing[3],
+                minHeight: 60,
                 padding: spacing[3],
-                borderRadius: radii.field,
-                borderWidth: 1.5,
+                borderRadius: radii.row,
+                borderWidth: 1,
                 borderColor: colors.border1,
-                backgroundColor: colors.bgCard,
+                backgroundColor: pressed ? colors.bgSection : colors.bgCard,
               },
-              pressed && { transform: [{ scale: 0.99 }] },
             ]}
           >
-            <CompanyLogo job={j} size={36} />
+            <CompanyLogo job={j} size={40} />
             <View style={{ flex: 1 }}>
               <Txt variant="cardTitle" color={colors.fg1} numberOfLines={1}>
                 {j.role}

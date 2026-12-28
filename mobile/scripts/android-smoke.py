@@ -186,10 +186,10 @@ def main() -> None:
         adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
         time.sleep(2)
 
-        wait_for("70,000+ remote jobs")
+        wait_for("Remote jobs in one place")
         screenshot("onboarding")
         tap("Next")
-        wait_for("Matches that fit you")
+        wait_for("Built around your skills")
         tap("Next")
         wait_for("Never miss a role")
         tap("Get started")

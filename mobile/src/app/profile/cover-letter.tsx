@@ -1,5 +1,5 @@
 // src/app/profile/cover-letter.tsx — AI cover-letter writer (ai-cover-letter fn).
-// Pro-gated, like the other AI tools.
+// Needs a Day Pass or Pro (canUseAI), like the other AI tools.
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -76,8 +76,8 @@ export default function CoverLetter() {
       {gated ? (
         <View style={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[6] }}>
           <PaywallCard
-            title="AI cover letters are a Pro feature"
-            subtitle="Upgrade to generate a tailored, ready-to-send cover letter for any role from your CV."
+            title="AI cover letters need a Day Pass or Pro"
+            subtitle="Generate a tailored cover letter for any role from your CV, then copy or share it."
           />
         </View>
       ) : (
@@ -91,9 +91,10 @@ export default function CoverLetter() {
                 <TextInput
                   value={role}
                   onChangeText={setRole}
+                  accessibilityLabel="Target role"
                   placeholder="e.g. Senior Frontend Engineer"
                   placeholderTextColor={colors.fg4}
-                  style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1 }}
+                  style={{ fontFamily: fonts.body, fontSize: 15, color: colors.fg1 }}
                 />
               </Card>
             </FieldCard>
@@ -103,9 +104,10 @@ export default function CoverLetter() {
                 <TextInput
                   value={company}
                   onChangeText={setCompany}
+                  accessibilityLabel="Company (optional)"
                   placeholder="e.g. Vercel"
                   placeholderTextColor={colors.fg4}
-                  style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1 }}
+                  style={{ fontFamily: fonts.body, fontSize: 15, color: colors.fg1 }}
                 />
               </Card>
             </FieldCard>
@@ -115,11 +117,12 @@ export default function CoverLetter() {
                 <TextInput
                   value={cv}
                   onChangeText={setCv}
+                  accessibilityLabel="Your CV text"
                   placeholder="Paste your CV here…"
                   placeholderTextColor={colors.fg4}
                   multiline
                   textAlignVertical="top"
-                  style={{ minHeight: 140, fontFamily: fonts.body, fontSize: 13, color: colors.fg1, lineHeight: 20 }}
+                  style={{ minHeight: 140, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, lineHeight: 22 }}
                 />
               </Card>
             </FieldCard>
@@ -137,7 +140,7 @@ export default function CoverLetter() {
                     Your cover letter
                   </Txt>
                   <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share cover letter" hitSlop={8}>
-                    <Share2 size={18} color={colors.brand} />
+                    <Share2 size={18} color={colors.primaryInk} />
                   </Pressable>
                 </View>
                 <Txt selectable color={colors.fg2} style={{ fontSize: 14, lineHeight: 22 }}>

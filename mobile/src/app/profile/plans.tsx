@@ -9,14 +9,14 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ArrowLeft, Check, ShieldCheck, Sparkles } from 'lucide-react-native';
+import { ArrowLeft, Check, ShieldCheck } from 'lucide-react-native';
 import { Card, IconButton, Pill, Txt } from '@/components/ui';
 import { useProfile } from '@/lib/profile';
 import { isPaid } from '@/lib/entitlements';
 import { loadOwnPendingCheckout, PaymentsNotConfiguredError, resumePendingSubscription, startSubscription, type CheckoutResult, type PaystackPlan } from '@/lib/paystack';
 import { canChooseBillingSelection } from '@/lib/plan';
 import { toast } from '@/store/toast';
-import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
+import { fonts, palette, radii, shadows, spacing, useTheme } from '@/theme';
 
 type TierId = 'free' | 'daily' | 'pro' | 'annual';
 
@@ -28,14 +28,21 @@ const TIERS: {
   features: string[];
   recommended?: boolean;
 }[] = [
-  { id: 'free', name: 'Free', price: '₦0', period: '', features: ['Browse 70,000+ verified jobs', 'Save favourites', '3 applications in your first week'] },
-  { id: 'daily', name: 'Day Pass', price: '₦500', period: '/ 24h', features: ['Job applications for 24 hours', 'Up to 10 job applications'] },
+  { id: 'free', name: 'Free', price: '₦0', period: '', features: ['Browse remote jobs', 'Save favourites', '3 applications in your first week'] },
+  {
+    id: 'daily',
+    name: 'Day Pass',
+    price: '₦500',
+    period: '/ 24h',
+    // canUseAI() is true for a Day Pass too, so the AI tools are listed here.
+    features: ['Job applications for 24 hours', 'Up to 10 job applications', 'AI CV review, interview prep and cover letters'],
+  },
   {
     id: 'pro',
     name: 'Pro Monthly',
     price: '₦2,999',
     period: '/ month',
-    features: ['Employer names and company logos', 'Unlimited applications', 'Job alerts', 'AI CV review + interview prep'],
+    features: ['Employer names and company logos', 'Unlimited applications', 'Job alerts', 'AI CV review, interview prep and cover letters'],
     recommended: true,
   },
   { id: 'annual', name: 'Pro Annual', price: '₦29,999', period: '/ year', features: ['Everything in Pro', 'Save ₦5,989 a year'] },
@@ -64,7 +71,7 @@ export default function Plans() {
     if (result.status === 'success') {
       setPending(false);
       reload();
-      const msg = result.plan === 'daily' ? "Day Pass active — you're all set for 24h! 🎉" : "You're all set — welcome to Pro! 🎉";
+      const msg = result.plan === 'daily' ? "Day Pass active — you're all set for 24 hours." : "You're all set — welcome to Pro.";
       toast(msg, 'success');
     } else if (result.status === 'pending') {
       setPending(true);
@@ -101,7 +108,7 @@ export default function Plans() {
         </IconButton>
         <Txt variant="h2">Plans</Txt>
         <View style={{ flex: 1 }} />
-        <Pill label={PLAN_LABEL[profile.plan] ?? 'Free'} bg={colors.infoBg} fg={colors.infoText} border={colors.infoBorder} />
+        <Pill label={PLAN_LABEL[profile.plan] ?? 'Free'} bg={colors.primarySoft} fg={colors.primarySoftInk} border={colors.infoBorder} />
       </View>
 
       <ScrollView
@@ -111,13 +118,13 @@ export default function Plans() {
         {/* hero */}
         <View style={{ gap: 6 }}>
           <Txt variant="h1">Unlock the full job hunt</Txt>
-          <Txt color={colors.fg3} style={{ fontSize: 14, lineHeight: 20 }}>
+          <Txt color={colors.fg3} style={{ fontSize: 15, lineHeight: 22 }}>
             Apply without limits, get job alerts, and use AI to sharpen your CV and ace interviews.
           </Txt>
         </View>
 
         {profile.billingError ? (
-          <Txt color={colors.danger} style={{ fontSize: 13 }}>
+          <Txt color={colors.dangerText} accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20 }}>
             We couldn&apos;t load your current billing cycle. Refresh before changing plans.
           </Txt>
         ) : null}
@@ -139,9 +146,9 @@ export default function Plans() {
             }}
             accessibilityRole="button"
             accessibilityLabel="Verify pending payment"
-            style={{ height: 48, borderRadius: radii.field, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.infoBg, borderWidth: 1.5, borderColor: colors.infoBorder }}
+            style={{ height: 48, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.infoBorder }}
           >
-            {verifying ? <ActivityIndicator color={colors.brand} /> : <Txt style={{ fontFamily: fonts.displayBold, color: colors.brand }}>Verify pending payment</Txt>}
+            {verifying ? <ActivityIndicator color={colors.primaryInk} /> : <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: colors.primarySoftInk }}>Verify pending payment</Txt>}
           </Pressable>
         ) : null}
 
@@ -162,22 +169,23 @@ export default function Plans() {
             <Card
               key={t.id}
               style={{
-                padding: spacing[4],
+                padding: spacing[5],
                 gap: spacing[3],
-                borderColor: rec ? colors.brand : colors.border1,
-                borderWidth: rec ? 2 : 1.5,
-                ...(rec ? shadows.field : null),
+                borderColor: rec ? colors.primary : colors.border1,
+                borderWidth: rec ? 2 : 1,
+                ...(rec ? shadows.raised : null),
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {/* Wraps instead of overflowing when the name, badge and Current
+                  pill don't fit on one line (narrow phones, large text). */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, flexShrink: 1 }}>
                   <Txt variant="h3" color={colors.fg1}>
                     {t.name}
                   </Txt>
                   {rec ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.brand, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
-                      <Sparkles size={11} color="#fff" />
-                      <Txt style={{ fontFamily: fonts.displayBold, fontSize: 10.5, color: '#fff' }}>Popular</Txt>
+                    <View style={{ backgroundColor: colors.primary, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill }}>
+                      <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12, lineHeight: 16, color: palette.white }}>Recommended</Txt>
                     </View>
                   ) : null}
                 </View>
@@ -185,7 +193,7 @@ export default function Plans() {
               </View>
 
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 26, color: colors.fg1 }}>{t.price}</Txt>
+                <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.fg1 }}>{t.price}</Txt>
                 <Txt variant="meta" color={colors.fg4}>
                   {t.period}
                 </Txt>
@@ -194,8 +202,8 @@ export default function Plans() {
               <View style={{ gap: spacing[2] }}>
                 {t.features.map((f) => (
                   <View key={f} style={{ flexDirection: 'row', gap: spacing[2], alignItems: 'flex-start' }}>
-                    <Check size={15} color={colors.success} style={{ marginTop: 2 }} />
-                    <Txt color={colors.fg2} style={{ flex: 1, fontSize: 13, lineHeight: 19 }}>
+                    <Check size={16} color={colors.successText} strokeWidth={2.4} style={{ marginTop: 2 }} />
+                    <Txt color={colors.fg2} style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
                       {f}
                     </Txt>
                   </View>
@@ -211,24 +219,25 @@ export default function Plans() {
                   style={({ pressed }) => [
                     {
                       height: 48,
-                      borderRadius: radii.field,
+                      borderRadius: radii.md,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: spacing[2],
                       marginTop: spacing[1],
-                      backgroundColor: rec ? colors.brand : colors.bgSection,
-                      borderWidth: rec ? 0 : 1.5,
+                      // One primary action (the recommended plan); the rest are secondary.
+                      backgroundColor: rec ? colors.primary : pressed ? colors.bgSection : colors.bgCard,
+                      borderWidth: rec ? 0 : 1,
                       borderColor: colors.border2,
                     },
-                    rec ? shadows.primary : null,
-                    pressed && !loading && { transform: [{ scale: 0.98 }] },
+                    rec ? shadows.primary : shadows.xs,
+                    rec && pressed && !loading && { backgroundColor: palette.brand700 },
                   ]}
                 >
                   {loading ? (
-                    <ActivityIndicator color={rec ? '#fff' : colors.fg2} />
+                    <ActivityIndicator color={rec ? palette.white : colors.fg2} />
                   ) : (
-                    <Txt style={{ fontFamily: fonts.displayBold, fontSize: 14, color: rec ? '#fff' : colors.fg1 }}>
+                    <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: rec ? palette.white : colors.fg1 }}>
                       {`Choose ${t.name}`}
                     </Txt>
                   )}
@@ -239,13 +248,20 @@ export default function Plans() {
         })}
 
         {paid ? (
-          <Pressable onPress={() => WebBrowser.openBrowserAsync(WEB_BILLING)} style={{ alignSelf: 'center', paddingVertical: spacing[2] }}>
-            <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13, color: colors.brand }}>Manage billing</Txt>
+          <Pressable
+            onPress={() => WebBrowser.openBrowserAsync(WEB_BILLING)}
+            accessibilityRole="link"
+            style={({ pressed }) => [
+              { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radii.md },
+              pressed && { backgroundColor: colors.bgSection },
+            ]}
+          >
+            <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: colors.primaryInk }}>Manage billing</Txt>
           </Pressable>
         ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing[1] }}>
-          <ShieldCheck size={13} color={colors.success} />
+          <ShieldCheck size={14} color={colors.fg4} />
           <Txt variant="meta" color={colors.fg4}>
             Secure payment via Paystack · cancel anytime
           </Txt>

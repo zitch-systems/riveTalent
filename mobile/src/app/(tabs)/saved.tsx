@@ -8,14 +8,14 @@ import { useRouter } from 'expo-router';
 import { Bookmark } from 'lucide-react-native';
 import { JobCard } from '@/components/JobCard';
 import { BrandLoader } from '@/components/BrandLoader';
-import { Button, Screen, Txt } from '@/components/ui';
+import { Button, EmptyState, Screen, Txt } from '@/components/ui';
 import { SEED_JOBS } from '@/lib/seed';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { scheduleAfterAuth } from '@/lib/jobs';
 import { onSessionChange } from '@/lib/session-change';
 import { fetchSavedJobs } from '@/lib/user-state';
 import { useAppStore } from '@/store/app';
-import { radii, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import type { Job } from '@/lib/types';
 
 function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; refresh: () => void } {
@@ -112,27 +112,13 @@ export default function Saved() {
           <BrandLoader label="Loading saved jobs…" />
         </View>
       ) : jobs.length === 0 ? (
-        <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[16], gap: spacing[3] }}>
-          <View
-            style={{
-              width: 60,
-              height: 60,
-              borderRadius: radii.lg,
-              backgroundColor: colors.bgSection,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Bookmark size={26} color={colors.fg4} />
-          </View>
-          <Txt variant="h3" color={colors.fg1}>
-            No saved jobs yet
-          </Txt>
-          <Txt center color={colors.fg3} style={{ maxWidth: 260 }}>
-            Tap the bookmark on any role to save it for later.
-          </Txt>
-          <Button label="Browse jobs" full={false} onPress={() => router.push('/(tabs)/jobs')} style={{ marginTop: spacing[2] }} />
-        </View>
+        <EmptyState
+          style={{ paddingVertical: spacing[12] }}
+          icon={<Bookmark size={18} color={colors.primaryInk} />}
+          title="No saved jobs yet"
+          description="Tap the bookmark on any role to save it for later."
+          action={<Button label="Browse jobs" full={false} onPress={() => router.push('/(tabs)/jobs')} />}
+        />
       ) : (
         <View style={{ gap: spacing[3] }}>
           {jobs.map((job) => (

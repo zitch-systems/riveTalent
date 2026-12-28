@@ -7,8 +7,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Check, ClipboardList } from 'lucide-react-native';
-import { Button, Card, Chip, Pill, Screen, Txt } from '@/components/ui';
+import { Check, ChevronDown, ClipboardList, TriangleAlert } from 'lucide-react-native';
+import { Button, Card, Chip, EmptyState, Pill, Screen, Txt } from '@/components/ui';
 import { CompanyLogo } from '@/components/CompanyLogo';
 import { BrandLoader } from '@/components/BrandLoader';
 import { SEED_JOBS } from '@/lib/seed';
@@ -21,7 +21,7 @@ import { onSessionChange } from '@/lib/session-change';
 import { fetchApplicationItems, updateApplicationNote } from '@/lib/user-state';
 import { useAppStore } from '@/store/app';
 import { toast } from '@/store/toast';
-import { fonts, radii, spacing, useTheme } from '@/theme';
+import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
 import type { Job } from '@/lib/types';
 
 /** The job objects behind the user's applications, keyed by id (+ loading). */
@@ -146,7 +146,7 @@ function ManageSheet({
   onPickStatus: (s: AppStatus) => void;
   onSaveNote: (note: string) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [note, setNote] = useState('');
   useEffect(() => {
@@ -155,8 +155,14 @@ function ManageSheet({
 
   return (
     <Modal visible={!!editing} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.overlay }} onPress={onClose} />
+      <Pressable
+        style={{ flex: 1, backgroundColor: colors.overlay }}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+      />
       <View
+        accessibilityViewIsModal
         style={{
           position: 'absolute',
           left: 0,
@@ -165,6 +171,9 @@ function ManageSheet({
           backgroundColor: colors.bgCard,
           borderTopLeftRadius: radii.xl,
           borderTopRightRadius: radii.xl,
+          borderWidth: isDark ? 1 : 0,
+          borderBottomWidth: 0,
+          borderColor: colors.border1,
           paddingHorizontal: spacing[5],
           paddingTop: spacing[3],
           paddingBottom: Math.max(spacing[5], insets.bottom + spacing[3]),
@@ -172,7 +181,7 @@ function ManageSheet({
         }}
       >
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 999, backgroundColor: colors.border2, marginBottom: spacing[3] }} />
-        <Txt variant="eyebrow" color={colors.fg4}>
+        <Txt variant="eyebrow" color={colors.fg3} accessibilityRole="header">
           Update status
         </Txt>
         {STATUS_FLOW.map((s) => {
@@ -181,41 +190,52 @@ function ManageSheet({
             <Pressable
               key={s}
               onPress={() => onPickStatus(s)}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={STATUS_LABEL[s]}
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected, selected }}
               style={({ pressed }) => [
                 {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  paddingVertical: 13,
+                  minHeight: 46,
+                  paddingVertical: 11,
                   paddingHorizontal: spacing[4],
-                  borderRadius: radii.field,
-                  backgroundColor: selected ? colors.infoBg : 'transparent',
+                  borderRadius: radii.md,
+                  backgroundColor: selected ? colors.primarySoft : 'transparent',
                 },
-                pressed && { backgroundColor: colors.bgSection },
+                pressed && !selected && { backgroundColor: colors.bgSection },
               ]}
             >
-              <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: selected ? colors.infoText : colors.fg1 }}>{STATUS_LABEL[s]}</Txt>
-              {selected ? <Check size={18} color={colors.infoText} /> : null}
+              <Txt
+                style={{
+                  fontFamily: selected ? fonts.displaySemibold : fonts.bodyMedium,
+                  fontSize: 15,
+                  lineHeight: 20,
+                  color: selected ? colors.primarySoftInk : colors.fg1,
+                }}
+              >
+                {STATUS_LABEL[s]}
+              </Txt>
+              {selected ? <Check size={18} color={colors.primarySoftInk} strokeWidth={2.5} /> : null}
             </Pressable>
           );
         })}
 
-        <Txt variant="eyebrow" color={colors.fg4} style={{ marginTop: spacing[3] }}>
+        <Txt variant="eyebrow" color={colors.fg3} accessibilityRole="header" style={{ marginTop: spacing[3] }}>
           Notes
         </Txt>
         <Card style={{ padding: spacing[4] }}>
           <TextInput
             value={note}
             onChangeText={setNote}
+            accessibilityLabel="Notes"
             placeholder="Recruiter, next step, salary discussed…"
             placeholderTextColor={colors.fg4}
             multiline
             maxLength={1000}
             textAlignVertical="top"
-            style={{ minHeight: 64, fontFamily: fonts.body, fontSize: 13, color: colors.fg1, lineHeight: 20 }}
+            style={{ minHeight: 64, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, lineHeight: 22 }}
           />
         </Card>
         <Button label="Save" onPress={() => onSaveNote(note)} style={{ marginTop: spacing[3] }} />
@@ -270,7 +290,7 @@ export default function Applications() {
       case 'offer':
         return { bg: colors.successBg, fg: colors.successText, border: colors.successBorder };
       case 'rejected':
-        return { bg: 'rgba(220,38,38,0.12)', fg: colors.danger };
+        return { bg: colors.dangerBg, fg: colors.dangerText, border: colors.dangerBorder };
       case 'withdrawn':
       default:
         return { bg: colors.bgSection, fg: colors.fg3, border: colors.border2 };
@@ -291,23 +311,23 @@ export default function Applications() {
           <BrandLoader label="Loading applications…" />
         </View>
       ) : error ? (
-        <View style={{ alignItems: 'center', gap: spacing[3], paddingVertical: spacing[16] }}>
-          <Txt center color={colors.fg3}>{error}</Txt>
-          <Button label="Try again" full={false} onPress={refresh} style={{ alignSelf: 'center' }} />
-        </View>
+        <EmptyState
+          style={{ paddingVertical: spacing[12] }}
+          icon={<TriangleAlert size={18} color={colors.warnText} />}
+          title="Couldn't load applications"
+          description={error}
+          action={<Button label="Try again" full={false} onPress={refresh} style={{ alignSelf: 'center' }} />}
+        />
       ) : items.length === 0 ? (
-        <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[16], gap: spacing[3] }}>
-          <View style={{ width: 60, height: 60, borderRadius: radii.lg, backgroundColor: colors.bgSection, alignItems: 'center', justifyContent: 'center' }}>
-            <ClipboardList size={26} color={colors.fg4} />
-          </View>
-          <Txt variant="h3" color={colors.fg1}>
-            {isSupabaseConfigured && !userId ? 'Sign in to track applications' : 'No applications yet'}
-          </Txt>
-          <Txt center color={colors.fg3} style={{ maxWidth: 260 }}>
-            {isSupabaseConfigured && !userId ? 'Sign in to view your saved application history.' : 'Apply to a role from the feed and track its progress here.'}
-          </Txt>
-          <Button label={isSupabaseConfigured && !userId ? "Sign in" : "Browse jobs"} full={false} onPress={() => router.push(isSupabaseConfigured && !userId ? '/(auth)/sign-in' : '/(tabs)/jobs')} style={{ marginTop: spacing[2], alignSelf: 'center' }} />
-        </View>
+        <EmptyState
+          style={{ paddingVertical: spacing[12] }}
+          icon={<ClipboardList size={18} color={colors.primaryInk} />}
+          title={isSupabaseConfigured && !userId ? 'Sign in to track applications' : 'No applications yet'}
+          description={isSupabaseConfigured && !userId ? 'Sign in to view your saved application history.' : 'Apply to a role from the feed and track its progress here.'}
+          action={
+            <Button label={isSupabaseConfigured && !userId ? "Sign in" : "Browse jobs"} full={false} onPress={() => router.push(isSupabaseConfigured && !userId ? '/(auth)/sign-in' : '/(tabs)/jobs')} style={{ alignSelf: 'center' }} />
+          }
+        />
       ) : (
         <>
           {/* insights */}
@@ -318,14 +338,14 @@ export default function Applications() {
           </View>
 
           {/* status filter */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], rowGap: 0 }}>
             {STATUS_FILTERS.map((f) => (
               <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
             ))}
           </View>
 
           {visible.length === 0 ? (
-            <Txt center color={colors.fg4} style={{ paddingVertical: spacing[10] }}>
+            <Txt center color={colors.fg3} style={{ paddingVertical: spacing[10] }}>
               No applications in this view.
             </Txt>
           ) : (
@@ -333,26 +353,41 @@ export default function Applications() {
               {visible.map(({ job, status }) => {
                 const c = statusStyle(status);
                 return (
-                  <Pressable
+                  // A card holding two sibling targets: the job (opens it) and
+                  // the status badge (opens the manage sheet). Not nested.
+                  <View
                     key={job.id}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        borderRadius: radii.lg,
+                        backgroundColor: colors.bgCard,
+                        borderWidth: 1,
+                        borderColor: colors.border1,
+                      },
+                      shadows.card,
+                    ]}
+                  >
+                  <Pressable
                     onPress={job.unavailable ? undefined : () => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
                     accessibilityRole="button"
                     accessibilityLabel={`${job.role} at ${job.company}, ${STATUS_LABEL[status]}${job.unavailable ? ', listing unavailable' : ''}`}
                     style={({ pressed }) => [
                       {
+                        flex: 1,
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: spacing[3],
                         padding: spacing[3],
-                        borderRadius: radii.row,
-                        backgroundColor: colors.bgCard,
-                        borderWidth: 1.5,
-                        borderColor: colors.border1,
+                        paddingRight: spacing[1],
+                        borderTopLeftRadius: radii.lg - 1,
+                        borderBottomLeftRadius: radii.lg - 1,
                       },
-                      pressed && { transform: [{ scale: 0.99 }] },
+                      pressed && !job.unavailable && { backgroundColor: colors.bgSection },
                     ]}
                   >
-                    <CompanyLogo job={job} size={36} />
+                    <CompanyLogo job={job} size={40} />
                     <View style={{ flex: 1 }}>
                       <Txt variant="cardTitle" color={colors.fg1} numberOfLines={1}>
                         {job.role}
@@ -376,15 +411,21 @@ export default function Applications() {
                         </Txt>
                       ) : null}
                     </View>
+                  </Pressable>
                     <Pressable
-                      hitSlop={8}
+                      hitSlop={4}
                       onPress={() => setEditing({ jobId: job.id, current: status, note: noteFor(job.id) })}
                       accessibilityRole="button"
                       accessibilityLabel={`Status: ${STATUS_LABEL[status]}. Tap to manage`}
+                      style={({ pressed }) => [
+                        { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: spacing[1], paddingRight: spacing[3], borderRadius: radii.md },
+                        pressed && { opacity: 0.7 },
+                      ]}
                     >
                       <Pill label={STATUS_LABEL[status]} bg={c.bg} fg={c.fg} border={c.border} small />
+                      <ChevronDown size={14} color={colors.fg4} />
                     </Pressable>
-                  </Pressable>
+                  </View>
                 );
               })}
             </View>

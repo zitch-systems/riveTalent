@@ -20,7 +20,7 @@ function RecentCard({ job, onPress }: { job: RecentJob; onPress: () => void }) {
       style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}
     >
       <Card style={{ width: 188, padding: spacing[3], gap: spacing[3] }}>
-        <CompanyLogo job={job} size={34} />
+        <CompanyLogo job={job} size={36} />
         <View style={{ gap: 2 }}>
           <Txt variant="cardTitle" color={colors.fg1} numberOfLines={1}>
             {job.role}
@@ -51,9 +51,17 @@ export function RecentlyViewed() {
   return (
     <View style={{ gap: spacing[3] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt variant="h2">Recently viewed</Txt>
-        <Pressable onPress={clear} accessibilityRole="button" accessibilityLabel="Clear recently viewed">
-          <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13, color: colors.brand }}>Clear</Txt>
+        <Txt variant="h2" accessibilityRole="header">
+          Recently viewed
+        </Txt>
+        <Pressable
+          onPress={clear}
+          accessibilityRole="button"
+          accessibilityLabel="Clear recently viewed"
+          hitSlop={8}
+          style={({ pressed }) => [{ minHeight: 32, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}
+        >
+          <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: colors.brandStrong }}>Clear</Txt>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[3], paddingRight: spacing[2] }}>

@@ -16,14 +16,14 @@ export function verdictKicker(match: number) {
   return 'Fair match';
 }
 
+// The label keeps the eyebrow defaults (12px, fg3). minWidth lets the row
+// wrap on a narrow tablet pane instead of breaking "LOCATION" mid-word.
 function MetaCard({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <Card style={{ flex: 1, padding: spacing[3], gap: 2 }}>
-      <Txt variant="eyebrow" color={colors.fg4}>
-        {label}
-      </Txt>
-      <Txt variant="cardTitle" color={colors.fg1} numberOfLines={1}>
+    <Card style={{ flex: 1, minWidth: 120, padding: spacing[3], gap: 4 }}>
+      <Txt variant="eyebrow">{label}</Txt>
+      <Txt variant="cardTitle" color={colors.fg1} numberOfLines={1} style={{ fontSize: 14.5 }}>
         {value}
       </Txt>
     </Card>
@@ -34,7 +34,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const { colors } = useTheme();
   return (
     <View style={{ gap: spacing[3] }}>
-      <Txt variant="h3" color={colors.fg1}>
+      <Txt variant="h2" color={colors.fg1} accessibilityRole="header">
         {title}
       </Txt>
       {children}
@@ -80,7 +80,7 @@ export function JobDetailBody({
 
       {/* meta cards */}
       {showMeta ? (
-        <View style={{ flexDirection: 'row', gap: spacing[3] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }}>
           <MetaCard label="Location" value={job.location.replace(/^Remote · /, '')} />
           <MetaCard label="Type" value={job.type} />
           <MetaCard label="Level" value={job.level} />
@@ -88,7 +88,7 @@ export function JobDetailBody({
       ) : null}
 
       <Section title="About the role">
-        <Txt color={colors.fg2} style={{ fontSize: 14, lineHeight: 22 }}>
+        <Txt color={colors.fg2} style={{ fontSize: 15, lineHeight: 24 }}>
           {job.about}
         </Txt>
       </Section>
@@ -97,8 +97,8 @@ export function JobDetailBody({
         <View style={{ gap: spacing[2] }}>
           {job.duties.map((d, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: spacing[3], alignItems: 'flex-start' }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent, marginTop: 7 }} />
-              <Txt color={colors.fg2} style={{ flex: 1, fontSize: 14, lineHeight: 21 }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginTop: 9 }} />
+              <Txt color={colors.fg2} style={{ flex: 1, fontSize: 15, lineHeight: 23 }}>
                 {d}
               </Txt>
             </View>
@@ -109,7 +109,7 @@ export function JobDetailBody({
       <Section title="Skills">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {job.skills.map((s) => (
-            <Pill key={s} label={s} bg={colors.infoBg} fg={colors.infoText} />
+            <Pill key={s} label={s} bg={colors.primarySoft} fg={colors.primarySoftInk} />
           ))}
         </View>
       </Section>

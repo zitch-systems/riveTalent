@@ -4,7 +4,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Bookmark, ChevronRight, FileText, LogOut, MessageSquare, Monitor, Moon, Pencil, PenLine, Settings, Sparkles, SlidersHorizontal, Sun, UserPlus } from 'lucide-react-native';
+import { BadgeCheck, Bell, Bookmark, ChevronRight, CreditCard, FileText, LogOut, MessageSquare, Monitor, Moon, Pencil, PenLine, Settings, Sparkles, SlidersHorizontal, Sun, UserPlus } from 'lucide-react-native';
 import { Avatar, Button, Card, Divider, Pill, Screen, Txt } from '@/components/ui';
 import { ProfileChecklist } from '@/components/ProfileChecklist';
 import { useProfile, type Plan } from '@/lib/profile';
@@ -55,12 +55,12 @@ function Row({
         accessibilityRole="button"
         accessibilityLabel={value ? `${label}, ${value}` : label}
         style={({ pressed }) => [
-          { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 14, paddingHorizontal: spacing[4] },
+          { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 52, paddingVertical: 14, paddingHorizontal: spacing[4] },
           pressed && { backgroundColor: colors.bgSection },
         ]}
       >
         {icon}
-        <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: danger ? colors.danger : colors.fg1 }}>
+        <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: danger ? colors.dangerText : colors.fg1 }}>
           {label}
         </Txt>
         {value ? (
@@ -104,11 +104,12 @@ export default function Profile() {
             onPress={() => router.push('/profile/plans')}
             accessibilityRole="button"
             accessibilityLabel={`${badge.label}. View plans`}
+            hitSlop={10}
             style={({ pressed }) => [{ marginTop: 2 }, pressed && { opacity: 0.7 }]}
           >
             <Pill
               label={badge.paid ? badge.label.toUpperCase() : badge.label}
-              icon={badge.paid ? <Sparkles size={11} color={colors.successText} /> : undefined}
+              icon={badge.paid ? <BadgeCheck size={12} color={colors.successText} /> : undefined}
               bg={badge.paid ? colors.successBg : colors.bgSection}
               fg={badge.paid ? colors.successText : colors.fg3}
               border={badge.paid ? colors.successBorder : colors.border2}
@@ -120,10 +121,10 @@ export default function Profile() {
       {/* strength */}
       <Card style={{ padding: spacing[4], gap: spacing[3] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Txt variant="h3" color={colors.fg1}>
+          <Txt variant="h3" color={colors.fg1} accessibilityRole="header">
             Profile strength
           </Txt>
-          <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 15, color: colors.success }}>
+          <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 15, color: colors.successText }}>
             {profile.completion}%
           </Txt>
         </View>
@@ -135,15 +136,15 @@ export default function Profile() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
           <View
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 11,
-              backgroundColor: badge.paid ? colors.successBg : colors.infoBg,
+              width: 40,
+              height: 40,
+              borderRadius: radii.md,
+              backgroundColor: badge.paid ? colors.successBg : colors.primarySoft,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Sparkles size={18} color={badge.paid ? colors.success : colors.brand} />
+            <CreditCard size={18} color={badge.paid ? colors.successText : colors.primaryInk} />
           </View>
           <View style={{ flex: 1 }}>
             <Txt variant="cardTitle" color={colors.fg1}>
@@ -167,9 +168,9 @@ export default function Profile() {
       <Card style={{ paddingVertical: 2 }}>
         <Row icon={<Pencil size={18} color={colors.fg3} />} label="Edit profile" onPress={() => router.push('/profile/edit')} />
         <Row icon={<FileText size={18} color={colors.fg3} />} label="My CV" value={profile.cvUrl ? 'Added' : 'None'} onPress={() => router.push('/profile/cv')} />
-        <Row icon={<Sparkles size={18} color={colors.fg3} />} label="AI CV review" onPress={() => router.push('/profile/ai-review')} />
-        <Row icon={<MessageSquare size={18} color={colors.fg3} />} label="AI interview prep" onPress={() => router.push('/profile/interview-prep')} />
-        <Row icon={<PenLine size={18} color={colors.fg3} />} label="AI cover letter" onPress={() => router.push('/profile/cover-letter')} />
+        <Row icon={<Sparkles size={18} color={colors.aiInk} />} label="AI CV review" onPress={() => router.push('/profile/ai-review')} />
+        <Row icon={<MessageSquare size={18} color={colors.aiInk} />} label="AI interview prep" onPress={() => router.push('/profile/interview-prep')} />
+        <Row icon={<PenLine size={18} color={colors.aiInk} />} label="AI cover letter" onPress={() => router.push('/profile/cover-letter')} />
         <Row icon={<Bookmark size={18} color={colors.fg3} />} label="Saved jobs" value={String(savedCount)} onPress={() => router.push('/(tabs)/saved')} />
         <Row icon={<SlidersHorizontal size={18} color={colors.fg3} />} label="Job preferences" onPress={() => router.push('/profile/preferences')} />
         <Row icon={<Bell size={18} color={colors.fg3} />} label="Notifications" onPress={() => router.push('/profile/notifications')} />
@@ -179,12 +180,12 @@ export default function Profile() {
 
       {/* invite — growth */}
       <Card style={{ paddingVertical: 2 }}>
-        <Row icon={<UserPlus size={18} color={colors.brand} />} label="Invite friends" onPress={() => router.push('/profile/invite')} last />
+        <Row icon={<UserPlus size={18} color={colors.primaryInk} />} label="Invite friends" onPress={() => router.push('/profile/invite')} last />
       </Card>
 
       {/* sign out */}
       <Card style={{ paddingVertical: 2 }}>
-        <Row icon={<LogOut size={18} color={colors.danger} />} label="Sign out" danger last onPress={signOut} />
+        <Row icon={<LogOut size={18} color={colors.dangerText} />} label="Sign out" danger last onPress={signOut} />
       </Card>
     </Screen>
   );

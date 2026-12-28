@@ -6,9 +6,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { ChevronRight, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react-native';
-import { Avatar, Card, ResponsiveGradientBackground, Txt } from '@/components/ui';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { ChevronRight, SearchX, Search, SlidersHorizontal, Target, TriangleAlert, X } from 'lucide-react-native';
+import { Avatar, Card, EmptyState, ResponsiveGradientBackground, TextButton, Txt } from '@/components/ui';
 import { JobCard } from '@/components/JobCard';
 import { JobListSkeleton } from '@/components/JobCardSkeleton';
 import { RecentlyViewed } from '@/components/RecentlyViewed';
@@ -23,7 +23,7 @@ import { isSupabaseConfigured } from '@/lib/supabase';
 import { useLightStatusBarOnFocus } from '@/lib/status-bar';
 import { useAppStore } from '@/store/app';
 import { useSearchHistory } from '@/store/search';
-import { fonts, palette, radii, shadows, spacing, useTheme } from '@/theme';
+import { darkColors, fonts, palette, radii, spacing, useTheme } from '@/theme';
 import type { Job } from '@/lib/types';
 
 // Module-level stable identities for the feed FlatList — recreating these
@@ -32,28 +32,42 @@ const keyExtractor = (j: Job) => j.id;
 const renderJobItem = ({ item }: { item: Job }) => <JobCard job={item} />;
 const FeedSeparator = () => <View style={{ height: spacing[3] }} />;
 
-// §5.2: translucent stat cards that sit on the navy hero band. The third
-// (Profile %) uses the sunrise-orange accent treatment.
+// §5.2: translucent stat tiles on the navy hero band. The third (Profile %)
+// takes a soft blue tint; cyan is reserved for AI features, orange is retired.
 function HeroStat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
     <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={{
         flex: 1,
-        padding: spacing[3],
+        paddingVertical: spacing[3],
+        paddingHorizontal: spacing[3],
         gap: 2,
-        borderRadius: radii.field,
-        backgroundColor: accent ? 'rgba(249,115,22,0.20)' : 'rgba(255,255,255,0.10)',
+        borderRadius: radii.md,
+        backgroundColor: accent ? 'rgba(37,99,235,0.24)' : 'rgba(255,255,255,0.08)',
         borderWidth: 1,
-        borderColor: accent ? 'rgba(249,115,22,0.34)' : 'rgba(255,255,255,0.16)',
+        borderColor: accent ? 'rgba(96,165,250,0.40)' : 'rgba(255,255,255,0.14)',
       }}
     >
-      <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 17, color: accent ? palette.accentLight : '#ffffff' }}>{value}</Txt>
-      <Txt style={{ fontSize: 11, color: accent ? 'rgba(253,186,116,0.92)' : 'rgba(255,255,255,0.62)' }}>{label}</Txt>
+      <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: accent ? palette.brand200 : palette.white }}>
+        {value}
+      </Txt>
+      <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: darkColors.fg2 }}>{label}</Txt>
     </View>
   );
 }
 
-function Promo() {
+// The promo says only what the list below really does. Roles carry no
+// per-user score: with the "Top match" sort, roles whose skill tags overlap
+// the profile's skills get a small boost (personalizeJobs); without skills,
+// or with "Most recent", nothing is personalised.
+function promoBody(sort: SortBy, hasSkills: boolean): string {
+  if (sort !== 'match') return 'Sort by Top match to move roles that use your skills up the list.';
+  return hasSkills ? 'Roles that use your skills are moved up the list.' : 'Add your skills and roles that use them move up the list.';
+}
+
+function Promo({ sort, hasSkills }: { sort: SortBy; hasSkills: boolean }) {
   // Solid brand background as a base (so it never flashes / overflows white),
   // with the gradient drawn over it in MEASURED pixels — a percentage-sized SVG
   // doesn't fill reliably on Android, which left a white gap on the right.
@@ -64,22 +78,34 @@ function Promo() {
         const { width, height } = e.nativeEvent.layout;
         setSize((s) => (s.w === width && s.h === height ? s : { w: width, h: height }));
       }}
-      style={[{ borderRadius: radii.promo, overflow: 'hidden', padding: spacing[5], backgroundColor: palette.brand700 }, shadows.primary]}
+      style={[{ borderRadius: radii.lg, overflow: 'hidden', padding: spacing[5], backgroundColor: palette.brand700 }]}
     >
       {size.w > 0 ? (
         <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="promo" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={palette.brand700} />
-              <Stop offset="1" stopColor="#1e3a8a" />
+              <Stop offset="0" stopColor={palette.brand600} />
+              <Stop offset="1" stopColor={palette.navy} />
             </LinearGradient>
           </Defs>
           <Rect width={size.w} height={size.h} fill="url(#promo)" />
+          {/* Decorative Match Link rings, bleeding off the right edge. */}
+          <Circle cx={size.w - 18} cy={size.h * 0.32} r={44} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={10} />
+          <Circle cx={size.w - 62} cy={size.h * 0.78} r={44} fill="none" stroke="rgba(147,197,253,0.22)" strokeWidth={10} />
         </Svg>
       ) : null}
-      <Txt style={{ fontFamily: fonts.displayBold, fontSize: 10.5, letterSpacing: 1, color: 'rgba(255,255,255,0.7)' }}>YOUR WEEKLY MATCH</Txt>
-      <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 18, color: '#fff', marginTop: 6, marginBottom: 4 }}>New roles that fit your profile</Txt>
-      <Txt style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12.5, lineHeight: 18 }}>Hand-picked from verified employers hiring across Africa this week.</Txt>
+      <Txt variant="eyebrow" color={palette.brand200}>
+        Remote roles
+      </Txt>
+      <Txt
+        accessibilityRole="header"
+        style={{ fontFamily: fonts.displayExtrabold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: palette.white, marginTop: 6, marginBottom: 4, maxWidth: '82%' }}
+      >
+        Fresh remote roles
+      </Txt>
+      <Txt style={{ color: 'rgba(255,255,255,0.86)', fontSize: 14, lineHeight: 20, maxWidth: '82%' }}>
+        {promoBody(sort, hasSkills)}
+      </Txt>
     </View>
   );
 }
@@ -193,20 +219,24 @@ export default function Feed() {
           paddingHorizontal: spacing.screenX,
           paddingTop: insets.top + spacing[3],
           paddingBottom: spacing[5],
-          borderBottomLeftRadius: 26,
-          borderBottomRightRadius: 26,
+          borderBottomLeftRadius: radii.xl,
+          borderBottomRightRadius: radii.xl,
           overflow: 'hidden',
           gap: spacing[4],
         }}
       >
-        <ResponsiveGradientBackground start="#102a52" end="#0a1730" />
+        <ResponsiveGradientBackground start={palette.navy} end={palette.navyDeep} />
 
         {/* greeting */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.72)' }}>{greeting} 👋</Txt>
-            <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 20, color: '#ffffff', marginTop: 1 }}>
-              Hi, <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 20, color: palette.accentLight }}>{firstName}</Txt>
+            <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: darkColors.fg2 }}>{greeting}</Txt>
+            <Txt
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{ fontFamily: fonts.displayExtrabold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: palette.white, marginTop: 1 }}
+            >
+              Hi, <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 22, lineHeight: 28, color: palette.brand300 }}>{firstName}</Txt>
             </Txt>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], flexShrink: 0 }}>
@@ -224,9 +254,10 @@ export default function Feed() {
 
       {/* search + filter */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
-        <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], height: 48, paddingHorizontal: spacing[4] }}>
+        <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], height: 48, paddingHorizontal: 14, borderRadius: radii.md }}>
           <Search size={18} color={colors.fg4} />
           <TextInput
+            accessibilityLabel="Search remote jobs"
             value={query}
             onChangeText={setQuery}
             placeholder="Search remote jobs…"
@@ -239,11 +270,11 @@ export default function Feed() {
               addSearch(query);
               setSearchFocused(false);
             }}
-            style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.fg1, paddingVertical: 0 }}
+            style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, paddingVertical: 0 }}
           />
           {query.length > 0 ? (
             <Pressable
-              hitSlop={8}
+              hitSlop={14}
               onPress={() => {
                 setQuery('');
                 setDebouncedQuery('');
@@ -260,30 +291,30 @@ export default function Feed() {
           accessibilityRole="button"
           accessibilityLabel={fCount > 0 ? `Filter and sort, ${fCount} active` : 'Filter and sort'}
           style={({ pressed }) => [
-            { width: 48, height: 48, borderRadius: radii.field, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
-            shadows.primary,
-            pressed && { transform: [{ scale: 0.96 }] },
+            { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+            pressed && { backgroundColor: palette.brand700 },
           ]}
         >
-          <SlidersHorizontal size={18} color="#fff" />
+          <SlidersHorizontal size={18} color={palette.white} />
           {fCount > 0 ? (
             <View
               style={{
                 position: 'absolute',
                 top: -5,
                 right: -5,
-                minWidth: 18,
-                height: 18,
+                minWidth: 20,
+                height: 20,
                 paddingHorizontal: 4,
                 borderRadius: 999,
-                backgroundColor: colors.accent,
+                // White count on the blue button, ringed in navy to sit on the hero.
+                backgroundColor: palette.white,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 2,
-                borderColor: colors.bgApp,
+                borderColor: palette.navy,
               }}
             >
-              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 10, color: '#fff' }}>{fCount}</Txt>
+              <Txt style={{ fontFamily: fonts.displayBold, fontSize: 12, lineHeight: 15, color: palette.navy }}>{fCount}</Txt>
             </View>
           ) : null}
         </Pressable>
@@ -302,47 +333,72 @@ export default function Feed() {
       ) : null}
 
       {showSkillsNudge ? (
-        <Pressable
-          onPress={() => router.push('/profile/preferences')}
-          style={({ pressed }) => [
-            { flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[4], borderRadius: radii.card, backgroundColor: colors.infoBg, borderWidth: 1.5, borderColor: colors.infoBorder },
-            pressed && { opacity: 0.9 },
-          ]}
+        // Two sibling targets (open preferences, dismiss) inside a tinted
+        // panel, so the dismiss button is not nested in the panel's press.
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            borderRadius: radii.lg,
+            backgroundColor: colors.primarySoft,
+            borderWidth: 1,
+            borderColor: colors.infoBorder,
+          }}
         >
-          <Sparkles size={20} color={colors.brand} />
-          <View style={{ flex: 1 }}>
-            <Txt variant="cardTitle" color={colors.fg1}>
-              Sharper matches
-            </Txt>
-            <Txt variant="meta" color={colors.fg3}>
-              Add your skills so we can rank roles for you.
-            </Txt>
-          </View>
-          <Pressable hitSlop={8} onPress={() => setNudgeDismissed(true)}>
-            <X size={16} color={colors.fg4} />
+          <Pressable
+            onPress={() => router.push('/profile/preferences')}
+            accessibilityRole="button"
+            accessibilityLabel="Sharper matches. Add your skills so we can rank roles for you."
+            style={({ pressed }) => [
+              { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[4], paddingRight: spacing[1], borderRadius: radii.lg - 1 },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' }}>
+              <Target size={20} color={colors.primaryInk} strokeWidth={1.9} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt variant="cardTitle" color={colors.fg1}>
+                Sharper matches
+              </Txt>
+              <Txt variant="meta" color={colors.fg2}>
+                Add your skills so we can rank roles for you.
+              </Txt>
+            </View>
           </Pressable>
-        </Pressable>
+          <Pressable
+            onPress={() => setNudgeDismissed(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+            style={({ pressed }) => [
+              { width: 44, height: 44, marginRight: spacing[2], borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+              pressed && { backgroundColor: colors.bgCard },
+            ]}
+          >
+            <X size={18} color={colors.fg3} />
+          </Pressable>
+        </View>
       ) : null}
 
-      <Promo />
+      <Promo sort={sort} hasSkills={userSkills.length > 0} />
 
       {query.trim() === '' ? (
         <Pressable
           onPress={() => router.push('/for-you')}
           accessibilityRole="button"
-          accessibilityLabel="Recommended for you"
-          style={({ pressed }) => [pressed && { transform: [{ scale: 0.99 }] }]}
+          accessibilityLabel="For you: the newest open roles"
+          style={({ pressed }) => [pressed && { opacity: 0.85 }]}
         >
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[4] }}>
-            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: colors.infoBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Sparkles size={18} color={colors.brand} />
+            <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Target size={20} color={colors.primaryInk} strokeWidth={1.9} />
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="cardTitle" color={colors.fg1}>
-                Recommended for you
+                For you
               </Txt>
               <Txt variant="meta" color={colors.fg3}>
-                Roles ranked from your skills
+                The newest open roles
               </Txt>
             </View>
             <ChevronRight size={18} color={colors.fg4} />
@@ -364,39 +420,34 @@ export default function Feed() {
         ItemSeparatorComponent={FeedSeparator}
         contentContainerStyle={{ paddingHorizontal: spacing.screenX, paddingTop: 0, paddingBottom: spacing[10], gap: spacing[4] }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.brand} />}
+        refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         onEndReachedThreshold={0.4}
         onEndReached={feed.loadMore}
         ListEmptyComponent={
           feed.loading ? (
             <JobListSkeleton />
           ) : feed.error ? (
-            <View style={{ alignItems: 'center', paddingVertical: spacing[10], gap: spacing[3] }}>
-              <Txt center color={colors.fg3}>
-                Couldn&apos;t load jobs.
-              </Txt>
-              <Pressable onPress={feed.refresh}>
-                <Txt style={{ fontFamily: fonts.displayBold, color: colors.brand }}>Retry</Txt>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon={<TriangleAlert size={18} color={colors.warnText} />}
+              title="Couldn't load jobs"
+              description="Check your connection, then try again."
+              action={<TextButton label="Retry" onPress={feed.refresh} />}
+            />
           ) : (
-            <View style={{ alignItems: 'center', paddingVertical: spacing[10], gap: spacing[3] }}>
-              <Txt center color={colors.fg4}>
-                No roles match your filters.
-              </Txt>
-              <Pressable
-                onPress={() => {
-                  setQuery('');
-                  resetFilters();
-                }}
-                style={({ pressed }) => [
-                  { paddingHorizontal: spacing[5], paddingVertical: 10, borderRadius: radii.field, borderWidth: 1.5, borderColor: colors.border2 },
-                  pressed && { backgroundColor: colors.bgSection },
-                ]}
-              >
-                <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13, color: colors.brand }}>Reset filters</Txt>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon={<SearchX size={18} color={colors.primaryInk} />}
+              title="No roles match your filters"
+              description="Try a broader search, or clear the filters to see every role."
+              action={
+                <TextButton
+                  label="Reset filters"
+                  onPress={() => {
+                    setQuery('');
+                    resetFilters();
+                  }}
+                />
+              }
+            />
           )
         }
         ListFooterComponent={
