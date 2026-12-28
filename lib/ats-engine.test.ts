@@ -137,10 +137,39 @@ describe('SmartRecruiters', () => {
   });
 });
 
+describe('Workable', () => {
+  const board = (total: number | undefined, listed: number, answer: 'pages' | 'same page' | 'fails' = 'pages') => vi.fn(async (_url: string, init: RequestInit) => {
+    const { token } = JSON.parse(String(init.body));
+    if (token && answer === 'fails') return new Response('', { status: 429 });
+    const from = answer === 'same page' ? 0 : Number(token ?? 0);
+    const results = Array.from({ length: Math.min(10, listed - from) }, (_, i) => ({ shortcode: `J${from + i}`, title: `Role ${from + i}` }));
+    return Response.json({ total, results, nextPage: from + 10 < listed ? String(from + 10) : undefined });
+  });
+
+  it('reads every page of a board', async () => {
+    const upstream = board(34, 34);
+    vi.stubGlobal('fetch', upstream);
+    const result = await fetchATSJobs('workable', 'acme', '');
+    expect(result).toMatchObject({ total: 34, complete: true });
+    expect(new Set(result.jobs.map(job => job.applyUrl)).size).toBe(34);
+    expect(upstream).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['a page fails', board(34, 34, 'fails'), 10],
+    ['every page is the first one', board(34, 34, 'same page'), 10],
+    ['the board does not say how many jobs it has', board(undefined, 4), 4],
+    ['the board is too big to read', board(500, 500), 200],
+  ])('is not complete when %s', async (_why, upstream, total) => {
+    vi.stubGlobal('fetch', upstream);
+    expect(await fetchATSJobs('workable', 'acme', '')).toMatchObject({ total, complete: false });
+  });
+});
+
 describe('boards with an unexpected answer', () => {
   // An empty complete board retires every job it had, so a changed or broken
   // answer has to be an error.
-  it.each(['recruitee', 'breezy', 'bamboohr', 'personio', 'smartrecruiters'] as const)('%s reports an error', async platform => {
+  it.each(['recruitee', 'breezy', 'bamboohr', 'personio', 'smartrecruiters', 'workable'] as const)('%s reports an error', async platform => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'moved' })));
     const result = await fetchATSJobs(platform, 'example', '');
     expect(result.error).toMatch(/returned no/);

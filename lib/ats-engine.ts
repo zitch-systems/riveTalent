@@ -316,20 +316,39 @@ async function fetchAshby(slug: string, sourceUrl: string): Promise<ATSFetchResu
 
 // ── Workable ───────────────────────────────────────────────────────────────
 // Workable retired the public widget jobs endpoint a while back. The current
-// public board API is v3 and requires a POST with empty filter arrays.
+// public board API is v3 and requires a POST with empty filter arrays. It gives
+// ten jobs at a time and a token for the next ten.
+const WORKABLE_PAGES = 20;
+
 async function fetchWorkable(slug: string, sourceUrl: string): Promise<ATSFetchResult> {
   const url = `https://apply.workable.com/api/v3/accounts/${boardName(slug)}/jobs`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: '', department: [], location: [], workplace: [], remote: [] }),
-    signal: AbortSignal.timeout(10000),
-    next: { revalidate: 300 },
-  });
-  if (!res.ok) throw new Error(`Workable ${res.status}: ${slug} not found`);
-  const data = await res.json();
-  // v3 returns { total, results: [{ shortcode, title, description, location, ...}] }
-  const positions = data.results ?? [];
+  const readPage = async (token?: string): Promise<{ results: any[]; total?: number; nextPage?: string }> => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: '', department: [], location: [], workplace: [], remote: [], ...(token && { token }) }),
+      signal: AbortSignal.timeout(10000),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) throw new Error(`Workable ${res.status}: ${slug} not found`);
+    const data = await res.json();
+    if (!Array.isArray(data.results)) throw new Error('Workable returned no results array');
+    return data;
+  };
+  let page = await readPage();
+  const { total = Infinity } = page;
+  const found = new Map<string, any>();
+  const add = () => page.results.forEach(j => found.set(j.shortcode ?? j.id ?? j.url, j));
+  add();
+  try {
+    // A page that brings nothing new would come back for ever.
+    for (let n = 1, before = 0; page.nextPage && n < WORKABLE_PAGES && found.size > before; n++) {
+      before = found.size;
+      page = await readPage(page.nextPage);
+      add();
+    }
+  } catch { /* the pages read so far still count; the board is just not complete */ }
+  const positions = [...found.values()];
   const jobs: Partial<Job>[] = positions.map((j: any) => {
     const loc = j.location?.city
       ? `${j.location.city}${j.location.region ? ', ' + j.location.region : ''}${j.location.country ? ', ' + j.location.country : ''}`
@@ -352,7 +371,7 @@ async function fetchWorkable(slug: string, sourceUrl: string): Promise<ATSFetchR
       featured: false, isNew: true,
     };
   });
-  return { jobs, total: jobs.length, platform: 'workable', slug };
+  return { jobs, total: jobs.length, platform: 'workable', slug, complete: jobs.length >= total };
 }
 
 // ── Recruitee ──────────────────────────────────────────────────────────────
