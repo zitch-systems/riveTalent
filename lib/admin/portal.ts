@@ -9,7 +9,7 @@
 //      /admin.
 //   3. /admin and every /admin/* page returns 404 UNLESS that access cookie is
 //      present — so to anyone who has NOT opened the private link, the admin
-//      area simply does not exist on remotejobs44.com.
+//      area simply does not exist on rivetalent.com.
 //
 // This is deliberate obscurity in front of the REAL gate, not a replacement for
 // it: every /api/admin/* route still enforces requireAdmin() (session + role +
