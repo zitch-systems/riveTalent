@@ -201,22 +201,26 @@
   .chip:hover { border-color: rgb(var(--rt-primary)); color: rgb(var(--rt-primary-ink)); background: rgb(var(--rt-primary-soft)); }
   .chip.active { background: rgb(var(--rt-ink)); border-color: rgb(var(--rt-ink)); color: rgb(var(--rt-surface)); font-weight: 600; }
 
-  .glass-nav {
-    background: rgba(255, 255, 255, 0.9);
-    /* Prefixed first: the build drops the standard line if it comes first. */
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-  }
-  .dark .glass-nav { background: rgba(7, 14, 28, 0.92); }
-  /* Without the blur (old engines, reduced transparency) page text would read
-     through the bars, so they go opaque. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-nav { background: rgb(255, 255, 255); }
-    .dark .glass-nav { background: rgb(7, 14, 28); }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .glass-nav { background: rgb(255, 255, 255); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .dark .glass-nav { background: rgb(7, 14, 28); }
+  /* Header and tab bar. Solid on phones: blurring behind two fixed bars costs
+     low-end Androids frames while scrolling. Frosted from md, unless the engine
+     can't blur or the person asked for less transparency: page text would read
+     through the bar. */
+  .glass-nav { background: rgb(255, 255, 255); }
+  .dark .glass-nav { background: rgb(7, 14, 28); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media (min-width: 768px) {
+      .glass-nav {
+        background: rgba(255, 255, 255, 0.92);
+        /* Prefixed first: the build drops the standard line if it comes first. */
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        backdrop-filter: blur(20px) saturate(180%);
+      }
+      .dark .glass-nav { background: rgba(7, 14, 28, 0.92); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .glass-nav { background: rgb(255, 255, 255); -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .dark .glass-nav { background: rgb(7, 14, 28); }
+    }
   }
 
   .skeleton {
