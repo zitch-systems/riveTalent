@@ -18,6 +18,28 @@ describe('normalizeJobDescription', () => {
     expect(normalizeJobDescription('&#x41;&#x42;&#x43;')).toBe('ABC');
   });
 
+  it('leaves no tag behind when one tag is hidden inside another', () => {
+    expect(normalizeJobDescription('<p>Hi</p><scr<b>ipt src=x')).not.toMatch(/<\w/);
+    expect(normalizeJobDescription('<p>Hi</p><<b>s<i></i></b>cript>bad()')).not.toMatch(/<\w/);
+  });
+
+  it.each(['<li', '<p da', '</div', '<a href="https://acme.example/jo', '<', '</', '&lt;li'])('drops a tag cut off at the end: %s', cut => {
+    expect(normalizeJobDescription(`<p>Builds things.</p><p>Second part.</p>${cut}`)).toBe('Builds things.\n\nSecond part.');
+  });
+
+  it('drops feed markers that an old import left in the text', () => {
+    expect(normalizeJobDescription('<p>Builds things.</p>\n]]>')).toBe('Builds things.');
+  });
+
+  it('keeps a less-than sign at the end of plain text', () => {
+    expect(normalizeJobDescription('Keep latency <x ms')).toBe('Keep latency <x ms');
+  });
+
+  it('decodes accented letters', () => {
+    expect(normalizeJobDescription('B&uuml;ro in S&atilde;o Paulo, &Eacute;cole, stra&szlig;e, &Oslash;rsted'))
+      .toBe('Büro in São Paulo, École, straße, Ørsted');
+  });
+
   it('two-pass decode — handles double-encoded entities', () => {
     // First decode: &amp;lt;p&amp;gt; → &lt;p&gt;
     // Second decode: &lt;p&gt; → <p>

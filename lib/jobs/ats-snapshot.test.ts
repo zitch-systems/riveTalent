@@ -32,6 +32,14 @@ describe('syncATSSnapshot', () => {
     });
   });
 
+  it('keeps older jobs that are open beyond the imported page, and text the list leaves out', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const [a, b] = ['https://example.test/jobs/1', 'https://example.test/jobs/2'];
+    await syncATSSnapshot({ rpc } as any, 'https://example.test/board', [{ apply_url: a, description: '' }], true, 'test', [a, b]);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'update_ats_metadata', expect.objectContaining({ p_jobs: [{ apply_url: a, description: null }] }));
+    expect(rpc).toHaveBeenNthCalledWith(2, 'retire_missing_ats_jobs', expect.objectContaining({ p_seen_urls: [a, b] }));
+  });
+
   it('never retires jobs from a partial provider response', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: { updated: 1, reactivated: 0 }, error: null });
 

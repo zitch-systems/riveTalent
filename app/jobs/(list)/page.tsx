@@ -18,11 +18,15 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
-import { REGION_TERMS } from '@/lib/jobs/region-terms';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
-import { cn, CATEGORY_META } from '@/lib/utils';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
+import { applyPlaceFilter, applyTimezoneFilter } from '@/lib/jobs/region-terms';
+import { applyTextSearch, searchNamesEmployer, searchText } from '@/lib/jobs/text-search';
+import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
+import { cn, CATEGORY_META, isNewJob } from '@/lib/utils';
+import { plainLine } from '@/lib/job-description';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobsFiltersBar, ClearAllButton } from '@/components/jobs/JobsFiltersBar';
+import { PagerPending } from './PagerPending';
 import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { SearchArt, UnlinkedArt } from '@/components/brand/Illustrations';
@@ -74,7 +78,7 @@ const JOBS_PER_PAGE = 24;
 const JOB_CARD_COLUMNS =
   'id,title,company,company_id,logo,category,type,level,location,timezone,' +
   'salary_min,salary_max,currency,salary_text,workplace_type,relocation_supported,visa_sponsorship,' +
-  'remote,featured,is_new,source,source_url,posted_at,expires_at,created_at';
+  'remote,featured,source,source_url,posted_at,expires_at,created_at';
 
 interface SearchParams {
   q?:           string;
@@ -97,8 +101,9 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     seeCompany ? text : scrubCompanyIdentity(text, j.company);
   return {
     id:           j.id,
-    title:        scrub(j.title ?? ''),
+    title:        scrub(plainLine(j.title ?? '')),
     company:      seeCompany ? j.company : HIDDEN_COMPANY_LABEL,
+    unnamed:      j.company === UNNAMED_COMPANY,
     companyId:    seeCompany ? (j.company_id ?? undefined) : undefined,
     logo:         seeCompany ? (j.logo ?? (j.company?.[0]?.toUpperCase() ?? '?')) : '?',
     category:     j.category ?? 'other',
@@ -117,12 +122,12 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     // Off-site apply channel gated by plan — see lib/auth/requester-plan.
     // Free + anon: stripped (the Apply button on JobCard shows the
     // Subscribe paywall instead of redirecting).
-    applyUrl:     seePaid ? (j.apply_url   ?? undefined) : undefined,
+    applyUrl:     seePaid ? applyPageUrl(j.apply_url) ?? undefined : undefined,
     applyEmail:   seePaid ? (j.apply_email ?? undefined) : undefined,
     posted:       j.posted_at ?? j.created_at ?? new Date().toISOString(),
     expires:      j.expires_at ?? undefined,
     featured:     j.featured ?? false,
-    isNew:        j.is_new ?? false,
+    isNew:        isNewJob(j.posted_at),
     source:       j.source ?? 'manual',
     sourceUrl:    seeCompany ? (j.source_url ?? undefined) : undefined,
     remote:       j.remote ?? true,
@@ -188,7 +193,7 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   const cols = seePaid ? `${JOB_CARD_COLUMNS},apply_url,apply_email` : JOB_CARD_COLUMNS;
 
   // Use one indexed query for search, workplace filters, count and pagination.
-  const safeQ = q.replace(/[\\"]/g, ' ').trim().slice(0, 200);
+  const safeQ = searchText(q);
   let query = supabase
     .from('jobs')
     .select(cols, { count: 'exact' })
@@ -199,14 +204,9 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   if (type)  query = query.eq('type', type);
   if (level) query = query.eq('level', level);
   query = applyWorkplaceFilter(query, workplace);
-  if (safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
-  const locFilter = country || region;
-  if (locFilter && REGION_TERMS[locFilter]) {
-    query = query.or(REGION_TERMS[locFilter].map(t => `location.ilike.%${t}%`).join(','));
-  } else if (locFilter) {
-    const safe = locFilter.replace(/[\\%_]/g, '\\$&').slice(0, 100);
-    query = query.ilike('location', `%${safe}%`);
-  }
+  query = applyTextSearch(query, safeQ, seeCompany);
+  query = applyPlaceFilter(query, country || region);
+  query = applyTimezoneFilter(query, timezone);
   if (salary && /^\d+-\d+$/.test(salary)) {
     query = query.eq('currency', 'USD');
     query = query.or('salary_min.gte.1000,salary_max.gte.1000');
@@ -218,10 +218,6 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
         `and(salary_min.lte.${lo},salary_max.gte.${hi})`,
       ].join(','));
     }
-  }
-  if (timezone) {
-    const safe = timezone.replace(/[\\%_]/g, '\\$&').slice(0, 50);
-    query = query.ilike('timezone', `%${safe}%`);
   }
   if (posted && /^\d+$/.test(posted)) {
     const days = parseInt(posted, 10);
@@ -252,8 +248,11 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   if (error && !outOfRange) {
     console.error('[fetchJobs] no-q SELECT failed:', error.message);
   }
-  const jobs = (data ?? []).map((j: any) => transform(j, seePaid, seeCompany));
-  const total = count ?? jobs.length;
+  const found: any[] = data ?? [];
+  const jobs = found
+    .filter(j => seeCompany || !searchNamesEmployer(safeQ, j.company))
+    .map(j => transform(j, seePaid, seeCompany));
+  const total = (count ?? found.length) - (found.length - jobs.length);
   const result: FetchJobsResult = {
     jobs,
     total,
@@ -276,7 +275,7 @@ const queryJobsListingCached = unstable_cache(
   { revalidate: 60, tags: ['jobs', 'jobs-listing'] },
 );
 
-async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult> {
+async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult & { seeCompany: boolean }> {
   const params = normalizeParams(sp);
   // Plan resolution stays per-request (it reads the session cookie); for
   // anonymous traffic getRequesterPlan short-circuits without hitting the
@@ -285,11 +284,11 @@ async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult> {
   const seePaid = canSeePaidFields(requesterPlan);
   const seeCompany = canSeeCompanyName(requesterPlan);
   try {
-    return await queryJobsListingCached(params, seePaid, seeCompany);
+    return { ...await queryJobsListingCached(params, seePaid, seeCompany), seeCompany };
   } catch (err) {
-    if (err instanceof ListingQueryError) return err.result;
+    if (err instanceof ListingQueryError) return { ...err.result, seeCompany };
     console.error('[fetchJobs] listing query threw:', err instanceof Error ? err.message : String(err));
-    return { jobs: [], total: 0, page: params.page, pages: 1, error: true };
+    return { jobs: [], total: 0, page: params.page, pages: 1, error: true, seeCompany };
   }
 }
 
@@ -327,7 +326,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // (`paginationHref(sp, …)` is functionally identical to passing the
   // raw object that previously came in synchronously).
   const sp = await searchParams;
-  const { jobs, total, page, pages, error: fetchError, outOfRange } = await fetchJobs(sp);
+  const { jobs, total, page, pages, error: fetchError, outOfRange, seeCompany } = await fetchJobs(sp);
 
   // PostgREST returns PGRST103 before it gives us a count when an offset is
   // beyond the result set. Recover to page one instead of presenting a fake
@@ -387,7 +386,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   };
 
   const pagerItem = cn(
-    'inline-flex h-11 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-semibold tabular',
+    'relative inline-flex h-11 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-semibold tabular',
     'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
     'sm:h-10',
   );
@@ -473,6 +472,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   Most jobs on the site don&rsquo;t publish a salary range, so the salary filter
                   excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="font-semibold text-primary-ink underline-offset-4 hover:underline">Clear the salary filter</Link> to see all matching jobs.
                 </>
+              ) : q && !seeCompany ? (
+                <>
+                  Try a job title or a skill, or remove some filters. Searching by employer name comes with{' '}
+                  <Link href="/pricing" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Pro</Link>.
+                </>
               ) : 'Try different keywords or remove some filters.'}
               actions={<Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Show all jobs</Link>}
             />
@@ -491,6 +495,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               {page > 1 ? (
                 <Link href={paginationHref(sp, page - 1)} aria-label="Previous page" className={cn(pagerItem, pagerIdle)}>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <PagerPending />
                 </Link>
               ) : (
                 <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>
@@ -505,11 +510,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   className={cn(pagerItem, p === page ? 'border-primary bg-primary text-white shadow-xs' : pagerIdle)}
                 >
                   {p}
+                  <PagerPending />
                 </Link>
               ))}
               {page < pages ? (
                 <Link href={paginationHref(sp, page + 1)} aria-label="Next page" className={cn(pagerItem, pagerIdle)}>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  <PagerPending />
                 </Link>
               ) : (
                 <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>

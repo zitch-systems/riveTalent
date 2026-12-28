@@ -1,12 +1,21 @@
 import type { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { logWarn } from '@/lib/log';
+import { plainLine } from '@/lib/job-description';
 type AdminSupabase = ReturnType<typeof createAdminSupabaseClient>;
 const JOBS_INSERT_CHUNK = 25;
 
+// Many feeds send these with HTML codes, which a page would show as they are.
+const LINES = ['title', 'company', 'location'];
+
 export async function upsertJobsChunked(
   supabase: AdminSupabase,
-  rows: Array<Record<string, any>>,
+  jobs: Array<Record<string, any>>,
 ): Promise<{ inserted: number; failed: number; firstError: string | null }> {
+  const rows = jobs.map(job => {
+    const row = { ...job };
+    for (const key of LINES) if (typeof row[key] === 'string') row[key] = plainLine(row[key]);
+    return row;
+  });
   let inserted = 0;
   let failed = 0;
   let firstError: string | null = null;

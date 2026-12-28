@@ -116,7 +116,7 @@ These each cost a production incident. Keep them:
 6. **The `/admin` gate only bounces to `/dashboard` on a POSITIVELY-read
    non-admin profile** — never on a failed/empty profile fetch. A DB-only
    admin whose fetch times out is still an admin; treating "no profile" as
-   "not admin" is the #28 bug. (`app/admin/layout.tsx`; rule pinned by the
+   "not admin" is the #28 bug. (`app/admin/shell.tsx`; rule pinned by the
    `resolveRole` tests in `lib/auth/redirect.test.ts`.)
 
 ## Setup checklist

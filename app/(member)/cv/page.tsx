@@ -1,26 +1,28 @@
 'use client';
 // app/(member)/cv/page.tsx — CV Builder
 // ATS-friendly résumé editor with a live preview and a readiness estimate.
-// State persists to localStorage (rj44-cv-draft); swap the save handler for
-// a POST to /api/cv when a structured-CV endpoint exists.
+// It saves in this browser as the member types (lib/member/drafts.ts). The
+// server has no copy.
 //
 // A new member starts from a blank CV with their account name and email
-// filled in. A sample CV can be loaded on request; while it is showing, a
-// banner labels it as an example and offers "Start from blank". The same
-// banner shows for the "Ada Obi" CV that earlier versions saved as every
-// member's starting draft (isSampleCv in tool-ui).
+// filled in. A sample CV can be loaded while theirs is still blank; it is not
+// saved until they edit it, and a banner labels it as an example and offers
+// "Start from blank". The same banner shows for the "Ada Obi" CV that earlier
+// versions saved as every member's starting draft (isSampleCv in tool-ui).
 //
 // Layout: score and editor on the left, a sticky "paper" preview on the
 // right (stacked on mobile). The readiness score is a local completeness
 // check (scoreCv below), so the copy calls it an estimate and never AI.
 // Print styles keep only the CV itself, so "Download PDF" (window.print)
 // produces a clean document in either theme.
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Check, CheckCircle2, Circle, Download, Save, PenLine, Eye, FileText, Eraser } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
+import { readCvDraft, saveCvDraft } from '@/lib/member/drafts';
 import { useMemberGate } from '@/lib/member/use-member-gate';
+import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
-import { PageHeader, MatchRing, Badge, Card } from '@/components/ui/primitives';
+import { PageHeader, MatchRing, Badge, Card, InlineAlert } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { cn } from '@/lib/utils';
@@ -89,16 +91,13 @@ const EXAMPLE_CV: CvData = {
   skills: 'Customer onboarding, Zendesk, HubSpot, Written communication, Training, Google Workspace',
 };
 
-const STORAGE_KEY = 'rj44-cv-draft';
+const blankCv = (owner: User): CvData =>
+  ({ ...BLANK_CV, experience: [{ ...EMPTY_EXPERIENCE }], name: owner.name, email: owner.email });
 
-/** The saved draft from this browser, or a blank CV. */
-function loadDraft(): CvData {
-  if (typeof window === 'undefined') return BLANK_CV;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...BLANK_CV, ...JSON.parse(raw) };
-  } catch { /* ignore */ }
-  return BLANK_CV;
+/** True until the member writes something of their own. */
+function isBlank({ name: _name, email: _email, experience, ...rest }: CvData): boolean {
+  return !Object.values(rest).some((v) => v.trim())
+    && !experience.some((e) => Object.values(e).some((v) => v.trim()));
 }
 
 /** Heuristic ATS score from completeness — stands in for a real ATS engine. */
@@ -161,20 +160,43 @@ const tabClass = (on: boolean) => cn(
 
 export default function CvBuilderPage() {
   const { ready } = useMemberGate();
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  if (!ready || !user) return <MemberLoading />;
+  return <CvBuilder key={user.id} owner={user} />;
+}
+
+function CvBuilder({ owner }: { owner: User }) {
   const { toast } = useUIStore();
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
-  // Start from any saved draft. (The page shows a loader until the member is
-  // confirmed, so reading localStorage here never affects server markup.)
-  const [cv, setCv] = useState<CvData>(loadDraft);
+  const [cv, setCv] = useState<CvData>(() => {
+    const draft = readCvDraft(owner);
+    return draft
+      ? { ...BLANK_CV, ...draft, name: draft.name || owner.name, email: draft.email || owner.email }
+      : blankCv(owner);
+  });
 
-  // Once the member's account is known, fill an empty name and email from
-  // it. Saved values always win. (State adjusted during render, keyed by the
-  // user id, rather than in an effect.)
-  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
-  if (user && prefilledFor !== user.id) {
-    setPrefilledFor(user.id);
-    setCv((c) => ({ ...c, name: c.name || user.name || '', email: c.email || user.email || '' }));
+  // Saved a moment after the last change, and at once when they leave.
+  const latest = useRef(cv);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const saveNow = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const ok = saveCvDraft(owner.id, latest.current);
+    setStorageFailed(!ok);
+    return ok;
+  }, [owner.id]);
+  useEffect(() => {
+    const leave = () => { if (timer.current) saveNow(); };
+    window.addEventListener('pagehide', leave);
+    return () => { window.removeEventListener('pagehide', leave); leave(); };
+  }, [saveNow]);
+
+  function change(edit: (c: CvData) => CvData) {
+    latest.current = edit(latest.current);
+    setCv(latest.current);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(saveNow, 800);
   }
 
   const score = useMemo(() => scoreCv(cv), [cv]);
@@ -183,31 +205,23 @@ export default function CvBuilderPage() {
     [cv.skills],
   );
 
-  if (!ready) return <MemberLoading />;
-
   // The example's name carries an "(example)" marker, so the notice stays
   // until the member replaces it, even after a save and reload. A draft that
   // still holds the old built-in "Ada Obi" CV gets the same notice.
   const isExample = isSampleCv(cv);
 
-  const set = <K extends keyof CvData>(k: K, v: CvData[K]) => setCv((c) => ({ ...c, [k]: v }));
+  const set = <K extends keyof CvData>(k: K, v: CvData[K]) => change((c) => ({ ...c, [k]: v }));
   const setExp = (i: number, patch: Partial<Experience>) =>
-    setCv((c) => ({ ...c, experience: c.experience.map((e, idx) => (idx === i ? { ...e, ...patch } : e)) }));
+    change((c) => ({ ...c, experience: c.experience.map((e, idx) => (idx === i ? { ...e, ...patch } : e)) }));
   const addExp = () =>
-    setCv((c) => ({ ...c, experience: [...c.experience, { ...EMPTY_EXPERIENCE }] }));
-  const loadExample = () => setCv(EXAMPLE_CV);
-  const startBlank = () =>
-    setCv({ ...BLANK_CV, experience: [{ ...EMPTY_EXPERIENCE }], name: user?.name ?? '', email: user?.email ?? '' });
+    change((c) => ({ ...c, experience: [...c.experience, { ...EMPTY_EXPERIENCE }] }));
   const removeExp = (i: number) =>
-    setCv((c) => ({ ...c, experience: c.experience.filter((_, idx) => idx !== i) }));
+    change((c) => ({ ...c, experience: c.experience.filter((_, idx) => idx !== i) }));
+  const startBlank = () => change(() => blankCv(owner));
+  const loadExample = () => { latest.current = EXAMPLE_CV; setCv(EXAMPLE_CV); }; // not theirs, so not saved
 
   function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cv));
-      toast('CV draft saved', 'success');
-    } catch {
-      toast('Could not save draft', 'error');
-    }
+    if (saveNow()) toast('CV saved in this browser', 'success');
   }
 
   function download() {
@@ -324,14 +338,14 @@ export default function CvBuilderPage() {
     >
       Ada Obi is not a real person. Replace the details with your own, starting with the name, before you download.
     </ExampleNotice>
-  ) : (
+  ) : isBlank(cv) ? (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3 print:hidden">
       <span>Not sure what to write?</span>
       <Button variant="link" size="sm" onClick={loadExample} className="min-h-11 text-[13px] sm:min-h-0">
         <FileText className="h-4 w-4" aria-hidden="true" /> See an example CV
       </Button>
     </p>
-  );
+  ) : null;
 
   const editor = (
     <>
@@ -407,7 +421,7 @@ export default function CvBuilderPage() {
         </Button>
       </ToolPanel>
 
-      <ToolPanel icon={<StepNumber n={4} />} title="Skills" description="Once saved, these are the skills Job Match compares with a job description.">
+      <ToolPanel icon={<StepNumber n={4} />} title="Skills" description="Job Match compares these skills with a job description.">
         <Field id="cv-skills" label="Skills (comma separated)" hint={`${skills.length} skill${skills.length === 1 ? '' : 's'} listed`}>
           <Input id="cv-skills" value={cv.skills} onChange={(e) => set('skills', e.target.value)} aria-describedby="cv-skills-hint" />
         </Field>
@@ -447,7 +461,7 @@ export default function CvBuilderPage() {
       <PageHeader
         className="print:hidden"
         title="CV Builder"
-        description="Build a clean, single-column CV with a live preview. Save the draft to this browser and download it as a PDF."
+        description="Build a clean, single-column CV with a live preview. It is saved in this browser only, as you type, so download a PDF to keep a copy."
         actions={(
           <>
             <Button variant="secondary" onClick={download} className="flex-1 sm:flex-none">
@@ -468,6 +482,12 @@ export default function CvBuilderPage() {
           </button>
         </div>
       </PageHeader>
+
+      {storageFailed && (
+        <InlineAlert tone="danger" title="Your CV isn’t being saved" className="mb-6 print:hidden">
+          This browser’s storage is full or switched off. Download a PDF before you leave this page.
+        </InlineAlert>
+      )}
 
       {tab === 'edit' ? (
         <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8 print:block">

@@ -58,6 +58,22 @@ describe('POST /api/ai/cv-review', () => {
     expect((await POST(post({ cv: CV }, ip))).status).toBe(429);
   });
 
+  it('gives the daily review back when the AI call fails or answers nonsense', async () => {
+    const ip = `10.0.4.${userSeq}`;
+    complete.mockRejectedValueOnce(new Error('Anthropic API returned 404.'));
+    expect((await POST(post({ cv: CV }, ip))).status).toBe(500);
+    complete.mockResolvedValueOnce('Sorry, I cannot');
+    expect((await POST(post({ cv: CV }, ip))).status).toBe(502);
+    expect((await POST(post({ cv: CV }, ip))).status).toBe(200);
+    expect((await POST(post({ cv: CV }, ip))).status).toBe(429);
+  });
+
+  it('sends the whole CV, up to the 12,000 characters the page accepts', async () => {
+    const cv = `${'word '.repeat(2_300)}LAST-LINE`;
+    expect((await POST(post({ cv }, `10.0.5.${userSeq}`))).status).toBe(200);
+    expect((complete.mock.calls[0][0] as { prompt: string }).prompt).toContain('LAST-LINE');
+  });
+
   it('403s a suspended user without calling the AI provider', async () => {
     profile = { plan: 'pro', role: 'user', plan_expires_at: '2099-01-01T00:00:00Z', suspended: true };
     const res = await POST(post({ cv: CV }, `10.0.3.${userSeq}`));

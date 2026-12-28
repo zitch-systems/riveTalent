@@ -18,6 +18,7 @@ import { appliedDateLabel } from '@/lib/format';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { scheduleAfterAuth } from '@/lib/jobs';
 import { onSessionChange } from '@/lib/session-change';
+import { captureError } from '@/lib/sentry';
 import { fetchApplicationItems, updateApplicationNote } from '@/lib/user-state';
 import { useAppStore } from '@/store/app';
 import { toast } from '@/store/toast';
@@ -269,6 +270,8 @@ export default function Applications() {
   const [editing, setEditing] = useState<{ jobId: string; current: AppStatus; note: string } | null>(null);
   const [noteOverrides, setNoteOverrides] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<StatusFilter>('all');
+  // Text of a note that failed to save, so reopening the sheet doesn't lose it.
+  const unsavedNotes = useRef<Record<string, string>>({});
   const noteFor = (jobId: string) => noteOverrides[jobId] ?? notesById[jobId] ?? '';
 
   const stats = applicationStats(applied);
@@ -414,7 +417,7 @@ export default function Applications() {
                   </Pressable>
                     <Pressable
                       hitSlop={4}
-                      onPress={() => setEditing({ jobId: job.id, current: status, note: noteFor(job.id) })}
+                      onPress={() => setEditing({ jobId: job.id, current: status, note: unsavedNotes.current[job.id] ?? noteFor(job.id) })}
                       accessibilityRole="button"
                       accessibilityLabel={`Status: ${STATUS_LABEL[status]}. Tap to manage`}
                       style={({ pressed }) => [
@@ -441,13 +444,27 @@ export default function Applications() {
           updateStatus(editing.jobId, s);
           setEditing({ ...editing, current: s });
         }}
-        onSaveNote={(note) => {
+        onSaveNote={async (note) => {
           if (!editing) return;
           const jobId = editing.jobId;
+          const previous = noteOverrides[jobId];
           setNoteOverrides((m) => ({ ...m, [jobId]: note }));
-          if (isSupabaseConfigured && userId) updateApplicationNote(userId, jobId, note).catch(() => {});
-          toast('Note saved', 'success');
           setEditing(null);
+          try {
+            if (isSupabaseConfigured && userId) await updateApplicationNote(userId, jobId, note);
+            delete unsavedNotes.current[jobId];
+            toast('Note saved', 'success');
+          } catch (e) {
+            captureError(e, { scope: 'save-note', id: jobId });
+            unsavedNotes.current[jobId] = note;
+            setNoteOverrides((m) => {
+              const next = { ...m };
+              if (previous === undefined) delete next[jobId];
+              else next[jobId] = previous;
+              return next;
+            });
+            toast("Couldn't save your note. Open it again to retry.", 'error');
+          }
         }}
       />
     </Screen>

@@ -153,8 +153,8 @@ function TabInner({ icon: Icon, label, active }: { icon: LucideIcon; label: stri
 function ToolsSheet({
   open, onOpenChange, signedIn, pathname, returnFocusRef,
 }: { open: boolean; onOpenChange: (v: boolean) => void; signedIn: boolean; pathname: string; returnFocusRef: RefObject<HTMLButtonElement | null> }) {
-  const { savedJobIds } = useJobsStore();
-  const savedCount = savedJobIds.length;
+  const { savedJobIds, closedSaves } = useJobsStore();
+  const savedCount = savedJobIds.length - closedSaves.length;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>

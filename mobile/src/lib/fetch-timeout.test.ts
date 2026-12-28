@@ -38,4 +38,36 @@ describe('fetchWithTimeout', () => {
     external.abort();
     await rejected;
   });
+
+  async function abortTime(url: string, timeoutMs?: number): Promise<number> {
+    jest.useFakeTimers();
+    let signal: AbortSignal | undefined;
+    globalThis.fetch = jest.fn((_input, init) => {
+      signal = init?.signal ?? undefined;
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+      });
+    }) as typeof fetch;
+    const rejected = expect(fetchWithTimeout(url, undefined, timeoutMs)).rejects.toThrow('aborted');
+    let elapsed = 0;
+    while (!signal?.aborted && elapsed < 120_000) {
+      await jest.advanceTimersByTimeAsync(1_000);
+      elapsed += 1_000;
+    }
+    await rejected;
+    return elapsed;
+  }
+
+  it.each([
+    ['an edge function', 'https://ref.supabase.co/functions/v1/ai-cv-review', 45_000],
+    ['a storage upload', 'https://ref.supabase.co/storage/v1/object/avatars/u/me.jpg', 60_000],
+    ['a table read', 'https://ref.supabase.co/rest/v1/profiles?select=id', 10_000],
+    ['an auth call', 'https://ref.supabase.co/auth/v1/token', 10_000],
+  ])('gives %s its own deadline', async (_label, url, expected) => {
+    await expect(abortTime(url)).resolves.toBe(expected);
+  });
+
+  it('lets an explicit timeout win over the default for the path', async () => {
+    await expect(abortTime('https://ref.supabase.co/functions/v1/ai-cv-review', 2_000)).resolves.toBe(2_000);
+  });
 });

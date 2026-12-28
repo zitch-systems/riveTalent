@@ -1,24 +1,26 @@
 # RiveTalent AI
 
-> RiveTalent AI is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) with 70,000+ verified remote jobs from global companies. AI-powered CV review and interview prep included.
+> RiveTalent AI is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) listing remote jobs collected from companies' own public hiring boards and from job feeds. AI CV review and interview prep are included.
 
 ## What is RiveTalent AI?
 
-RiveTalent AI (https://www.rivetalent.com) is a subscription-based remote job board built for African talent applying to global companies. Free users browse jobs; paid plans unlock direct apply links, application tracking, AI CV review, and AI interview prep. Jobs are aggregated from Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, plus direct Greenhouse / Lever / Ashby / Workable ATS feeds and SerpApi-backed Google Jobs.
+RiveTalent AI (https://www.rivetalent.com) is a remote job board built for African talent applying to global companies. Jobs come from companies' own public hiring boards (Greenhouse, Lever, Ashby, Workable and others) and from job feeds. Employers are not checked or vetted one by one; suspicious listings are screened out automatically. People apply on the employer's own site.
 
 ## Plans
 
-- **Free**: Browse all 70,000+ jobs, save favourites
-- **Day Pass**: 24-hour full access, 10 applications — ₦500
-- **Pro Monthly**: Unlimited applications, alerts, AI tools — ₦2,999 / month
-- **Pro Annual**: Same as Pro Monthly, billed yearly — ₦29,999 / year (saves ₦5,989)
+Every paid plan is one payment with no auto-renew.
+
+- **Free**: Browse, search and save jobs; use the career tools and application tracker; 1 AI CV review and 1 interview prep a day; 3 applications in the first 7 days
+- **Day Pass**: 24 hours of apply links and contact emails, up to 10 applications, 20 AI CV reviews and interview preps a day — ₦500
+- **Pro Monthly**: Unlimited applications, employer names, one job alert email a day, 20 of each AI tool a day — ₦2,999 for 1 month
+- **Pro Annual**: Same as Pro Monthly, one payment for 12 months — ₦29,999 (saves ₦5,989)
 
 ## Key features
 
-- 70,000+ remote jobs from 8+ aggregators and direct ATS feeds, refreshed every 6 hours
-- Application tracker (Slack-style status board)
-- **AI CV review** — paste your CV, get a 0–100 score, strengths, gaps, ATS keywords missing, and rewrite tips (uses the AI provider an admin enables in /admin/ai-discovery)
-- **AI interview prep** — type a role + level, get behavioural / technical / remote-specific questions with answer skeletons and red-flag mistakes
+- Company hiring boards are re-read in turns every 15 minutes; job feeds once a day
+- Application tracker, on every account
+- **AI CV review** — paste your CV, get a 0–100 score, strengths, gaps, missing ATS keywords and rewrite tips
+- **AI interview prep** — type a role and level, get behavioural, technical and remote-specific questions with answer outlines and common mistakes
 - Filter by category, job type, experience level, salary, country, region, timezone, skill
 - Category landing pages: /jobs/category/{engineering,design,marketing,finance,sales,data,hr,product,legal,operations}
 - Country landing pages: /jobs/country/{nigeria,kenya,south-africa,ghana,egypt,morocco,rwanda,uganda,tunisia,algeria,senegal,ethiopia,ivory-coast,tanzania,zimbabwe,zambia,cameroon,botswana,mauritius,india,philippines,pakistan,brazil,mexico,argentina,usa,uk,canada,germany,worldwide}
@@ -28,7 +30,7 @@ RiveTalent AI (https://www.rivetalent.com) is a subscription-based remote job bo
 - Industry landing pages: /jobs/industry/{fintech,crypto,ai,saas,ecommerce,healthtech,edtech,climate,gaming,agency}
 - City landing pages: /jobs/city/{lagos,abuja,port-harcourt,nairobi,mombasa,cape-town,johannesburg,durban,accra,cairo,casablanca,kampala,kigali,addis-ababa,dar-es-salaam}
 - Salary benchmark pages: /salary-guide/{frontend-engineer,backend-engineer,fullstack-engineer,mobile-engineer,devops-engineer,data-engineer,data-scientist,product-manager,product-designer,growth-marketer,content-marketer,customer-success,sales-development,account-executive,recruiter}
-- Comparison pages: /compare/{remote-co,flexjobs,weworkremotely,remoteok,indeed}
+- Comparison pages: /compare/{remote-co,flexjobs,weworkremotely,remoteok,indeed,wellfound}
 - Help & info: /faq, /how-it-works, /for-employers, /salary-guide, /compare
 
 ## Who is it for?
@@ -71,4 +73,4 @@ Remote workers in Africa (especially Nigeria, Kenya, South Africa, Ghana, Egypt,
 - Backend Engineer Learning Roadmap (2026): https://www.rivetalent.com/resources/learning-roadmap-backend-2026
 - Tax Basics for Remote Workers in Africa: https://www.rivetalent.com/resources/remote-work-from-africa-tax-basics
 
-(30 resource articles total — full index at /resources)
+(Full index at /resources)

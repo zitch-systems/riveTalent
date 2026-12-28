@@ -14,9 +14,13 @@
 // The deliberate SEO cost: crawlers are anonymous, so public copies of the
 // page carry the masked name too — same trade the OG share image already
 // made (see app/jobs/[id]/layout.tsx), now applied consistently.
+import { plainLine } from '@/lib/job-description';
 
 /** Display label rendered in place of the employer name for masked viewers. */
 export const HIDDEN_COMPANY_LABEL = 'Hidden Company';
+
+/** What the importers store when a source does not name the employer. */
+export const UNNAMED_COMPANY = 'Unknown';
 
 /** Replacement for in-prose mentions, where a neutral noun reads naturally. */
 const PROSE_REPLACEMENT = 'the company';
@@ -45,12 +49,17 @@ function proseReplacement(whole: string, offset: number): string {
  *    a boundary is only anchored against ends that are word characters, since
  *    `\b` next to "." or ")" (e.g. "Acme Inc.") can never match;
  *  - a trailing legal suffix (Inc, LLC, Ltd, …) is also tried without, so a
- *    row stored as "Acme Inc." still scrubs a prose mention of plain "Acme".
+ *    row stored as "Acme Inc." still scrubs a prose mention of plain "Acme";
+ *  - a name of six letters or more is found with or without its spaces and
+ *    hyphens ("Catonetworks" is also "Cato Networks"). Shorter ones aren't:
+ *    their letters turn up in ordinary phrases;
+ *  - with a capital, such a name also counts inside a longer word: the staff
+ *    of Klaviyo are "Klaviyos", and headings run together ("About usAcme Labs").
  */
 export function scrubCompanyMentions(text: string, company: string | null | undefined): string {
   if (!text) return text;
   const name = (company ?? '').trim();
-  if (name.length < 3) return text;
+  if (name.length < 3 || name === UNNAMED_COMPANY) return text;
 
   const variants = new Set<string>([name]);
   const base = name.replace(/[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i, '').trim();
@@ -58,17 +67,31 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
 
   let out = text;
   for (const variant of variants) {
-    const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const letters = variant.replace(/[\s-]+/g, '');
+    const spelled = letters.length >= 6 && /^[a-z0-9]+$/i.test(letters)
+      ? [...letters].join('[ \\t-]?')
+      : null;
+    const escaped = spelled ?? variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       .replace(/['\u2018\u2019]/g, "(?:['\u2018\u2019]|&#0*39;|&#x0*27;|&apos;|&rsquo;|&lsquo;)")
       .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)');
     const lead = /^\w/.test(variant) ? '\\b' : '';
     const tail = /\w$/.test(variant) ? '\\b' : '';
     out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (_match: string, offset: number, whole: string) =>
       proseReplacement(whole, offset));
+    if (spelled) {
+      out = out.replace(new RegExp(`${spelled}(?:n?s|rs?|n?ers?|eers?|i?ans?|ites?)?\\b`, 'gi'), (match: string, offset: number, whole: string) => {
+        if (!/^[A-Z]/.test(match)) return match;
+        return /[a-z]$/i.test(whole.slice(0, offset)) ? ` ${PROSE_REPLACEMENT}` : proseReplacement(whole, offset);
+      });
+    }
   }
   return out;
 }
 
+/** Skill tags without the ones that name the employer: "Salesforce" on a job there. */
+export function publicSkills(skills: string[], company: string | null | undefined): string[] {
+  return skills.filter(skill => scrubCompanyMentions(skill, company) === skill);
+}
 
 const PRIVATE_CHANNEL_REPLACEMENT = '[application details available after applying]';
 
@@ -104,4 +127,14 @@ export function scrubCompanyIdentity(text: string, company: string | null | unde
     );
 
   return scrubCompanyMentions(out, company);
+}
+
+/** A job title that is safe on a page everyone sees. Unlike running text, a
+ *  title also loses a one- or two-letter employer name. */
+export function publicJobTitle(title: string, company: string | null | undefined): string {
+  const scrubbed = scrubCompanyIdentity(plainLine(title), company);
+  const name = (company ?? '').trim();
+  if (!name || name.length >= 3) return scrubbed;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return scrubbed.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), 'the company');
 }

@@ -114,7 +114,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       if (isSignup) {
-        const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { data: { full_name: name.trim() } } });
+        const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { data: { name: name.trim(), full_name: name.trim() } } });
         if (error) throw error;
         if (!data.session) {
           setDialog({

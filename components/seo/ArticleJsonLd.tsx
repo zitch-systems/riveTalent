@@ -4,7 +4,7 @@
 // posts with structured Article schema as more authoritative — the
 // audit specifically called out the lack of author/datePublished on
 // blog posts as an E-E-A-T gap and the reason Google rarely cites
-// thin remotejobs44 posts vs the deeper guides from Remotive / RemoteOK.
+// thin posts here vs the deeper guides from Remotive / RemoteOK.
 //
 // Server-rendered (no `'use client'`) so the JSON-LD ships in initial
 // HTML where crawlers can read it without executing JS.

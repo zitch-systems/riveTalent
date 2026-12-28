@@ -176,6 +176,8 @@
     color: rgb(var(--rt-ink)); font-size: 15px; font-family: inherit; line-height: 1.5;
     outline: none; transition: border-color .15s, box-shadow .15s, background-color .15s;
   }
+  /* Under 16px, iPhones zoom the page on focus. */
+  @media (max-width: 767px) { .input { font-size: 16px; } }
   .input:hover { border-color: rgb(var(--rt-ink-4)); }
   .input:focus { border-color: rgb(var(--rt-primary)); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14); }
   .input::placeholder { color: rgb(var(--rt-ink-5)); }
@@ -416,6 +418,10 @@
   background: rgb(var(--rt-primary)); transform: scaleX(.92); transform-origin: left; pointer-events: none;
   animation: rtProgress 9s cubic-bezier(.12, .8, .3, 1);
 }
+
+/* A bar under the pressed pager link while its page loads. The delay keeps it
+   off quick loads. app/jobs/(list)/PagerPending.tsx */
+.rt-link-pending { opacity: 0; animation: fadeIn .2s ease .15s forwards; }
 
 /* Respect reduced motion everywhere. */
 @media (prefers-reduced-motion: reduce) {

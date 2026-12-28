@@ -5,7 +5,7 @@
 // server-only transitive import would pull `next/headers` into the browser
 // bundle and break the build. Server-side data fetching lives in ./data.
 import { formatSalary, formatRelativeDate } from '@/lib/utils';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { HIDDEN_COMPANY_LABEL, publicJobTitle } from '@/lib/jobs/company-mask';
 
 export type LandingWorkplace = 'remote' | 'onsite' | 'hybrid' | 'unknown';
 
@@ -27,14 +27,6 @@ export interface LandingJob {
   relocationSupported: boolean;
 }
 
-function publicTitle(title: string, company: string): string {
-  const scrubbed = scrubCompanyIdentity(title, company);
-  const name = company.trim();
-  if (!name || name.length >= 3) return scrubbed;
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return scrubbed.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), 'the company');
-}
-
 /** Keeps each employer's first row, so one company's batch cannot fill a list. */
 export function onePerEmployer<T extends { company?: string | null }>(rows: T[]): T[] {
   const seen = new Set<string>();
@@ -49,13 +41,12 @@ export function onePerEmployer<T extends { company?: string | null }>(rows: T[])
 
 /** Convert a trusted DB row to the anonymous homepage payload. */
 export function toPublicLandingJob(j: any): LandingJob {
-  const realCompany = j.company ?? '';
   const workplaceType: LandingWorkplace = ['remote', 'onsite', 'hybrid'].includes(j.workplace_type)
     ? j.workplace_type
     : j.remote === true ? 'remote' : 'unknown';
   return {
     id: j.id,
-    title: publicTitle(j.title ?? 'Open role', realCompany),
+    title: publicJobTitle(j.title ?? 'Open role', j.company),
     company: HIDDEN_COMPANY_LABEL,
     logo: 'RJ',
     category: j.category ?? 'other',

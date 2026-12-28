@@ -1,13 +1,15 @@
-// Route-handler tests for POST /api/cv. Auth, Supabase and Storage are stubbed;
-// the plan gate, rate-limit handling, MIME check and magic-byte check run for
+// Route-handler tests for /api/cv. Auth, Supabase and Storage are stubbed; the
+// plan gate, rate-limit handling, MIME check and magic-byte check run for
 // real. What matters for the native app: the bearer token reaches the auth
 // helper, the multipart field is `cv`, and an app upload is subject to exactly
 // the same gates as the web's.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { makeFakeStorage } from '@/lib/test/storage-mock';
 import { makeSupabaseMock, type QueryContext, type QueryResolver } from '@/lib/test/supabase-mock';
 
 const USER = '11111111-1111-4111-8111-111111111111';
+const OTHERS_CV = '22222222-2222-4222-8222-222222222222/cv.pdf';
 
 let authResult: { ok: true; user: Record<string, unknown>; supabase: any } | { ok: false };
 let profileResolver: QueryResolver;
@@ -16,32 +18,41 @@ const authenticate = vi.fn(async (_req?: unknown) => authResult);
 const uploads: Array<{ path: string; size: number; options: unknown }> = [];
 const adminWrites: QueryContext[] = [];
 let storageError: unknown;
+let saveError: unknown;
+let cvs: Record<string, Set<string>>;
+const background: Promise<unknown>[] = [];
 
 vi.mock('@/lib/auth/request-auth', () => ({ authenticateRequest: (req?: unknown) => authenticate(req) }));
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabaseClient: async () => ({}),
-  createAdminSupabaseClient: () => makeSupabaseMock((ctx) => {
-    if (ctx.steps.includes('update')) adminWrites.push(ctx);
-    return {};
-  }),
+  createAdminSupabaseClient: () => adminClient(),
 }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => rateLimitResult }));
 vi.mock('@/lib/auth/profile-completion-persist', () => ({ recomputeAndPersistProfileCompletion: async () => {} }));
-vi.mock('@vercel/functions', () => ({ waitUntil: () => {} }));
+vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => { background.push(p); } }));
 vi.mock('@/lib/log', () => ({ logError: () => {}, logWarn: () => {}, logInfo: () => {} }));
 
-const { POST } = await import('./route');
+const { DELETE, POST } = await import('./route');
 
 const PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
 const HTML = new TextEncoder().encode('<html><script>alert(1)</script></html>');
 
-/** The signed-in user's client: profiles via the resolver, Storage via spies. */
-function userClient() {
-  const client: any = makeSupabaseMock((ctx) => profileResolver(ctx));
+/** The signed-in user's client. It has no Storage: the route must not need the member's Storage rights. */
+const userClient = () => makeSupabaseMock((ctx) => profileResolver(ctx)) as any;
+
+function adminClient() {
+  const client: any = makeSupabaseMock((ctx) => {
+    if (ctx.steps.includes('update')) adminWrites.push(ctx);
+    return { error: saveError ?? null };
+  });
+  const files = makeFakeStorage({});
+  files.buckets.cvs = cvs.cvs;
   client.storage = {
-    from: (bucket: string) => ({
+    from: (bucket: 'cvs') => ({
+      ...files.client.storage.from(bucket),
       upload: async (path: string, body: Buffer, options: unknown) => {
         uploads.push({ path: `${bucket}:${path}`, size: body.length, options });
+        if (!storageError) cvs.cvs.add(path);
         return { error: storageError ?? null };
       },
       createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://signed.example/${path}?t=1` }, error: null }),
@@ -61,6 +72,9 @@ beforeEach(() => {
   uploads.length = 0;
   adminWrites.length = 0;
   storageError = undefined;
+  saveError = undefined;
+  background.length = 0;
+  cvs = { cvs: new Set([OTHERS_CV]) };
   rateLimitResult = { success: true };
   authenticate.mockClear();
   authResult = { ok: true, user, supabase: userClient() };
@@ -112,7 +126,7 @@ describe('POST /api/cv — authentication and gates', () => {
 });
 
 describe('POST /api/cv — the file', () => {
-  it('stores a valid PDF in the user’s own folder with the user-scoped client and records the path', async () => {
+  it('stores a valid PDF in the user’s own folder and records the path', async () => {
     const res = await POST(upload(PDF, { headers: { authorization: 'Bearer app-token' } }));
 
     expect(res.status).toBe(200);
@@ -127,6 +141,24 @@ describe('POST /api/cv — the file', () => {
     expect(adminWrites).toHaveLength(1);
     expect(adminWrites[0].payload).toEqual({ cv_url: `${USER}/cv.pdf` });
     expect(adminWrites[0].eq).toEqual({ id: USER });
+  });
+
+  it('removes the CV it replaces when that was another type of file', async () => {
+    cvs.cvs.add(`${USER}/cv.docx`);
+    expect((await POST(upload(PDF))).status).toBe(200);
+    await Promise.all(background);
+    expect([...cvs.cvs]).toEqual([OTHERS_CV, `${USER}/cv.pdf`]);
+  });
+
+  it('refuses a file that would not fit through Vercel', async () => {
+    const res = await POST(upload(new Uint8Array(4 * 1024 * 1024 + 1)));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/max 4 MB/);
+  });
+
+  it('does not report success when the profile was not updated', async () => {
+    saveError = { message: 'permission denied' };
+    expect((await POST(upload(PDF))).status).toBe(500);
   });
 
   it('requires the multipart field to be named "cv"', async () => {
@@ -168,5 +200,29 @@ describe('POST /api/cv — suspended accounts (audit W4)', () => {
     expect((await res.json()).error).toMatch(/suspended/i);
     expect(uploads).toHaveLength(0);
     expect(adminWrites).toHaveLength(0);
+  });
+});
+
+describe('DELETE /api/cv', () => {
+  const remove = () => DELETE(new NextRequest('https://example.test/api/cv', { method: 'DELETE' }));
+
+  it('removes every CV file the member has, and nobody else’s, then clears the profile', async () => {
+    cvs.cvs.add(`${USER}/cv.pdf`).add(`${USER}/cv.docx`);
+    expect((await remove()).status).toBe(200);
+    expect([...cvs.cvs]).toEqual([OTHERS_CV]);
+    expect(adminWrites[0].payload).toEqual({ cv_url: null });
+    expect(adminWrites[0].eq).toEqual({ id: USER });
+  });
+
+  it('says so when it fails', async () => {
+    saveError = { message: 'down' };
+    const res = await remove();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toMatch(/not deleted/);
+  });
+
+  it('401s an unauthenticated request', async () => {
+    authResult = { ok: false };
+    expect((await remove()).status).toBe(401);
   });
 });

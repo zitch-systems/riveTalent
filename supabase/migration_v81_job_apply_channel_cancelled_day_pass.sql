@@ -1,5 +1,8 @@
 -- migration_v81_job_apply_channel_cancelled_day_pass.sql
 --
+-- Not needed on the live database: since December 2026 a Day Pass can no
+-- longer be cancelled. Harmless if it is run.
+--
 -- B1 (audit 2026-12-11), mobile half. /api/profile/cancel-subscription sets
 -- subscriptions.status = 'cancelled' for every billing type, and the billing
 -- page promises "you keep access until then". The web Day Pass gate already

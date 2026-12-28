@@ -3,33 +3,42 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CITIES } from '@/lib/seo-extra';
-import { COUNTRIES, CATEGORIES } from '@/lib/seo-slices';
-import { createAdminSupabaseClient } from '@/lib/supabase/server';
-import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
+import { COUNTRIES, CATEGORIES, findCountry, inPlace } from '@/lib/seo-slices';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
+import { placeLinks, placeListing } from '@/lib/jobs/landing';
+import { CITY_COUNTRY } from '@/lib/jobs/landing-terms';
+import { placeTerms } from '@/lib/jobs/region-terms';
 import { SliceListing } from '@/components/jobs/SliceListing';
 import { slicePhoto } from '@/components/jobs/slice-photos';
 
 const BASE = 'https://www.rivetalent.com';
 
+// Rendered on the first visit, then kept and refreshed every three hours.
+// Nothing here runs during a build: 123 of these pages querying at once is what
+// overloaded the database on every deploy.
 export const dynamic = 'force-static';
-export const revalidate = 3600;
+export const revalidate = 10800;
 
 export function generateStaticParams() {
-  return CITIES.map(c => ({ slug: c.slug }));
+  return [];
 }
 
 function find(slug: string) {
   return CITIES.find(c => c.slug === slug.toLowerCase());
 }
 
+function cityBlurb(c: typeof CITIES[number]) {
+  const country = findCountry(CITY_COUNTRY[c.slug])!.label;
+  return `Remote jobs whose listed location names ${c.label}, then ${country}, then worldwide work. Confirm hiring eligibility with the employer.`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = find((await params).slug);
   if (!c) return {};
   const title = `Remote Jobs in ${c.label} | Work from Home for Global Companies`;
-  const description = `${c.blurb} Remote roles open to ${c.label}-based talent on RemoteJobs44 — paid in USD, GBP, EUR.`;
+  const description = cityBlurb(c);
   const url = `${BASE}/jobs/city/${c.slug}`;
-  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(`Remote Jobs in ${c.label}`)}&subtitle=${encodeURIComponent('Work for global companies · RemoteJobs44')}`;
+  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(`Remote Jobs in ${c.label}`)}&subtitle=${encodeURIComponent('Open positions on RiveTalent AI')}`;
   return {
     title, description,
     alternates: { canonical: url },
@@ -42,42 +51,28 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   const c = find((await params).slug);
   if (!c) notFound();
 
-  // Most "remote" jobs are not city-specific. We surface a mix of:
-  // (a) jobs whose location field mentions the city, and
-  // (b) general remote / worldwide listings the candidate would still qualify for.
-  let jobs: any[] = [];
-  let total = 0;
-  try {
-    const supabase = createAdminSupabaseClient();
-    const { data, count } = await supabase
-      .from('jobs')
-      .select('id, title, company, location, posted_at', { count: 'exact' })
-      .eq('is_active', true)
-      .or(notExpired())
-      .or(NOT_FLAGGED)
-      .or(`location.ilike.%${c.label}%,location.ilike.%remote%,location.ilike.%worldwide%`)
-      .order('posted_at', { ascending: false })
-      .limit(30);
-    jobs = data ?? [];
-    total = count ?? jobs.length;
-  } catch {}
+  // Few remote jobs name a city, so the city's own come first, then those in
+  // its country, then those open worldwide.
+  const country = CITY_COUNTRY[c.slug];
+  const where = inPlace(findCountry(country)!.label);
+  const listing = await placeListing([[c.label], placeTerms(country)!], where);
 
   const siblings = CITIES.filter(x => x.slug !== c.slug).slice(0, 5);
   const topCountries = COUNTRIES.slice(0, 4);
   const topCategories = CATEGORIES.slice(0, 3);
   const relatedLinks = [
     ...siblings.map(x => ({ label: `Jobs in ${x.label}`, href: `/jobs/city/${x.slug}` })),
-    ...topCountries.map(co => ({ label: `Jobs in ${co.label}`, href: `/jobs/country/${co.slug}` })),
+    ...topCountries.map(co => ({ label: `Jobs ${inPlace(co.label)}`, href: `/jobs/country/${co.slug}` })),
     ...topCategories.map(cat => ({ label: `Remote ${cat.label}`, href: `/jobs/category/${cat.slug}` })),
   ];
 
   return (
     <SliceListing
       title={`Remote Jobs in ${c.label}`}
-      blurb={c.blurb}
-      jobs={jobs}
-      total={total}
-      browseHref={`/jobs?q=${encodeURIComponent(c.label)}`}
+      blurb={cityBlurb(c)}
+      jobs={listing.jobs}
+      summary={listing.summary}
+      browse={placeLinks(listing, `See all jobs ${where}`, `/jobs?country=${country}`)}
       breadcrumbs={[
         { name: 'Home',    href: '/'     },
         { name: 'Jobs',    href: '/jobs' },

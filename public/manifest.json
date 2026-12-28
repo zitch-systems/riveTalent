@@ -1,7 +1,7 @@
 {
   "name": "RiveTalent AI",
   "short_name": "RiveTalent",
-  "description": "Find 70,000+ remote jobs. Subscribe from ₦500.",
+  "description": "Remote jobs for people in Africa. Browse free, Day Pass ₦500.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

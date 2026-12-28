@@ -1,10 +1,12 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { PlusCircle, Trash2, Eye, Star, AlertCircle, RotateCw, CircleCheck } from 'lucide-react';
+import { PlusCircle, Trash2, Eye, FileText, Star, AlertCircle, RotateCw, CircleCheck } from 'lucide-react';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
+import { ADMIN_REMOVED, COMPANY_REMOVED } from '@/lib/jobs-visibility';
+import { isSafeOpenUrl } from '@/lib/safe-url';
 import { CATEGORY_META, cn } from '@/lib/utils';
 import type { Job } from '@/lib/types';
 import { Badge, Container, EmptyState, IconBadge, PageHeader, Skeleton } from '@/components/ui/primitives';
@@ -36,6 +38,37 @@ const VIEWS = [
 ] as const;
 type ViewKey = (typeof VIEWS)[number]['key'];
 
+const flagText = (reason?: string | null) =>
+  reason === ADMIN_REMOVED || reason === COMPANY_REMOVED ? 'removed by an admin' : `flagged by the scam screen: ${reason ?? 'no reason recorded'}`;
+
+/** What to check before publishing a hidden job. The public page only shows live ones. */
+function JobDetails({ job }: { job: Job }) {
+  const link = (label: string, url?: string | null) => (
+    <div className="min-w-0">
+      <dt className="text-xs text-ink-4">{label}</dt>
+      <dd className="break-all">
+        {url && isSafeOpenUrl(url)
+          ? <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary-ink underline underline-offset-2">{url}</a>
+          : url || 'None'}
+      </dd>
+    </div>
+  );
+  return (
+    <div className="space-y-4 text-[13px] text-ink-2">
+      {job.flagged && <p>Hidden: {flagText(job.flaggedReason)}.</p>}
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {link('Apply link', job.applyUrl)}
+        {job.applyEmail && link('Apply email', job.applyEmail)}
+        {link('Found at', job.sourceUrl)}
+        <div><dt className="text-xs text-ink-4">Location</dt><dd>{job.location || 'Not given'}</dd></div>
+      </dl>
+      <p className="max-h-72 overflow-y-auto whitespace-pre-line break-words rounded-md border border-line bg-surface p-3 leading-relaxed">
+        {job.description?.trim() || 'No description.'}
+      </p>
+    </div>
+  );
+}
+
 export default function AdminJobsPage() {
   const { toast } = useUIStore();
   const [jobs, setJobs]         = useState<Job[]>([]);
@@ -54,6 +87,7 @@ export default function AdminJobsPage() {
     VIEWS.find(x => x.key === linkedView)?.key ?? '',
   );
   const [publishing, setPublishing] = useState<string | null>(null);
+  const [openId, setOpenId]     = useState<string | null>(null);
   // Bumped by Retry so the fetch re-runs even when the query, page and view
   // are unchanged (setting them to their current values would not).
   const [reloadKey, setReloadKey] = useState(0);
@@ -102,11 +136,11 @@ export default function AdminJobsPage() {
   async function handleDelete(id: string) {
     const job = jobs.find(j => j.id === id);
     const ok = await confirmDialog({
-      title: 'Delete this job?',
+      title: 'Remove this job?',
       description: job
-        ? <>“{job.title}” at {job.company} is removed from the site. This can’t be undone.</>
-        : 'The job is removed from the site. This can’t be undone.',
-      confirmLabel: 'Delete job',
+        ? <>“{job.title}” at {job.company} disappears from the site and stays hidden when its source is refreshed. You can bring it back from the Flagged list.</>
+        : 'The job disappears from the site. You can bring it back from the Flagged list.',
+      confirmLabel: 'Remove job',
     });
     if (ok === null) return;
     setDeleting(id);
@@ -114,7 +148,7 @@ export default function AdminJobsPage() {
       await jobsApi.deleteJob(id);
       setJobs(prev => prev.filter(j => j.id !== id));
       setTotal(t => Math.max(0, t - 1));
-      toast('Job deleted', 'success');
+      toast('Job removed', 'success');
     } catch (err: any) {
       // Without this, a failed delete left the row's button disabled forever
       // with no feedback (setDeleting(null) never ran).
@@ -127,7 +161,9 @@ export default function AdminJobsPage() {
   async function publish(job: Job) {
     const ok = await confirmDialog({
       title: 'Publish this listing?',
-      description: <>“{job.title}” at {job.company} was written by AI Discovery. Publish it only if you found the same role on the employer’s own site and its apply link works. It goes live to job seekers straight away.</>,
+      description: job.source === 'ai-discovery'
+        ? <>“{job.title}” at {job.company} was written by AI Discovery. Publish it only if you found the same role on the employer’s own site and its apply link works. It goes live to job seekers straight away.</>
+        : <>“{job.title}” at {job.company} is closed. Publishing opens it to job seekers again straight away.</>,
       confirmLabel: 'Publish',
     });
     if (ok === null) return;
@@ -143,6 +179,31 @@ export default function AdminJobsPage() {
       toast('Listing published', 'success');
     } catch (err: any) {
       toast(err?.message ?? 'Failed to publish listing', 'error');
+    } finally {
+      setPublishing(null);
+    }
+  }
+
+  async function clearFlag(job: Job) {
+    const ok = await confirmDialog({
+      title: 'Show this job on the site?',
+      description: <>“{job.title}” at {job.company} is hidden ({flagText(job.flaggedReason)}). Clear the flag only if you have checked that the job is real.</>,
+      confirmLabel: 'Show job',
+      tone: 'primary',
+    });
+    if (ok === null) return;
+    setPublishing(job.id);
+    try {
+      await jobsApi.updateJob(job.id, { flagged: false, isActive: true });
+      if (view === 'flagged' || view === 'inactive') {
+        setJobs(prev => prev.filter(j => j.id !== job.id));
+        setTotal(t => Math.max(0, t - 1));
+      } else {
+        setJobs(prev => prev.map(j => j.id === job.id ? { ...j, flagged: false, isActive: true } : j));
+      }
+      toast('The job is on the site again', 'success');
+    } catch (err: any) {
+      toast(err?.message ?? 'Failed to clear the flag', 'error');
     } finally {
       setPublishing(null);
     }
@@ -202,7 +263,7 @@ export default function AdminJobsPage() {
         }
         footer={!loading && !error && pages > 1 ? (
           <Pager
-            summary={<>Page {page.toLocaleString()} of {pages.toLocaleString()}</>}
+            summary={<>Page {page.toLocaleString()} of {pages.toLocaleString()}{total > pages * PER_PAGE && '. Search to reach older jobs'}</>}
             onPrev={() => setPage(p => Math.max(1, p - 1))} prevDisabled={page <= 1}
             onNext={() => setPage(p => Math.min(pages, p + 1))} nextDisabled={page >= pages}
           />
@@ -256,8 +317,11 @@ export default function AdminJobsPage() {
             ) : (
               jobs.map(job => {
                 const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
+                const live = job.isActive !== false && !job.flagged;
+                const open = openId === job.id;
                 return (
-                  <tr key={job.id} className={rowClass}>
+                  <Fragment key={job.id}>
+                  <tr className={rowClass}>
                     <Td className="w-full max-w-0">
                       <div className="flex min-w-0 items-center gap-3">
                         <CompanyLogo src={job.logo} company={job.company ?? '?'} size={32} />
@@ -272,7 +336,7 @@ export default function AdminJobsPage() {
                             )}
                             {job.flagged && (
                               <Badge tone="danger" size="sm" className="shrink-0"
-                                title={job.flaggedReason ?? 'Flagged by the scam screen'}>
+                                title={flagText(job.flaggedReason)}>
                                 Flagged
                               </Badge>
                             )}
@@ -293,13 +357,29 @@ export default function AdminJobsPage() {
                     <Td className="hidden whitespace-nowrap text-ink-3 sm:table-cell">{relativeOr(job.posted, '—')}</Td>
                     <Td className="py-2">
                       <div className="flex items-center justify-end gap-0.5">
-                        <Link href={`/jobs/${job.id}`} target="_blank" aria-label={`View “${job.title}” (opens in new tab)`}
-                          title="View" className={rowActionClass}>
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                        {job.isActive === false && job.source === 'ai-discovery' && (
+                        {live ? (
+                          <Link href={`/jobs/${job.id}`} target="_blank" aria-label={`View “${job.title}” (opens in new tab)`}
+                            title="View" className={rowActionClass}>
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <button onClick={() => setOpenId(open ? null : job.id)} aria-expanded={open}
+                            aria-label={`Details of “${job.title}”`} title="Details"
+                            className={cn(rowActionClass, open && 'text-primary-ink')}>
+                            <FileText className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                        {/* An imported job opens again by itself when its source lists it. */}
+                        {job.isActive === false && !job.flagged && (job.source === 'ai-discovery' || job.source === 'manual') && (
                           <button onClick={() => publish(job)} disabled={publishing === job.id}
                             aria-label={`Publish “${job.title}”`} title="Publish"
+                            className={cn(rowActionClass, 'text-success-ink')}>
+                            <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                        {job.flagged && (
+                          <button onClick={() => clearFlag(job)} disabled={publishing === job.id}
+                            aria-label={`Clear the flag on “${job.title}”`} title="Clear the flag"
                             className={cn(rowActionClass, 'text-success-ink')}>
                             <CircleCheck className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -312,13 +392,19 @@ export default function AdminJobsPage() {
                           <Star className={cn('h-4 w-4', job.featured && 'fill-warning-ink text-warning-ink')} aria-hidden="true" />
                         </button>
                         <button onClick={() => handleDelete(job.id)} disabled={deleting === job.id}
-                          aria-label={`Delete “${job.title}”`} title="Delete"
+                          aria-label={`Remove “${job.title}”`} title="Remove"
                           className={rowDangerClass}>
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </Td>
                   </tr>
+                  {open && (
+                    <tr className="border-t border-line bg-surface-2/50">
+                      <Td colSpan={4} className="max-w-0"><JobDetails job={job} /></Td>
+                    </tr>
+                  )}
+                  </Fragment>
                 );
               })
             )}

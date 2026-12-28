@@ -17,12 +17,12 @@ import {
   LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { signOutAndLeave } from '@/lib/auth/sign-out';
 import { useAuthStore, useJobsStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { Logo, LogoMark } from '@/components/brand/Logo';
-import { AIBadge, Badge } from '@/components/ui/primitives';
+import { AIBadge, Badge, Container, InlineAlert } from '@/components/ui/primitives';
 import { CAREER_TOOLS } from '@/components/layout/nav-config';
 
 type NavItem = {
@@ -54,7 +54,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { user, hydrated } = useAuthStore();
-  const { applications, savedJobIds } = useJobsStore();
+  const { applications, savedJobIds, closedSaves } = useJobsStore();
 
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
@@ -65,19 +65,6 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
   // notification feed yet, so a number there would be invented. Add one back
   // when a feed lands.
 
-  async function handleLogout() {
-    useAuthStore.getState().setUser(null);
-    try {
-      Object.keys(localStorage).forEach((k) => {
-        if (k.startsWith('sb-') || k.startsWith('supabase') || k.startsWith('rj44')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch { /* ignore */ }
-    try { await createClient().auth.signOut(); } catch { /* ignore */ }
-    window.location.replace('/login');
-  }
-
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const q = query.trim();
@@ -87,7 +74,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
   // Count unique ids: stores written before addApplication was idempotent
   // can hold duplicate rows.
   const appsCount = new Set(applications.map((a) => a.id)).size;
-  const savedCount = savedJobIds.length;
+  const savedCount = savedJobIds.length - closedSaves.length;
 
   const menu: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -214,14 +201,24 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
           )}
 
           <div className="member-sidebar-footer">
-            <button type="button" className="nav-item" onClick={handleLogout}>
+            <button type="button" className="nav-item" onClick={() => void signOutAndLeave('/login')}>
               <LogOut aria-hidden="true" />
               <span>Log out</span>
             </button>
           </div>
         </nav>
 
-        <div className="member-content">{children}</div>
+        <div className="member-content">
+          {hydrated && user?.suspended && (
+            <Container className="pt-6 print:hidden">
+              <InlineAlert tone="danger" title="Your account is suspended">
+                You can see your saved jobs and applications, but you can’t apply, upload a CV or use the AI tools. If you think this
+                is a mistake, <Link href="/contact" className="font-semibold underline underline-offset-4">write to us</Link>.
+              </InlineAlert>
+            </Container>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   );

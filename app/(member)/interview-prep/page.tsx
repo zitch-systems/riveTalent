@@ -80,7 +80,7 @@ export default function InterviewPrepPage() {
   async function generate() {
     if (!isLoggedIn()) { router.push('/login?next=/interview-prep'); return; }
     if (role.trim().length < 3) { toast('Enter a role (e.g. "Frontend Engineer")', 'error'); return; }
-    setLoading(true); setPrep(null);
+    setLoading(true);
     let message = 'The prep service did not respond. Try again in a minute.';
     try {
       const r = await fetch('/api/ai/interview-prep', {

@@ -40,6 +40,29 @@ it('renders employer HTML and entities as readable native text', () => {
     .toBe('Build & learn\nTeam 🚀');
 });
 
+it('leaves no tag behind when one tag is hidden inside another', () => {
+  expect(plainJobText('<p>Hi</p><<b>script>bad()')).not.toMatch(/<\w/);
+  expect(plainJobText('<p>Hi</p><scr<script>x</script>ipt>bad()')).not.toMatch(/<\w/);
+});
+
+it('drops a tag that was cut off at the end', () => {
+  for (const cut of ['<li', '<p da', '</div', '<a href="https://acme.example/jo', '<']) {
+    expect(plainJobText(`<p>Builds things.</p>${cut}`)).toBe('Builds things.');
+  }
+  expect(plainJobText('&lt;p&gt;Builds things.&lt;/p&gt;&lt;li')).toBe('Builds things.');
+  expect(plainJobText('Keep latency <x ms')).toBe('Keep latency <x ms');
+});
+
+it('strips tags from a description stored as escaped HTML', () => {
+  const stored = '&lt;div class=&quot;content-intro&quot;&gt;&lt;h2&gt;About us&lt;/h2&gt;&lt;p&gt;We hire.&amp;nbsp;Join.&lt;/p&gt;&lt;/div&gt;';
+  expect(plainJobText(stored)).toBe('About us\nWe hire. Join.');
+});
+
+it('keeps an escaped less-than sign that is not a tag', () => {
+  expect(plainJobText('<p>Keep latency &lt;100ms and uptime &gt;99%</p>')).toBe('Keep latency <100ms and uptime >99%');
+  expect(plainJobText('Latency &lt;100ms, errors &lt;1%')).toBe('Latency <100ms, errors <1%');
+});
+
 describe('timeAgo', () => {
   const now = Date.parse('2026-06-15T00:00:00Z');
   const ago = (ms: number) => new Date(now - ms).toISOString();
@@ -105,8 +128,8 @@ describe('unreadCount', () => {
 
 describe('referralLink', () => {
   it('builds the /r/ invite URL and encodes the code', () => {
-    expect(referralLink('RJ44ABCD')).toBe('https://remotejobs44.com/r/RJ44ABCD');
-    expect(referralLink('a b')).toBe('https://remotejobs44.com/r/a%20b');
+    expect(referralLink('RJ44ABCD')).toBe('https://www.rivetalent.com/r/RJ44ABCD');
+    expect(referralLink('a b')).toBe('https://www.rivetalent.com/r/a%20b');
   });
 });
 

@@ -43,19 +43,24 @@ export interface StorageAdmin {
 }
 
 /**
- * Remove all of `userId`'s files from `cvs` and `avatars`. Idempotent — a retry
- * after a partial failure just finds less to delete. Throws on any Storage
- * error, so callers can stop before deleting the account and let the user retry.
+ * Remove all of `userId`'s files from `cvs` and `avatars`, or only from
+ * `buckets`, leaving `keep` in place. Idempotent — a retry after a partial
+ * failure just finds less to delete. Throws on any Storage error, so callers
+ * can stop before deleting the account and let the user retry.
  */
-export async function removeUserFiles(admin: StorageAdmin, userId: string): Promise<{ removed: number }> {
+export async function removeUserFiles(
+  admin: StorageAdmin,
+  userId: string,
+  { buckets = USER_FILE_BUCKETS, keep }: { buckets?: readonly (typeof USER_FILE_BUCKETS)[number][]; keep?: string } = {},
+): Promise<{ removed: number }> {
   // The id becomes a path prefix. An empty or malformed one must never reach
   // list(): list('') is the bucket root, i.e. every user's files.
   if (!UUID_RE.test(userId)) throw new Error('removeUserFiles: user id is not a UUID');
 
   let removed = 0;
-  for (const bucket of USER_FILE_BUCKETS) {
+  for (const bucket of buckets) {
     const files = admin.storage.from(bucket);
-    const paths = await listFiles(files, bucket, userId);
+    const paths = (await listFiles(files, bucket, userId)).filter((path) => path !== keep);
     for (let i = 0; i < paths.length; i += REMOVE_BATCH) {
       const { error } = await files.remove(paths.slice(i, i + REMOVE_BATCH));
       if (error) throw new Error(`removeUserFiles: removing from ${bucket} failed: ${error.message}`);

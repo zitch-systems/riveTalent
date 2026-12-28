@@ -35,6 +35,9 @@ export async function GET() {
         .select('plan, billing, amount, commission_amount, commission_rate, status, created_at')
         .eq('agent_id', agentId).order('created_at', { ascending: false }).limit(20),
     ]);
+    // An error must not read as "nothing earned".
+    const failed = [clicksRes, signupsRes, summaryRes, breakdownRes, recentRes].find(r => r.error);
+    if (failed) throw failed.error;
 
     const summary = (Array.isArray(summaryRes.data) ? summaryRes.data[0] : summaryRes.data) ?? {};
     const breakdown = (breakdownRes.data ?? []) as Array<{ plan: string; count: number; gross: number; commission: number }>;

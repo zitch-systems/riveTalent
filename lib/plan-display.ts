@@ -7,8 +7,9 @@ import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/auth/free-trial'
 
 export { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS };
 
+/** "₦2,999", or "₦299.90" when there are kobo to show. */
 export function formatNaira(kobo: number): string {
-  return `₦${(kobo / 100).toLocaleString('en-NG')}`;
+  return `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 }
 
 export const PLAN_PRICE = {

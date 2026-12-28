@@ -11,6 +11,7 @@ interface SavedSearchState {
   items: SavedSearch[];
   add: (c: SearchCriteria) => void;
   remove: (id: string) => void;
+  clear: () => void;
 }
 
 export const useSavedSearches = create<SavedSearchState>()(
@@ -26,11 +27,15 @@ export const useSavedSearches = create<SavedSearchState>()(
           type: c.type,
           level: c.level,
           sort: c.sort,
+          workplace: c.workplace,
+          location: c.location?.trim(),
+          date: c.date,
           createdAt: new Date().toISOString(),
         };
         set((s) => ({ items: [item, ...s.items].slice(0, MAX) }));
       },
       remove: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),
+      clear: () => set({ items: [] }),
     }),
     { name: 'rj44-saved-searches', storage: createJSONStorage(() => persistentStorage) },
   ),

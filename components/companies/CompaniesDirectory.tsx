@@ -3,25 +3,19 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import { companySlug } from '@/lib/company-slug';
+import type { Company } from '@/lib/jobs/companies';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
 import { EmptyState } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
 import { SearchArt } from '@/components/brand/Illustrations';
 
-export interface Company {
-  name: string;
-  logo?: string;
-  jobCount: number;
-  categories: string[];
-  featured?: boolean;
-}
+const SHOWN = 60;
 
-// Client island for the companies directory. The full list is passed in from
-// the Server Component (already rendered into the initial HTML for SEO), so
-// this only owns the client-side search filter — no data fetching, no
-// loading skeleton, no empty-on-first-paint flash.
+/** The directory: every company is searched, a page of them is drawn at a time. */
 export function CompaniesDirectory({ companies }: { companies: Company[] }) {
   const [q, setQ] = useState('');
+  const [shown, setShown] = useState(SHOWN);
 
   const filtered = companies.filter(c =>
     !q || c.name.toLowerCase().includes(q.toLowerCase())
@@ -34,7 +28,7 @@ export function CompaniesDirectory({ companies }: { companies: Company[] }) {
       <div className="relative max-w-xl">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" aria-hidden="true" />
         <Input
-          value={q} onChange={e => setQ(e.target.value)}
+          value={q} onChange={e => { setQ(e.target.value); setShown(SHOWN); }}
           placeholder="Search companies…"
           aria-label="Search companies"
           className="h-12 pl-11 pr-12"
@@ -74,7 +68,14 @@ export function CompaniesDirectory({ companies }: { companies: Company[] }) {
             actions={q ? <Button variant="secondary" onClick={() => setQ('')}>Clear search</Button> : undefined}
           />
         ) : (
-          <CompanyList companies={filtered} />
+          <>
+            <CompanyList companies={filtered.slice(0, shown)} />
+            {filtered.length > shown && (
+              <div className="mt-6 flex justify-center">
+                <Button variant="secondary" onClick={() => setShown(shown + SHOWN)}>Show more companies</Button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </>
@@ -90,9 +91,7 @@ function CompanyList({ companies }: { companies: Company[] }) {
             href={`/companies/${companySlug(company.name)}`}
             className="group flex min-h-[72px] items-center gap-4 rounded-sm py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-md bg-navy text-lg font-extrabold text-white dark:bg-surface-3">
-              <span className="truncate px-1">{company.logo ?? company.name[0]}</span>
-            </span>
+            <CompanyLogo src={company.logo} company={company.name} size={44} decorative />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-md font-bold tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{company.name}</span>
               {company.categories.length > 0 && (

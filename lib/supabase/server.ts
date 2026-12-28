@@ -4,6 +4,10 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+// The database stops any query after 8 seconds. A request that takes longer than
+// this is stuck, and without a limit the page would wait minutes to say so.
+const db = { timeout: 15_000 };
+
 export async function createServerSupabaseClient() {
   // Next 15+ made cookies() async — must await before reading. The dozens
   // of callers across API routes and Server Components were updated to
@@ -13,6 +17,7 @@ export async function createServerSupabaseClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      db,
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -55,6 +60,7 @@ export function createAdminSupabaseClient(): SupabaseClient {
     );
   }
   _adminClient = createClient(url, key, {
+    db,
     auth: { autoRefreshToken: false, persistSession: false },
   });
   return _adminClient;

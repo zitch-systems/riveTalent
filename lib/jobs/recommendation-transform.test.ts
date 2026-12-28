@@ -18,7 +18,7 @@ describe('transformRecommendedJob', () => {
     expect(out.company).not.toBe('Acme');
     expect(out.applyUrl).toBeNull();
     expect(out.applyEmail).toBeNull();
-    expect(out.description).not.toMatch(/greenhouse\.io/);
+    expect(out.description).not.toContain('greenhouse.io');
     expect(out.description).not.toMatch(/jobs@acme\.com/);
     expect(out.description).not.toMatch(/acme/i);
     expect(out.title).not.toMatch(/acme/i);
@@ -27,6 +27,12 @@ describe('transformRecommendedJob', () => {
   it('documents why the name-only scrub is not enough', () => {
     // The previous implementation: removes the name, leaves the channels.
     expect(scrubCompanyMentions(row.description, row.company)).toMatch(/greenhouse\.io|@/);
+  });
+
+  it('goes by the posting date for "New" and shows a readable title', () => {
+    const old = { ...row, is_new: true, posted_at: new Date(Date.now() - 18 * 86_400_000).toISOString(), title: 'Sales &amp;  Support ' };
+    expect(transformRecommendedJob(old, true, true)).toMatchObject({ isNew: false, title: 'Sales & Support' });
+    expect(transformRecommendedJob({ ...old, posted_at: new Date().toISOString() }, true, true).isNew).toBe(true);
   });
 
   it('leaves everything intact for callers who may see the company and apply channel', () => {

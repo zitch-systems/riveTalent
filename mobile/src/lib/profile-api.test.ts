@@ -260,8 +260,8 @@ describe('uploadCv', () => {
     await expect(uploadCv('user-1', { uri: 'file:///cache/me.png', name: 'me.png', mimeType: 'image/png' }))
       .rejects.toMatchObject({ status: 400, message: 'Please choose a PDF or Word document.' });
 
-    mockFileSize = 6 * 1024 * 1024;
-    await expect(uploadCv('user-1', asset)).rejects.toMatchObject({ status: 400, message: 'File too large (max 5MB).' });
+    mockFileSize = 4 * 1024 * 1024 + 1;
+    await expect(uploadCv('user-1', asset)).rejects.toMatchObject({ status: 400, message: 'File too large (max 4 MB).' });
 
     expect(mockGetSession).not.toHaveBeenCalled();
     expect(mockFileUpload).not.toHaveBeenCalled();

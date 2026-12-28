@@ -36,10 +36,7 @@ const POSTS = [
   },
   {
     slug: 'remote-job-interview-tips',
-    title: '12 Remote Job Interview Tips That Actually Work',
-    // The article has six tips, so the card says so. `title` still feeds the
-    // Blog JSON-LD headline and changes with the post's metadata.
-    cardTitle: '6 Remote Job Interview Tips That Actually Work',
+    title: '6 Remote Job Interview Tips That Actually Work',
     excerpt: 'Video interviews are different from in-person ones. Here\'s how to prepare your setup, answer common remote-specific questions, and stand out.',
     date: '2026-01-10',
     readTime: '6 min read',
@@ -138,7 +135,7 @@ function FeaturedPost({ post }: { post: Post }) {
         <PostMeta post={post} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90" />
         <h2 className="mt-2 max-w-[22ch] text-balance text-display-2 font-extrabold">
           <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">
-            {post.cardTitle ?? post.title}
+            {post.title}
           </Link>
         </h2>
         <p className="mt-3 max-w-[62ch] text-pretty text-base leading-relaxed text-white/85 sm:text-md">{post.excerpt}</p>
@@ -163,7 +160,7 @@ function PostRow({ post }: { post: Post }) {
       <PostMeta post={post} className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-4" />
       <h2 className="mt-1.5 text-balance text-xl font-extrabold leading-snug tracking-[-0.025em] text-ink transition-colors group-hover:text-primary-ink">
         <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-canvas">
-          {post.cardTitle ?? post.title}
+          {post.title}
         </Link>
       </h2>
       <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-ink-3">{post.excerpt}</p>

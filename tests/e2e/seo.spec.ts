@@ -40,11 +40,11 @@ test.describe('SEO & Technical', () => {
     });
   }
 
-  // The sitemap is sharded (generateSitemaps): shards are <urlset> files at
-  // /sitemap/<id>.xml and the <sitemapindex> that links them lives at
-  // /sitemap-index.xml (robots.txt points there). /sitemap.xml is rewritten to
-  // the index. The <loc> host follows NEXT_PUBLIC_APP_URL, which differs per
-  // deploy (and is http://localhost:3000 in CI), so only the paths are asserted.
+  // The sitemap is split into files (lib/sitemap.ts): <urlset> files under
+  // /sitemap/ and the <sitemapindex> that links them at /sitemap-index.xml
+  // (robots.txt points there). /sitemap.xml is rewritten to the index. The
+  // <loc> host follows NEXT_PUBLIC_APP_URL, which differs per deploy (and is
+  // http://localhost:3000 in CI), so only the paths are asserted.
   test('sitemap index lists the shards', async ({ request }) => {
     const response = await request.get('/sitemap-index.xml');
     expect(response.status()).toBe(200);

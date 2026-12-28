@@ -24,6 +24,8 @@ describe('describeAuthCallbackError', () => {
   it('explains an expired or already-used link', () => {
     expect(describeAuthCallbackError('auth_callback_failed', 'Email link is invalid or has expired')).toMatch(/expired|already used/i);
     expect(describeAuthCallbackError('auth_callback_failed', 'Token has expired or is invalid')).toMatch(/expired|already used/i);
+    // What Supabase sends for one: the same code as a cancelled Google sign-in.
+    expect(describeAuthCallbackError('access_denied', 'Email link is invalid or has expired')).toMatch(/expired|already used/i);
   });
 
   it('handles the no_code / invalid flow-state case', () => {

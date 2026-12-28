@@ -20,6 +20,8 @@
 //   * app/api/admin/jobspy/search   — admin "list all jobs available" preview
 //   * app/admin/jobspy/page.tsx      — the admin JobSpy console
 
+import { guessCategory, guessLevel, guessType } from '@/lib/jobs/classify';
+
 const RAW_API_URL = (process.env.JOBSPY_API_URL ?? '').trim();
 const API_KEY     = (process.env.JOBSPY_API_KEY ?? '').trim();
 
@@ -158,7 +160,8 @@ export function jobSpySourceUrl(query: string): string {
 // it verbatim; otherwise we append the wrapper's conventional route.
 function resolveEndpoint(base: string): string {
   const trimmed = base.replace(/\/+$/, '');
-  if (/\/(search|jobs)/i.test(trimmed)) return trimmed;
+  // The path only: "https://jobspy.example.com" has "/jobs" in it too.
+  if (/\/(search|jobs)/i.test(trimmed.replace(/^https?:\/\/[^/]*/i, ''))) return trimmed;
   return `${trimmed}/api/v1/search_jobs`;
 }
 
@@ -307,9 +310,9 @@ export function normaliseJobSpyJob(j: any): JobSpyJob | null {
     title,
     company,
     location:    locationOf(j) || 'Worldwide',
-    type:        mapType(j.job_type ?? j.type ?? j.employment_type),
-    category:    mapCategory(`${title} ${textOf(j.category)} ${textOf(j.description).slice(0, 200)}`),
-    level:       mapLevel(title),
+    type:        guessType(textOf(j.job_type ?? j.type ?? j.employment_type), title),
+    category:    guessCategory(title, `${textOf(j.category)} ${textOf(j.description).slice(0, 200)}`),
+    level:       guessLevel(title),
     description: textOf(j.description ?? j.job_description).slice(0, 5000),
     applyUrl,
     salaryMin:   toAmount(j.min_amount ?? j.salary_min ?? j.min_salary),
@@ -411,36 +414,4 @@ function toIso(v: unknown): string {
     if (!isNaN(d.getTime())) return d.toISOString();
   }
   return new Date().toISOString();
-}
-
-function mapCategory(raw: unknown): string {
-  const r = textOf(raw).toLowerCase();
-  if (/product manager|product lead|product owner/.test(r)) return 'product';
-  if (/data science|data engineer|machine learning|ml engineer|analytics|data analyst/.test(r)) return 'data';
-  if (/marketing|seo|content|growth|brand|social media|copywriter/.test(r)) return 'marketing';
-  if (/finance|accounting|payroll|controller/.test(r)) return 'finance';
-  if (/sales|account exec|bdr|sdr|business dev/.test(r)) return 'sales';
-  if (/recruiter|talent|hr manager|people ops|human resources/.test(r)) return 'hr';
-  if (/legal|counsel|compliance|attorney/.test(r)) return 'legal';
-  if (/design|ux|ui|figma|graphic/.test(r)) return 'design';
-  if (/operations|ops|customer success/.test(r)) return 'operations';
-  if (/engineer|developer|software|devops|backend|frontend|fullstack|cloud|infrastructure|security/.test(r)) return 'engineering';
-  return 'other';
-}
-
-function mapLevel(title: unknown): string {
-  const t = textOf(title).toLowerCase();
-  if (/vp |chief|cto|ceo|coo|president|director/.test(t)) return 'executive';
-  if (/lead|staff|principal|head of/.test(t)) return 'lead';
-  if (/senior|sr\./.test(t)) return 'senior';
-  if (/junior|jr\.?|entry|graduate|intern/.test(t)) return 'entry';
-  return 'mid';
-}
-
-function mapType(raw: unknown): string {
-  const t = textOf(raw).toLowerCase();
-  if (/part.?time/.test(t)) return 'part-time';
-  if (/contract|freelance|temporary/.test(t)) return 'contract';
-  if (/intern/.test(t)) return 'internship';
-  return 'full-time';
 }

@@ -7,19 +7,21 @@
 // Supabase session (`hydrated`), bounce signed-out visitors to /login with a
 // `next` param so they return after authenticating.
 import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
 
 export function useMemberGate(): { ready: boolean } {
   const router = useRouter();
-  const pathname = usePathname();
   const { user, hydrated } = useAuthStore();
 
   useEffect(() => {
     if (hydrated && !user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname || '/dashboard')}`);
+      // Read here rather than from hooks: emails link to parts of a page
+      // (/profile/billing#emails), and only the address bar has the hash.
+      const { pathname, search, hash } = window.location;
+      router.replace(`/login?next=${encodeURIComponent(pathname + search + hash)}`);
     }
-  }, [hydrated, user, pathname, router]);
+  }, [hydrated, user, router]);
 
   return { ready: hydrated && !!user };
 }

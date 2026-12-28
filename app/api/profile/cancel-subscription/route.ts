@@ -10,6 +10,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase/server';
 import { disablePaystackSubscription } from '@/lib/paystack/disable-subscription';
+import { logError } from '@/lib/log';
 
 export async function POST() {
   const supabase = await createServerSupabaseClient();
@@ -17,14 +18,21 @@ export async function POST() {
   if (error || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const admin = createAdminSupabaseClient();
-  const { data: sub } = await admin
+  const { data: sub, error: readError } = await admin
     .from('subscriptions')
-    .select('plan,status,paystack_subscription_code,paystack_email_token,paystack_customer_code,current_period_end')
+    .select('plan,billing,status,paystack_subscription_code,paystack_email_token,paystack_customer_code,current_period_end')
     .eq('user_id', user.id)
     .maybeSingle();
 
+  if (readError) {
+    logError({ event: 'subscription.cancel.read_failed', user_id: user.id, error: readError.message });
+    return NextResponse.json({ error: 'Your subscription was not cancelled. Please try again.' }, { status: 500 });
+  }
   if (!sub) {
     return NextResponse.json({ error: 'No active subscription to cancel' }, { status: 404 });
+  }
+  if (sub.billing === 'daily') {
+    return NextResponse.json({ error: 'A Day Pass is a one-time payment. It ends by itself.' }, { status: 400 });
   }
   if (sub.status === 'cancelled') {
     return NextResponse.json({ error: 'Subscription is already cancelled' }, { status: 400 });
@@ -38,9 +46,13 @@ export async function POST() {
   // Mark cancelled locally regardless of Paystack call outcome. The user
   // keeps Pro access until current_period_end (handled by the existing
   // expire-daily cron). This is the same as Netflix-style cancellation.
-  await admin.from('subscriptions')
+  const { error: updateError } = await admin.from('subscriptions')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('user_id', user.id);
+  if (updateError) {
+    logError({ event: 'subscription.cancel.update_failed', user_id: user.id, paystack: paystack.status, error: updateError.message });
+    return NextResponse.json({ error: 'Your subscription was not cancelled. Please try again.' }, { status: 500 });
+  }
 
   return NextResponse.json({
     success: true,

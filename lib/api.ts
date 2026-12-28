@@ -121,41 +121,40 @@ export const jobsApi = {
 };
 
 // ── Applications ───────────────────────────────────────────────────────────
+/**
+ * An answer from /api/applications that was not a success. `code` is
+ * the server's own when it gives one (see app/api/applications/route.ts), or
+ * 'unavailable' when it failed or could not be reached.
+ */
+async function askApplications(path: string, init?: RequestInit): Promise<any> {
+  const unreachable = 'Could not reach the server. Check your connection and try again.';
+  const fail = (message: string, code?: string) => Object.assign(new Error(message), { code });
+  let res: Response;
+  try {
+    res = await fetch(path, { signal: AbortSignal.timeout(20_000), ...init });
+  } catch {
+    throw fail(unreachable, 'unavailable');
+  }
+  const data = await res.json().catch(() => null); // a gateway error is an HTML page
+  if (res.ok && data) return data;
+  throw fail(data?.error ?? unreachable, data?.code ?? (res.status >= 500 ? 'unavailable' : undefined));
+}
+
 export const applicationsApi = {
-  async apply(jobId: string, cvUrl?: string): Promise<Application & { applyUrl?: string; applyEmail?: string }> {
-    if (typeof window !== 'undefined') {
-      const res = await fetch('/api/applications', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId, autoApplied: !!cvUrl }),
-      });
-      const data = await res.json();
-      if (res.ok && data.application) return data.application;
-      throw new Error(data.error ?? 'Failed to apply');
-    }
-    throw new Error('apply must be called client-side');
+  async apply(jobId: string): Promise<Application & { applyUrl?: string; applyEmail?: string }> {
+    const data = await askApplications('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId }),
+    });
+    return data.application;
   },
 
   async getChannel(jobId: string): Promise<{ applyUrl?: string; applyEmail?: string }> {
-    if (typeof window !== 'undefined') {
-      const res = await fetch(`/api/applications?channel=${encodeURIComponent(jobId)}`);
-      const data = await res.json();
-      if (res.ok) {
-        return {
-          applyUrl: data.applyUrl ?? undefined,
-          applyEmail: data.applyEmail ?? undefined,
-        };
-      }
-      throw new Error(data.error ?? 'Failed to load application link');
-    }
-    throw new Error('getChannel must be called client-side');
+    const data = await askApplications(`/api/applications?channel=${encodeURIComponent(jobId)}`);
+    return { applyUrl: data.applyUrl ?? undefined, applyEmail: data.applyEmail ?? undefined };
   },
 };
-
-// companiesApi removed — no callers. The /companies page reads
-// /api/companies directly via fetch, and /companies/[slug] does its
-// own server-side aggregation. The mock-only stub here was dead code
-// dating to before the real API existed.
 
 // ── Admin ──────────────────────────────────────────────────────────────────
 export const adminApi = {

@@ -30,11 +30,37 @@ export interface Faq {
   a: string;
 }
 
+// Country and region pages: jobs whose location names the place, then worldwide
+// ones (placeListing in lib/jobs/landing.ts).
+function placeFaqs(label: string): Faq[] {
+  const worldwide = label === 'Worldwide';
+  return [
+    {
+      q: worldwide ? 'Can I apply from any country?' : `Can I apply from ${label}?`,
+      a: 'A location match is not proof of eligibility. Read the employer posting for allowed hiring countries and any local requirements before applying.',
+    },
+    {
+      q: worldwide ? 'Does remote always mean worldwide?' : `Does remote mean worldwide for ${label} roles?`,
+      a: 'No. Remote roles may restrict applicants to specific countries or timezones. The job detail shows the listed location and flags missing hiring-country information.',
+    },
+    {
+      q: 'Which jobs are on this page?',
+      a: worldwide
+        ? 'Remote jobs whose listed location says worldwide or work from anywhere. They come from company hiring boards and job feeds.'
+        : `Remote jobs whose listed location names ${label} or a place in it, then jobs listed as worldwide. They come from company hiring boards and job feeds.`,
+    },
+    {
+      q: 'How can I check if a role is still open?',
+      a: 'Open the employer application posting to confirm that the role is still accepting applications. Feed updates can lag changes on employer sites.',
+    },
+  ];
+}
+
 const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
   category: (label) => [
     {
       q: `Can I work remotely in ${label} from Africa?`,
-      a: `Yes. Most companies hiring remotely for ${label} roles accept candidates from any timezone, including Nigeria, Kenya, South Africa, Ghana and other African markets. Many list "Worldwide" or "EMEA" explicitly; others overlap with European or US business hours. Use the Country and Region filters on /jobs to find roles that accept your location.`,
+      a: `It depends on the employer. Some hire from anywhere, others only from certain countries or time zones, so check each posting. The Country and Region filters on /jobs find listings whose location names your place.`,
     },
     {
       q: `How much do remote ${label} jobs pay?`,
@@ -42,7 +68,7 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `What companies are hiring remote ${label} right now?`,
-      a: `We aggregate from Remotive, RemoteOK, Arbeitnow, Jobicy, Findwork, Greenhouse, Lever, Ashby, Workable and Google Jobs. The live list above shows the latest roles; Pro members see each employer's name and can browse /companies for the employer directory.`,
+      a: `The list above shows recent ${label} roles, collected from companies' own hiring boards and from job feeds. Pro members see each employer's name and can browse /companies for the employer directory.`,
     },
     {
       q: `How do I apply for remote ${label} jobs through RiveTalent AI?`,
@@ -53,7 +79,7 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
   skill: (label) => [
     {
       q: `Which companies hire remote ${label} engineers?`,
-      a: `Both well-known remote-first companies and smaller startups post ${label} roles remotely. We aggregate from public job feeds and direct company ATS boards, and the list refreshes automatically several times a day.`,
+      a: `This page picks jobs by words in the title and, for many skills, in the description. They come from companies' own hiring boards, re-read in turns every 15 minutes, and from job feeds, read once a day. Pro members see each employer's name.`,
     },
     {
       q: `What's the typical salary for a remote ${label} role?`,
@@ -61,79 +87,45 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `Can I get a ${label} job without a CS degree?`,
-      a: `Yes — most companies prioritise demonstrated experience over credentials. A solid portfolio (GitHub, side projects), a focused CV, and 1-2 referrals usually outweigh a degree. The AI CV review (on every account: 1 review a day free, 20 a day on a Day Pass or Pro) points out gaps and ATS keywords your CV is missing.`,
+      a: `It depends on the employer. Some ask for a degree and others accept experience instead, so read the requirements. A portfolio, a focused CV and referrals can help. The AI CV review (on every account: 1 review a day free, 20 a day on a Day Pass or Pro) points out gaps and ATS keywords your CV is missing.`,
     },
     {
       q: `What level of experience do remote ${label} jobs require?`,
-      a: `Listings range from junior (0-2 years) to staff/principal (8+ years). Use the Level filter on /jobs to match your seniority. Most listings explicitly state required experience in the body.`,
+      a: `It differs from posting to posting. Use the Level filter on /jobs to match your seniority, and check the experience each posting asks for.`,
     },
   ],
 
-  country: (label) => [
-    {
-      q: `Are remote jobs from ${label} legitimate?`,
-      a: `Yes when you apply through verified ATS feeds (Greenhouse, Lever, Ashby, Workable) or aggregators we've vetted. We flag suspicious patterns at ingest (Telegram/WhatsApp apply requests, MLM signals, "earn $5k/week" claims) so they don't reach the public board.`,
-    },
-    {
-      q: `How do international companies pay people in ${label}?`,
-      a: `Most pay via Wise, Deel, Remote.com, Payoneer or direct USD/EUR bank transfer to a local USD-domiciled account. Wise and Deel are the most popular options for African remote workers — both let you receive USD and convert to local currency at near-interbank rates.`,
-    },
-    {
-      q: `What's the timezone overlap between ${label} and US/EU companies?`,
-      a: `${label}-based candidates overlap meaningfully with European mornings/afternoons (CET/GMT/UTC) and US Eastern mornings (EST). Most async-remote companies require 3-4 hours of overlap; some are fully async. Listings on /jobs/country/${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')} surface the timezone requirement when the upstream feed exposes it.`,
-    },
-    {
-      q: `Do I need a visa to work remotely for a US/EU company from ${label}?`,
-      a: `No. Remote roles are typically classified as contractor relationships (1099-equivalent in the US, freelance in EU), so no work visa is required. You handle your own tax registration locally. Some employers offer a "EOR" (employer-of-record) arrangement via Deel or Remote.com that adds local payroll/benefits handling.`,
-    },
-  ],
+  country: placeFaqs,
 
-  region: (label) => [
-    {
-      q: `Which countries does the "${label}" filter cover?`,
-      a: `The ${label} filter surfaces jobs whose listed location includes any major country in the region. We update the region keyword map regularly — see /jobs/region/${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')} for the live list.`,
-    },
-    {
-      q: `Are jobs in ${label} open to candidates from other regions?`,
-      a: `Many are — most "${label}" listings explicitly accept worldwide candidates and just note ${label} as the preferred-overlap region. Use the Country filter on /jobs for stricter geographic eligibility.`,
-    },
-    {
-      q: `What's the typical timezone for ${label} roles?`,
-      a: `${label} roles usually expect 3-5 hours of overlap with the region's business hours. The exact window is in each job's body. If a posting is "async" or "fully remote", overlap requirements are minimal.`,
-    },
-    {
-      q: `Are these jobs paid in local currency?`,
-      a: `Usually no — most remote roles pay in USD, EUR or GBP regardless of region. Some ${label} employers pay in local currency; the listing specifies when it does. Most international payment platforms (Wise, Deel, Payoneer) handle currency conversion automatically.`,
-    },
-  ],
+  region: placeFaqs,
 
   timezone: (label) => [
     {
-      q: `Why filter by ${label}?`,
-      a: `Some companies require live overlap with a specific timezone for sync meetings, on-call rotations, or customer support. Filtering by ${label} pulls jobs whose listing explicitly mentions that timezone window — useful when your sleep schedule has hard constraints.`,
+      q: `Which jobs are on the ${label} page?`,
+      a: `Remote jobs whose listed location names ${label}, or a country or city that keeps its hours, then jobs listed as worldwide. The location is not a promise about working hours, so check the posting.`,
     },
     {
-      q: `Are jobs in this timezone "9-to-5 in ${label}" or just overlap-friendly?`,
-      a: `Both. Some listings require strict ${label} business hours (typically 9am-5pm local); others ask for 3-4 hours of overlap and otherwise let you set your own schedule. The job body specifies which.`,
+      q: `Do these roles require ${label} business hours?`,
+      a: `It depends on the employer. Some ask you to work set hours and others only need a few hours of overlap. The posting is the place to check.`,
     },
     {
       q: `Can I apply from outside ${label}?`,
-      a: `Often yes — many roles allow applicants from any country as long as they can overlap with the listed timezone window. Use the Country and Timezone filters on /jobs together, and check each posting for the countries it hires from.`,
+      a: `It depends on the employer. Some hire from any country if your hours fit, and others only from named countries. Check each posting for the countries it hires from.`,
     },
     {
-      q: `Are async-friendly jobs included in the ${label} filter?`,
-      a: `When the job description mentions ${label} as a preferred or overlap timezone, yes. Fully-async roles with no timezone requirement appear under /jobs/region/worldwide instead.`,
+      q: `Are async-friendly jobs included in the ${label} list?`,
+      a: `The list is chosen by location, not by how a team works. An async role appears if its location names a matching place or says it hires worldwide.`,
     },
   ],
 
   industry: (label) => [
     {
       q: `What kinds of roles are in remote ${label} jobs?`,
-      a: `${label} companies hire across engineering, design, product, marketing, finance, ops and sales — same shape as any tech company. ${label}-specific roles also show up (compliance, risk, integrations). Use the category filters on /jobs to narrow by function.`,
+      a: `This page picks jobs by words in the title and, for some industries, in the description, so it can mix different functions. Use the category filters on /jobs to narrow by function.`,
     },
     {
       q: `Are remote ${label} jobs at startups or established companies?`,
-      a: `Both. We surface roles at early-stage startups, growth-stage scale-ups and large public ${label} companies. Pro members see the company name on every listing, so you can check its size and stage before applying.`,
+      a: `It varies from job to job. Pro members see the employer's name, so you can check its size and stage before applying.`,
     },
     {
       q: `Do remote ${label} jobs require domain-specific experience?`,
@@ -141,14 +133,14 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `What companies hire remote in ${label}?`,
-      a: `See the live list on the page above (Pro members see each employer's name). We aggregate from Remotive, RemoteOK, Jobicy, Greenhouse, Lever, Ashby and Workable — the active employer set refreshes automatically several times a day.`,
+      a: `Pro members see each employer's name. Listings come from companies' own hiring boards, re-read in turns every 15 minutes, and from job feeds, read once a day.`,
     },
   ],
 
   city: (label) => [
     {
       q: `Can companies based outside ${label} hire me as a remote worker?`,
-      a: `Yes. Most "Worldwide" or "remote-friendly" listings accept ${label}-based candidates as contractors. The country and region overlap rules from the surrounding country still apply.`,
+      a: `Some can. This page lists remote jobs whose location names ${label}, then the country, then jobs listed as worldwide. A location match is not proof that you are eligible, so check each posting.`,
     },
     {
       q: `How do international companies pay ${label}-based remote workers?`,
@@ -166,23 +158,5 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
 };
 
 export function buildSliceFaqs(type: SliceType, label: string): Faq[] {
-  if (type === 'country' || type === 'region') return [
-    {
-      q: `Can I apply from ${label}?`,
-      a: `A location match is not proof of eligibility. Read the employer posting for allowed hiring countries and any local requirements before applying from ${label}.`,
-    },
-    {
-      q: `Does remote mean worldwide for ${label} roles?`,
-      a: 'No. Remote roles may restrict applicants to specific countries or timezones. The job detail shows the listed location and flags missing hiring-country information.',
-    },
-    {
-      q: 'Where do the listings come from?',
-      a: 'Listings come from employer ATS boards and external feeds. Each job detail shows its source category so you can check the original posting.',
-    },
-    {
-      q: 'How can I check if a role is still open?',
-      a: 'Open the employer application posting to confirm that the role is still accepting applications. Feed updates can lag changes on employer sites.',
-    },
-  ];
   return TEMPLATES[type](label);
 }

@@ -11,7 +11,7 @@ import { MarketingHero } from '@/components/marketing/MarketingHero';
 const URL = 'https://www.rivetalent.com/contact';
 
 export const metadata: Metadata = {
-  title: 'Contact RiveTalent AI',
+  title: { absolute: 'Contact RiveTalent AI' },
   description: 'Have a question, feedback, or need help? Reach the RiveTalent AI team. We respond within 24–48 hours.',
   alternates: { canonical: URL },
   openGraph: {

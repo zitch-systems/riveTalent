@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const res = await fetch(YC_API, {
-      headers: { 'User-Agent': 'RemoteJobs44/1.0' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RiveTalentAI/1.0; +https://www.rivetalent.com)' },
       next: { revalidate: 3600 },
     });
     if (!res.ok) throw new Error(`YC API error: ${res.status}`);

@@ -198,16 +198,16 @@ export function welcomeEmail(name: string) {
     subject: 'Welcome to RiveTalent AI 🌍',
     html: shell({
       title: 'Welcome to RiveTalent AI',
-      preview: '70,000+ remote jobs in one place — here’s how to get started.',
+      preview: 'Remote jobs in one place — here’s how to get started.',
       eyebrow: 'Your global remote career starts here',
       body: `
             <h1 style="margin:0 0 14px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Welcome, ${safeName}! 👋</h1>
-            <p style="margin:0 0 24px;color:${C.body};font-size:15px;line-height:1.65;">You’re now part of RiveTalent AI — your platform for finding the best remote jobs worldwide.</p>
+            <p style="margin:0 0 24px;color:${C.body};font-size:15px;line-height:1.65;">You’re now part of RiveTalent AI — your place to find remote jobs from around the world.</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.blueTint};border-radius:10px;margin:0 0 28px;">
               <tr><td style="padding:20px 22px;font-family:${FONT};">
                 <div style="margin:0 0 10px;color:${C.blue};font-weight:700;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;">What you can do for free</div>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${['Browse 70,000+ remote jobs', 'Save your favourite listings', 'Explore company profiles'].map(item => `                  <tr>
+${['Browse remote jobs', 'Save your favourite listings', 'Use CV review, interview prep and the application tracker'].map(item => `                  <tr>
                     <td width="22" style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.blue};vertical-align:top;">&#10003;</td>
                     <td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.blueInk};">${item}</td>
                   </tr>`).join('\n')}
@@ -285,66 +285,66 @@ export function paymentFailedEmail(name: string, planLabel: string) {
   };
 }
 
-export function jobAlertEmail(
-  name: string,
-  jobs: Array<{ title: string; company: string; location: string; id: string }>,
-  // Signed one-click link from lib/email/unsubscribe.ts. Null when no signing
-  // key is configured, in which case we fall back to the (login-gated)
-  // /profile link rather than printing a URL that would 400.
-  unsubscribeLink?: string | null,
-) {
-  // Each value is ATS-supplied (title / company / location) or
-  // user-supplied (name) — they MUST be escaped before splicing into
-  // the HTML template. j.id is treated as URL-safe since it's UUID-
-  // validated upstream but we still escape it as defense-in-depth.
-  const safeName = escapeHtml(name);
+export interface AlertMatches {
+  /** What the alert asks for, such as "Engineering: react, senior". */
+  label: string;
+  /** The same search on the site. */
+  path: string;
+  jobs: Array<{ id: string; title: string; company: string | null; location: string | null }>;
+  /** There are more matches than the jobs listed. */
+  more: boolean;
+}
+
+/**
+ * New jobs for one member, with a section for each alert that found something.
+ * `unsubscribeLink` is the signed link from lib/email/unsubscribe.ts, null when
+ * no signing key is configured.
+ */
+export function jobAlertEmail(name: string, alerts: AlertMatches[], unsubscribeLink: string | null) {
+  // Titles, companies and locations come from job boards and the name from the
+  // member, so all of them are escaped.
+  const jobs     = alerts.flatMap(a => a.jobs);
   const total    = jobs.length;
+  const alertsOf = `alert${alerts.length === 1 ? '' : 's'}`;
 
-  // The old template sliced to 5 while the subject and lead line both quoted
-  // the full match count, so a 10-match alert advertised ten jobs and showed
-  // five with nothing to explain the gap. Show six and account for the rest.
-  const SHOWN  = 6;
-  const shown  = jobs.slice(0, SHOWN);
-  const hidden = Math.max(0, total - shown.length);
-
-  const jobCards = shown.map(j => `
+  const sections = alerts.map(alert => `
+            <h2 style="margin:24px 0 12px;color:${C.ink};font-size:16px;line-height:1.35;font-weight:700;">${escapeHtml(alert.label)}</h2>${
+    alert.jobs.map(j => `
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.panel};border:1px solid ${C.hairline};border-radius:10px;margin:0 0 10px;">
               <tr><td style="padding:14px 16px;font-family:${FONT};">
                 <a href="${APP_URL}/jobs/${encodeURIComponent(j.id)}" style="color:${C.ink};font-size:15px;font-weight:700;line-height:1.35;text-decoration:none;">${escapeHtml(j.title)}</a>
-                <div style="margin-top:4px;color:${C.muted};font-size:13px;line-height:1.45;">${escapeHtml(j.company)} · ${escapeHtml(j.location)}</div>
+                <div style="margin-top:4px;color:${C.muted};font-size:13px;line-height:1.45;">${[j.company, j.location].filter(Boolean).map(escapeHtml).join(' · ')}</div>
               </td></tr>
-            </table>`).join('');
+            </table>`).join('')}
+            <div style="margin:16px 0 0;">
+              ${button(escapeHtml(`${APP_URL}${alert.path}`), 'See all matches →')}
+            </div>`).join('');
 
   // Lead with the strongest match instead of a count. "5 new remote jobs
   // matching your interests" is the same subject every day and reads as
-  // batch mail; the role title is the thing that earns the open. Also fixes
-  // the "1 new remote jobs" plural bug the count-only subject had.
-  const topTitle = subjectSafe(shown[0]?.title ?? '');
+  // batch mail; the role title is the thing that earns the open.
+  const topTitle = subjectSafe(jobs[0].title);
   const subject =
-    total === 0 || !topTitle ? 'New remote jobs matching your alert'
-    : total === 1            ? `New remote job: ${topTitle}`
+    !topTitle     ? 'New remote jobs matching your alert'
+    : total === 1 ? `New remote job: ${topTitle}`
     : `${topTitle} + ${total - 1} more remote job${total - 1 === 1 ? '' : 's'}`;
 
-  const lead = total === 1
-    ? 'A new remote job was posted that matches your alert:'
-    : `${total} new remote jobs were posted that match your alert:`;
+  const lead =
+    alerts.some(a => a.more) ? `Here are the ${total} newest remote jobs that match your ${alertsOf}.`
+    : total === 1            ? 'A new remote job matches your alert.'
+    : `${total} new remote jobs match your ${alertsOf}.`;
 
   return {
     subject,
     html: shell({
       title: 'New remote jobs for you',
-      preview: shown.slice(0, 3).map(j => subjectSafe(j.title, 44)).filter(Boolean).join(' · ')
+      preview: jobs.slice(0, 3).map(j => subjectSafe(j.title, 44)).filter(Boolean).join(' · ')
         || 'New remote jobs matching your alert.',
       eyebrow: 'Job alert',
       body: `
-            <h1 style="margin:0 0 8px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Hi ${safeName},</h1>
-            <p style="margin:0 0 22px;color:${C.body};font-size:15px;line-height:1.6;">${lead}</p>
-${jobCards}${hidden > 0 ? `
-            <p style="margin:14px 0 0;color:${C.muted};font-size:13px;line-height:1.5;">…and ${hidden} more match${hidden === 1 ? '' : 'es'} waiting for you.</p>` : ''}
-            <div style="margin:28px 0 0;">
-              ${button(`${APP_URL}/jobs`, hidden > 0 ? `View all ${total} matches →` : 'View all jobs →')}
-            </div>`,
-      footer: `<div>You’re receiving this because you have job alerts enabled. <a href="${APP_URL}/profile" style="color:${C.muted};text-decoration:underline;">Manage alerts</a>${
+            <h1 style="margin:0 0 8px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Hi ${escapeHtml(name)},</h1>
+            <p style="margin:0;color:${C.body};font-size:15px;line-height:1.6;">${lead}</p>${sections}`,
+      footer: `<div>You’re receiving this because you have job alerts enabled. <a href="${APP_URL}/alerts" style="color:${C.muted};text-decoration:underline;">Manage alerts</a>${
         unsubscribeLink
           ? ` · <a href="${escapeHtml(unsubscribeLink)}" style="color:${C.muted};text-decoration:underline;">Unsubscribe</a>`
           : ''
@@ -377,6 +377,23 @@ export function adminLoginCodeEmail(code: string, ttlMinutes = 10) {
             </table>
             <p style="margin:0;color:${C.body};font-size:14px;line-height:1.6;">If you didn’t try to sign in, ignore this email and consider changing the admin password.</p>`,
       footer: '<div>This is an automated security message — nobody from RiveTalent AI will ever ask you for this code.</div>',
+    }),
+  };
+}
+
+/** Sent when an admin resets someone's password. The link works once. */
+export function passwordResetEmail(url: string) {
+  return {
+    subject: 'Reset your RiveTalent AI password',
+    html: shell({
+      title: 'Reset your password',
+      preview: 'Choose a new password for your RiveTalent AI account.',
+      eyebrow: 'Reset your password',
+      body: `
+            <h1 style="margin:0 0 14px;color:${C.ink};font-size:22px;line-height:1.3;font-weight:700;">Choose a new password</h1>
+            <p style="margin:0 0 24px;color:${C.body};font-size:15px;line-height:1.65;">Our support team sent you this link so you can get back into your account. It works once and stops working after an hour.</p>
+            ${button(escapeHtml(url), 'Set a new password')}
+            <p style="margin:24px 0 0;color:${C.body};font-size:14px;line-height:1.6;">Didn’t ask for this? You can ignore it. Your password stays the same until you use the link.</p>`,
     }),
   };
 }

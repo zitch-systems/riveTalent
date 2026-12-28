@@ -12,21 +12,10 @@ const storage = () =>
     ? localStorage
     : { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 
-// Reset the jobs/applications store when the signed-in user changes (or signs out).
-// Declared up top because useAuthStore.setUser needs to call it. Using getState()
-// is safe since useJobsStore is defined below in the same module — by the time
-// setUser fires at runtime the store exists.
-function resetJobsStoreForNewUser() {
-  // Lazy reference to avoid TDZ during module init.
-  const jobs = (useJobsStore as any)?.getState?.();
-  if (jobs?.reset) jobs.reset();
-}
-
 // ── Auth Store ──────────────────────────────────────────────────────────────
 interface AuthState {
   user: User | null;
   token: string | null;
-  dailyAppsUsed: number;
   // True after Header's syncAuth has confirmed the persisted user matches a
   // real Supabase session (or cleared it). Until then, persisted role/plan
   // might be from a *previous* account on this browser, so role-dependent UI
@@ -38,7 +27,6 @@ interface AuthState {
   setUser:    (user: User | null) => void;
   setHydrated:(v: boolean) => void;
   updateUser: (patch: Partial<User>) => void;
-  incrementDailyApp: () => void;
   // Selectors (functions so they always read latest state)
   isLoggedIn: () => boolean;
   isPro:      () => boolean;
@@ -51,54 +39,30 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user:  null,
       token: null,
-      dailyAppsUsed: 0,
       hydrated: false,
 
       login:      (user, token) => set({ user, token, hydrated: true }),
       logout:     () => {
-        // Wipe in-memory + persisted state from BOTH stores. The previous
-        // version called resetJobsStoreForNewUser() (which only clears
-        // useJobsStore in-memory) but didn't wipe the auth localStorage —
-        // any caller using store.logout() without doing its own cleanup
-        // left rj44-auth around for the next user on this device.
-        resetJobsStoreForNewUser();
-        set({ user: null, token: null, dailyAppsUsed: 0, hydrated: true });
-        try {
-          localStorage.removeItem('rj44-auth');
-          localStorage.removeItem('rj44-jobs');
-        } catch {}
+        // Wipe in-memory + persisted state from BOTH stores, so nothing is
+        // left for the next person on this device.
+        useJobsStore.getState().reset();
+        set({ user: null, token: null, hydrated: true });
+        try { localStorage.removeItem('rj44-auth'); } catch {}
       },
       setHydrated:(v) => set({ hydrated: v }),
-      setUser:    (user) => set((s) => {
-        // Only reset jobs / dailyAppsUsed when the user GENUINELY switched
-        // accounts (both prev AND next are non-null, AND ids differ). The
-        // previous version also reset on (prev=A, next=null) and
-        // (prev=null, next=A) which wiped applications every time a
-        // transient auth blip caused setUser(null) — that's why users
-        // reported "applied 10 jobs then upgraded → counter shows 0".
+      setUser:    (user) => {
+        // Saved jobs and applications belong to one account. Clear them when
+        // someone else signs in, however the last person left: their session
+        // may have ended on another device, or Google may have brought the new
+        // person straight back without passing through /login.
         //
-        // Real account switches (user A logs out → user B logs in on the
-        // same device) are handled by login/register's explicit
-        // localStorage.removeItem('rj44-jobs') call BEFORE setUser, AND
-        // by the prev=A → next=B branch below.
-        //
-        // The pure logout path (setUser(null)) does NOT reset here — it
-        // goes through handleLogout which clears localStorage explicitly.
-        const prevId = s.user?.id ?? null;
-        const nextId = user?.id ?? null;
-        const realAccountSwitch = !!(prevId && nextId && prevId !== nextId);
-        if (realAccountSwitch) resetJobsStoreForNewUser();
-        return {
-          user,
-          hydrated: true, // any explicit setUser counts as a confirmed sync
-          dailyAppsUsed: realAccountSwitch
-            ? 0
-            : (user?.plan === 'daily' && s.user?.plan !== 'daily' ? 0 : s.dailyAppsUsed),
-        };
-      }),
+        // setUser(null) clears nothing. A slow or failed session check calls
+        // it too, and wiping there made people's applied jobs read 0.
+        if (user) useJobsStore.getState().claim(user.id, get().user?.id ?? null);
+        set({ user, hydrated: true }); // any explicit setUser counts as a confirmed sync
+      },
       updateUser: (patch) =>
         set((s) => ({ user: s.user ? { ...s.user, ...patch } : null })),
-      incrementDailyApp: () => set((s) => ({ dailyAppsUsed: s.dailyAppsUsed + 1 })),
 
       isLoggedIn: () => !!get().user,
       isPro:      () => ['daily', 'pro', 'admin'].includes(get().user?.plan ?? ''),
@@ -110,17 +74,16 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(storage),
       // skipHydration: true means Zustand will NOT auto-read localStorage
       // at module-load time on the client. Both SSR and the first client
-      // render see the empty default state (user: null, dailyAppsUsed: 0)
-      // — preventing the hydration mismatch where logged-in JobCard
-      // headers, BottomNav badges and JobActionsCard "Apply" buttons
-      // diverged between the server HTML (logged-out look) and the first
-      // client render (logged-in look from localStorage). AuthSyncProvider
-      // explicitly calls useAuthStore.persist.rehydrate() after mount.
+      // render see the empty default state (user: null) — preventing the
+      // hydration mismatch where logged-in JobCard headers, BottomNav badges
+      // and JobActionsCard "Apply" buttons diverged between the server HTML
+      // (logged-out look) and the first client render (logged-in look from
+      // localStorage). AuthSyncProvider explicitly calls
+      // useAuthStore.persist.rehydrate() after mount.
       skipHydration: true,
       partialize: (state) => ({
         user: state.user,
         token: state.token,
-        dailyAppsUsed: state.dailyAppsUsed,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) state.hydrated = false;
@@ -166,24 +129,36 @@ export const useUIStore = create<UIState>((set) => ({
 
 // ── Jobs / Saved Store ────────────────────────────────────────────────────────
 interface JobsState {
+  /** The account this data belongs to; null until someone signs in. */
+  ownerId:       string | null;
   savedJobIds:   string[];
+  /** The saved jobs that can no longer be opened, with their titles. */
+  closedSaves:   { id: string; title: string }[];
   applications:  Application[];
   savedFilters:  SearchFilters;
   toggleSave:    (id: string) => boolean;
   isSaved:       (id: string) => boolean;
   addApplication:(app: Application) => void;
+  updateApplication:(id: string, changes: Partial<Application>) => void;
   hasApplied:    (jobId: string) => boolean;
   setSavedFilters:(f: SearchFilters) => void;
   /** Replace the saved set wholesale — used by the AuthSync hydrate
    *  call to merge the server-side `saved_jobs` table into Zustand. */
-  setSavedJobIds:(ids: string[]) => void;
+  setSavedJobIds:(ids: string[], closed?: { id: string; title: string }[]) => void;
+  /** Replace the applications wholesale (see lib/member/sync.ts). */
+  setApplications:(apps: Application[]) => void;
+  /** Mark the data as `userId`'s, dropping it first if it is someone else's.
+   *  `previousUserId` is who was signed in when unowned data was stored. */
+  claim:         (userId: string, previousUserId?: string | null) => void;
   reset:         () => void;
 }
 
 export const useJobsStore = create<JobsState>()(
   persist(
     (set, get) => ({
+      ownerId:      null,
       savedJobIds:  [],
+      closedSaves:  [],
       applications: [],
       savedFilters: {},
 
@@ -193,6 +168,7 @@ export const useJobsStore = create<JobsState>()(
           savedJobIds: saved
             ? s.savedJobIds.filter((x) => x !== id)
             : [...s.savedJobIds, id],
+          closedSaves: s.closedSaves.filter((j) => j.id !== id),
         }));
         return !saved;
       },
@@ -210,20 +186,31 @@ export const useJobsStore = create<JobsState>()(
       // interactive, ~100ms window). If a user does manage to click
       // Save in that window, the server POST still fires and the
       // next page nav reconciles via this same path.
-      setSavedJobIds: (ids)   => set(() => ({
+      setSavedJobIds: (ids, closed = []) => set(() => ({
         savedJobIds: Array.from(new Set(ids)),
+        closedSaves: closed.filter((j) => ids.includes(j.id)),
       })),
-      // Idempotent: server backfills (dashboard, applications page,
-      // AuthSync) may replay rows the store already holds.
+      setApplications: (apps) => set({ applications: apps }),
+      claim: (userId, previousUserId = null) => {
+        const { ownerId } = get();
+        if (ownerId === userId) return;
+        // Browsers that stored this before owners were recorded have none.
+        // Trust it only for the person who was signed in at the time.
+        if (!ownerId && previousUserId === userId) { set({ ownerId: userId }); return; }
+        set({ ownerId: userId, savedJobIds: [], closedSaves: [], applications: [], savedFilters: {} });
+      },
+      // Idempotent: a retried request may hand back a row the store holds.
       addApplication: (app)   => set((s) => (
         s.applications.some((a) => a.id === app.id) ? s : { applications: [app, ...s.applications] }
       )),
+      updateApplication: (id, changes) => set((s) => ({
+        applications: s.applications.map((a) => (a.id === id ? { ...a, ...changes } : a)),
+      })),
       hasApplied:     (jobId) => get().applications.some((a) => a.jobId === jobId),
       setSavedFilters:(f)     => set({ savedFilters: f }),
-      // Wipe in-memory state AND the persisted localStorage entry. Called from
-      // useAuthStore.setUser whenever the signed-in user changes.
+      // Wipe in-memory state AND the persisted localStorage entry.
       reset: () => {
-        set({ savedJobIds: [], applications: [], savedFilters: {} });
+        set({ ownerId: null, savedJobIds: [], closedSaves: [], applications: [], savedFilters: {} });
         try { localStorage.removeItem('rj44-jobs'); } catch {}
       },
     }),

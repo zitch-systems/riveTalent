@@ -20,25 +20,19 @@ export function generateStaticParams() {
   return ARTICLES.map(a => ({ slug: a.slug }));
 }
 
-// Author byline. The audit flagged Organization-as-author as an E-E-A-T
-// weakness — Google + AI engines weight named human authors as more
-// citation-worthy. "RemoteJobs44 Editorial" is fine for a team byline
-// without inventing fake names; the matching authorUrl links to /about
-// where the team's mission is described.
-const AUTHOR_NAME = 'RemoteJobs44 Editorial';
+// A team byline, without inventing people. The author URL links to the About
+// page's editorial section.
+const AUTHOR_NAME = 'RiveTalent AI';
 const AUTHOR_URL  = `${BASE}/about#editorial`;
-// Visible byline (rebrand). AUTHOR_NAME above still feeds the metadata and
-// Article JSON-LD unchanged.
-const AUTHOR_DISPLAY_NAME = 'RiveTalent AI Editorial';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const a = findArticle((await params).slug);
   if (!a) return {};
   const url = `${BASE}/resources/${a.slug}`;
   // Per-article OG image — was sharing the generic site OG before.
-  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(a.title)}&subtitle=${encodeURIComponent('RemoteJobs44 Resources')}`;
+  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(a.title)}&subtitle=${encodeURIComponent('RiveTalent AI Resources')}`;
   return {
-    title: `${a.title} | RiveTalent AI`,
+    title: a.title,
     description: a.description,
     alternates: { canonical: url },
     openGraph: {
@@ -93,7 +87,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         image={photo?.wide}
         imageClassName={photo?.position}
       >
-        <Byline author={AUTHOR_DISPLAY_NAME} className={photo ? 'mt-6' : 'mt-5'}>
+        <Byline author={AUTHOR_NAME} className={photo ? 'mt-6' : 'mt-5'}>
           <span>Updated <time dateTime={a.updated}>{new Date(a.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time></span>
           <span>{a.readMinutes} min read</span>
         </Byline>

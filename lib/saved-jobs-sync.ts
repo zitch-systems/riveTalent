@@ -10,17 +10,8 @@
 //   2. Then awaits saveJobRemote() / unsaveJobRemote().
 //   3. On failure, calls Zustand toggleSave() again to rollback +
 //      surfaces a toast.
-
-export async function fetchServerSavedJobs(): Promise<string[]> {
-  try {
-    const res = await fetch('/api/saved-jobs', { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data.savedJobIds) ? data.savedJobIds : [];
-  } catch {
-    return [];
-  }
-}
+//
+// Loading the list is in lib/member/sync.ts.
 
 export async function saveJobRemote(jobId: string): Promise<{ ok: boolean }> {
   try {
@@ -35,12 +26,13 @@ export async function saveJobRemote(jobId: string): Promise<{ ok: boolean }> {
   }
 }
 
-export async function unsaveJobRemote(jobId: string): Promise<{ ok: boolean }> {
+/** One job, or up to 100 at once. */
+export async function unsaveJobRemote(jobId: string | string[]): Promise<{ ok: boolean }> {
   try {
     // Query string instead of a JSON body — some HTTP intermediaries
     // strip bodies from DELETE requests. The server still tolerates
     // the old body shape for backwards compat.
-    const res = await fetch(`/api/saved-jobs?jobId=${encodeURIComponent(jobId)}`, {
+    const res = await fetch(`/api/saved-jobs?jobId=${encodeURIComponent(String(jobId))}`, {
       method: 'DELETE',
     });
     return { ok: res.ok };

@@ -21,6 +21,7 @@ const TYPES: { value: JobType; label: string }[] = [
   { value:'part-time',  label:'Part-time' },
   { value:'contract',   label:'Contract' },
   { value:'freelance',  label:'Freelance' },
+  { value:'internship', label:'Internship' },
 ];
 
 const LEVELS: { value: JobLevel; label: string }[] = [
@@ -81,6 +82,10 @@ export default function NewJobPage() {
     e.preventDefault();
     if (!form.title || !form.company || !form.description) {
       toast('Title, company and description are required', 'error');
+      return;
+    }
+    if (!form.applyUrl.trim() && !form.applyEmail.trim()) {
+      toast('Add an apply link or an apply email', 'error');
       return;
     }
     setSaving(true);
@@ -184,7 +189,7 @@ export default function NewJobPage() {
             <div className="space-y-4">
               <Field id="job-description" label="Job description" hint="Markdown supported" required>
                 <Textarea id="job-description" value={form.description} onChange={e => set('description', e.target.value)}
-                  className="min-h-[180px] resize-y font-mono text-[13px]" required aria-describedby="job-description-hint"
+                  className="min-h-[180px] resize-y font-mono md:text-[13px]" required aria-describedby="job-description-hint"
                   placeholder="Describe the role, team, and what success looks like..." />
               </Field>
               <Field id="job-requirements" label="Requirements" hint="One per line">
@@ -205,7 +210,7 @@ export default function NewJobPage() {
           </SectionCard>
 
           {/* Apply links */}
-          <SectionCard title="Apply details" description="Shown to Day Pass and Pro members only." icon={<Step n={4} />} iconTone="primary">
+          <SectionCard title="Apply details" description="Add a link, an email or both. Shown to Day Pass and Pro members only. The job closes by itself after 60 days." icon={<Step n={4} />} iconTone="primary">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="job-apply-url" label="Apply URL">
                 <Input id="job-apply-url" type="url" value={form.applyUrl} onChange={e => set('applyUrl', e.target.value)}

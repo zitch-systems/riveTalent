@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { complete } from '@/lib/ai/provider';
 import { rateLimit, getIP } from '@/lib/rate-limit';
+import { sharedRateLimit } from '@/lib/rate-limit-shared';
 import { resolvePlan } from '@/lib/auth/plan';
 import { logError, logWarn } from '@/lib/log';
 
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
     const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const isPaid = ['admin','daily','pro'].includes(plan);
     const limit  = isPaid ? 20 : 1;
-    const rl = rateLimit(`ai:prep:${user.id}`, limit, 24 * 60 * 60 * 1000);
+    const rl = await sharedRateLimit(`ai:prep:${user.id}`, limit, 24 * 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json(
         { error: isPaid
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest) {
     // abuse pattern. See cv-review/route.ts for the same gate.
     const ipRl = rateLimit(`ai:prep:ip:${getIP(req)}`, 30, 24 * 60 * 60 * 1000);
     if (!ipRl.success) {
+      await rl.refund();
       logWarn({ event: 'ai.interview_prep.ip_cap_hit', ip: getIP(req) });
       return NextResponse.json(
         { error: 'Too many interview preps from this network. Please try again tomorrow.', retryAt: ipRl.resetAt },
@@ -108,14 +110,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Eleven questions with outlines run to about 2,000 tokens.
     const raw = await complete({
       system:    SYSTEM,
       prompt:    PROMPT(role, level, focus),
-      maxTokens: 1500,
-    });
+      maxTokens: 5000,
+    }).catch(async err => { await rl.refund(); throw err; });
 
     const json = safeParseJson(raw);
     if (!json) {
+      await rl.refund();
       logError({ event: 'ai.interview_prep.unparseable_response', raw_excerpt: raw.slice(0, 1000) });
       return NextResponse.json({ error: 'AI returned malformed output. Please try again in a moment.' }, { status: 502 });
     }

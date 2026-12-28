@@ -15,17 +15,17 @@
 // (via the stale_ats_boards() SQL function), re-fetches the least-recently-
 // refreshed ones within a time budget, and for every posting still listed
 // upstream: bumps last_seen_at AND reactivates it if the sweep had already
-// retired it. Reactivation is safe here because admin_actions shows no company
-// has ever been manually removed — so every inactive ATS row was retired by
-// the sweep, not by an admin. Genuinely-new postings are inserted. Best-effort
+// retired it. Jobs an admin removed are flagged, and a flagged job stays hidden
+// whatever this does. Genuinely-new postings are inserted. Best-effort
 // and fully isolated: one board failing never aborts the run, and the time
 // budget keeps it comfortably inside the caller's maxDuration.
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
-import { fetchATSJobs } from '@/lib/ats-engine';
-import { isValidATSPlatform, normaliseAshbyBoardSlug, type ATSPlatform } from '@/lib/ats-detect';
+import { fetchATSDescription, fetchATSJobs } from '@/lib/ats-engine';
+import { parseATSApiUrl, type ATSPlatform } from '@/lib/ats-detect';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
 import { detectScam } from '@/lib/scam-detect';
 import { syncATSSnapshot } from '@/lib/jobs/ats-snapshot';
+import { guessType } from '@/lib/jobs/classify';
 import { logInfo, logWarn, logError } from '@/lib/log';
 import { acquireCronLock, releaseCronLock } from '@/lib/cron-lock';
 
@@ -58,56 +58,15 @@ export interface ATSRefreshResult {
   error?: string;
 }
 
-// Reverse of each ATS fetcher's URL builder in lib/ats-engine.ts: recover
-// (platform, slug) from a stored jobs.source_url so the board can be re-fetched
-// via fetchATSJobs. Returns null for any URL shape we don't recognise (the
-// caller then skips that board). Exported for unit testing.
-export function parseATSApiUrl(
-  raw: string | null | undefined,
-): { platform: ATSPlatform; slug: string } | null {
-  if (!raw) return null;
-  let u: URL;
-  try { u = new URL(raw); } catch { return null; }
-  const host = u.hostname.toLowerCase();
-  const path = u.pathname;
-  const seg = (re: RegExp): string | null => path.match(re)?.[1] ?? null;
-
-  let platform: ATSPlatform | null = null;
-  let slug: string | null = null;
-
-  if (host === 'boards-api.greenhouse.io')      { platform = 'greenhouse';      slug = seg(/^\/v1\/boards\/([^/]+)\/jobs/); }
-  else if (host === 'api.lever.co')             { platform = 'lever';           slug = seg(/^\/v0\/postings\/([^/]+)/); }
-  else if (host === 'api.ashbyhq.com')          { platform = 'ashby';           slug = seg(/^\/posting-api\/job-board\/([^/]+)/); }
-  else if (host === 'apply.workable.com')       { platform = 'workable';        slug = seg(/^\/api\/v3\/accounts\/([^/]+)\/jobs/); }
-  else if (host === 'api.smartrecruiters.com')  { platform = 'smartrecruiters'; slug = seg(/^\/v1\/companies\/([^/]+)\/postings/); }
-  else if (host.endsWith('.recruitee.com'))     { platform = 'recruitee';       slug = host.slice(0, -'.recruitee.com'.length); }
-  else if (host.endsWith('.jobs.personio.de'))  { platform = 'personio';        slug = host.slice(0, -'.jobs.personio.de'.length); }
-  else if (host.endsWith('.bamboohr.com'))      { platform = 'bamboohr';        slug = host.slice(0, -'.bamboohr.com'.length); }
-  else if (host.endsWith('.breezy.hr'))         { platform = 'breezy';          slug = host.slice(0, -'.breezy.hr'.length); }
-
-  if (!platform || !slug) return null;
-  // slug is spliced into an outbound URL by fetchATSJobs — constrain it to the
-  // same safe charset /api/admin/companies/refresh enforces.
-  if (platform === 'ashby') {
-    slug = normaliseAshbyBoardSlug(slug);
-  } else if (!/^[a-z0-9._-]{1,80}$/i.test(slug)) {
-    return null;
-  }
-  if (!slug) return null;
-  if (!isValidATSPlatform(platform)) return null;
-  return { platform, slug };
-}
-
 // Map an ATS fetcher's Partial<Job> (camelCase) onto a jobs-table row
-// (snake_case). Mirrors app/api/admin/companies/refresh/route.ts so the manual
-// and recurring ATS paths insert identical shapes.
-function toJobRow(j: any): Record<string, any> {
+// (snake_case), for the recurring refresh and the admin's own.
+export function toJobRow(j: any): Record<string, any> {
   const row: Record<string, any> = {
     title:        j.title ?? 'Untitled',
     company:      j.company ?? 'Unknown',
     logo:         j.logo ?? (j.company ? String(j.company)[0] : '?'),
     category:     j.category ?? 'other',
-    type:         j.type ?? 'full-time',
+    type:         guessType(j.type ?? '', j.title ?? ''),
     level:        j.level ?? null,
     salary_text: j.salaryText ?? null,
     workplace_hint: j.workplaceType ?? null,
@@ -196,7 +155,14 @@ export async function refreshStaleATSBoards(
         // a retry delay it consumes the same slice of every daily run. Only
         // 404/410 are treated as confirmed removal; transient failures retry
         // on the next run.
-        await backoffBoard(supabase, board.source_url, fetched.error, /\b(?:404|410)\b/.test(fetched.error) ? 7 : 1);
+        const gone = GONE.test(fetched.error);
+        // Gone last week and still gone: the employer has closed the board.
+        if (gone && await wasGoneBefore(supabase, board.source_url)) {
+          const closed = await syncATSSnapshot(supabase, board.source_url, [], true, `ats:${parsed.platform}/${parsed.slug}`);
+          res.removed += closed.removed;
+          res.errors += closed.errors;
+        }
+        await backoffBoard(supabase, board.source_url, fetched.error, gone ? 7 : 1);
         continue;
       }
 
@@ -208,6 +174,7 @@ export async function refreshStaleATSBoards(
         rows,
         fetched.complete === true,
         `ats:${parsed.platform}/${parsed.slug}`,
+        fetched.openUrls,
       );
       res.reactivated += snapshot.reactivated;
       res.removed += snapshot.removed;
@@ -226,6 +193,7 @@ export async function refreshStaleATSBoards(
         }
         res.added += data?.length ?? 0;
       }
+      await fillDescriptions(supabase, board.source_url, parsed);
       res.boardsRefreshed++;
       if (res.errors > boardErrorsBefore) {
         // Partial DB writes get an early retry; they are not a completed board.
@@ -254,7 +222,7 @@ export async function refreshStaleATSBoards(
       res.errors++;
       const message = err?.message ?? String(err);
       logWarn({ event: 'ats_refresh.board_failed', source_url: board.source_url, error: message });
-      await backoffBoard(supabase, board.source_url, message, /\b(?:404|410)\b/.test(message) ? 7 : 1);
+      await backoffBoard(supabase, board.source_url, message, GONE.test(message) ? 7 : 1);
     }
     }
 
@@ -262,6 +230,34 @@ export async function refreshStaleATSBoards(
     return res;
   } finally {
     await releaseCronLock(supabase, lock.handle);
+  }
+}
+
+const GONE = /\b(?:404|410)\b/;
+
+async function wasGoneBefore(supabase: AdminSupabase, sourceUrl: string): Promise<boolean> {
+  const { data } = await supabase.from('ats_board_backoff').select('last_error').eq('source_url', sourceUrl).maybeSingle();
+  return GONE.test(data?.last_error ?? '');
+}
+
+const DESCRIPTIONS_PER_VISIT = 40;
+
+/** SmartRecruiters and Workable list their jobs without text. Read it for the
+ *  jobs that have none, a few on each visit. */
+async function fillDescriptions(
+  supabase: AdminSupabase,
+  sourceUrl: string,
+  { platform, slug }: { platform: ATSPlatform; slug: string },
+): Promise<void> {
+  if (platform !== 'smartrecruiters' && platform !== 'workable') return;
+  const { data } = await supabase.from('jobs').select('id, apply_url')
+    .eq('source', 'api').eq('source_url', sourceUrl).eq('is_active', true).eq('description', '')
+    .order('last_seen_at', { ascending: false }).limit(DESCRIPTIONS_PER_VISIT);
+  for (let i = 0; i < (data ?? []).length; i += 5) {
+    await Promise.all(data!.slice(i, i + 5).map(async row => {
+      const description = await fetchATSDescription(platform, slug, row.apply_url).catch(() => '');
+      if (description) await supabase.from('jobs').update({ description, ...detectScam({ description }) }).eq('id', row.id);
+    }));
   }
 }
 

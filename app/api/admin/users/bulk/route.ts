@@ -14,9 +14,8 @@
 //   * max 200 ids per call (UI already chunks beyond that)
 //   * the calling admin can't include their own id (mirrors the
 //     self-suspend / self-delete guards on the per-user routes)
-//   * `delete` is the only path that calls supabase.auth.admin.
-//     deleteUser per id; the others issue a single SQL update over
-//     the in-set.
+//   * `delete` and giving paid time run per user; the others issue a
+//     single SQL update over the in-set.
 //
 // Returns a per-id success/error breakdown so the UI can render
 // partial-success states accurately.
@@ -24,6 +23,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
+import { endPaidTime, givePaidTime } from '@/lib/admin/paid-time';
+import { removeUserFiles } from '@/supabase/functions/delete-account/remove-user-files';
 import { disablePaystackSubscriptionForUser, type DisableOutcome } from '@/lib/paystack/disable-subscription';
 import { logError, logInfo } from '@/lib/log';
 
@@ -37,6 +38,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ALLOWED_ACTIONS = new Set(['suspend', 'unsuspend', 'set_plan', 'delete']);
 const ALLOWED_PLANS   = new Set(['free', 'daily', 'pro', 'admin']);
 const MAX_IDS         = 200;
+const CHUNK           = 5;
 
 interface BulkBody {
   action?:  string;
@@ -118,54 +120,62 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Bulk-promoting to admin is not allowed. Use the per-user page.' }, { status: 400 });
     }
 
-    const { error, count } = await supabase
-      .from('profiles')
-      .update({ plan, updated_at: nowIso }, { count: 'exact' })
-      .in('id', userIds)
-      // Never downgrade an admin's plan tag via bulk — same rule the
-      // expire-daily cron uses.
-      .neq('role', 'admin');
-
-    if (error) {
-      logError({ event: 'admin.users.bulk_set_plan.failed', admin_email: auth.adminEmail, error: error.message });
+    // Admins keep their access whatever was selected.
+    let affected = 0;
+    let failed = 0;
+    try {
+      if (plan === 'free') {
+        affected = await endPaidTime(supabase, userIds);
+      } else {
+        const { data, error } = await supabase.from('profiles').select('id').in('id', userIds).neq('role', 'admin').neq('plan', 'admin');
+        if (error) throw new Error(error.message);
+        const members = (data ?? []).map(row => row.id as string);
+        for (let i = 0; i < members.length; i += CHUNK) {
+          const chunk = members.slice(i, i + CHUNK);
+          const settled = await Promise.allSettled(chunk.map(id => givePaidTime(supabase, id, plan as 'daily' | 'pro')));
+          settled.forEach((res, k) => {
+            if (res.status === 'fulfilled') { affected++; return; }
+            failed++;
+            logError({ event: 'admin.users.bulk_set_plan.row_failed', admin_email: auth.adminEmail, target_user_id: chunk[k], error: (res.reason as Error)?.message ?? 'unknown' });
+          });
+        }
+      }
+    } catch (e) {
+      logError({ event: 'admin.users.bulk_set_plan.failed', admin_email: auth.adminEmail, error: e instanceof Error ? e.message : String(e) });
       return NextResponse.json({ error: 'Bulk operation failed.' }, { status: 500 });
     }
 
     await recordAdminAction({
       adminId: auth.adminId, adminEmail: auth.adminEmail,
       action: 'user.bulk_set_plan', targetType: 'user', targetId: null,
-      metadata: { plan, count: count ?? 0, target_count: userIds.length },
+      metadata: { plan, count: affected, failed, target_count: userIds.length },
     });
 
-    return NextResponse.json({
-      success: true,
-      affected: count ?? 0,
-      target_count: userIds.length,
-    });
+    return NextResponse.json({ success: failed === 0, affected, failed, target_count: userIds.length });
   }
 
   // ── delete ──────────────────────────────────────────────────────
   // No batch deleteUser API on Supabase — fire per-id deletions in
-  // small parallel chunks. Cancel an active subscription first so a
-  // late Paystack webhook can't write to a profile that's about to
-  // vanish. Each user's legacy Paystack recurring subscription is disabled
-  // just before that user is deleted (audit W3); failures are logged and
-  // reported per id but never block the deletion.
-  await supabase.from('subscriptions')
-    .update({ status: 'cancelled', updated_at: nowIso })
-    .in('user_id', userIds);
+  // small parallel chunks. For each user, in this order:
+  //   1. their CV and photos: the account is kept if these can't be removed,
+  //      because nobody could find them once it is gone
+  //   2. a legacy Paystack recurring subscription (audit W3): a failure is
+  //      reported but never blocks the deletion
+  //   3. their subscription row, so a late webhook can't write to a profile
+  //      that's about to vanish
 
   const results: Array<{ id: string; ok: boolean; error?: string; paystack_disable?: DisableOutcome['status'] }> = [];
   const paystackByID = new Map<string, DisableOutcome['status']>();
-  const CHUNK = 5;
   for (let i = 0; i < userIds.length; i += CHUNK) {
     const chunk = userIds.slice(i, i + CHUNK);
     const settled = await Promise.allSettled(chunk.map(async id => {
+      await removeUserFiles(supabase, id);
       const paystack = await disablePaystackSubscriptionForUser(supabase, id, 'admin_bulk_delete');
       paystackByID.set(id, paystack.status);
       if (paystack.status === 'failed') {
         logError({ event: 'admin.users.bulk_delete.paystack_disable_failed', admin_email: auth.adminEmail, target_user_id: id, reason: paystack.reason });
       }
+      await supabase.from('subscriptions').update({ status: 'cancelled', updated_at: nowIso }).eq('user_id', id);
       const { error } = await supabase.auth.admin.deleteUser(id);
       if (error) throw new Error(error.message);
     }));

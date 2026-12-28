@@ -73,7 +73,7 @@ export function StatusJobSearch({ id, label = 'Search remote jobs', className }:
   return (
     <form action="/jobs" method="get" role="search" aria-label={label} className={cn(searchPill, 'max-w-[560px]', className)}>
       <label htmlFor={id} className="sr-only">{label}</label>
-      <input id={id} name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Job title, skill or company" className={searchPillInput} />
+      <input id={id} name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Job title, skill or keyword" className={searchPillInput} />
       <button type="submit" className={searchPillButton}>
         <Search className="h-5 w-5" aria-hidden="true" />
         <span className="sr-only sm:not-sr-only">Search jobs</span>

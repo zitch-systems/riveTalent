@@ -12,7 +12,13 @@ const NAMED_ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
   ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’',
   hellip: '…', mdash: '—', ndash: '–', copy: '©',
-  reg: '®', trade: '™',
+  reg: '®', trade: '™', bull: '•', middot: '·', deg: '°',
+  euro: '€', pound: '£', laquo: '«', raquo: '»',
+  szlig: 'ß', oslash: 'ø', Oslash: 'Ø', aelig: 'æ', AElig: 'Æ', shy: '',
+};
+// "&uuml;" is a letter and its accent.
+const ACCENTS: Record<string, string> = {
+  acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327',
 };
 
 function decodeEntities(s: string): string {
@@ -23,8 +29,16 @@ function decodeEntities(s: string): string {
       if (!Number.isFinite(code) || code <= 0) return m;
       try { return String.fromCodePoint(code); } catch { return m; }
     }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? m;
+    const accented = /^([A-Za-z])(acute|grave|circ|tilde|uml|ring|cedil)$/.exec(body);
+    if (accented) return (accented[1] + ACCENTS[accented[2]]).normalize('NFC');
+    return NAMED_ENTITIES[body] ?? NAMED_ENTITIES[body.toLowerCase()] ?? m;
   });
+}
+
+/** A title, company or place from a feed as one plain line: "R&amp;D &#8211;
+ *  Berlin" is "R&D – Berlin". Decoded twice, because some feeds encode twice. */
+export function plainLine(raw: string): string {
+  return decodeEntities(decodeEntities(raw)).replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -35,8 +49,9 @@ function decodeEntities(s: string): string {
 export function normalizeJobDescription(raw: string): string {
   // Two-pass decode: some scrapers double-encode (`&amp;lt;` → `&lt;`
   // after the first pass → `<` after the second).
-  let s = decodeEntities(decodeEntities(raw));
+  let s = decodeEntities(decodeEntities(raw)).replace(/<!\[CDATA\[|\]\]>/g, '');
   if (!/<\w/.test(s)) return s; // already plaintext, nothing to strip
+  const isHtml = /<\/\w+>/.test(s);
 
   s = s
     .replace(/<br\s*\/?>/gi,                  '\n')
@@ -46,8 +61,18 @@ export function normalizeJobDescription(raw: string): string {
     .replace(/<\/li>/gi,                      '')
     .replace(/<\/?(ul|ol)[^>]*>/gi,           '\n')
     .replace(/<h[1-6][^>]*>/gi,               '\n\n')
-    .replace(/<\/h[1-6]>/gi,                  ':\n')
-    .replace(/<[^>]+>/g,                      '');
+    .replace(/\s*:?\s*<\/h[1-6]>/gi,          ':\n')
+    // "<strong>About us</strong>Acme" is a heading and the text after it.
+    .replace(/(\w)<\/(?:strong|b|span)>(?=[A-Z])/g, '$1 ');
+  // Taking out one tag can join the halves of another ("<scr<b>ipt>"), so go on
+  // until nothing changes.
+  for (let before = ''; before !== s;) {
+    before = s;
+    s = s.replace(/<\/?(?:a|b|i|u|s|em|strong|span|font|small|sup|sub|code|mark)\b[^>]*>/gi, '');
+  }
+  s = s.replace(/<[^>]+>/g, ' ');
+  // Older imports cut long texts, sometimes in the middle of a tag ("<p da").
+  if (isHtml) s = s.replace(/<(?:\/?[a-z][^<>]*|\/)?$/i, '');
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 

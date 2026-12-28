@@ -40,7 +40,8 @@ export async function GET() {
       mobileDevicesResult,
     ] = await Promise.all([
       admin.from('jobs').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      admin.from('jobs').select('id', { count: 'exact', head: true }).gte('created_at', today.toISOString()),
+      // By posting date, which has an index: counting by created_at reads the whole table.
+      admin.from('jobs').select('id', { count: 'exact', head: true }).eq('is_active', true).gte('posted_at', today.toISOString()),
       admin.from('profiles').select('id', { count: 'exact', head: true }),
       admin.from('profiles').select('id', { count: 'exact', head: true }).eq('plan', 'pro'),
       admin.from('profiles').select('id', { count: 'exact', head: true }).eq('plan', 'daily'),

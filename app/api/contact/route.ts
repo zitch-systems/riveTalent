@@ -1,17 +1,24 @@
+import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendEmail } from '@/lib/email/send';
 import { contactMessageEmail } from '@/lib/email/templates';
-import { rateLimit, getIP } from '@/lib/rate-limit';
+import { getIP } from '@/lib/rate-limit';
+import { sharedRateLimit } from '@/lib/rate-limit-shared';
 import { logError } from '@/lib/log';
 
+const INBOX = process.env.CONTACT_EMAIL ?? 'hello@rivetalent.com';
+const HOUR = 60 * 60 * 1000;
+
 export async function POST(req: NextRequest) {
-  const ip = getIP(req);
-  const rl = rateLimit(`contact:${ip}`, 5, 60 * 60 * 1000);
-  if (!rl.success) {
-    const retryAfter = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000));
+  // Five messages an hour from one address, and 100 a day from everyone: a
+  // script must not fill the inbox or use up the day's emails.
+  const address = createHash('sha256').update(getIP(req)).digest('hex').slice(0, 32);
+  let limit = await sharedRateLimit(`contact:${address}`, 5, HOUR);
+  if (limit.success) limit = await sharedRateLimit('contact:all', 100, 24 * HOUR);
+  if (!limit.success) {
     return NextResponse.json(
-      { error: `Too many requests. Try again in ${retryAfter} seconds.` },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+      { error: 'Too many messages for now. Please email hello@rivetalent.com instead.' },
+      { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))) } }
     );
   }
 
@@ -28,7 +35,7 @@ export async function POST(req: NextRequest) {
     const safeEmail   = String(email).replace(/[\r\n\t]/g, '').trim().slice(0, 254);
     const safeName    = String(name).replace(/[\r\n]/g, '').trim().slice(0, 100);
     const safeSubject = String(subject ?? '').replace(/[\r\n]/g, '').trim().slice(0, 200);
-    const safeMessage = String(message).slice(0, 2000);
+    const safeMessage = String(message);
 
     const emailRegex = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(safeEmail)) {
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
     });
 
     const sent = await sendEmail({
-      to: process.env.CONTACT_EMAIL ?? 'hello@rivetalent.com',
+      to: INBOX,
       subject: subjectLine,
       html,
       replyTo: safeEmail,

@@ -12,6 +12,7 @@ import {
   Link2, Info, TrendingUp, ListOrdered, Receipt,
 } from 'lucide-react';
 import { useUIStore } from '@/lib/store';
+import { formatNaira } from '@/lib/plan-display';
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
@@ -37,7 +38,7 @@ interface Stats {
   recent: RecentRow[];
 }
 
-const naira = (n: number) => `₦${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const naira = (n: number) => formatNaira(Math.round(Number(n ?? 0) * 100));
 // The page origin never changes, so there is nothing to subscribe to.
 const subscribeNoop = () => () => {};
 const billingLabel = (b: string | null) =>
@@ -145,7 +146,7 @@ export default function AgentPortalPage() {
                   readOnly value={referralLink}
                   onFocus={e => e.currentTarget.select()}
                   aria-label="Your referral link"
-                  className="flex-1 font-mono text-[13px]"
+                  className="flex-1 font-mono md:text-[13px]"
                 />
                 <Button onClick={copyLink} className="shrink-0">
                   {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}

@@ -24,7 +24,8 @@ export interface Job {
   grad: [string, string]; // company tile gradient [from, to]
   match: number; // 0–100 match score
   category: string;
-  verified: boolean;
+  /** Read from the company's own public hiring board. Not a check on the employer. */
+  companyBoard: boolean;
   salary: string; // "$140k" / "₦18m"
   per: '/yr' | '/mo' | '';
   time: string; // "2d ago"

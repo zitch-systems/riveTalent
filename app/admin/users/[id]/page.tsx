@@ -16,6 +16,13 @@ import { ApplicationsArt } from '@/components/brand/Illustrations';
 import { LoadError, SectionCard, dateTimeOr, planName, relativeOr, validDate } from '../../_components/admin-ui';
 import { confirmDialog } from '../../_components/confirm';
 
+const PAID_TIME = {
+  daily:      { label: 'a Day Pass',     period: '24 hours', button: 'Day Pass (24 hours)' },
+  pro:        { label: 'a month of Pro', period: 'a month',  button: 'Pro (1 month)' },
+  pro_annual: { label: 'a year of Pro',  period: 'a year',   button: 'Pro (1 year)' },
+} as const;
+type PlanChange = keyof typeof PAID_TIME | 'free';
+
 const ROLE_LABEL: Record<string, string> = { user: 'User', agent: 'Agent (referral partner)', admin: 'Admin' };
 
 const PLAN_TONE: Record<string, 'neutral' | 'primary' | 'success' | 'solid'> = { free: 'neutral', daily: 'primary', pro: 'success', admin: 'solid' };
@@ -38,7 +45,8 @@ function subStatusTone(status: string): 'success' | 'warning' | 'danger' | 'neut
 
 interface Profile {
   id: string; name: string | null; email: string;
-  plan: string; role: string; created_at: string; updated_at: string;
+  plan: string; plan_expires_at: string | null;
+  role: string; created_at: string; updated_at: string;
   profile_completion: number | null;
   paystack_customer_code: string | null;
   paystack_subscription_code: string | null;
@@ -60,6 +68,29 @@ interface Application {
   status: string; applied_at: string;
 }
 
+/** What the member can use right now, in words. */
+function accessText({ role, plan, plan_expires_at }: Profile): string {
+  if (role === 'admin') return 'Full access, as an admin';
+  if (plan === 'free') return 'Free';
+  if (plan === 'admin') return 'Full access, from the old Admin plan';
+  const end = validDate(plan_expires_at);
+  if (!end) return plan === 'pro' ? 'Pro with no end date' : `${planName(plan)} with no end date, so it gives no access`;
+  return `${planName(plan)} ${end > new Date() ? 'until' : 'ended'} ${end.toLocaleString()}`;
+}
+
+/** Call an admin route. A dropped connection comes back like any other error. */
+async function send(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: any }> {
+  try {
+    const res = await fetch(url, {
+      method,
+      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+    return { ok: res.ok, data: await res.json().catch(() => ({})) };
+  } catch {
+    return { ok: false, data: { error: 'The server did not answer. Check your connection, then reload this page to see what was saved.' } };
+  }
+}
+
 export default function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -77,7 +108,6 @@ export default function AdminUserDetailPage() {
   // Local form state for editing — kept separate so we can show a Save button
   // and the user can cancel before persisting.
   const [name, setName] = useState('');
-  const [plan, setPlan] = useState('');
   const [role, setRole] = useState('');
   // Agent commission cut (%). Kept as a string so the input can be cleared
   // while editing; coerced to a number on save.
@@ -88,7 +118,7 @@ export default function AdminUserDetailPage() {
   const [suspending, setSuspending] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
   const [confirmDelete, setConfirmDelete] = useState('');
-  const [restoring, setRestoring] = useState<string | null>(null);
+  const [changingPlan, setChangingPlan] = useState<PlanChange | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -114,7 +144,6 @@ export default function AdminUserDetailPage() {
       setSubscription(data.subscription);
       setApplications(data.applications ?? []);
       setName(data.profile.name ?? '');
-      setPlan(data.profile.plan);
       setRole(data.profile.role);
       setCommissionRate(String(data.profile.commission_rate ?? 0));
       setLoading(false);
@@ -128,7 +157,6 @@ export default function AdminUserDetailPage() {
     if (!profile) return;
     const patch: Record<string, string | number> = {};
     if (name !== (profile.name ?? '')) patch.name = name;
-    if (plan !== profile.plan) patch.plan = plan;
     if (role !== profile.role) patch.role = role;
     const rateNum = Number(commissionRate);
     const currentRate = Number(profile.commission_rate ?? 0);
@@ -137,21 +165,16 @@ export default function AdminUserDetailPage() {
     }
     if (Object.keys(patch).length === 0) { toast('Nothing to save', 'info'); return; }
 
-    // Plan and role changes alter access (and role=admin grants the whole
-    // console), so they are confirmed before anything is sent.
-    if (patch.plan !== undefined || patch.role !== undefined) {
+    // A role change alters access (and role=admin grants the whole console),
+    // so it is confirmed before anything is sent.
+    if (patch.role !== undefined) {
       const ok = await confirmDialog({
-        title: `Save access changes for ${profile.email}?`,
-        description: 'These take effect immediately. Changing the plan here does not charge or refund anyone through Paystack.',
+        title: `Change the role of ${profile.email}?`,
+        description: 'This takes effect immediately.',
         details: (
-          <ul className="space-y-1.5 rounded-md border border-line bg-surface-2 px-4 py-3">
-            {patch.plan !== undefined && (
-              <li><span className="font-semibold text-ink">Plan:</span> {planName(profile.plan)} → {planName(String(patch.plan))}</li>
-            )}
-            {patch.role !== undefined && (
-              <li><span className="font-semibold text-ink">Role:</span> {ROLE_LABEL[profile.role] ?? profile.role} → {ROLE_LABEL[String(patch.role)] ?? patch.role}</li>
-            )}
-          </ul>
+          <p className="rounded-md border border-line bg-surface-2 px-4 py-3">
+            <span className="font-semibold text-ink">Role:</span> {ROLE_LABEL[profile.role] ?? profile.role} → {ROLE_LABEL[String(patch.role)] ?? patch.role}
+          </p>
         ),
         confirmLabel: 'Save changes',
         tone: patch.role === 'admin' ? 'danger' : 'warning',
@@ -160,14 +183,9 @@ export default function AdminUserDetailPage() {
     }
 
     setSaving(true);
-    const res = await fetch(`/api/admin/users/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    const data = await res.json();
+    const { ok: saved, data } = await send(`/api/admin/users/${id}`, 'PATCH', patch);
     setSaving(false);
-    if (!res.ok) { toast(data.error ?? 'Save failed', 'error'); return; }
+    if (!saved) { toast(data.error ?? 'Save failed', 'error'); return; }
     toast('Saved', 'success');
     // Promoting to agent mints a referral_code server-side — fold it in so the
     // link renders without a reload.
@@ -176,10 +194,9 @@ export default function AdminUserDetailPage() {
 
   async function handleReset() {
     setResetting(true);
-    const res = await fetch(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
-    const data = await res.json();
+    const { ok, data } = await send(`/api/admin/users/${id}/reset-password`, 'POST');
     setResetting(false);
-    if (!res.ok) { toast(data.error ?? 'Reset failed', 'error'); return; }
+    if (!ok) { toast(data.error ?? 'Reset failed', 'error'); return; }
     toast(`Recovery email sent to ${data.sent_to}`, 'success');
   }
 
@@ -187,7 +204,7 @@ export default function AdminUserDetailPage() {
     if (!profile) return;
     const ok = await confirmDialog(nextSuspended ? {
       title: `Suspend ${profile.email}?`,
-      description: 'They can still sign in, but every action that changes data is blocked until you unsuspend them.',
+      description: 'They can still sign in and look around, but they lose paid access and can’t apply, use the AI tools or start a payment until you unsuspend them.',
       details: suspendReason.trim() ? <p><span className="font-semibold text-ink">Reason:</span> {suspendReason.trim()}</p> : undefined,
       confirmLabel: 'Suspend account',
       tone: 'warning',
@@ -201,14 +218,9 @@ export default function AdminUserDetailPage() {
     setSuspending(true);
     const body: any = { suspended: nextSuspended };
     if (nextSuspended && suspendReason.trim()) body.suspended_reason = suspendReason.trim();
-    const res = await fetch(`/api/admin/users/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
+    const { ok: done, data } = await send(`/api/admin/users/${id}`, 'PATCH', body);
     setSuspending(false);
-    if (!res.ok) { toast(data.error ?? 'Action failed', 'error'); return; }
+    if (!done) { toast(data.error ?? 'Action failed', 'error'); return; }
     setProfile(p => p ? {
       ...p,
       suspended: nextSuspended,
@@ -219,35 +231,35 @@ export default function AdminUserDetailPage() {
     toast(nextSuspended ? 'User suspended' : 'User unsuspended', 'success');
   }
 
-  async function handleRestore(plan: 'daily' | 'pro' | 'pro_annual') {
+  async function changePlan(change: PlanChange) {
     if (!profile) return;
-    const label = plan === 'daily' ? 'Day Pass' : plan === 'pro_annual' ? 'Pro Annual' : 'Pro Monthly';
-    const period = plan === 'daily' ? '24-hour' : plan === 'pro_annual' ? '1-year' : '30-day';
-    const ok = await confirmDialog({
-      title: `Restore ${label} for ${profile.email}?`,
-      description: `This sets their plan, plan expiry and subscription record to a fresh ${period} window starting now. No payment is taken. The change is audit-logged.`,
-      confirmLabel: `Restore ${label}`,
+    const gift = change === 'free' ? null : PAID_TIME[change];
+    const ok = await confirmDialog(gift ? {
+      title: `Give ${profile.email} ${gift.label}?`,
+      description: `This adds ${gift.period} to any paid time they still have. No payment is taken. The change is audit-logged.`,
+      confirmLabel: `Give ${gift.label}`,
+      tone: 'warning',
+    } : {
+      title: `End paid access for ${profile.email}?`,
+      description: 'They move to Free now and lose any time they have left. No refund is sent. The change is audit-logged.',
+      confirmLabel: 'End access now',
       tone: 'warning',
     });
     if (ok === null) return;
-    setRestoring(plan);
-    const res = await fetch(`/api/admin/users/${id}/restore-subscription`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan }),
-    });
-    const data = await res.json();
-    setRestoring(null);
-    if (!res.ok) { toast(data.error ?? 'Restore failed', 'error'); return; }
-    toast(`Restored ${plan} — expires ${new Date(data.expires_at).toLocaleString()}`, 'success', 6000);
-    // Refresh page state so the subscription card + plan badge update.
-    const refetch = await fetch(`/api/admin/users/${id}`);
-    if (refetch.ok) {
-      const refreshed = await refetch.json();
-      setProfile(refreshed.profile);
-      setSubscription(refreshed.subscription);
-      setPlan(refreshed.profile.plan);
+    setChangingPlan(change);
+    const { ok: done, data } = change === 'free'
+      ? await send(`/api/admin/users/${id}`, 'PATCH', { plan: 'free' })
+      : await send(`/api/admin/users/${id}/restore-subscription`, 'POST', { plan: change });
+    if (done) {
+      const fresh = await send(`/api/admin/users/${id}`, 'GET');
+      if (fresh.ok) {
+        setProfile(fresh.data.profile);
+        setSubscription(fresh.data.subscription);
+      }
     }
+    setChangingPlan(null);
+    if (!done) { toast(data.error ?? 'The plan was not changed', 'error', 6000); return; }
+    toast(change === 'free' ? 'Paid access ended' : `Done. Access until ${dateTimeOr(data.expires_at)}`, 'success', 6000);
   }
 
   async function handleDelete() {
@@ -256,11 +268,10 @@ export default function AdminUserDetailPage() {
       return;
     }
     setDeleting(true);
-    const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const { ok, data } = await send(`/api/admin/users/${id}`, 'DELETE');
+    if (!ok) {
       setDeleting(false);
-      toast(data.error ?? 'Delete failed', 'error');
+      toast(data.error ?? 'Delete failed', 'error', 6000);
       return;
     }
     toast('User deleted', 'success');
@@ -305,7 +316,7 @@ export default function AdminUserDetailPage() {
     </Container>
   );
 
-  const dirty = name !== (profile.name ?? '') || plan !== profile.plan || role !== profile.role
+  const dirty = name !== (profile.name ?? '') || role !== profile.role
     || (commissionRate.trim() !== '' && Number(commissionRate) !== Number(profile.commission_rate ?? 0));
   const referralBase = typeof window !== 'undefined' ? window.location.origin : '';
 
@@ -353,23 +364,13 @@ export default function AdminUserDetailPage() {
                 <Input id="user-email" value={profile.email} disabled aria-describedby="user-email-hint" />
               </Field>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field id="user-plan" label="Plan">
-                  <Select id="user-plan" value={plan} onChange={e => setPlan(e.target.value)}>
-                    <option value="free">Free</option>
-                    <option value="daily">Day Pass</option>
-                    <option value="pro">Pro</option>
-                    <option value="admin">Admin (legacy)</option>
-                  </Select>
-                </Field>
-                <Field id="user-role" label="Role">
-                  <Select id="user-role" value={role} onChange={e => setRole(e.target.value)}>
-                    <option value="user">User</option>
-                    <option value="agent">Agent (referral partner)</option>
-                    <option value="admin">Admin</option>
-                  </Select>
-                </Field>
-              </div>
+              <Field id="user-role" label="Role">
+                <Select id="user-role" value={role} onChange={e => setRole(e.target.value)}>
+                  <option value="user">User</option>
+                  <option value="agent">Agent (referral partner)</option>
+                  <option value="admin">Admin</option>
+                </Select>
+              </Field>
 
               {/* Agent referral controls — shown when this user is (being made) an
                   agent. The commission rate is the % cut they earn on every
@@ -434,36 +435,39 @@ export default function AdminUserDetailPage() {
               <p className="text-sm text-ink-3">No subscription on record.</p>
             )}
 
-            {/* Restore controls — use when a user's plan got wiped by the legacy
-                auto-downgrade bug or a failed webhook. Sets profile + subscription
-                row to a fresh window so they have everything a fresh purchase would. */}
-            {profile.role !== 'admin' && (
-              <div className="mt-5 border-t border-line pt-4">
-                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
-                  <RotateCw className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" /> Restore subscription
-                </p>
-                <p className="mb-3 mt-0.5 text-[13px] text-ink-3">
-                  Use after a webhook failure or to comp a user. Audit-logged.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => handleRestore('daily')} disabled={restoring !== null}
-                    loading={restoring === 'daily'} className="h-11 md:h-9">
-                    {restoring !== 'daily' && <Zap className="h-4 w-4 text-primary-ink" aria-hidden="true" />}
-                    Day Pass (24h)
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => handleRestore('pro')} disabled={restoring !== null}
-                    loading={restoring === 'pro'} className="h-11 md:h-9">
-                    {restoring !== 'pro' && <Zap className="h-4 w-4 text-success-ink" aria-hidden="true" />}
-                    Pro Monthly (30d)
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => handleRestore('pro_annual')} disabled={restoring !== null}
-                    loading={restoring === 'pro_annual'} className="h-11 md:h-9">
-                    {restoring !== 'pro_annual' && <Zap className="h-4 w-4 text-success-ink" aria-hidden="true" />}
-                    Pro Annual (1yr)
-                  </Button>
-                </div>
-              </div>
-            )}
+            {/* Everything an admin can do to paid access. Each one sets the plan,
+                its end date and the subscription record together. */}
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="text-[13px] text-ink-3">
+                Access now: <span className="font-semibold text-ink">{accessText(profile)}</span>
+              </p>
+              {profile.role !== 'admin' && (
+                <>
+                  <p className="mt-4 flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                    <RotateCw className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" /> Give paid time
+                  </p>
+                  <p className="mb-3 mt-0.5 text-[13px] text-ink-3">
+                    For a payment that didn’t register, or a free gift. It’s added to any time they have left.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(['daily', 'pro', 'pro_annual'] as const).map(change => (
+                      <Button key={change} variant="secondary" size="sm" onClick={() => changePlan(change)}
+                        disabled={changingPlan !== null} loading={changingPlan === change} className="h-11 md:h-9">
+                        {changingPlan !== change && <Zap className="h-4 w-4 text-primary-ink" aria-hidden="true" />}
+                        {PAID_TIME[change].button}
+                      </Button>
+                    ))}
+                    {profile.plan !== 'free' && (
+                      <Button variant="secondary" size="sm" onClick={() => changePlan('free')}
+                        disabled={changingPlan !== null} loading={changingPlan === 'free'} className="h-11 md:h-9">
+                        {changingPlan !== 'free' && <Ban className="h-4 w-4 text-warning-ink" aria-hidden="true" />}
+                        End access now
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </SectionCard>
 
           {/* Applications */}
@@ -531,7 +535,7 @@ export default function AdminUserDetailPage() {
             ) : (
               <>
                 <p className="mb-4 text-[13px] text-ink-3">
-                  Suspended users can still log in but the API treats them as logged-out for any state-changing action.
+                  Suspended users can still sign in and look around, but they lose paid access and can’t apply, use the AI tools or start a payment.
                 </p>
                 <Field id="user-suspend-reason" label="Reason" optional>
                   <Input id="user-suspend-reason" value={suspendReason} onChange={e => setSuspendReason(e.target.value)}
@@ -554,8 +558,7 @@ export default function AdminUserDetailPage() {
             className="border-danger/30"
           >
             <p className="mb-4 text-[13px] text-ink-3">
-              Deleting wipes the user from <code className="font-mono text-[12px]">auth.users</code> and cascades through profiles,
-              applications, saved jobs, and subscriptions. Cannot be undone.
+              Deleting removes the account with its CV, photo, applications, saved jobs and subscription record. It can’t be undone.
             </p>
             <Field id="user-confirm-delete" label="Type the user’s email to confirm">
               <Input id="user-confirm-delete" value={confirmDelete} onChange={e => setConfirmDelete(e.target.value)}

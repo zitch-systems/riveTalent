@@ -1,39 +1,48 @@
 // hooks/usePaystack.ts — Client-side Paystack redirect flow
 // No react-paystack needed — we use Paystack's hosted payment page
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUIStore } from '@/lib/store';
+import type { PaymentPlan } from '@/lib/paystack/plans';
 
-interface PayOptions {
-  plan: 'daily' | 'pro' | 'pro_annual';
-}
-
+/**
+ * Opens Paystack's checkout page. `paying` is the plan being opened. It stays
+ * set while the browser leaves, so the chosen button looks busy until
+ * Paystack appears.
+ */
 export function usePaystack() {
-  const [loading, setLoading] = useState(false);
-  const { toast } = useUIStore();
+  const [paying, setPaying] = useState<PaymentPlan | null>(null);
+  const toast = useUIStore(s => s.toast);
 
-  async function pay({ plan }: PayOptions) {
-    setLoading(true);
+  // The browser's Back button can restore this page exactly as it was left,
+  // busy button included.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setPaying(null); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
+  async function pay(plan: PaymentPlan): Promise<void> {
+    if (paying) return;
+    setPaying(plan);
+    let message = 'Checkout didn’t open, and you haven’t been charged. Check your connection and try again.';
     try {
       const res = await fetch('/api/paystack/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan }),
+        signal: AbortSignal.timeout(30_000),
       });
-
-      const data = await res.json();
-
-      if (!res.ok || data.error) {
-        throw new Error(data.error ?? 'Payment initialization failed');
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.authorizationUrl) {
+        window.location.assign(data.authorizationUrl);
+        return;
       }
-
-      // Redirect to Paystack's hosted payment page
-      window.location.href = data.authorizationUrl;
-    } catch (err: any) {
-      toast(err.message, 'error');
-      setLoading(false);
-    }
+      if (data?.error) message = data.error;
+    } catch { /* no connection, or no answer in time */ }
+    toast(message, 'error', 6000);
+    setPaying(null);
   }
 
-  return { pay, loading };
+  return { pay, paying };
 }

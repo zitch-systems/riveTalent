@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { htmlToText } from './send';
 
 // Every message we send now ships a plain-text alternative derived from the
@@ -72,5 +72,64 @@ describe('htmlToText', () => {
     // with that debris.
     const html = '<div data-preheader="1" style="display:none">Preview line&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div><p>Body</p>';
     expect(htmlToText(html)).toBe('Body');
+  });
+});
+
+describe('sending', () => {
+  const requests: Array<{ url: string; headers: Record<string, string>; body: any }> = [];
+  let answers: Array<() => Response>;
+  let mail: typeof import('./send');
+  const person = (i: number) => ({ to: `p${i}@example.com`, subject: 'Hi', html: '<p>Hello</p>', headers: { 'List-Unsubscribe': `<https://x.test/${i}>` } });
+
+  beforeEach(async () => {
+    requests.length = 0;
+    answers = [];
+    vi.stubEnv('RESEND_API_KEY', 'test-key');
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      requests.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return (answers.shift() ?? (() => Response.json({ data: [] })))();
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    vi.resetModules();
+    mail = await import('./send');
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+  const finish = async <T>(work: Promise<T>) => { await vi.runAllTimersAsync(); return work; };
+
+  it('puts up to 100 people in one request, each with their own headers and text', async () => {
+    const accepted = await finish(mail.sendEmails(Array.from({ length: 250 }, (_, i) => person(i))));
+    expect(accepted).toEqual(Array(250).fill(true));
+    expect(requests.map(r => r.body.length)).toEqual([100, 100, 50]);
+    expect(requests[2].url).toBe('https://api.resend.com/emails/batch');
+    expect(requests[2].body[49]).toMatchObject({ to: ['p249@example.com'], text: 'Hello', headers: person(249).headers });
+  });
+
+  it('counts only the addresses that were refused as failed', async () => {
+    answers = [() => Response.json({ data: [{ id: 'a' }], errors: [{ index: 1, message: 'Invalid `to` field' }] })];
+    expect(await finish(mail.sendEmails([person(0), person(1), person(2)]))).toEqual([true, false, true]);
+    expect(requests[0].headers['x-batch-validation']).toBe('permissive');
+  });
+
+  it('goes on with the next hundred when one request fails for good', async () => {
+    answers = [() => new Response('no', { status: 422 })];
+    const accepted = await finish(mail.sendEmails(Array.from({ length: 101 }, (_, i) => person(i))));
+    expect(accepted.filter(Boolean)).toHaveLength(1);
+    expect(accepted[100]).toBe(true);
+  });
+
+  it('tries again after a rate limit, with a key that stops a second copy', async () => {
+    answers = [() => new Response('slow down', { status: 429, headers: { 'retry-after': '1' } })];
+    expect(await finish(mail.sendEmail(person(0)))).toBe(true);
+    expect(requests).toHaveLength(2);
+    expect(requests[0].headers['Idempotency-Key']).toBeTruthy();
+    expect(requests[1].headers['Idempotency-Key']).toBe(requests[0].headers['Idempotency-Key']);
+  });
+
+  it('reports failure when there is no key to send with', async () => {
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.resetModules();
+    const { sendEmail } = await import('./send');
+    expect(await sendEmail(person(0))).toBe(false);
+    expect(requests).toEqual([]);
   });
 });

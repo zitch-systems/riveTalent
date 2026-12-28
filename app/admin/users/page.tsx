@@ -77,7 +77,7 @@ export default function AdminUsersPage() {
     if (action === 'delete') {
       const ok = await confirmDialog({
         title: `Permanently delete ${n}?`,
-        description: 'This removes the accounts and cascades through profiles, applications, saved jobs and subscriptions. It can’t be undone.',
+        description: 'This removes the accounts with their CVs, photos, applications, saved jobs and subscription records. It can’t be undone.',
         confirmLabel: `Delete ${n}`,
         requireText: 'DELETE',
       });
@@ -94,8 +94,10 @@ export default function AdminUsersPage() {
     }
     if (action === 'set_plan' && extra?.plan) {
       const ok = await confirmDialog({
-        title: `Change the plan for ${n} to ${planName(extra.plan)}?`,
-        description: 'This changes what they can access immediately. It does not charge or refund anyone through Paystack, and admin accounts are skipped.',
+        title: extra.plan === 'free' ? `End paid access for ${n}?` : `Give ${n} ${extra.plan === 'daily' ? 'a Day Pass' : 'a month of Pro'}?`,
+        description: extra.plan === 'free'
+          ? 'They move to Free now and lose any time they have left. No refund is sent, and admin accounts are skipped.'
+          : `This adds ${extra.plan === 'daily' ? '24 hours' : 'a month'} to any paid time they still have. No payment is taken, and admin accounts are skipped.`,
         confirmLabel: 'Change plan',
         tone: 'warning',
       });
@@ -105,7 +107,7 @@ export default function AdminUsersPage() {
       // null = cancelled, don't suspend; '' = confirmed with no reason.
       const reason = await confirmDialog({
         title: `Suspend ${n}?`,
-        description: 'Suspended users can still sign in, but every action that changes data is blocked until you unsuspend them.',
+        description: 'Suspended users can still sign in and look around, but they lose paid access and can’t apply, use the AI tools or start a payment until you unsuspend them.',
         confirmLabel: 'Suspend',
         tone: 'warning',
         input: { label: 'Reason', optional: true, placeholder: 'Visible to other admins in the audit log', maxLength: 500 },
@@ -129,7 +131,7 @@ export default function AdminUsersPage() {
       if (action === 'delete') {
         toast(`Deleted ${data.succeeded} of ${data.target_count}${data.failed ? ` (${data.failed} failed)` : ''}`, data.failed ? 'error' : 'success', 5000);
       } else if (action === 'set_plan') {
-        toast(`Plan updated for ${data.affected} of ${data.target_count}`, 'success', 4000);
+        toast(`Plan updated for ${data.affected} of ${data.target_count}${data.failed ? ` (${data.failed} failed)` : ''}`, data.failed ? 'error' : 'success', 5000);
       } else {
         toast(`${action === 'suspend' ? 'Suspended' : 'Unsuspended'} ${data.affected} of ${data.target_count}`, 'success', 4000);
       }
@@ -282,9 +284,9 @@ export default function AdminUsersPage() {
                       onChange={e => { if (e.target.value) { runBulk('set_plan', { plan: e.target.value }); e.target.value = ''; } }}
                       defaultValue="" className="md:h-9">
                       <option value="" disabled>Set plan…</option>
-                      <option value="free">Free</option>
-                      <option value="daily">Day Pass</option>
-                      <option value="pro">Pro</option>
+                      <option value="free">Free (ends paid access)</option>
+                      <option value="daily">Day Pass (24 hours)</option>
+                      <option value="pro">Pro (1 month)</option>
                     </ToolbarSelect>
                     {bulkAction === 'setting_plan' && <Spinner className="text-ink-4" />}
                   </div>

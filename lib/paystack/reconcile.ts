@@ -25,6 +25,9 @@ export interface ReconcileResult {
   credited:       number;
   skippedRecorded:number;
   skippedActive:  number;
+  /** Paid, but nothing to credit: the account is gone or the amount is wrong.
+   *  Trying again cannot help, so these are not errors. */
+  needsAttention: number;
   errors:         number;
 }
 
@@ -32,7 +35,7 @@ export async function reconcilePaystackCharges(
   supabase: AdminSupabase,
   opts: { sinceDays?: number; maxPages?: number; perPage?: number } = {},
 ): Promise<ReconcileResult> {
-  const res: ReconcileResult = { checked: 0, credited: 0, skippedRecorded: 0, skippedActive: 0, errors: 0 };
+  const res: ReconcileResult = { checked: 0, credited: 0, skippedRecorded: 0, skippedActive: 0, needsAttention: 0, errors: 0 };
   if (!PAYSTACK_SECRET) {
     logError({ event: 'reconcile.misconfigured', detail: 'PAYSTACK_SECRET_KEY missing' });
     res.errors++;
@@ -81,7 +84,7 @@ export async function reconcilePaystackCharges(
         // plan/amount that doesn't line up (tamper guard, mirrors verify).
         if (!reference || !userId || !plan || !isValidPlan(plan)) continue;
         if (!chargeMatchesPlan(plan, amount, currency)) {
-          res.errors++;
+          res.needsAttention++;
           logWarn({ event: 'reconcile.amount_mismatch', reference, plan, amount, currency });
           continue;
         }
@@ -115,8 +118,10 @@ export async function reconcilePaystackCharges(
         res.credited++;
         logInfo({ event: 'reconcile.credited', reference, user_id: userId, tier });
       } catch (err: any) {
-        res.errors++;
-        logWarn({ event: 'reconcile.txn_failed', error: err?.message ?? String(err) });
+        const message = err?.message ?? String(err);
+        if (message.includes('Payment account not found')) res.needsAttention++;
+        else res.errors++;
+        logWarn({ event: 'reconcile.txn_failed', reference: txn?.reference, error: message });
       }
     }
 

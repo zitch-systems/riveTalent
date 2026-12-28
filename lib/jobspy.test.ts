@@ -151,6 +151,21 @@ describe('JobSpy HTTP retries', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // The live server's name starts with "remotejobs44"; one that starts with "jobspy" broke this.
+  it.each([
+    ['https://jobspy.example', 'https://jobspy.example/api/v1/search_jobs'],
+    ['https://jobs.example/', 'https://jobs.example/api/v1/search_jobs'],
+    ['https://scraper.example/search', 'https://scraper.example/search'],
+  ])('asks %s for its search route', async (configured, expected) => {
+    vi.stubEnv('JOBSPY_API_URL', configured);
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ jobs: [], succeeded_sites: ['indeed'] }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.resetModules();
+    const { fetchJobSpySearch } = await import('./jobspy');
+    await fetchJobSpySearch({ searchTerm: 'remote' });
+    expect(String(fetchMock.mock.calls[0][0]).split('?')[0]).toBe(expected);
+  });
+
   it('rejects an ambiguous legacy 200 with no jobs or health metadata', async () => {
     vi.stubEnv('JOBSPY_API_URL', 'https://jobspy.example');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ jobs: [] }), {

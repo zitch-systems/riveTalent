@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, scrubCompanyMentions } from './company-mask';
+import { HIDDEN_COMPANY_LABEL, publicJobTitle, publicSkills, scrubCompanyIdentity, scrubCompanyMentions } from './company-mask';
 
 // These tests pin the server-side employer mask used by /jobs/[id]: for
 // non-subscribers the company name must not survive into the description,
@@ -68,11 +68,31 @@ describe('scrubCompanyMentions', () => {
     expect(scrubCompanyMentions('hello', '  ')).toBe('hello');
   });
 
+  it('finds a longer name with or without its spaces', () => {
+    expect(scrubCompanyMentions('Join Cato Networks now', 'Catonetworks')).toBe('Join the company now');
+    expect(scrubCompanyMentions('At Blue-Sky we fly', 'Bluesky')).toBe('At the company we fly');
+    expect(scrubCompanyMentions('CatoNetworks grows', 'Cato Networks')).toBe('The company grows');
+    // Too short to be safe: these letters turn up in ordinary phrases.
+    expect(scrubCompanyMentions('We go at it', 'Goat')).toBe('We go at it');
+  });
+
+  it('finds a longer name inside a word, when it has its capital', () => {
+    expect(scrubCompanyMentions('We call ourselves Klaviyos.', 'klaviyo')).toBe('We call ourselves the company.');
+    expect(scrubCompanyMentions('ArmorCoders believe', 'armorcode')).toBe('The company believe');
+    expect(scrubCompanyMentions('About usRuby Labs is a lab', 'Ruby Labs')).toBe('About us the company is a lab');
+    expect(scrubCompanyMentions('Share your insights with us', 'Insight')).toBe('Share your insights with us');
+  });
+
   it('exports a non-empty display label', () => {
     expect(HIDDEN_COMPANY_LABEL.length).toBeGreaterThan(0);
   });
 });
 
+
+it('publicSkills drops the tag that names the employer', () => {
+  expect(publicSkills(['SQL', 'Salesforce', 'Node.js'], 'Salesforce, Inc.')).toEqual(['SQL', 'Node.js']);
+  expect(publicSkills(['SQL', 'Salesforce'], null)).toEqual(['SQL', 'Salesforce']);
+});
 
 describe('scrubCompanyIdentity', () => {
   it('removes career URLs, bare domains, and recruiter emails', () => {
@@ -108,5 +128,18 @@ describe('scrubCompanyIdentity', () => {
     );
     expect(result).not.toMatch(/acme/i);
     expect(result).not.toMatch(/careers@/i);
+  });
+});
+
+describe('an employer the source did not name', () => {
+  it('does not take the word "unknown" out of the text', () => {
+    expect(scrubCompanyMentions('You enjoy unknown territory.', 'Unknown')).toBe('You enjoy unknown territory.');
+  });
+});
+
+describe('publicJobTitle', () => {
+  it('reads codes before it looks for the employer', () => {
+    expect(publicJobTitle('Sales &amp;  Support Lead', 'Acme')).toBe('Sales & Support Lead');
+    expect(publicJobTitle('Auditor at Marks &amp; Spencer', 'Marks & Spencer')).toBe('Auditor at the company');
   });
 });

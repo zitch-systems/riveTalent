@@ -52,6 +52,16 @@ describe('POST /api/ai/interview-prep', () => {
     expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(200);
   });
 
+  it('gives the daily prep back when the AI call fails or answers nonsense', async () => {
+    const ip = `10.0.4.${userSeq}`;
+    complete.mockRejectedValueOnce(new Error('Anthropic API returned 404.'));
+    expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(500);
+    complete.mockResolvedValueOnce('Sorry, I cannot');
+    expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(502);
+    expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(200);
+    expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(429);
+  });
+
   it('still enforces the free daily limit on valid requests', async () => {
     const ip = `10.0.2.${userSeq}`;
     expect((await POST(post({ role: 'Backend Engineer' }, ip))).status).toBe(200);

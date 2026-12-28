@@ -120,6 +120,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         set((s) => ({
           saved: willSave ? s.saved.filter((x) => x !== id) : s.saved.includes(id) ? s.saved : [...s.saved, id],
         }));
+        toast(willSave ? "Couldn't save this job. Please try again." : "Couldn't remove this job. Please try again.", 'error');
       }),
     );
     queues.set(key, run);
@@ -172,6 +173,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         if (get().userId !== userId) return;
         // Roll back on failure.
         set((s) => ({ applied: { ...s.applied, [jobId]: prev } }));
+        toast("Couldn't save the status. Please try again.", 'error');
       });
     }
   },

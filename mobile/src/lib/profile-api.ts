@@ -103,7 +103,7 @@ const CV_MIME_BY_EXTENSION: Record<string, string> = {
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
-const MAX_CV_BYTES = 5 * 1024 * 1024; // matches /api/cv and the bucket limit
+const MAX_CV_BYTES = 4 * 1024 * 1024; // matches /api/cv
 const CV_UPLOAD_TIMEOUT_MS = 60_000;
 
 /**
@@ -130,7 +130,7 @@ export async function uploadCv(
   const mimeType = cvMimeType(asset);
   if (!mimeType) throw new ApiError(400, 'Please choose a PDF or Word document.');
   const file = new File(asset.uri);
-  if (file.size > MAX_CV_BYTES) throw new ApiError(400, 'File too large (max 5MB).');
+  if (file.size > MAX_CV_BYTES) throw new ApiError(400, 'File too large (max 4 MB).');
 
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

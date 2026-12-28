@@ -2,11 +2,13 @@
   "regions": ["dub1"],
   "crons": [
     { "path": "/api/cron/daily", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/job-alerts", "schedule": "0 7 * * *" },
     { "path": "/api/cron/jobspy", "schedule": "0 * * * *" },
     { "path": "/api/cron/ats-refresh", "schedule": "*/15 * * * *" }
   ],
   "functions": {
     "app/api/cron/daily/route.ts":        { "maxDuration": 120 },
+    "app/api/cron/job-alerts/route.ts":   { "maxDuration": 120 },
     "app/api/cron/jobspy/route.ts":       { "maxDuration": 120 },
     "app/api/cron/ats-refresh/route.ts":  { "maxDuration": 120 },
     "app/api/cron/ingest/route.ts":       { "maxDuration": 120 },
@@ -18,7 +20,6 @@
     "app/api/admin/ingest-now/route.ts":  { "maxDuration": 120 },
     "app/api/admin/reconcile-payments/route.ts": { "maxDuration": 60 },
     "app/api/cv/route.ts":                { "maxDuration": 30 },
-    "app/api/scrape/route.ts":            { "maxDuration": 30 },
     "app/api/ats/route.ts":               { "maxDuration": 60 },
     "app/api/jobs/route.ts":              { "maxDuration": 30 },
     "app/api/companies/route.ts":         { "maxDuration": 30 }

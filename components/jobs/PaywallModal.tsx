@@ -7,9 +7,15 @@ import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, ANNUAL_SAVING } from '@/lib/plan-display';
 import { Badge, IconBadge } from '@/components/ui/primitives';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
 
-interface PaywallModalProps { mode: 'login' | 'subscribe'; }
+interface PaywallModalProps {
+  mode: 'login' | 'subscribe';
+  /** Why the plans are showing, in the server's words. */
+  reason?: string;
+  /** Leaves the Day Pass out: another can't be bought while one is running. */
+  proOnly?: boolean;
+}
 
 // Prices come from the billing config (lib/paystack/plans.ts via
 // lib/plan-display.ts), the same amounts checkout charges. Every plan is a
@@ -29,22 +35,19 @@ const DESC_ID = 'paywall-description';
 const textLink =
   'rounded-sm font-semibold text-primary-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
-export function PaywallModal({ mode }: PaywallModalProps) {
+export function PaywallModal({ mode, reason, proOnly = false }: PaywallModalProps) {
   const isLogin = mode === 'login';
-  const { pay, loading } = usePaystack();
+  const { pay, paying } = usePaystack();
+  // Only ever rendered in the browser. Logging in or signing up returns here.
+  const next = encodeURIComponent(window.location.pathname + window.location.search);
 
   async function handleGoogleLogin() {
     modalService.close();
     const supabase = createClient();
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${next}` },
     });
-  }
-
-  async function handlePay(planId: 'daily' | 'pro' | 'pro_annual') {
-    modalService.close();
-    await pay({ plan: planId });
   }
 
   return (
@@ -58,7 +61,7 @@ export function PaywallModal({ mode }: PaywallModalProps) {
       <p id={DESC_ID} className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-3">
         {isLogin
           ? 'Create a free account or log in to view job details and start applying.'
-          : 'Unlock apply links and contact emails, and keep your CV on file.'}
+          : reason ?? 'Unlock apply links and contact emails, and keep your CV on file.'}
       </p>
 
       {isLogin ? (
@@ -81,11 +84,11 @@ export function PaywallModal({ mode }: PaywallModalProps) {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/login" onClick={() => modalService.close()}
+            <Link href={`/login?next=${next}`} onClick={() => modalService.close()}
               className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'sm:flex-1 focus-visible:ring-offset-surface')}>
               Log in
             </Link>
-            <Link href="/register" onClick={() => modalService.close()}
+            <Link href={`/register?next=${next}`} onClick={() => modalService.close()}
               className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'sm:flex-1 focus-visible:ring-offset-surface')}>
               Create free account
             </Link>
@@ -94,17 +97,19 @@ export function PaywallModal({ mode }: PaywallModalProps) {
       ) : (
         <>
           <ul className="mt-7 space-y-2.5 text-left">
-            {PLANS.map(p => (
+            {PLANS.filter(p => !(proOnly && p.id === 'daily')).map(p => (
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => handlePay(p.id)}
-                  disabled={loading}
+                  onClick={() => void pay(p.id)}
+                  disabled={paying !== null}
+                  aria-busy={paying === p.id}
                   className={cn(
                     'flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3.5 text-left',
                     'transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                    'disabled:pointer-events-none disabled:opacity-60',
+                    'disabled:pointer-events-none',
+                    paying !== null && paying !== p.id && 'opacity-60',
                     p.highlight
                       ? 'border-primary bg-primary-soft shadow-card'
                       : 'border-line bg-surface hover:border-line-strong hover:bg-surface-2',
@@ -115,9 +120,10 @@ export function PaywallModal({ mode }: PaywallModalProps) {
                       <span className="text-[15px] font-bold text-ink">{p.label}</span>
                       {p.highlight && <Badge tone="primary" className="bg-primary text-white">Recommended</Badge>}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-ink-3">{p.sub}</span>
+                    <span className="mt-0.5 block text-[13px] text-ink-3">{paying === p.id ? 'Opening Paystack…' : p.sub}</span>
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="flex shrink-0 items-center gap-2.5 text-right">
+                    {paying === p.id && <Spinner className="text-primary" />}
                     <span className={cn('text-lg font-extrabold tracking-[-0.02em] tabular', p.highlight ? 'text-primary-ink' : 'text-ink')}>
                       {p.price}
                     </span>

@@ -7,14 +7,14 @@ import {
 } from 'lucide-react';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
-import { resolveRole } from '@/lib/auth/redirect';
-import { resolvePlan } from '@/lib/auth/plan';
+import { CLIENT_USER_COLS, toClientUser } from '@/lib/auth/client-user';
+import { syncApplications, syncSavedJobs } from '@/lib/member/sync';
 import { formatRelativeDate, cn } from '@/lib/utils';
 import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
-import { CompanyMask, EmployerName } from '@/components/jobs/CompanyMask';
+import { EmployerName } from '@/components/jobs/EmployerName';
 import { CAREER_TOOLS } from '@/components/layout/nav-config';
 import {
   AIBadge, Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
@@ -24,15 +24,15 @@ import { ApplicationsArt, SavedArt } from '@/components/brand/Illustrations';
 import {
   CompanyAvatar, MemberPage, MemberPanel, MoreLink, SectionHeader, SessionFallback, StatLink, StatusBadge,
 } from '@/components/member/ui';
-import type { Job, Application } from '@/lib/types';
+import type { Job } from '@/lib/types';
 
 // Inner component — uses useSearchParams, so must be inside <Suspense>
 function DashboardContent() {
   const router       = useRouter();
   const searchParams = useSearchParams();
   const supabase     = createClient();
-  const { user, setUser, isPro } = useAuthStore();
-  const { applications, savedJobIds } = useJobsStore();
+  const { user, setUser } = useAuthStore();
+  const { applications, savedJobIds, closedSaves } = useJobsStore();
   const { toast } = useUIStore();
   // Optimistic render: if persisted Zustand has a user, show the dashboard
   // immediately with that data and run the profile refresh in the
@@ -41,8 +41,17 @@ function DashboardContent() {
   // pre-hydration null and would force the skeleton on every cold load.
   const [loading, setLoading] = useState(!user);
   useEffect(() => { if (user && loading) setLoading(false); }, [user, loading]);
-  const [savedJobs, setSavedJobs] = useState<Job[]>([]);
   const [featured, setFeatured] = useState<Job[]>([]);
+  // Which of the member's lists could not be loaded. An empty list only means
+  // "none yet" when it could.
+  const [failed, setFailed] = useState({ applications: false, saved: false });
+
+  // The three newest saves that are still open, with their details.
+  const closedIds = new Set(closedSaves.map(j => j.id));
+  const openSaves = savedJobIds.filter(id => !closedIds.has(id));
+  const previewIds = openSaves.slice(0, 3).join(',');
+  const [preview, setPreview] = useState<{ ids: string; jobs: Job[] | null }>({ ids: '', jobs: [] });
+  const savedJobs = preview.ids === previewIds ? preview.jobs : undefined; // undefined: loading, null: failed
 
   useEffect(() => {
     let cancelled = false;
@@ -87,12 +96,9 @@ function DashboardContent() {
 
         let profile: any = null;
         try {
-          // Enumerated columns instead of select('*'): paystack_*_code
-          // and paystack_email_token are server-only state — no need to
-          // ship them to the browser even for the owning user.
           const queryPromise = supabase
             .from('profiles')
-            .select('id, email, name, plan, role, created_at, updated_at, profile_completion, plan_expires_at, suspended, suspended_reason, cv_url')
+            .select(CLIENT_USER_COLS)
             .eq('id', authUser.id)
             .maybeSingle()
             .then(({ data }) => data);
@@ -141,28 +147,13 @@ function DashboardContent() {
             tries++;
             const { data: row } = await supabase
               .from('profiles')
-              .select('id, email, name, plan, role, created_at, updated_at, profile_completion, plan_expires_at, suspended, suspended_reason, cv_url')
+              .select(CLIENT_USER_COLS)
               .eq('id', authUser.id)
               .maybeSingle();
             if (row) {
-              const r = resolveRole({ profileRole: row.role, email: authUser.email });
-              if (r === 'admin') { router.replace('/admin'); return; }
-              // r was narrowed to 'user' by the early-return above.
-              const plan = resolvePlan({
-                role: r,
-                dbPlan: row.plan,
-                planExpiresAt: row.plan_expires_at,
-                currentClientPlan: useAuthStore.getState().user?.plan,
-              });
-              setUser({
-                id: authUser.id,
-                email: authUser.email!,
-                name: row.name ?? authUser.email!.split('@')[0],
-                plan,
-                role: r,
-                joinedAt: row.created_at ?? new Date().toISOString(),
-                profileCompletion: row.profile_completion ?? 20,
-              });
+              const next = toClientUser(authUser, row, useAuthStore.getState().user?.plan);
+              if (next.role === 'admin') { router.replace('/admin'); return; }
+              setUser(next);
               return;
             }
             if (tries < 5) setTimeout(retry, 1000);
@@ -171,29 +162,13 @@ function DashboardContent() {
           return;
         }
 
-        const role = resolveRole({ profileRole: profile.role, email: authUser.email });
+        const next = toClientUser(authUser, profile, useAuthStore.getState().user?.plan);
         // Admins shouldn't be on /dashboard — send them to /admin
-        if (role === 'admin') {
+        if (next.role === 'admin') {
           router.replace('/admin');
           return;
         }
-
-        const plan = resolvePlan({
-          role,
-          dbPlan: profile.plan,
-          planExpiresAt: profile.plan_expires_at,
-          currentClientPlan: useAuthStore.getState().user?.plan,
-        });
-
-        setUser({
-          id:    authUser.id,
-          email: authUser.email!,
-          name:  profile.name ?? authUser.email!.split('@')[0],
-          plan,
-          role,
-          joinedAt: profile.created_at ?? new Date().toISOString(),
-          profileCompletion: profile.profile_completion ?? 20,
-        });
+        setUser(next);
       } catch {
         // Network exception — don't redirect, keep showing the page
       }
@@ -202,31 +177,12 @@ function DashboardContent() {
 
     async function loadJobs() {
       try {
-        // Fetch featured jobs from real API
-        const res = await fetch('/api/jobs?sort=newest&perPage=6');
+        // The default order puts featured jobs first.
+        const res = await fetch('/api/jobs?perPage=3');
         if (res.ok) {
           const data = await res.json();
           const jobs: Job[] = data.jobs ?? [];
-          setFeatured(jobs.filter((j: Job) => j.featured).slice(0, 3));
-        }
-      } catch {}
-    }
-
-    async function loadApplications() {
-      // Server is source of truth for applications. Backfill the local
-      // zustand store with any rows we haven't seen yet — self-heals
-      // dashboards that lost their local cache (e.g., users hit by the
-      // pre-fix spurious-reset-on-setUser(null) bug).
-      try {
-        const res = await fetch('/api/applications');
-        if (!res.ok) return;
-        const json = await res.json();
-        const list: Application[] = Array.isArray(json.applications) ? json.applications : [];
-        const current = useJobsStore.getState();
-        const knownIds = new Set(current.applications.map(a => a.id));
-        // The server sends newest first; prepend oldest first to keep that order.
-        for (const a of [...list].reverse()) {
-          if (!knownIds.has(a.id)) current.addApplication(a);
+          setFeatured(jobs.filter((j: Job) => j.featured));
         }
       } catch {}
     }
@@ -237,7 +193,8 @@ function DashboardContent() {
       try { await loadSession(); } finally { if (!cancelled) setLoading(false); }
     })();
     loadJobs();
-    loadApplications();
+    void syncApplications().then(r => { if (!cancelled) setFailed(f => ({ ...f, applications: r === 'failed' })); });
+    void syncSavedJobs().then(r => { if (!cancelled) setFailed(f => ({ ...f, saved: r === 'failed' })); });
     return () => { cancelled = true; clearTimeout(failsafe); };
   }, []);
 
@@ -246,13 +203,15 @@ function DashboardContent() {
   // the N×1 version was costing ~600ms of dashboard render time on slow
   // connections even though we only render 3 cards.
   useEffect(() => {
-    if (savedJobIds.length === 0) { setSavedJobs([]); return; }
-    const ids = savedJobIds.slice(0, 3);
-    fetch(`/api/jobs?ids=${ids.join(',')}`)
-      .then(r => r.ok ? r.json() : { jobs: [] })
-      .then((d: { jobs?: Job[] }) => setSavedJobs((d.jobs ?? []).slice(0, 3)))
-      .catch(() => setSavedJobs([]));
-  }, [savedJobIds.join(',')]);
+    if (!previewIds) return;
+    let cancelled = false;
+    fetch(`/api/jobs?ids=${previewIds}`, { signal: AbortSignal.timeout(15_000) })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { jobs?: Job[] }) => d.jobs ?? [])
+      .catch(() => null)
+      .then(jobs => { if (!cancelled) setPreview({ ids: previewIds, jobs }); });
+    return () => { cancelled = true; };
+  }, [previewIds]);
 
   // Post-payment: re-sync user plan from DB so UI updates immediately.
   // Optimistically flips the plan in Zustand based on the URL so the dashboard
@@ -290,42 +249,26 @@ function DashboardContent() {
         }
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('name,plan,role,created_at,profile_completion,plan_expires_at')
+          .select(CLIENT_USER_COLS)
           .eq('id', authUser.id)
           .maybeSingle();
         if (error || !profile) {
           if (attempts < maxAttempts) { attempts++; setTimeout(sync, 1000); }
           return;
         }
-        const role = resolveRole({ profileRole: profile.role, email: authUser.email });
         const expiryMs = profile.plan_expires_at ? new Date(profile.plan_expires_at).getTime() : null;
         const hasFutureExpiry = expiryMs !== null && expiryMs >= Date.now();
         // Keep polling while DB still says 'free' AND we have no proof of
         // payment via plan_expires_at. Once verify or webhook lands, the
         // expiry timestamp or the plan column will flip.
-        const rawDbPlan = role === 'admin' ? 'admin' : (profile.plan ?? 'free');
-        if (rawDbPlan === 'free' && !hasFutureExpiry && plan !== 'free' && attempts < maxAttempts) {
+        if ((profile.plan ?? 'free') === 'free' && profile.role !== 'admin' && !hasFutureExpiry && plan !== 'free' && attempts < maxAttempts) {
           attempts++;
           setTimeout(sync, 1000);
           return;
         }
-        const finalPlan = resolvePlan({
-          role,
-          dbPlan: profile.plan,
-          planExpiresAt: profile.plan_expires_at,
-          // During the webhook-race window, keep the optimistic plan we set
-          // before this poll started (paystack callback hint).
-          currentClientPlan: optimisticPlan,
-        });
-        setUser({
-          id: authUser.id,
-          email: authUser.email!,
-          name: profile.name ?? authUser.email!.split('@')[0],
-          plan: finalPlan,
-          role,
-          joinedAt: profile.created_at ?? new Date().toISOString(),
-          profileCompletion: profile.profile_completion ?? 20,
-        });
+        // During the webhook-race window, keep the optimistic plan set before
+        // this poll started (paystack callback hint).
+        setUser(toClientUser(authUser, profile, optimisticPlan));
       } catch {
         if (attempts < maxAttempts) { attempts++; setTimeout(sync, 1000); }
       }
@@ -376,8 +319,8 @@ function DashboardContent() {
 
       {/* Stats: live counts from the store, nothing invented. */}
       <section aria-label="Your activity" className="grid grid-cols-3 gap-3 sm:gap-4">
-        <StatLink href="/saved" label="Saved jobs" shortLabel="Saved" value={savedJobIds.length} hint="View saved jobs" icon={<Bookmark />} />
-        <StatLink href="/applications" label="Applications" shortLabel="Applied" value={new Set(applications.map(a => a.id)).size} hint="Track your progress" icon={<ClipboardList />} />
+        <StatLink href="/saved" label="Saved jobs" shortLabel="Saved" value={failed.saved && !savedJobIds.length ? '–' : openSaves.length} hint="View saved jobs" icon={<Bookmark />} />
+        <StatLink href="/applications" label="Applications" shortLabel="Applied" value={failed.applications && !applications.length ? '–' : new Set(applications.map(a => a.id)).size} hint="Track your progress" icon={<ClipboardList />} />
         <StatLink href="/profile" label="Profile" value={`${completion}%`} hint={completion < 100 ? 'Finish your profile' : 'Complete'} icon={<UserRound />} />
       </section>
 
@@ -393,7 +336,9 @@ function DashboardContent() {
             actions={<MoreLink href="/applications">View all</MoreLink>}
             bodyClassName="p-0 sm:p-0"
           >
-            {recentApps.length === 0 ? (
+            {recentApps.length === 0 && failed.applications ? (
+              <NotLoaded what="applications" href="/applications" />
+            ) : recentApps.length === 0 ? (
               <EmptyState
                 compact
                 art={<ApplicationsArt className="h-20" />}
@@ -428,11 +373,22 @@ function DashboardContent() {
             actions={<MoreLink href="/saved">View all</MoreLink>}
             bodyClassName="p-0 sm:p-0"
           >
-            {savedJobs.length === 0 ? (
+            {savedJobs === null || (failed.saved && !savedJobIds.length) ? (
+              <NotLoaded what="saved jobs" href="/saved" />
+            ) : savedJobs === undefined ? (
+              <div role="status" aria-label="Loading your saved jobs" className="divide-y divide-line">
+                {openSaves.slice(0, 3).map(id => (
+                  <div key={id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                    <Skeleton className="h-9 w-9 shrink-0 rounded-md" />
+                    <div className="min-w-0 flex-1 space-y-1.5"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/3" /></div>
+                  </div>
+                ))}
+              </div>
+            ) : savedJobs.length === 0 ? (
               <EmptyState
                 compact
                 art={<SavedArt className="h-20" />}
-                title="No saved jobs yet"
+                title={savedJobIds.length ? 'Your saved jobs have closed' : 'No saved jobs yet'}
                 description="Bookmark a role to come back to it later."
                 actions={
                   <Link href="/jobs" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
@@ -451,7 +407,7 @@ function DashboardContent() {
                       <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-ink group-hover:text-primary-ink">{job.title}</p>
-                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} />{statedLocation(job.location) && `, ${job.location}`}</p>
+                        <p className="truncate text-[13px] text-ink-3"><EmployerName company={job.company} />{statedLocation(job.location) && `, ${job.location}`}</p>
                       </div>
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
                     </Link>
@@ -498,44 +454,48 @@ function DashboardContent() {
           </ul>
         </section>
 
-        {/* Featured. The employer name comes from /api/jobs, which already
-            masks it for plans that can't see it. */}
-        <section aria-labelledby="dash-featured">
+        {/* Featured, when an admin has picked any. The employer name comes
+            from /api/jobs, which already masks it for plans that can't see it. */}
+        {featured.length > 0 && <section aria-labelledby="dash-featured">
           <SectionHeader
             id="dash-featured"
             title="Featured opportunities"
             description="Roles our team has highlighted from current listings."
             action={<MoreLink href="/jobs">Browse jobs</MoreLink>}
           />
-          {featured.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line-strong bg-surface px-5 py-4 text-sm text-ink-3">
-              No featured roles right now. New openings are added every day.
-            </p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-3">
-              {featured.map(job => (
-                <li key={job.id} className="min-w-0">
-                  <Link
-                    href={`/jobs/${job.id}`}
-                    className={cn(cardVariants({ variant: 'interactive', padding: 'none' }), 'group flex h-full flex-col gap-3 p-4 sm:p-5')}
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
-                      <p className="min-w-0 truncate text-[13px] font-semibold text-ink-3"><EmployerName company={job.company} /></p>
-                    </div>
-                    <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{job.title}</p>
-                    <p className="mt-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{statedLocation(job.location) ?? 'Location not stated'}</span>
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {featured.map(job => (
+              <li key={job.id} className="min-w-0">
+                <Link
+                  href={`/jobs/${job.id}`}
+                  className={cn(cardVariants({ variant: 'interactive', padding: 'none' }), 'group flex h-full flex-col gap-3 p-4 sm:p-5')}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
+                    <p className="min-w-0 truncate text-[13px] font-semibold text-ink-3"><EmployerName company={job.company} /></p>
+                  </div>
+                  <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{job.title}</p>
+                  <p className="mt-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{statedLocation(job.location) ?? 'Location not stated'}</span>
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>}
       </div>
     </>
+  );
+}
+
+/** Stands in for a list the server did not return. The full page has a retry. */
+function NotLoaded({ what, href }: { what: string; href: string }) {
+  return (
+    <p className="px-5 py-6 text-sm text-ink-3 sm:px-6">
+      Your {what} didn’t load.{' '}
+      <Link href={href} className="font-semibold text-primary-ink underline-offset-4 hover:underline">Open your {what}</Link> to try again.
+    </p>
   );
 }
 

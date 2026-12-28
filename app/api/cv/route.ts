@@ -10,13 +10,12 @@ import { detectMagicMime } from '@/lib/file-magic';
 import { rateLimit } from '@/lib/rate-limit';
 import { recomputeAndPersistProfileCompletion } from '@/lib/auth/profile-completion-persist';
 import { resolvePlan } from '@/lib/auth/plan';
+import { removeUserFiles } from '@/supabase/functions/delete-account/remove-user-files';
 import { logError, logWarn } from '@/lib/log';
 import { waitUntil } from '@vercel/functions';
 
 export async function POST(req: NextRequest) {
   try {
-    // `supabase` acts as the signed-in user (cookie session or bearer token), so
-    // the storage upload below is still bound by the bucket's own-folder policy.
     const auth = await authenticateRequest(req);
     if (!auth.ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { user, supabase } = auth;
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Per-user rate limit. A paid user could otherwise loop 5 MB
+    // Per-user rate limit. A paid user could otherwise loop 4 MB
     // uploads — each upload runs the magic-byte scan + the Supabase
     // storage round-trip + the profile update. Bucket is upsert-by-
     // path so storage doesn't grow, but bandwidth + lambda CPU do.
@@ -75,8 +74,9 @@ export async function POST(req: NextRequest) {
     if (!['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(file.type)) {
       return NextResponse.json({ error: 'Only PDF and Word documents are accepted' }, { status: 400 });
     }
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json({ error: 'File too large (max 5MB)' }, { status: 400 });
+    // Vercel refuses a request body over 4.5 MB before this code runs.
+    if (file.size > 4 * 1024 * 1024) {
+      return NextResponse.json({ error: 'File too large (max 4 MB)' }, { status: 400 });
     }
 
     // Whitelist the file extension instead of trusting whatever the client
@@ -104,7 +104,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { error } = await supabase.storage
+    // Service role: `filename` is built from the validated user id above, and
+    // replacing a file as the member needs a Storage policy that not every
+    // database has (migration_v61).
+    const admin = createAdminSupabaseClient();
+    const { error } = await admin.storage
       .from('cvs')
       .upload(filename, buffer, {
         contentType: file.type,
@@ -119,7 +123,7 @@ export async function POST(req: NextRequest) {
     // the storage path on the profile so future fetches can re-sign without
     // depending on the original URL's expiry.
     const SIGNED_TTL = 60 * 60; // 1 hour
-    const { data: signed, error: signErr } = await supabase.storage
+    const { data: signed, error: signErr } = await admin.storage
       .from('cvs').createSignedUrl(filename, SIGNED_TTL);
     if (signErr || !signed?.signedUrl) {
       logError({ event: 'cv.signed_url_failed', error: signErr?.message ?? 'unknown', user_id: user.id });
@@ -142,9 +146,13 @@ export async function POST(req: NextRequest) {
     // waitUntil so it doesn't block the upload response — the
     // dashboard ring + /profile ring will both read the freshly-
     // updated column on their next request.
-    await createAdminSupabaseClient().from('profiles').update({
+    const { error: saveError } = await admin.from('profiles').update({
       cv_url: filename,
     }).eq('id', user.id);
+    if (saveError) throw saveError;
+    // The CV this one replaces, when it was a different type of file.
+    waitUntil(removeUserFiles(admin, user.id, { buckets: ['cvs'], keep: filename }).catch((err: any) =>
+      logError({ event: 'cv.replace.cleanup_failed', user_id: user.id, error: err?.message ?? String(err) })));
     waitUntil(recomputeAndPersistProfileCompletion({
       id:               user.id,
       email:            user.email,
@@ -158,6 +166,27 @@ export async function POST(req: NextRequest) {
     // ops and ship a generic shape.
     logError({ event: 'cv.upload.unhandled', error: err?.message ?? String(err) });
     return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 500 });
+  }
+}
+
+// DELETE — remove the caller's CV. Open to every member, whatever their plan:
+// it is their file.
+export async function DELETE(req: NextRequest) {
+  const auth = await authenticateRequest(req);
+  if (!auth.ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { user } = auth;
+  try {
+    const admin = createAdminSupabaseClient();
+    await removeUserFiles(admin, user.id, { buckets: ['cvs'] });
+    const { error } = await admin.from('profiles').update({ cv_url: null }).eq('id', user.id);
+    if (error) throw error;
+    await recomputeAndPersistProfileCompletion({
+      id: user.id, email: user.email, emailConfirmedAt: user.email_confirmed_at,
+    });
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    logError({ event: 'cv.delete_failed', user_id: user.id, error: err?.message ?? String(err) });
+    return NextResponse.json({ error: 'Your CV was not deleted. Please try again.' }, { status: 500 });
   }
 }
 

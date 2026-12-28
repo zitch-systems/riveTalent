@@ -14,12 +14,12 @@ const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'Remote Jobs by City — Lagos, Nairobi, Accra, Cairo & More | RiveTalent AI',
-  description: `Remote jobs open to candidates in ${CITIES.length} African cities — Lagos, Abuja, Nairobi, Accra, Cairo, Cape Town and more. Work from home for global companies.`,
+  title: 'Remote Jobs by City — Lagos, Nairobi, Accra, Cairo & More',
+  description: `Remote jobs for ${CITIES.length} African cities — Lagos, Abuja, Nairobi, Accra, Cairo, Cape Town and more.`,
   alternates: { canonical: `${BASE}/jobs/city` },
   openGraph: {
     title: 'Remote Jobs by City | RiveTalent AI',
-    description: 'Find remote roles open to your city — Lagos, Nairobi, Accra, Cairo, Cape Town, Kigali and more.',
+    description: 'Remote jobs for Lagos, Nairobi, Accra, Cairo, Cape Town, Kigali and more.',
     url: `${BASE}/jobs/city`,
     type: 'website',
   },
@@ -57,7 +57,7 @@ export default function CityHub() {
         kind="city"
         crumb="City"
         title={<><span className="whitespace-nowrap">Remote Jobs</span> by City</>}
-        lead={`Remote roles open to candidates in ${CITIES.length} major African cities. Each page surfaces live openings from global remote-first companies, with timezone overlap notes for your location.`}
+        lead={`Remote jobs for ${CITIES.length} African cities. Each page starts with jobs that name the city, then its country, then those open worldwide.`}
         items={CITIES}
         nameFor={{ before: 'Remote Jobs in' }}
       />

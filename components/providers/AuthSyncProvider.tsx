@@ -26,10 +26,10 @@ import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { documentHasSupabaseAuthCookie } from '@/lib/supabase/cookies';
 import { isRecoveryRoute } from '@/lib/auth/recovery-route';
 import { clearRememberChoice, consumeRestartCheck } from '@/lib/auth/remember';
+import { clearBrowserData, endSession } from '@/lib/auth/sign-out';
 import { useAuthStore, useJobsStore } from '@/lib/store';
-import { resolveRole } from '@/lib/auth/redirect';
-import { resolvePlan } from '@/lib/auth/plan';
-import { fetchServerSavedJobs } from '@/lib/saved-jobs-sync';
+import { CLIENT_USER_COLS, toClientUser } from '@/lib/auth/client-user';
+import { syncApplications, syncSavedJobs } from '@/lib/member/sync';
 
 export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
   const setUser = useAuthStore(s => s.setUser);
@@ -61,16 +61,7 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
     // components with the persisted values as a normal state update,
     // not a hydration mismatch. Without this call, persisted users would
     // appear logged-out forever client-side.
-    //
-    // rehydrate() returns a Promise. Save the handle so the saved-jobs
-    // hydrate IIFE below can await it BEFORE applying the server set —
-    // otherwise the rehydrate firing after the fetch would overwrite
-    // the fresh server set with stale localStorage. Either order is
-    // possible without the await; pinning it removes the race.
-    const jobsRehydrate: Promise<void> = (() => {
-      try { return (useJobsStore as any).persist?.rehydrate?.() ?? Promise.resolve(); }
-      catch { return Promise.resolve(); }
-    })();
+    try { (useJobsStore as any).persist?.rehydrate?.(); } catch {}
     try { (useAuthStore as any).persist?.rehydrate?.(); } catch {}
 
     const supabase = createClient();
@@ -79,7 +70,7 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
     async function fetchProfile(userId: string) {
       try {
         const queryPromise = supabase
-          .from('profiles').select('name,plan,role,created_at,profile_completion,plan_expires_at')
+          .from('profiles').select(CLIENT_USER_COLS)
           .eq('id', userId).maybeSingle()
           .then(({ data }: { data: any }) => data);
         const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 5000));
@@ -87,24 +78,8 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
       } catch { return null; }
     }
 
-    function buildUser(authUser: { id: string; email?: string | null }, profile: any) {
-      const role = resolveRole({ profileRole: profile?.role, email: authUser.email });
-      const plan = resolvePlan({
-        role,
-        dbPlan: profile?.plan,
-        planExpiresAt: profile?.plan_expires_at,
-        currentClientPlan: useAuthStore.getState().user?.plan,
-      });
-      return {
-        id:    authUser.id,
-        email: authUser.email!,
-        name:  profile?.name ?? authUser.email!.split('@')[0],
-        plan,
-        role,
-        joinedAt: profile?.created_at ?? new Date().toISOString(),
-        profileCompletion: profile?.profile_completion ?? 20,
-      };
-    }
+    const buildUser = (authUser: { id: string; email?: string | null }, profile: any) =>
+      toClientUser(authUser, profile, useAuthStore.getState().user?.plan);
 
     // Active session recovery. When the browser still has an auth cookie /
     // local session but we couldn't resolve a user (stale access token, or a
@@ -176,8 +151,8 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
         //
         // ONLY wipe here when we're about to return without a follow-up
         // setUser — otherwise the next setUser(buildUser(...)) below
-        // overwrites atomically (setUser already wipes the jobs store on
-        // user-id change via resetJobsStoreForNewUser). Calling
+        // overwrites atomically (setUser already wipes the jobs store when
+        // its owner changes). Calling
         // setUser(null) before setUser(buildUser) caused a one-frame
         // logged-out flash visible in components subscribed to `user`.
         const persisted = useAuthStore.getState().user;
@@ -220,76 +195,35 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // "Remember me" enforcement. When the user signed in with the box
-    // unticked, lib/auth/remember.ts left a localStorage flag; sessionStorage
-    // clears when the browser closes, so the flag surviving WITHOUT its
-    // per-run marker means this is a cold start after that browser closed —
-    // exactly the case the checkbox promises to end. Runs before syncAuth()
-    // so we never briefly render the signed-in shell for a session we're
-    // about to drop. Returns early: signOut() fires SIGNED_OUT, which the
-    // listener below handles, and syncAuth() would only race it.
+    // "Remember me" enforcement: the person signed in with the box unticked
+    // and has closed the browser since (lib/auth/remember.ts). Runs before
+    // syncAuth() so we never briefly render the signed-in shell for a session
+    // we're about to drop.
+    //
+    // Only this browser's session ends; the same person may be signed in on
+    // their phone. `hydrated` stays false until it has, because /login sends
+    // anyone who still has a session straight back in.
     if (consumeRestartCheck()) {
-      setUser(null);
-      try { localStorage.removeItem('rj44-auth'); } catch {}
-      supabase.auth.signOut().catch(() => {});
+      useAuthStore.setState({ user: null, token: null });
+      void endSession('local').then(() => {
+        useAuthStore.getState().logout();
+        clearBrowserData({ drafts: true });
+      });
       return;
     }
 
     syncAuth();
 
-    // Server-side saved-jobs hydrate. Fires once on mount whenever
-    // there's an authed session — fetches /api/saved-jobs and
-    // replaces the in-store set so the server (source of truth)
-    // wins over stale localStorage from a previous device.
-    //
-    // Three guards on the apply step:
-    //   * Await the jobs-store rehydrate first so a late-finishing
-    //     localStorage read can't overwrite the server set after
-    //     we've already applied it.
-    //   * Verify the auth user hasn't changed mid-fetch (user can
-    //     log out while we're waiting on the GET; without the
-    //     re-check we'd repopulate the just-cleared store with the
-    //     previous user's saves).
-    //   * Always apply the result — including an empty array — so a
-    //     cross-device unsave that emptied the server set actually
-    //     wipes the local set. Previous code skipped on empty and
-    //     left stale ids around.
+    // Load the member's saved jobs and applications. The saved marks, the
+    // "Applied" state and the "N free left" hint on job pages read them, so
+    // they are needed wherever someone lands. A failure changes nothing: the
+    // next page load tries again.
     (async () => {
-      try {
-        await jobsRehydrate;
-        const { data: { session: s } } = await supabase.auth.getSession();
-        if (!s?.user) return;
-        const initialUserId = s.user.id;
-        const ids = await fetchServerSavedJobs();
-        const { data: { session: s2 } } = await supabase.auth.getSession();
-        if (s2?.user?.id !== initialUserId) return; // logout / switch happened
-        useJobsStore.getState().setSavedJobIds(ids);
-      } catch { /* network blip — next page nav will retry */ }
-    })();
-
-    // Server-side applications hydrate. The free-trial "N free left" hint and
-    // the per-job "Applied" state read useJobsStore.applications, which was
-    // previously only backfilled on /dashboard and /applications — so a fresh
-    // navigation straight to /jobs showed a stale "3 left" for a user who had
-    // already used their allowance. Backfill from the server on mount (same
-    // rehydrate-await + user-switch guards as the saved-jobs hydrate above).
-    (async () => {
-      try {
-        await jobsRehydrate;
-        const { data: { session: s } } = await supabase.auth.getSession();
-        if (!s?.user) return;
-        const initialUserId = s.user.id;
-        const res = await fetch('/api/applications');
-        if (!res.ok) return;
-        const json = await res.json();
-        const list = Array.isArray(json.applications) ? json.applications : [];
-        const { data: { session: s2 } } = await supabase.auth.getSession();
-        if (s2?.user?.id !== initialUserId) return; // logout / switch happened
-        const store = useJobsStore.getState();
-        const known = new Set(store.applications.map((a) => a.id));
-        for (const a of list) if (!known.has(a.id)) store.addApplication(a);
-      } catch { /* network blip — dashboard / next nav will retry */ }
-    })();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      void syncSavedJobs();
+      void syncApplications();
+    })().catch(() => {});
 
     async function handleAuthEvent(event: AuthChangeEvent, session: Session | null) {
       if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
@@ -316,9 +250,8 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
         // 401 even though the session is about to recover via the next
         // TOKEN_REFRESHED event.
         //
-        // The user's own logout buttons (Header / dashboard / profile)
-        // explicitly call setUser(null) + signOut() + redirect — those
-        // are the only places that should drop local state. Cross-tab
+        // The user's own logout buttons go through lib/auth/sign-out.ts —
+        // the only place that should drop local state. Cross-tab
         // logouts will reconcile on the next page load via syncAuth.
         if (ignoreNextSignedOut) return;
         // Wait a moment for any in-flight TOKEN_REFRESHED to land. If
@@ -337,8 +270,7 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
         if (documentHasSupabaseAuthCookie()) return;
         // Confirmed sign-out — drop the "Remember me" bookkeeping too, so the
         // next person to sign in on this browser starts from their own choice
-        // rather than inheriting the previous user's. Centralised here
-        // because every logout button in the app routes through this event.
+        // rather than inheriting the previous user's.
         clearRememberChoice();
         setUser(null);
         return;

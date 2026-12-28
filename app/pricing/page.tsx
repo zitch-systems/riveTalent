@@ -9,8 +9,8 @@ import { useAuthStore } from '@/lib/store';
 import { usePaystack } from '@/hooks/usePaystack';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
-import { resolveRole } from '@/lib/auth/redirect';
-import { resolvePlan } from '@/lib/auth/plan';
+import { CLIENT_USER_COLS, toClientUser } from '@/lib/auth/client-user';
+import { canPurchase } from '@/lib/paystack/plans';
 import {
   PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS,
   ANNUAL_SAVING, ANNUAL_PER_MONTH,
@@ -148,7 +148,7 @@ const COMPARE: { label: string; ai?: boolean; cells: [Cell, Cell, Cell, Cell] }[
 const TRUST = [
   {
     title: 'Secure checkout by Paystack',
-    body: 'Pay with a debit or credit card, bank transfer, USSD or mobile money. Payments are encrypted and PCI-compliant.',
+    body: 'Pay with a debit or credit card, bank account, bank transfer or USSD. Payments are encrypted and PCI-compliant.',
   },
   {
     title: 'No plan auto-renews',
@@ -167,7 +167,7 @@ const FAQS = [
   },
   {
     q: 'What does CV upload do?',
-    a: 'Day Pass and Pro let you keep your CV file (PDF or Word, up to 5MB) on your profile, so it is ready whenever you apply. On job pages, a quick-copy panel helps you paste your details into the employer’s form. You always apply on the employer’s own site.',
+    a: 'Day Pass and Pro let you keep your CV file (PDF or Word, up to 4 MB) on your profile, so it is ready whenever you apply. On job pages, a quick-copy panel helps you paste your details into the employer’s form. You always apply on the employer’s own site.',
   },
   {
     q: 'Does Pro renew automatically?',
@@ -175,7 +175,7 @@ const FAQS = [
   },
   {
     q: 'What payment methods does Paystack support?',
-    a: 'All major debit and credit cards, bank transfers, USSD and mobile money. Fully encrypted and PCI-compliant.',
+    a: 'All major debit and credit cards, bank account, bank transfer and USSD. Fully encrypted and PCI-compliant.',
   },
   {
     q: 'Is there a free trial?',
@@ -191,6 +191,7 @@ function PaymentReturn() {
   const { setUser } = useAuthStore();
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
   const paymentUnderReview = searchParams.get('payment_review') === '1';
+  const paymentError = searchParams.get('error');
 
   useEffect(() => {
     const success = searchParams.get('success');
@@ -231,7 +232,7 @@ function PaymentReturn() {
 
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('name,plan,role,created_at,profile_completion,plan_expires_at')
+          .select(CLIENT_USER_COLS)
           .eq('id', authUser.id)
           .maybeSingle();
 
@@ -246,36 +247,19 @@ function PaymentReturn() {
           return;
         }
 
-        const role = resolveRole({ profileRole: profile.role, email: authUser.email });
         const expiryMs = profile.plan_expires_at ? new Date(profile.plan_expires_at).getTime() : null;
         const hasFutureExpiry = expiryMs !== null && expiryMs >= Date.now();
 
         // Keep polling as long as the DB still says 'free' AND we don't yet
         // have proof of payment via plan_expires_at. Once the verify route
         // OR the webhook lands, one of those two will flip.
-        const rawDbPlan = role === 'admin' ? 'admin' : (profile.plan ?? 'free');
-        if (rawDbPlan === 'free' && !hasFutureExpiry && plan !== 'free' && attempts < maxAttempts) {
+        if ((profile.plan ?? 'free') === 'free' && profile.role !== 'admin' && !hasFutureExpiry && plan !== 'free' && attempts < maxAttempts) {
           attempts++;
           setTimeout(syncProfile, 1000);
           return;
         }
 
-        const finalPlan = resolvePlan({
-          role,
-          dbPlan: profile.plan,
-          planExpiresAt: profile.plan_expires_at,
-          currentClientPlan: optimisticPlan,
-        });
-
-        setUser({
-          id:    authUser.id,
-          email: authUser.email!,
-          name:  profile.name ?? authUser.email!.split('@')[0],
-          plan:  finalPlan,
-          role,
-          joinedAt: profile.created_at ?? new Date().toISOString(),
-          profileCompletion: profile.profile_completion ?? 20,
-        });
+        setUser(toClientUser(authUser, profile, optimisticPlan));
       } catch {
         if (attempts < maxAttempts) {
           attempts++;
@@ -313,35 +297,58 @@ function PaymentReturn() {
     );
   }
 
+  // Paystack sent the person back without a confirmed payment. A bank transfer
+  // or USSD payment can still arrive after this, and our own check can fail,
+  // so never say "not charged": the webhook adds the plan when it lands.
+  if (paymentError) {
+    return (
+      <Container className="py-4 sm:py-6">
+        <div role="alert" className="rounded-lg bg-warning-soft p-5 sm:p-6">
+          <p className="text-lg font-bold tracking-[-0.015em] text-ink">
+            {paymentError === 'payment_failed' ? 'Your payment didn’t complete' : 'We couldn’t confirm your payment'}
+          </p>
+          <p className="mt-0.5 max-w-[70ch] text-base text-ink-2">
+            If money left your account, please don’t pay again. It can take a few minutes to reach us, and your plan then
+            starts by itself. Check <Link href="/profile/billing" className="font-semibold underline underline-offset-4">Billing</Link>, or{' '}
+            <Link href="/contact" className="font-semibold underline underline-offset-4">write to us</Link> with the time and amount.
+          </p>
+        </div>
+      </Container>
+    );
+  }
+
   return null;
 }
 
 function Plans() {
   const { user, isLoggedIn } = useAuthStore();
-  const { pay } = usePaystack();
-  const [activePlan, setActivePlan] = useState<string | null>(null);
+  const { pay, paying } = usePaystack();
+  const tier = user?.plan ?? 'free';
 
-  const currentPlan = user?.plan ?? 'free';
+  // Monthly and annual are both 'pro' on the account; only the billing record
+  // tells them apart. Until it is known, neither is offered to a Pro member.
+  const [billing, setBilling] = useState<string | null>(null);
+  useEffect(() => {
+    if (tier !== 'pro') return;
+    let cancelled = false;
+    fetch('/api/profile/billing')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => { if (!cancelled) setBilling(data?.subscription?.billing ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [tier]);
 
-  function isCurrent(planId: string) {
-    if (planId === 'free')       return currentPlan === 'free';
-    if (planId === 'daily')      return currentPlan === 'daily';
-    if (planId === 'pro')        return currentPlan === 'pro';
-    if (planId === 'pro_annual') return currentPlan === 'pro'; // annual bills as 'pro'
-    return false;
+  function isCurrent(planId: PlanId) {
+    if (tier !== 'pro') return planId === tier;
+    if (planId === 'pro_annual') return billing === 'annually' || billing === null;
+    return planId === 'pro' && billing !== 'annually';
   }
 
-  async function handleSubscribe(planId: string) {
+  function handleSubscribe(planId: PlanId) {
     if (planId === 'free') { window.location.href = isLoggedIn() ? '/dashboard' : '/register'; return; }
     if (!isLoggedIn()) { window.location.href = `/login?next=/pricing`; return; }
-    if (isCurrent(planId) || activePlan) return;   // prevent double-click
-    setActivePlan(planId);
-    // pay() redirects away on success — only reset if there's an error (handled inside pay)
-    await pay({ plan: planId as 'daily' | 'pro' | 'pro_annual' });
-    // Only reaches here on error (redirect didn't happen)
-    setActivePlan(null);
+    void pay(planId);
   }
-
 
   // Read sign-in state from `user` (the hook value), not isLoggedIn(): during
   // hydration the hook still reports the server's signed-out state, so the
@@ -355,11 +362,15 @@ function Plans() {
     // action, features) are subgrid rows, so they line up across the panel.
     <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line shadow-raised sm:grid-cols-2 xl:grid-cols-4">
       {PLANS.map(plan => {
-        const isActive = activePlan === plan.id;
+        const isActive = paying === plan.id;
         const planIsCurrent = signedIn && isCurrent(plan.id);
+        // The same rule checkout applies: a plan can only move up while it runs.
+        const included = signedIn && !planIsCurrent && plan.id !== 'free'
+          && !canPurchase({ tier, billing }, plan.id).ok;
         const label = isActive
-          ? 'Processing…'
+          ? 'Opening Paystack…'
           : planIsCurrent ? 'Current plan'
+          : included ? 'Included in your plan'
           : plan.id === 'free' && signedIn ? 'Go to dashboard'   // the free action opens the dashboard for paid members
           : plan.cta;
         return (
@@ -369,7 +380,7 @@ function Plans() {
             label={label}
             current={planIsCurrent}
             processing={isActive}
-            disabled={isActive || planIsCurrent || (activePlan !== null && !isActive)}
+            disabled={paying !== null || planIsCurrent || included}
             onSelect={() => handleSubscribe(plan.id)}
           />
         );

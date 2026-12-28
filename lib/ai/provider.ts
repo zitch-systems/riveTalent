@@ -9,23 +9,13 @@
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { decryptSecret } from '@/lib/crypto/secret';
 import { logError } from '@/lib/log';
+import { DEFAULT_AI_MODELS } from './models';
 
 export interface AiConfig {
   providerId: string;
   apiKey: string;
   model: string;
 }
-
-const DEFAULT_MODELS: Record<string, string> = {
-  claude:   'claude-sonnet-4-5-20250929',
-  openai:   'gpt-4o-mini',
-  gemini:   'gemini-1.5-flash',
-  groq:     'llama-3.3-70b-versatile',
-  kimi:     'moonshot-v1-8k',
-  mistral:  'mistral-small-latest',
-  cohere:   'command-r',
-  together: 'meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo',
-};
 
 // Preference order if multiple providers are enabled.
 const PREFERENCE = ['claude', 'openai', 'gemini', 'groq', 'mistral', 'together', 'kimi', 'cohere'];
@@ -64,7 +54,7 @@ export async function loadActiveAiConfig(): Promise<AiConfig | null> {
     return {
       providerId: top.provider_id,
       apiKey:     top.api_key,
-      model:      top.model || DEFAULT_MODELS[top.provider_id] || 'gpt-4o-mini',
+      model:      top.model || DEFAULT_AI_MODELS[top.provider_id] || 'gpt-4o-mini',
     };
   } catch {
     return null;
@@ -110,8 +100,12 @@ async function callAnthropic(cfg: AiConfig, system: string, prompt: string, maxT
     signal: AbortSignal.timeout(45000),
   });
   if (!r.ok) throw aiError('Anthropic', r, await r.text());
-  const j = await r.json();
-  return j.content?.[0]?.text ?? '';
+  return claudeText(await r.json());
+}
+
+/** The written answer. Newer Claude models put their thinking in blocks before it. */
+export function claudeText(message: any): string {
+  return (message?.content ?? []).filter((block: any) => block.type === 'text').map((block: any) => block.text).join('');
 }
 
 async function callGemini(cfg: AiConfig, system: string, prompt: string, maxTokens: number): Promise<string> {

@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 // page inherited only the generic root title despite being in sitemap.ts.
 export const metadata: Metadata = {
   title: 'Plans & Pricing — From ₦500 Day Pass to Pro',
-  description: 'Affordable access to 70,000+ remote jobs — grab a Day Pass from ₦500 or go Pro for unlimited one-click applications, AI tools, and job alerts.',
+  description: 'Browse remote jobs free. A ₦500 Day Pass unlocks apply links for 24 hours; Pro adds unlimited applications, employer names and job alerts.',
   alternates: { canonical: 'https://www.rivetalent.com/pricing' },
 };
 

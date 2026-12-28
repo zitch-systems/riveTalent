@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isSafeOpenUrl } from '@/lib/safe-url';
+import { DEFAULT_AI_MODELS } from '@/lib/ai/models';
 import { Badge, Container, EmptyState, InlineAlert, PageHeader } from '@/components/ui/primitives';
 import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
 import { controlClass } from '@/components/ui/Field';
@@ -72,14 +73,14 @@ type RunStatus = 'idle' | 'running' | 'paused' | 'done' | 'error';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PROVIDERS: AIProvider[] = [
-  { id: 'claude',   name: 'Claude (Anthropic)', baseUrl: 'https://api.anthropic.com/v1',          model: 'claude-sonnet-4-6',                  free: false, docs: 'https://docs.anthropic.com' },
-  { id: 'openai',   name: 'ChatGPT (OpenAI)',   baseUrl: 'https://api.openai.com/v1',             model: 'gpt-4o-mini',                        free: false, docs: 'https://platform.openai.com' },
-  { id: 'gemini',   name: 'Gemini (Google)',    baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-1.5-flash',         free: true,  docs: 'https://ai.google.dev' },
-  { id: 'groq',     name: 'Groq (LPU)',         baseUrl: 'https://api.groq.com/openai/v1',        model: 'llama-3.3-70b-versatile',            free: true,  docs: 'https://console.groq.com' },
-  { id: 'kimi',     name: 'Kimi (Moonshot)',    baseUrl: 'https://api.moonshot.cn/v1',            model: 'moonshot-v1-32k',                    free: false, docs: 'https://platform.moonshot.cn' },
-  { id: 'mistral',  name: 'Mistral AI',         baseUrl: 'https://api.mistral.ai/v1',             model: 'mistral-large-latest',               free: false, docs: 'https://docs.mistral.ai' },
-  { id: 'cohere',   name: 'Cohere',             baseUrl: 'https://api.cohere.ai/v1',              model: 'command-r-plus',                     free: true,  docs: 'https://docs.cohere.com' },
-  { id: 'together', name: 'Together AI',        baseUrl: 'https://api.together.xyz/v1',           model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', free: true, docs: 'https://api.together.ai' },
+  { id: 'claude',   name: 'Claude (Anthropic)', baseUrl: 'https://api.anthropic.com/v1',          model: DEFAULT_AI_MODELS.claude, free: false, docs: 'https://docs.anthropic.com' },
+  { id: 'openai',   name: 'ChatGPT (OpenAI)',   baseUrl: 'https://api.openai.com/v1',             model: DEFAULT_AI_MODELS.openai, free: false, docs: 'https://platform.openai.com' },
+  { id: 'gemini',   name: 'Gemini (Google)',    baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: DEFAULT_AI_MODELS.gemini, free: true,  docs: 'https://ai.google.dev' },
+  { id: 'groq',     name: 'Groq (LPU)',         baseUrl: 'https://api.groq.com/openai/v1',        model: DEFAULT_AI_MODELS.groq, free: true,  docs: 'https://console.groq.com' },
+  { id: 'kimi',     name: 'Kimi (Moonshot)',    baseUrl: 'https://api.moonshot.cn/v1',            model: DEFAULT_AI_MODELS.kimi, free: false, docs: 'https://platform.moonshot.cn' },
+  { id: 'mistral',  name: 'Mistral AI',         baseUrl: 'https://api.mistral.ai/v1',             model: DEFAULT_AI_MODELS.mistral, free: false, docs: 'https://docs.mistral.ai' },
+  { id: 'cohere',   name: 'Cohere',             baseUrl: 'https://api.cohere.ai/v1',              model: DEFAULT_AI_MODELS.cohere, free: true,  docs: 'https://docs.cohere.com' },
+  { id: 'together', name: 'Together AI',        baseUrl: 'https://api.together.xyz/v1',           model: DEFAULT_AI_MODELS.together, free: true, docs: 'https://api.together.ai' },
 ];
 
 const JOB_CATEGORIES = ['engineering','design','marketing','finance','sales','data','hr','product','legal','operations','other'];
@@ -606,7 +607,7 @@ export default function AIDiscoveryPage() {
                         onChange={e => updateConfig(provider.id, { apiKey: e.target.value, enabled: !!e.target.value && cfg.enabled })}
                         placeholder={`Enter ${provider.name} API key…`}
                         aria-label={`${provider.name} API key`}
-                        className={cn(controlClass, 'h-11 pl-9 pr-11 font-mono text-[13px] md:h-10')}
+                        className={cn(controlClass, 'h-11 pl-9 pr-11 font-mono md:text-[13px] md:h-10')}
                       />
                       <button type="button" onClick={() => toggleKey(provider.id)}
                         aria-label={showKeys[provider.id] ? `Hide ${provider.name} API key` : `Show ${provider.name} API key`}
@@ -631,7 +632,7 @@ export default function AIDiscoveryPage() {
                         onChange={e => updateConfig(provider.id, { model: e.target.value })}
                         placeholder="Model name…"
                         aria-label={`${provider.name} model`}
-                        className={cn(controlClass, 'h-11 px-3 font-mono text-[13px] md:h-9')}
+                        className={cn(controlClass, 'h-11 px-3 font-mono md:text-[13px] md:h-9')}
                       />
                     </div>
                   )}

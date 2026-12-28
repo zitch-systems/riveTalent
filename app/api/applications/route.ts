@@ -6,10 +6,16 @@ import { recomputeAndPersistProfileCompletion } from '@/lib/auth/profile-complet
 import { evaluateFreeTrial, freeTrialBlockedMessage } from '@/lib/auth/free-trial';
 import { resolvePlan } from '@/lib/auth/plan';
 import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { NOT_FLAGGED, notExpired } from '@/lib/jobs-visibility';
 import { applicationCreateSchema } from '@/lib/api-schemas';
 import { logError, logInfo, logWarn } from '@/lib/log';
 import { waitUntil } from '@vercel/functions';
+
+// A refusal carries a `code` the web app acts on: 'plan_required' and
+// 'day_pass_limit' open the plans, 'already_applied' opens the link again.
+const DAY_PASS_LIMIT_MESSAGE =
+  'You have reached the 10-application limit for your day pass. Upgrade to Pro for unlimited access.';
 
 // ── GET /api/applications — List current user's applications ─────────────
 // Accepts the web session cookie or the native app's `Authorization: Bearer`
@@ -65,7 +71,7 @@ export async function GET(req: NextRequest) {
       // The apply channel is a paid field released per user: it must never be
       // stored by a shared cache, and it varies by credential.
       return NextResponse.json({
-        applyUrl: job.apply_url ?? null,
+        applyUrl: applyPageUrl(job.apply_url),
         applyEmail: job.apply_email ?? null,
       }, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Authorization, Cookie' } });
     }
@@ -83,6 +89,7 @@ export async function GET(req: NextRequest) {
     const plan = profile?.suspended ? 'free' : resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const identities = await loadApplicationIdentities(applications ?? [], plan === 'pro' || plan === 'admin');
     return NextResponse.json({
+      userId: user.id, // whose list it is: the browser may have changed accounts since asking
       applications: (applications ?? []).map(row => transformApplication(row, identities.get(String(row.job_id)))),
     });
   } catch (err: any) {
@@ -142,7 +149,7 @@ export async function POST(req: NextRequest) {
       .eq('job_id', jobId)
       .maybeSingle();
     if (existing) {
-      return NextResponse.json({ error: 'You have already applied to this job' }, { status: 409 });
+      return NextResponse.json({ error: 'You have already applied to this job', code: 'already_applied' }, { status: 409 });
     }
 
     // Check user has an active plan (pro, daily, or admin)
@@ -172,6 +179,7 @@ export async function POST(req: NextRequest) {
     if (plan === 'free' && role !== 'admin' && (rawPlan === 'pro' || rawPlan === 'daily')) {
       return NextResponse.json({
         error: 'Your subscription has expired. Please renew to continue applying.',
+        code: 'plan_required',
       }, { status: 403 });
     }
 
@@ -202,7 +210,7 @@ export async function POST(req: NextRequest) {
       });
 
       if (!trial.canApply) {
-        return NextResponse.json({ error: freeTrialBlockedMessage(trial) }, { status: 403 });
+        return NextResponse.json({ error: freeTrialBlockedMessage(trial), code: 'plan_required' }, { status: 403 });
       }
       // Within the trial — fall through and let the apply proceed.
     }
@@ -242,7 +250,7 @@ export async function POST(req: NextRequest) {
       // Genuinely past current_period_end → reject this apply but DO NOT
       // touch profiles.plan. The cron handles the plan flip; we just gate.
       if (sub && new Date(sub.current_period_end) < new Date()) {
-        return NextResponse.json({ error: 'Your day pass has expired. Please renew to continue applying.' }, { status: 403 });
+        return NextResponse.json({ error: 'Your day pass has expired. Please renew to continue applying.', code: 'plan_required' }, { status: 403 });
       }
 
       // Row missing → webhook race after fresh purchase. Previously we
@@ -259,11 +267,10 @@ export async function POST(req: NextRequest) {
         }, { status: 503, headers: { 'Retry-After': '5' } });
       }
 
-      // Sub row present + still in period: enforce hard 10-apply cap
-      // counted from current_period_start. Server is source of truth —
-      // the dailyAppsUsed counter that used to live in Zustand was a
-      // soft UI hint, never a real gate (localStorage.clear() bypassed
-      // it). This count comes from the DB and can't be tampered with.
+      // Sub row present + still in period: enforce the hard 10-apply cap,
+      // counted from current_period_start. Only the server can count this: a
+      // browser doesn't know when the pass started, and a second pass bought
+      // the same day starts a new count.
       const { count: appCount } = await supabase
         .from('applications')
         .select('id', { count: 'exact', head: true })
@@ -271,9 +278,7 @@ export async function POST(req: NextRequest) {
         .gte('applied_at', sub.current_period_start);
 
       if ((appCount ?? 0) >= 10) {
-        return NextResponse.json({
-          error: 'You have reached the 10-application limit for your day pass. Upgrade to Pro for unlimited access.'
-        }, { status: 403 });
+        return NextResponse.json({ error: DAY_PASS_LIMIT_MESSAGE, code: 'day_pass_limit' }, { status: 403 });
       }
     }
 
@@ -288,8 +293,9 @@ export async function POST(req: NextRequest) {
       .or(NOT_FLAGGED)
       .maybeSingle();
 
-    if (jobError || !job) {
-      return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+    if (jobError) throw new Error(jobError.message); // a failed read is ours to retry, not a closed job
+    if (!job) {
+      return NextResponse.json({ error: 'This job has closed.' }, { status: 404 });
     }
 
     const steps = [
@@ -325,7 +331,7 @@ export async function POST(req: NextRequest) {
       // unique-violation as "already applied" — same 409 the pre-check
       // returns — so both paths look identical to the client.
       if ((insertError as any).code === '23505') {
-        return NextResponse.json({ error: 'You have already applied to this job' }, { status: 409 });
+        return NextResponse.json({ error: 'You have already applied to this job', code: 'already_applied' }, { status: 409 });
       }
       // 23514 = check_violation. The free-trial enforcement trigger
       // (migration_v56) raises this with a `free_trial_*` message when a free
@@ -335,7 +341,7 @@ export async function POST(req: NextRequest) {
       const insertMsg = (insertError as any).message ?? '';
       if ((insertError as any).code === '23514' && insertMsg.includes('free_trial')) {
         return NextResponse.json(
-          { error: freeTrialBlockedMessage({ windowExpired: insertMsg.includes('window_expired') }) },
+          { error: freeTrialBlockedMessage({ windowExpired: insertMsg.includes('window_expired') }), code: 'plan_required' },
           { status: 403 },
         );
       }
@@ -343,9 +349,16 @@ export async function POST(req: NextRequest) {
       // slipped a concurrent apply past the pre-gate above and the trigger's
       // atomic cap caught it. Surface the same friendly 403 the pre-gate uses
       // instead of an opaque 500.
-      if ((insertError as any).code === '23514' && insertMsg.includes('day_pass')) {
+      if ((insertError as any).code === '23514' && insertMsg.includes('day_pass_limit')) {
         return NextResponse.json(
-          { error: 'You have reached the 10-application limit for your day pass. Upgrade to Pro for unlimited access.' },
+          { error: DAY_PASS_LIMIT_MESSAGE, code: 'day_pass_limit' },
+          { status: 403 },
+        );
+      }
+      // The database takes only an uncancelled pass (see enforce_apply_limit).
+      if ((insertError as any).code === '23514' && insertMsg.includes('day_pass_not_active')) {
+        return NextResponse.json(
+          { error: 'Your Day Pass is no longer active, so this application was not saved.', code: 'plan_required' },
           { status: 403 },
         );
       }
@@ -381,7 +394,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       application: {
         ...transformApplication(application, (plan === 'pro' || plan === 'admin') ? job : undefined),
-        applyUrl: job.apply_url ?? null,
+        applyUrl: applyPageUrl(job.apply_url),
         applyEmail: job.apply_email ?? null,
       },
     }, { status: 201 });

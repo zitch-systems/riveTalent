@@ -9,6 +9,7 @@
 //   supabase secrets set AI_API_KEY=<key> \
 //     AI_API_URL=https://api.openai.com/v1/chat/completions AI_MODEL=gpt-4o-mini
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { requireAiQuota } from '../_shared/ai-quota.ts';
 
 const AI_API_URL = Deno.env.get('AI_API_URL') ?? 'https://api.openai.com/v1/chat/completions';
 const AI_API_KEY = Deno.env.get('AI_API_KEY');
@@ -24,11 +25,11 @@ const clean = (s: string) => s.replace(/[<>]/g, ' ');
 // client so profiles RLS confines the read to the caller's own row.
 // deno-lint-ignore no-explicit-any
 async function callerIsPaid(supabase: any, userId: string): Promise<boolean> {
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', userId).maybeSingle();
   // A suspended account is never paid, admins included (matches the web
   // requireAdmin kill-switch and the job_apply_channel RPC).
-  if (!profile || profile.suspended === true) return false;
+  if (error || !profile || profile.suspended === true) return false;
   const role = profile.role ?? 'user';
   if (role === 'admin') return true;
   let plan = profile?.plan ?? 'free';
@@ -67,6 +68,12 @@ Deno.serve(async (req: Request) => {
   const level = clean(String(body.level ?? 'Mid').trim().slice(0, 40));
   if (role.length < 2) return Response.json({ error: 'Enter a target role.' }, { status: 400 });
 
+  const quotaClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const quotaError = await requireAiQuota(quotaClient, user.id, 'prep');
+  if (quotaError) return quotaError;
+
   const prompt = `Prepare a candidate for interviews for a "${level}" level "${role}" remote role. Return JSON with this exact shape:
 
 {
@@ -81,6 +88,7 @@ Provide 3 behavioural, 3 technical, 2 remote questions, and 3 red_flags. Keep ev
   let aiRes: Response;
   try {
     aiRes = await fetch(AI_API_URL, {
+      signal: AbortSignal.timeout(25_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AI_API_KEY}` },
       body: JSON.stringify({

@@ -12,8 +12,7 @@
 //   3. "Send test to me" sends one copy to the admin's own address
 //      so they can sanity-check rendering before the real fan-out
 //   4. "Send broadcast" runs the real send after a confirmation that
-//      shows the subject, audience and estimate; the server caps one
-//      broadcast at 500 recipients
+//      shows the subject, audience and estimate
 //
 // The body is plain HTML — no markdown parser pulled in. We surface
 // a quick preview iframe with the same string so the admin sees what
@@ -31,8 +30,8 @@ import { ChipButton, SectionCard, checkboxClass, planName } from '../_components
 import { confirmDialog } from '../_components/confirm';
 
 // Mirrors MAX_RECIPIENTS in app/api/admin/broadcasts/route.ts (display only:
-// the server enforces it and reports `capped` when it applies).
-const MAX_RECIPIENTS = 500;
+// the server enforces it and reports how many people it left out).
+const MAX_RECIPIENTS = 2000;
 
 // Placeholders are not filled in per recipient, so a send that contains one
 // would mail "Hi {{NAME}}," to everyone. handleSend blocks it.
@@ -51,7 +50,7 @@ const TEMPLATES: Array<{ id: string; name: string; subject: string; body: string
     id:      'product_update',
     name:    'Product update',
     subject: 'New on RiveTalent AI — a few updates worth knowing',
-    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">What\'s new this week</h2>\n<p>Hi there,</p>\n<ul>\n  <li>Update one</li>\n  <li>Update two</li>\n</ul>\n<p>Browse the latest: <a href="https://remotejobs44.com/jobs" style="color:#1d4ed8;font-weight:600">remotejobs44.com/jobs</a></p>',
+    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">What\'s new this week</h2>\n<p>Hi there,</p>\n<ul>\n  <li>Update one</li>\n  <li>Update two</li>\n</ul>\n<p>Browse the latest: <a href="https://www.rivetalent.com/jobs" style="color:#1d4ed8;font-weight:600">rivetalent.com/jobs</a></p>',
   },
   {
     id:      'plan_nudge',
@@ -59,7 +58,7 @@ const TEMPLATES: Array<{ id: string; name: string; subject: string; body: string
     subject: `Get direct apply links from ${PLAN_PRICE.dayPass}`,
     body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">Unlock apply links and contact emails</h2>\n<p>Hi there,</p>\n'
       + `<p>A Day Pass (${PLAN_PRICE.dayPass} for 24 hours, up to ${DAY_PASS_APPLICATIONS} applications, no auto-renew) or Pro (${PLAN_PRICE.pro}/month) shows the apply link and contact email on every listing. Pro also shows employer names and sends job alerts. Both include up to 20 AI CV reviews a day.</p>\n`
-      + '<p><a href="https://remotejobs44.com/pricing" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">See plans →</a></p>',
+      + '<p><a href="https://www.rivetalent.com/pricing" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">See plans →</a></p>',
   },
 ];
 
@@ -67,7 +66,7 @@ type Plan = 'all' | 'free' | 'daily' | 'pro';
 
 const audienceName = (p: Plan) => (p === 'all' ? 'All users' : planName(p));
 
-interface SendResult { sent: number; failed: number; audience: number; capped: boolean; optedOut: number }
+interface SendResult { sent: number; failed: number; audience: number; leftOut: number; optedOut: number }
 
 export default function BroadcastComposerPage() {
   const supabase = createClient();
@@ -175,7 +174,7 @@ export default function BroadcastComposerPage() {
             <span className="font-semibold text-ink">Audience:</span> {audienceName(plan)},{' '}
             {onlyConfirmed ? 'confirmed emails only' : 'confirmed and unconfirmed emails'}
           </p>
-          <p>{estimate} A broadcast reaches at most {MAX_RECIPIENTS} recipients.</p>
+          <p>{estimate} A broadcast reaches at most {MAX_RECIPIENTS.toLocaleString()} people.</p>
         </div>
       ),
       confirmLabel: 'Send broadcast',
@@ -195,11 +194,11 @@ export default function BroadcastComposerPage() {
       if (!res.ok) throw new Error(data.error ?? 'Broadcast failed');
       if (data.reason === 'no_recipients') {
         toast('No recipients matched the filter.', 'info', 5000);
-        setLastResult({ sent: 0, failed: 0, audience: 0, capped: false, optedOut: 0 });
+        setLastResult({ sent: 0, failed: 0, audience: 0, leftOut: 0, optedOut: 0 });
       } else {
         setLastResult({
           sent: data.sent ?? 0, failed: data.failed ?? 0, audience: data.audience_count ?? 0,
-          capped: data.capped === true, optedOut: Number(data.opted_out ?? 0) || 0,
+          leftOut: data.left_out ?? 0, optedOut: data.opted_out ?? 0,
         });
         toast(`Sent to ${data.sent} of ${data.audience_count}${data.failed ? ` (${data.failed} failed)` : ''}`,
           data.failed ? 'error' : 'success', 6000);
@@ -241,7 +240,7 @@ export default function BroadcastComposerPage() {
                   <Textarea id="broadcast-body" value={body} onChange={e => setBody(e.target.value)}
                     placeholder="<p>Hi there,</p>"
                     rows={12} maxLength={50_000}
-                    className="min-h-[180px] resize-y font-mono text-[13px]" />
+                    className="min-h-[180px] resize-y font-mono md:text-[13px]" />
                 </Field>
                 <p className="mt-1 text-right text-xs text-ink-4 tabular">{body.length}/50,000</p>
               </div>
@@ -273,7 +272,7 @@ export default function BroadcastComposerPage() {
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
               </Button>
             </div>
-            <p className="mt-2 text-[13px] text-ink-3">One broadcast reaches at most {MAX_RECIPIENTS} recipients.</p>
+            <p className="mt-2 text-[13px] text-ink-3">One broadcast reaches at most {MAX_RECIPIENTS.toLocaleString()} people.</p>
           </SectionCard>
 
           <SectionCard title="Send">
@@ -290,16 +289,18 @@ export default function BroadcastComposerPage() {
             </div>
             {lastResult && (
               <InlineAlert
-                tone={lastResult.failed > 0 || lastResult.capped ? 'warning' : 'success'}
-                icon={lastResult.failed > 0 || lastResult.capped ? <AlertTriangle /> : <CheckCircle />}
+                tone={lastResult.failed > 0 || lastResult.leftOut > 0 ? 'warning' : 'success'}
+                icon={lastResult.failed > 0 || lastResult.leftOut > 0 ? <AlertTriangle /> : <CheckCircle />}
                 className="mt-4"
               >
                 <p>
                   Sent <strong>{lastResult.sent}</strong> of <strong>{lastResult.audience}</strong>
                   {lastResult.failed > 0 && <>, <strong>{lastResult.failed}</strong> failed</>}.
                 </p>
-                {lastResult.capped && (
-                  <p className="mt-1">Capped at {MAX_RECIPIENTS}: the rest of the audience was not sent this email.</p>
+                {lastResult.leftOut > 0 && (
+                  <p className="mt-1">
+                    One broadcast reaches at most {MAX_RECIPIENTS.toLocaleString()} people: <strong className="tabular">{lastResult.leftOut.toLocaleString()}</strong> more did not get this email.
+                  </p>
                 )}
                 {lastResult.optedOut > 0 && (
                   <p className="mt-1">

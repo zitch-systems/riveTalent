@@ -25,6 +25,7 @@ const TYPES: { value: JobType|''; label: string }[] = [
   { value:'part-time',  label:'Part-time' },
   { value:'contract',   label:'Contract'  },
   { value:'freelance',  label:'Freelance' },
+  { value:'internship', label:'Internship' },
 ];
 const LEVELS: { value: JobLevel|''; label: string }[] = [
   { value:'',          label:'Any level'     },
@@ -47,6 +48,8 @@ const SALARY_RANGES = [
 const TIMEZONES = [
   { value:'',    label:'Any timezone'      },
   { value:'WAT', label:'West Africa (WAT)' },
+  { value:'EAT', label:'East Africa (EAT)' },
+  { value:'SAST',label:'South Africa (SAST)' },
   { value:'GMT', label:'GMT / UTC'         },
   { value:'EST', label:'US Eastern (EST)'  },
   { value:'PST', label:'US Pacific (PST)'  },
@@ -122,7 +125,8 @@ function SelectControl({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 }
 
 // Pill select for the toolbar. leading-tight keeps the label centred inside
-// the pill with the forms plugin's vertical padding.
+// the pill with the forms plugin's vertical padding. 16px on phones, or iPhones
+// zoom the page on focus.
 const pill = 'min-h-11 shrink-0 rounded-full border text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-10';
 const pillIdle = 'border-line-strong bg-surface text-ink-2 hover:border-ink-5 hover:text-ink';
 const pillActive = 'border-primary/40 bg-primary-soft text-primary-soft-ink';
@@ -131,7 +135,7 @@ function PillSelect({ active = false, className, ...props }: SelectHTMLAttribute
   return (
     <select
       {...props}
-      className={cn(pill, active ? pillActive : pillIdle, 'cursor-pointer py-0 pl-4 pr-9 leading-tight focus:border-line-strong focus:ring-0', className)}
+      className={cn(pill, active ? pillActive : pillIdle, 'cursor-pointer py-0 pl-4 pr-9 text-[16px] leading-tight md:text-sm md:leading-tight focus:border-line-strong focus:ring-0', className)}
     />
   );
 }
@@ -275,7 +279,7 @@ export function JobsFiltersBar() {
               handleSearch();
             }
           }}
-          placeholder="Job title, skill, or company…"
+          placeholder="Job title, skill or keyword"
           autoComplete="off"
           enterKeyHint="search"
           className={searchPillInput}

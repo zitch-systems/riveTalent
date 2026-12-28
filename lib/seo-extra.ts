@@ -26,22 +26,22 @@ export const INDUSTRIES: readonly SeoSlice[] = [
 ] as const;
 
 // ── Cities — high-search-volume city pages ───────────────────────────────
-export const CITIES: readonly SeoSlice[] = [
-  { slug: 'lagos',          label: 'Lagos',          blurb: 'Remote jobs available to candidates based in Lagos, Nigeria. Work from home for US, UK, and EU companies.' },
-  { slug: 'abuja',          label: 'Abuja',          blurb: 'Remote jobs for Abuja-based professionals — engineering, design, marketing, customer success.' },
-  { slug: 'port-harcourt',  label: 'Port Harcourt',  blurb: 'Remote jobs open to Port Harcourt professionals at global remote-first companies.' },
-  { slug: 'nairobi',        label: 'Nairobi',        blurb: 'Remote jobs in Nairobi — software, design, sales, ops. East African talent thrives in EU/UK time zones.' },
-  { slug: 'mombasa',        label: 'Mombasa',        blurb: 'Remote work opportunities for Mombasa-based talent at international remote-first employers.' },
-  { slug: 'cape-town',      label: 'Cape Town',      blurb: 'Remote roles for Cape Town professionals — high overlap with European and East-coast US hours.' },
-  { slug: 'johannesburg',   label: 'Johannesburg',   blurb: 'Remote jobs open to Johannesburg-based engineers, designers, and PMs at global companies.' },
-  { slug: 'durban',         label: 'Durban',         blurb: 'Remote work opportunities for Durban-based talent at global remote-first startups.' },
-  { slug: 'accra',          label: 'Accra',          blurb: 'Remote jobs for Accra-based talent — engineering, design, content, sales, customer success.' },
-  { slug: 'cairo',          label: 'Cairo',          blurb: 'Remote jobs for Cairo-based engineers and designers — Egyptian talent at global tech companies.' },
-  { slug: 'casablanca',     label: 'Casablanca',     blurb: 'Remote roles for Casablanca professionals — Morocco is bilingual-friendly for French/English markets.' },
-  { slug: 'kampala',        label: 'Kampala',        blurb: 'Remote opportunities for Kampala-based talent at international remote-first employers.' },
-  { slug: 'kigali',         label: 'Kigali',         blurb: 'Remote roles for Rwanda-based professionals — Rwanda is one of Africa’s fastest-growing tech hubs.' },
-  { slug: 'addis-ababa',    label: 'Addis Ababa',    blurb: 'Remote jobs open to Ethiopian talent — engineering, design, sales, ops at global companies.' },
-  { slug: 'dar-es-salaam',  label: 'Dar es Salaam',  blurb: 'Remote work for Tanzanian talent at global remote-first startups and scale-ups.' },
+export const CITIES = [
+  { slug: 'lagos',          label: 'Lagos',          blurb: 'Nigeria. West Africa Time (UTC+1).' },
+  { slug: 'abuja',          label: 'Abuja',          blurb: 'Nigeria. West Africa Time (UTC+1).' },
+  { slug: 'port-harcourt',  label: 'Port Harcourt',  blurb: 'Nigeria. West Africa Time (UTC+1).' },
+  { slug: 'nairobi',        label: 'Nairobi',        blurb: 'Kenya. East Africa Time (UTC+3).' },
+  { slug: 'mombasa',        label: 'Mombasa',        blurb: 'Kenya. East Africa Time (UTC+3).' },
+  { slug: 'cape-town',      label: 'Cape Town',      blurb: 'South Africa. South Africa Time (UTC+2).' },
+  { slug: 'johannesburg',   label: 'Johannesburg',   blurb: 'South Africa. South Africa Time (UTC+2).' },
+  { slug: 'durban',         label: 'Durban',         blurb: 'South Africa. South Africa Time (UTC+2).' },
+  { slug: 'accra',          label: 'Accra',          blurb: 'Ghana. Greenwich Mean Time (UTC).' },
+  { slug: 'cairo',          label: 'Cairo',          blurb: 'Egypt. UTC+2, or UTC+3 in summer.' },
+  { slug: 'casablanca',     label: 'Casablanca',     blurb: 'Morocco. UTC+1, or UTC during Ramadan.' },
+  { slug: 'kampala',        label: 'Kampala',        blurb: 'Uganda. East Africa Time (UTC+3).' },
+  { slug: 'kigali',         label: 'Kigali',         blurb: 'Rwanda. Central Africa Time (UTC+2).' },
+  { slug: 'addis-ababa',    label: 'Addis Ababa',    blurb: 'Ethiopia. East Africa Time (UTC+3).' },
+  { slug: 'dar-es-salaam',  label: 'Dar es Salaam',  blurb: 'Tanzania. East Africa Time (UTC+3).' },
 ] as const;
 
 // ── Salary guide roles ───────────────────────────────────────────────────

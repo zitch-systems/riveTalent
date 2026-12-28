@@ -52,7 +52,7 @@ export const TYPE_OPTIONS: FilterOption[] = [
   { label: 'Contract', value: 'contract' },
   { label: 'Part-time', value: 'part-time' },
   { label: 'Internship', value: 'internship' },
-  { label: 'Entry-level', value: 'entry' },
+  { label: 'Freelance', value: 'freelance' },
 ];
 // Date-posted buckets — `days` is the max age; absent means any time.
 export interface DateOption {

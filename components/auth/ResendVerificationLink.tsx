@@ -5,17 +5,14 @@
 //
 // Background: when Supabase's "Enable email confirmations" dashboard
 // setting is ON (it is on this project), an unverified account can't
-// sign in — signInWithPassword returns an "Email not confirmed"
-// error which the login page collapses into the generic
-// "Invalid email or password" message (to prevent account enumeration
-// via the response text). That leaves a real user who never received
-// or lost their confirmation email with no UX path: they can't sign
-// in, /forgot-password sends a recovery link not a confirmation link,
-// and they can't see VerifyEmailBanner because they can't reach
-// /dashboard.
+// sign in. A real user who never received or lost their confirmation
+// email would have no way on: they can't sign in, /forgot-password
+// sends a recovery link not a confirmation link, and they can't see
+// VerifyEmailBanner because they can't reach /dashboard.
 //
 // This component bridges that gap. Default render is a tiny link;
-// click expands into an inline email-input form. On submit it calls
+// click expands into an inline email-input form; `initialEmail` opens it
+// straight away with the address filled in. On submit it calls
 // supabase.auth.resend({ type: 'signup' }) — Supabase rate-limits this
 // per-email upstream, so we don't add another layer. We ALWAYS render
 // the same "if an account exists, check your inbox" message
@@ -28,10 +25,10 @@ import { Button } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/primitives';
 
-export function ResendVerificationLink() {
+export function ResendVerificationLink({ initialEmail = '' }: { initialEmail?: string }) {
   const supabase = createClient();
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
+  const [open, setOpen] = useState(!!initialEmail);
+  const [email, setEmail] = useState(initialEmail);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
 

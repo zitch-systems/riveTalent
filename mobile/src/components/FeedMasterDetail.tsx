@@ -2,21 +2,18 @@
 // foldable) master–detail for the feed (handoff §6). A 352px list pane drives
 // a live detail pane; selecting a row updates the detail in place.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { BadgeCheck, Bookmark, Check, Search, Zap } from 'lucide-react-native';
+import { Bookmark, Check, Search, TriangleAlert, Zap } from 'lucide-react-native';
 import type { Job } from '@/lib/types';
 import { useJobs, type JobQuery } from '@/lib/jobs';
-import { useProfile } from '@/lib/profile';
-import { canApply, freeTrialBlockedMessage } from '@/lib/entitlements';
-import { evaluateFreeTrial } from '@/lib/free-trial';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { useApply } from '@/lib/use-apply';
 import { useAppStore } from '@/store/app';
 import { fonts, lightColors, radii, shadows, spacing, useTheme } from '@/theme';
-import { Pill, Txt } from './ui';
+import { EmptyState, Pill, TextButton, Txt } from './ui';
 import { CompanyLogo } from './CompanyLogo';
 import { JobDetailBody } from './JobDetailBody';
+import { JobListSkeleton } from './JobCardSkeleton';
 
 export function FeedMasterDetail() {
   const { colors, isDark } = useTheme();
@@ -34,7 +31,8 @@ export function FeedMasterDetail() {
   const jobQuery: JobQuery = useMemo(() => {
     return { text: debouncedQuery || undefined };
   }, [debouncedQuery]);
-  const { jobs } = useJobs(20, jobQuery);
+  const feed = useJobs(20, jobQuery);
+  const { jobs } = feed;
 
   const selected = jobs.find((j) => j.id === selectedId) ?? jobs[0];
 
@@ -45,10 +43,14 @@ export function FeedMasterDetail() {
         <View style={{ padding: spacing[5], gap: spacing[3] }}>
           <View>
             <Txt variant="screenTitle" accessibilityRole="header">
-              Top matches
+              Latest roles
             </Txt>
             <Txt variant="meta" color={colors.fg3} style={{ marginTop: 2 }}>
-              {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} to explore
+              {jobs.length === 0 && feed.loading
+                ? 'Loading roles…'
+                : jobs.length === 0 && feed.error
+                  ? 'Roles not loaded'
+                  : `${jobs.length}${feed.hasMore ? '+' : ''} ${jobs.length === 1 ? 'role' : 'roles'} to explore`}
             </Txt>
           </View>
 
@@ -78,27 +80,51 @@ export function FeedMasterDetail() {
           </View>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing[4], paddingBottom: spacing[8], gap: spacing[2] }}>
-          {jobs.map((job) => (
-            <TabletJobRow key={job.id} job={job} selected={job.id === selected?.id} onPress={() => setSelectedId(job.id)} />
-          ))}
-          {jobs.length === 0 ? (
-            <Txt center color={colors.fg4} style={{ paddingVertical: spacing[8] }}>
-              No roles match.
-            </Txt>
-          ) : null}
-        </ScrollView>
+        <FlatList
+          data={jobs}
+          keyExtractor={(job) => job.id}
+          renderItem={({ item }) => (
+            <TabletJobRow job={item} selected={item.id === selected?.id} onPress={() => setSelectedId(item.id)} />
+          )}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: spacing[4], paddingBottom: spacing[8], gap: spacing[2] }}
+          refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} colors={[colors.primary]} />}
+          onEndReachedThreshold={0.4}
+          onEndReached={feed.loadMore}
+          ListEmptyComponent={
+            feed.loading ? (
+              <JobListSkeleton />
+            ) : feed.error ? (
+              <EmptyState
+                icon={<TriangleAlert size={18} color={colors.warnText} />}
+                title="Couldn't load jobs"
+                description="Check your connection, then try again."
+                action={<TextButton label="Retry" onPress={feed.refresh} />}
+              />
+            ) : (
+              <Txt center color={colors.fg4} style={{ paddingVertical: spacing[8] }}>
+                No roles match.
+              </Txt>
+            )
+          }
+          ListFooterComponent={
+            jobs.length === 0 ? null : feed.error ? (
+              <View style={{ alignItems: 'center', gap: spacing[2], paddingVertical: spacing[4] }}>
+                <Txt center variant="meta" color={colors.fg3}>
+                  Couldn&apos;t load jobs.
+                </Txt>
+                <TextButton label="Retry" onPress={feed.refresh} />
+              </View>
+            ) : feed.hasMore && !feed.loading ? (
+              <ActivityIndicator color={colors.fg4} style={{ paddingVertical: spacing[4] }} />
+            ) : null
+          }
+        />
       </View>
 
       {/* ---- detail pane ---- */}
       <View style={{ flex: 1 }}>
-        {selected ? (
-          <DetailPane job={selected} />
-        ) : (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt color={colors.fg4}>Select a role to see details.</Txt>
-          </View>
-        )}
+        {selected ? <DetailPane job={selected} /> : null}
       </View>
     </SafeAreaView>
   );
@@ -135,7 +161,6 @@ function TabletJobRow({ job, selected, onPress }: { job: Job; selected: boolean;
           <Txt variant="meta" color={colors.fg3} numberOfLines={1} style={{ flexShrink: 1 }}>
             {job.company}
           </Txt>
-          {job.verified ? <BadgeCheck size={12} color={colors.success} /> : null}
         </View>
       </View>
     </Pressable>
@@ -144,37 +169,10 @@ function TabletJobRow({ job, selected, onPress }: { job: Job; selected: boolean;
 
 function DetailPane({ job }: { job: Job }) {
   const { colors } = useTheme();
-  const router = useRouter();
-  const { profile, loading: profileLoading } = useProfile();
   const saved = useAppStore((s) => s.saved.includes(job.id));
-  const applied = useAppStore((s) => job.id in s.applied);
-  const usedApplications = useAppStore((s) => Object.keys(s.applied).length);
-  const appliedHydrated = useAppStore((s) => s.hydrated);
   const toggleSaved = useAppStore((s) => s.toggleSaved);
-  const applyTo = useAppStore((s) => s.applyTo);
-
-  // Don't gate until the trial inputs (profile + applied rows) have loaded.
-  const gateLoading = isSupabaseConfigured && (profileLoading || !appliedHydrated);
-
-  // Same free-trial gate as the phone detail screen, so this apply path can't
-  // bypass the allowance.
-  function onApply() {
-    if (applied || gateLoading) return;
-    const trialCtx = { registeredAt: profile.registeredAt, used: usedApplications };
-    if (isSupabaseConfigured && !canApply(profile.plan, trialCtx)) {
-      const trial = evaluateFreeTrial(trialCtx);
-      Alert.alert(
-        trial.windowExpired ? 'Free trial ended' : 'Free limit reached',
-        freeTrialBlockedMessage(trial),
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Subscribe', onPress: () => router.push('/profile/plans') },
-        ],
-      );
-      return;
-    }
-    applyTo(job);
-  }
+  const { apply, applied, gateLoading, applying } = useApply(job);
+  const disabled = applying || (gateLoading && !applied);
 
   return (
     <ScrollView
@@ -190,7 +188,7 @@ function DetailPane({ job }: { job: Job }) {
           </Txt>
           <Txt variant="meta" color={colors.fg3}>
             {job.company}
-            {job.verified ? ' · Verified' : ''} · {job.location.replace(/^Remote · /, '')} · {job.time}
+            {job.companyBoard ? ' · Company hiring board' : ''} · {job.location.replace(/^Remote · /, '')} · {job.time}
           </Txt>
         </View>
       </View>
@@ -223,10 +221,11 @@ function DetailPane({ job }: { job: Job }) {
               <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: colors.fg1 }}>{saved ? 'Saved' : 'Save'}</Txt>
             </Pressable>
             <Pressable
-              onPress={onApply}
-              disabled={applied || gateLoading}
+              onPress={() => void apply()}
+              disabled={disabled}
               accessibilityRole="button"
-              accessibilityState={{ disabled: applied || gateLoading, busy: gateLoading }}
+              accessibilityLabel={applied ? 'Applied. Open application link' : undefined}
+              accessibilityState={{ disabled, busy: disabled }}
               style={({ pressed }) => [
                 {
                   flex: 1,
@@ -238,7 +237,7 @@ function DetailPane({ job }: { job: Job }) {
                   borderRadius: radii.md,
                   // Darker green fill keeps the white label above 4.5:1.
                   backgroundColor: applied ? lightColors.successText : colors.primary,
-                  opacity: gateLoading && !applied ? 0.55 : 1,
+                  opacity: disabled ? 0.55 : 1,
                 },
                 applied ? undefined : shadows.xs,
                 pressed && { opacity: 0.9 },
@@ -246,7 +245,7 @@ function DetailPane({ job }: { job: Job }) {
             >
               {applied ? <Check size={17} color="#fff" /> : <Zap size={17} color="#fff" fill="#fff" />}
               <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: '#fff' }}>
-                {applied ? 'Applied' : gateLoading ? 'Checking…' : 'Apply now'}
+                {applied ? 'Open application link' : gateLoading ? 'Checking…' : 'Apply now'}
               </Txt>
             </Pressable>
           </View>

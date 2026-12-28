@@ -17,6 +17,7 @@ import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { persistentStorage } from './persistent-storage';
+import { captureError } from './sentry';
 import {
   pushSyncAction,
   registerDeviceToken,
@@ -63,7 +64,8 @@ async function getDevicePushToken(prompt: boolean): Promise<string | null> {
   try {
     const token = await Notifications.getExpoPushTokenAsync({ projectId });
     return token.data;
-  } catch {
+  } catch (e) {
+    captureError(e, { scope: 'push-token' });
     return null; // e.g. Expo Go (remote push unsupported)
   }
 }

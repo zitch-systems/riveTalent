@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { normalizeJobDescription } from '@/lib/job-description';
+import { normalizeJobDescription, plainLine } from '@/lib/job-description';
 import { getJobDetailRow, getExpiredJobMeta, getRequesterPlanCached } from '@/lib/jobs/job-detail';
 import { canSeeCompanyName } from '@/lib/auth/requester-plan';
-import { scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { scrubCompanyIdentity, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   try {
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       getJobDetailRow(id),
       getRequesterPlanCached(),
     ]);
-    const showCompany = canSeeCompanyName(requesterPlan);
+    const showCompany = canSeeCompanyName(requesterPlan) && job?.company !== UNNAMED_COMPANY;
 
     if (!job) {
       // Distinguish a closed posting from a genuine 404 so the <head> matches
@@ -26,9 +26,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       // recommended treatment for expired JobPostings), and a missing id 404s.
       const expired = await getExpiredJobMeta(id);
       if (expired) {
-        const expTitle = showCompany ? expired.title : scrubCompanyIdentity(expired.title, expired.company);
+        const expName  = plainLine(expired.title);
+        const expTitle = showCompany ? expName : scrubCompanyIdentity(expName, expired.company);
         return {
-          title: `${expTitle}${showCompany && expired.company ? ` at ${expired.company}` : ''} — Position Closed`,
+          title: `${expTitle}${showCompany && expired.company && expired.company !== UNNAMED_COMPANY ? ` at ${expired.company}` : ''} — Position Closed`,
           description: 'This role is no longer accepting applications. Browse thousands of live remote jobs on RiveTalent AI.',
           robots: { index: false, follow: true },
           alternates: { canonical: `https://www.rivetalent.com/jobs/${id}` },
@@ -41,16 +42,18 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     // title was the single most visible leak (it named the company for every
     // visitor while the page body blurred it). Scrub the free-text fields
     // too, since scraped titles/descriptions often open with the name.
-    const jobTitle = showCompany ? job.title : scrubCompanyIdentity(job.title, job.company);
+    const jobName  = plainLine(job.title);
+    const jobTitle = showCompany ? jobName : scrubCompanyIdentity(jobName, job.company);
+    const kind = { remote: 'Remote Job', hybrid: 'Hybrid Job', onsite: 'On-site Job' }[job.workplace_type as string] ?? 'Job';
     const title = showCompany
       ? `${jobTitle} at ${job.company}`
-      : `${jobTitle} — Remote Job`;
+      : `${jobTitle} — ${kind}`;
     const description = job.description
       ? (showCompany
           ? normalizeJobDescription(job.description)
           : scrubCompanyIdentity(normalizeJobDescription(job.description), job.company)
         ).slice(0, 160).replace(/\s+/g, ' ').trim()
-      : `Apply for ${jobTitle}${showCompany ? ` at ${job.company}` : ''}. Remote job — ${job.location}. Find remote jobs at RemoteJobs44.`;
+      : `Apply for ${jobTitle}${showCompany ? ` at ${job.company}` : ''}. ${kind}, ${job.location}.`;
 
     // Only US-dollar pay goes on the share card (product rule). Build a
     // '$'-prefixed label so the /api/og route — which renders salary only when

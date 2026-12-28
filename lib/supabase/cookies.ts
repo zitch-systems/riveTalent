@@ -69,3 +69,17 @@ export function documentHasSupabaseAuthCookie(): boolean {
   if (typeof document === 'undefined') return false;
   return SB_AUTH_COOKIE_IN_DOCUMENT.test(document.cookie);
 }
+
+/**
+ * Deletes the Supabase session cookies from the browser. auth-js leaves them
+ * in place when its own sign-out request fails (offline, or the auth server
+ * answers 5xx), which would leave the person signed in after logging out.
+ * They are readable here because @supabase/ssr writes them from the browser.
+ */
+export function clearSupabaseAuthCookies(): void {
+  if (typeof document === 'undefined') return;
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0].trim();
+    if (IS_SB_AUTH_COOKIE_NAME.test(name)) document.cookie = `${name}=; path=/; max-age=0`;
+  }
+}

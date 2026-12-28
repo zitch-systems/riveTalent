@@ -3,7 +3,7 @@
 //
 // All the auth-dependent / interactive UI for a job detail page bundled
 // into a single client island:
-//   - Apply button (with paywall modal, day-pass quota, daily limit)
+//   - Apply button (what it does is in use-apply.tsx)
 //   - Save toggle
 //   - Share (clipboard)
 //   - Admin-only Delete
@@ -20,10 +20,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, Bookmark, BookmarkCheck, CheckCheck, CheckCircle2, Copy, Lock, Share2 } from 'lucide-react';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
-import { jobsApi, applicationsApi } from '@/lib/api';
+import { jobsApi } from '@/lib/api';
 import { modalService } from '@/components/ui/Modal';
 import { PaywallModal } from '@/components/jobs/PaywallModal';
-import { isSafeOpenUrl, safeWindowOpen } from '@/lib/safe-url';
+import { useApply } from '@/components/jobs/use-apply';
 import { saveJobRemote, unsaveJobRemote } from '@/lib/saved-jobs-sync';
 import { evaluateFreeTrial, FREE_TRIAL_APPLICATIONS } from '@/lib/auth/free-trial';
 import { Button } from '@/components/ui/Button';
@@ -45,8 +45,7 @@ const helperLink = 'font-semibold text-primary-ink underline-offset-4 hover:unde
 export function JobActionsCard({ job }: { job: Job }) {
   const router = useRouter();
   const auth = useAuthStore();
-  const { dailyAppsUsed, incrementDailyApp } = auth;
-  const { isSaved, toggleSave, hasApplied, addApplication, applications } = useJobsStore();
+  const { isSaved, toggleSave, hasApplied, applications } = useJobsStore();
   const { toast } = useUIStore();
   const mounted = useMounted();
   // Store-derived values, held at their signed-out state until mount.
@@ -55,7 +54,7 @@ export function JobActionsCard({ job }: { job: Job }) {
   const isPro = () => mounted && auth.isPro();
   const isAdmin = () => mounted && auth.isAdmin();
 
-  const [applying, setApplying] = useState(false);
+  const { apply, applying } = useApply(job);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Presentational only: below lg the card sits under the page header, so
@@ -86,10 +85,9 @@ export function JobActionsCard({ job }: { job: Job }) {
     return () => { io.disconnect(); footerIo?.disconnect(); };
   }, []);
 
-  const isDaily = user?.plan === 'daily';
-  const dailyLimitReached = isDaily && dailyAppsUsed >= 10;
-  const saved = mounted && isSaved(job.id);
-  const applied = mounted && hasApplied(job.id);
+  // Signed out, neither shows: the lists may be the last member's.
+  const saved = !!user && isSaved(job.id);
+  const applied = !!user && hasApplied(job.id);
 
   // Free-trial state for registered (free-plan) users: a small allowance of
   // applies within a week of signup. The server is the authority; this is a
@@ -111,72 +109,13 @@ export function JobActionsCard({ job }: { job: Job }) {
   }
 
   async function handleAdminDelete() {
-    if (!confirm(`Delete "${job.title}" at ${job.company}?\n\nThis is permanent — the row is removed from the jobs table.`)) return;
+    if (!confirm(`Remove "${job.title}" at ${job.company} from the site?\n\nYou can bring it back from the Flagged list in the admin.`)) return;
     try {
       await jobsApi.deleteJob(job.id);
-      toast('Job deleted', 'success');
+      toast('Job removed', 'success');
       router.replace('/jobs');
     } catch (err: any) {
       toast(err.message ?? 'Delete failed', 'error');
-    }
-  }
-
-  async function handleApply() {
-    if (!isLoggedIn()) { modalService.open(<PaywallModal mode="login" />); return; }
-
-    const safeTarget = (applyUrl?: string, applyEmail?: string): string | null => {
-      const raw = applyUrl || (applyEmail && `mailto:${applyEmail}`);
-      return isSafeOpenUrl(raw) ? raw : null;
-    };
-    const applyTarget = safeTarget(job.applyUrl, job.applyEmail);
-
-    // Existing applications retain access even after a trial/pass expires.
-    // The server only returns this channel after it verifies ownership of the
-    // tracked application.
-    if (applied) {
-      setApplying(true);
-      try {
-        const channel = applyTarget ? null : await applicationsApi.getChannel(job.id);
-        const target = applyTarget || safeTarget(channel?.applyUrl, channel?.applyEmail);
-        if (target) safeWindowOpen(target);
-        else toast('No application link available for this job', 'error');
-      } catch (err: any) {
-        toast(err.message ?? 'Could not load the application link', 'error');
-      } finally {
-        setApplying(false);
-      }
-      return;
-    }
-
-    if (!isPro() && !freeTrialActive) { modalService.open(<PaywallModal mode="subscribe" />); return; }
-    if (isDaily && dailyLimitReached) {
-      toast('Day Pass limit reached (10/10). Upgrade to Pro for unlimited.', 'error', 5000);
-      return;
-    }
-
-    // Defensive symmetry with JobCard: only persist real (UUID) job ids. The
-    // detail page server-side notFound()s non-DB ids so this normally can't
-    // fire, but if a mock/seed job ever reaches here, just open the link
-    // rather than 400-ing on a non-uuid job_id insert.
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!UUID_RE.test(job.id)) {
-      if (applyTarget) safeWindowOpen(applyTarget);
-      else toast('No application link available for this job', 'error');
-      return;
-    }
-
-    setApplying(true);
-    try {
-      const app = await applicationsApi.apply(job.id);
-      addApplication(app);
-      if (isDaily) incrementDailyApp();
-      const target = applyTarget || safeTarget(app.applyUrl, app.applyEmail);
-      if (target) safeWindowOpen(target);
-      else toast('Application tracked, but no application link is on file.', 'success');
-    } catch (err: any) {
-      toast(err.message, 'error');
-    } finally {
-      setApplying(false);
     }
   }
 
@@ -218,13 +157,11 @@ export function JobActionsCard({ job }: { job: Job }) {
   const applyLabel = !mounted ? <>Apply</>
     : applying ? <>Applying…</>
     : applied ? <>Open Application Link <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></>
-    : dailyLimitReached ? '10/10 applications used'
     : isPro() ? <>Apply Now <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></>
     : freeTrialActive ? <>Apply Free ({trial!.remaining} left) <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></>
     : !isLoggedIn() ? <><Lock className="h-4 w-4" aria-hidden="true" /> Log in to apply</>
     : <><Lock className="h-4 w-4" aria-hidden="true" /> Subscribe to Apply</>;
-  const applyVariant = applied ? 'soft' : dailyLimitReached ? 'secondary' : 'primary';
-  const applyDisabled = dailyLimitReached && !applied;
+  const applyVariant = applied ? 'soft' : 'primary';
 
   return (
     <>
@@ -244,9 +181,8 @@ export function JobActionsCard({ job }: { job: Job }) {
 
           <Button
             ref={applyRef}
-            onClick={handleApply}
+            onClick={apply}
             loading={applying}
-            disabled={applyDisabled}
             variant={applyVariant}
             size="lg"
             block
@@ -255,15 +191,10 @@ export function JobActionsCard({ job }: { job: Job }) {
             {applyLabel}
           </Button>
 
-          {isDaily && dailyLimitReached && !applied && (
-            <p className="mt-3 text-center text-sm leading-relaxed text-warning-ink">
-              Day Pass limit reached. <Link href="/pricing" className="font-semibold underline underline-offset-4">Upgrade to Pro</Link> for unlimited.
-            </p>
-          )}
-          {!isPro() && !dailyLimitReached && (
+          {!isPro() && (
             <p className="mt-3 text-center text-sm leading-relaxed text-ink-3">
               {!isLoggedIn()
-                ? <><Link href="/register" className={helperLink}>Create a free account</Link> for {FREE_TRIAL_APPLICATIONS} free applications</>
+                ? <><Link href={`/register?next=/jobs/${job.id}`} className={helperLink}>Create a free account</Link> for {FREE_TRIAL_APPLICATIONS} free applications</>
                 : freeTrialActive
                   ? <>{trial!.remaining} free {trial!.remaining === 1 ? 'application' : 'applications'} left this week. <Link href="/pricing" className={helperLink}>Go Pro</Link> for unlimited.</>
                   : trial?.windowExpired
@@ -298,7 +229,7 @@ export function JobActionsCard({ job }: { job: Job }) {
               onClick={handleAdminDelete}
               className="text-danger-ink hover:border-danger/40 hover:bg-danger-soft"
             >
-              Delete this job
+              Remove this job
             </Button>
           </div>
         )}
@@ -358,9 +289,8 @@ export function JobActionsCard({ job }: { job: Job }) {
             {saved ? <BookmarkCheck className="h-5 w-5" aria-hidden="true" /> : <Bookmark className="h-5 w-5" aria-hidden="true" />}
           </Button>
           <Button
-            onClick={handleApply}
+            onClick={apply}
             loading={applying}
-            disabled={applyDisabled}
             variant={applyVariant}
             className="min-w-0 flex-1"
             title={applied ? 'Open the application link again' : undefined}

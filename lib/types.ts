@@ -1,4 +1,4 @@
-// lib/types.ts – RemoteJobs44 shared types
+// lib/types.ts – shared types
 
 export type Theme = 'light' | 'dark' | 'system';
 export type Locale = 'en' | 'fr' | 'es' | 'de' | 'pt' | 'ar' | 'zh' | 'ja';
@@ -11,6 +11,7 @@ export interface User {
   email: string;
   plan: UserPlan;
   role: UserRole;
+  suspended?: boolean;
   avatar?: string;
   joinedAt: string;
   profileCompletion?: number;
@@ -20,7 +21,7 @@ export type JobCategory =
   | 'engineering' | 'design' | 'marketing' | 'finance'
   | 'sales' | 'data' | 'hr' | 'product' | 'legal' | 'operations' | 'other';
 
-export type JobType = 'full-time' | 'part-time' | 'contract' | 'freelance';
+export type JobType = 'full-time' | 'part-time' | 'contract' | 'freelance' | 'internship';
 export type JobSource = 'rss' | 'scrape' | 'manual' | 'embedded-rss' | 'custom-rss' | 'api' | 'ai-discovery';
 export type JobLevel = 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
 
@@ -52,6 +53,8 @@ export interface Job {
   expires?: string;
   featured: boolean;
   isNew: boolean;
+  /** The source did not name the employer, so Pro cannot show it either. */
+  unnamed?: boolean;
   source: JobSource;
   sourceUrl?: string;
   views?: number;
