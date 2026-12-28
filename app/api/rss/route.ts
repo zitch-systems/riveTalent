@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     // Fetch the RSS/XML with a browser-like UA
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; RemoteJobs44/1.0; +https://remotejobs44.com)',
+        'User-Agent': 'Mozilla/5.0 (compatible; RiveTalentAI/1.0; +https://www.rivetalent.com)',
         'Accept': 'application/rss+xml, application/xml, text/xml, application/atom+xml, */*',
       },
       signal: AbortSignal.timeout(10000),
