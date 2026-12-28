@@ -11,7 +11,7 @@
       "icon": "./assets/images/icon.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.remotejobs44.app",
-      "associatedDomains": ["applinks:remotejobs44.com"]
+      "associatedDomains": ["applinks:www.rivetalent.com", "applinks:rivetalent.com", "applinks:remotejobs44.com"]
     },
     "android": {
       "adaptiveIcon": {
@@ -27,7 +27,11 @@
           "action": "VIEW",
           "autoVerify": true,
           "category": ["BROWSABLE", "DEFAULT"],
-          "data": [{ "scheme": "https", "host": "remotejobs44.com", "pathPrefix": "/jobs" }]
+          "data": [
+            { "scheme": "https", "host": "www.rivetalent.com", "pathPrefix": "/jobs" },
+            { "scheme": "https", "host": "rivetalent.com", "pathPrefix": "/jobs" },
+            { "scheme": "https", "host": "remotejobs44.com", "pathPrefix": "/jobs" }
+          ]
         }
       ]
     },
