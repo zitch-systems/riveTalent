@@ -36,7 +36,6 @@ const CSS = `
 .rt-ge-ghost:hover{background:rgba(255,255,255,.08);color:#FFFFFF}
 .rt-ge-btn:focus-visible{outline:2px solid #7DB2FF;outline-offset:3px}
 .rt-ge-title:focus{outline:none}
-.rt-ge-title:focus-visible{outline:2px solid #7DB2FF;outline-offset:6px;border-radius:6px}
 .rt-ge-ref{margin:28px 0 0;font-size:13px;color:#8090A7}
 .rt-ge-ref code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#B6C2D4}
 @media (max-width:480px){.rt-ge-title{font-size:32px}.rt-ge-actions{flex-direction:column}.rt-ge-btn{width:100%}}
