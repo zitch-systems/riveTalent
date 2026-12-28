@@ -2,7 +2,7 @@
 // app/security/2fa/page.tsx — admin email one-time-code verification.
 //
 // After password login, an admin requests a 6-digit code that is emailed to
-// the admin mailbox (admin@remotejobs44.com), then enters it here to set the
+// the admin mailbox (admin@rivetalent.com), then enters it here to set the
 // signed 2FA session cookie that /api/admin routes require.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
