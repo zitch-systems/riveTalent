@@ -31,6 +31,14 @@ describe('drafts belong to one member', () => {
     expect(readLetters(ben)).toHaveLength(1);
   });
 
+  it.each([
+    ['John', 'John A. Doe', true], ['Okafor John', 'John Okafor', true], ['Zoë Müller', 'zoë müller', true],
+    ['Ada Obi', 'Ben Obi', false], ['Ann', 'Anna Obi', false], ['...', 'Ada Obi', false],
+  ])('treats a CV by "%s" as the account "%s": %s', (cvName, accountName, shown) => {
+    stubBrowser({ stored: { 'rj44-cv-draft': JSON.stringify({ name: cvName, email: 'work@example.com' }) } });
+    expect(readCvDraft({ id: 'x', name: accountName, email: 'x@example.com' }) !== null).toBe(shown);
+  });
+
   it('never matches on a missing name or email', () => {
     stubBrowser({ stored: { 'rj44-cv-draft': JSON.stringify({ skills: 'SQL' }) } });
     expect(readCvDraft({ id: 'x', name: '', email: null })).toBeNull();

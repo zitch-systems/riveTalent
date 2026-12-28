@@ -11,6 +11,7 @@ import { Megaphone, ChevronRight, Users, CreditCard, Wallet, Info } from 'lucide
 import { Badge, Container, EmptyState, InlineAlert, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { SearchArt } from '@/components/brand/Illustrations';
+import { formatNaira } from '@/lib/plan-display';
 import {
   DataTable, LoadError, NoValue, SearchInput, StatTile, TableCard, TableMessageRow, Td, Th, THead, rowClass,
 } from '../_components/admin-ui';
@@ -30,7 +31,7 @@ interface AgentRow {
   unpaid_commission: number;
 }
 
-const naira = (n: number) => `₦${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const naira = (n: number) => formatNaira(Math.round(Number(n ?? 0) * 100));
 
 export default function AdminAgentsPage() {
   const [agents, setAgents] = useState<AgentRow[]>([]);

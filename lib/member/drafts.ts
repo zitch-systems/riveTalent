@@ -31,6 +31,13 @@ const same = (a: unknown, b: unknown) =>
   typeof a === 'string' && typeof b === 'string'
   && a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** "John" and "Doe, John A." are one person; "Ada Obi" and "Ben Obi" are not. */
+function sameName(a: unknown, b: unknown): boolean {
+  const words = (name: unknown) => new Set(typeof name === 'string' ? name.toLowerCase().match(/[\p{L}\p{M}]+/gu) : []);
+  const [short, long] = [words(a), words(b)].sort((x, y) => x.size - y.size);
+  return short.size > 0 && [...short].every(word => long.has(word));
+}
+
 function read(key: string): unknown {
   if (typeof window === 'undefined') return null;
   try { return JSON.parse(window.localStorage.getItem(key) ?? 'null'); } catch { return null; }
@@ -44,7 +51,7 @@ export function readCvDraft(owner: DraftOwner): CvDraft | null {
   const mine = read(`${CV_KEY}:${owner.id}`) as CvDraft | null;
   if (mine) return mine;
   const old = read(CV_KEY) as CvDraft | null;
-  return old && (same(old.email, owner.email) || same(old.name, owner.name)) ? old : null;
+  return old && (same(old.email, owner.email) || sameName(old.name, owner.name)) ? old : null;
 }
 
 export function saveCvDraft(ownerId: string, cv: CvDraft): boolean {
