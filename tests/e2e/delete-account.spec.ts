@@ -24,7 +24,7 @@ test.describe('Delete account page', () => {
     await expect(inApp).toContainText('Danger zone');
     await expect(inApp).toContainText('Delete account');
 
-    const email = page.locator('section#cannot-sign-in a[href^="mailto:hello@remotejobs44.com"]');
+    const email = page.locator('section#cannot-sign-in a[href^="mailto:hello@rivetalent.com"]');
     await expect(email).toBeVisible();
   });
 
