@@ -1,136 +1,77 @@
-// Frame for the sign-in and sign-up screens. From md up the form sits in a
-// split card beside an honest navy brand panel (photo under a navy scrim, the
-// logo, three true value points). Below md the form stands alone on the
-// canvas. The site header renders above this, so there is no brand bar here.
+// Frame for the sign-in, sign-up and password screens. On phones the title
+// sits on a photo of Lagos and the form is a sheet drawn up over its lower
+// edge; from md the photo is a window beside the form, with the time it is
+// there now. The site header renders above this, so there is no brand bar.
 //
 // No hooks: safe in server and client components.
 import type { ReactNode } from 'react';
-import Image, { type StaticImageData } from 'next/image';
-import { FileText, Search, Wallet, type LucideIcon } from 'lucide-react';
-import { Logo } from '@/components/brand/Logo';
-import { Container, Eyebrow, IconBadge } from '@/components/ui/primitives';
-import { PLAN_PRICE } from '@/lib/plan-display';
+import Image from 'next/image';
+import Link from 'next/link';
+import { NightShade, PlaceTime } from '@/components/jobs/PlaceClock';
+import { Container } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
+import lagoon from '@/public/images/scenes/lagos-lagoon.jpg';
+import river from '@/public/images/scenes/lagos-river.jpg';
 
-// Every point is a plain fact about the product: browsing is free, the career
-// tools exist for every account, and paid plans are optional on top of the free
-// trial (lib/auth/free-trial.ts) and can be bought at any time. The cheapest
-// plan comes from the billing config (lib/paystack/plans.ts via
-// lib/plan-display.ts).
-const VALUE_POINTS: { icon: LucideIcon; text: string }[] = [
-  { icon: Search, text: 'Browse remote jobs free, no card needed' },
-  { icon: FileText, text: 'Career tools to tailor your CV and cover letters' },
-  { icon: Wallet, text: `Paid plans from ${PLAN_PRICE.dayPass} when you need more` },
-];
+const PHOTOS = {
+  river: { src: river, className: 'scale-[1.35] origin-[72%_62%] object-[50%_70%] md:scale-100 md:object-[70%_50%]' },
+  lagoon: { src: lagoon, className: 'origin-top-left scale-[1.32] object-[50%_0%] md:scale-100 md:object-[53%_50%]' },
+};
+const TIME_ZONE = 'Africa/Lagos';
 
-export function AuthBrandPanel({
-  image,
-  imageClassName,
-  eyebrow,
-  title,
-  description,
-  label = 'About RiveTalent AI',
-}: {
-  image: StaticImageData;
-  /** object-position for the photo, e.g. "object-[50%_30%]". */
-  imageClassName?: string;
-  eyebrow: ReactNode;
+/** Links in `lead`: white on the photo on phones, blue beside it from md. */
+export const authLeadLink =
+  'font-semibold text-white underline decoration-white/50 decoration-2 underline-offset-4 hover:decoration-white md:text-primary-ink md:decoration-primary/30 md:hover:decoration-primary';
+
+export function AuthScreen({ photo = 'river', title, lead, children }: {
+  photo?: keyof typeof PHOTOS;
   title: ReactNode;
-  description: ReactNode;
-  label?: string;
-}) {
-  return (
-    <aside
-      aria-label={label}
-      className="relative isolate hidden min-h-[560px] flex-col justify-between gap-10 overflow-hidden rounded-lg bg-navy p-8 text-white md:order-first md:flex lg:min-h-[620px] lg:p-10 dark:bg-night-950"
-    >
-      <Image
-        src={image}
-        alt=""
-        fill
-        placeholder="blur"
-        sizes="(min-width: 1280px) 560px, (min-width: 768px) 45vw, 100vw"
-        className={cn('-z-20 object-cover opacity-60', imageClassName)}
-      />
-      {/* Navy scrim: light at the top so the photo reads, solid behind the copy. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-navy/75 via-navy/25 via-30% to-navy to-70% dark:from-night-950/80 dark:via-night-950/30 dark:to-night-950"
-      />
-
-      <Logo tone="dark" className="h-6 self-start" />
-
-      <div className="max-w-[440px]">
-        <Eyebrow tone="light">{eyebrow}</Eyebrow>
-        <h2 className="mt-4 text-balance text-fluid-h2 font-extrabold text-white">{title}</h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-white/80">{description}</p>
-        <ul className="mt-7 space-y-3">
-          {VALUE_POINTS.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3 text-[15px] font-medium text-white/90">
-              <span
-                aria-hidden="true"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-white/10 text-brand-200 ring-1 ring-inset ring-white/15"
-              >
-                <Icon className="h-[18px] w-[18px]" />
-              </span>
-              {text}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </aside>
-  );
-}
-
-/**
- * Split layout: `children` is the form column (first in the DOM, so keyboard
- * and screen-reader users reach the form first), `panel` is shown on the left
- * from md up.
- */
-export function AuthSplitLayout({ panel, children }: { panel: ReactNode; children: ReactNode }) {
-  return (
-    <div className="relative isolate">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-grid mask-radial" />
-      <Container className="pb-12 pt-8 sm:py-10 lg:py-14">
-        <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:rounded-xl md:border md:border-line md:bg-surface md:p-2 md:shadow-raised lg:grid-cols-2">
-          <div className="flex items-center justify-center md:px-8 md:py-12 lg:px-12">
-            {children}
-          </div>
-          {panel}
-        </div>
-      </Container>
-    </div>
-  );
-}
-
-/** Centered single-card layout for the password and verification screens. */
-export function AuthCardLayout({
-  icon,
-  title,
-  description,
-  children,
-  footer,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  description?: ReactNode;
+  /** One or two short lines under the title. */
+  lead?: ReactNode;
+  /** The form. It comes straight after the title in the DOM. */
   children: ReactNode;
-  footer?: ReactNode;
 }) {
+  const { src, className } = PHOTOS[photo];
   return (
-    <div className="relative isolate">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-grid mask-radial" />
-      <div className="mx-auto flex min-h-[70dvh] w-full max-w-[440px] flex-col justify-center px-5 py-12 sm:py-16">
-        <header className="mb-7 flex flex-col items-center text-center">
-          <IconBadge tone="primary" size="lg" className="ring-1 ring-inset ring-primary/15">
-            {icon}
-          </IconBadge>
-          <h1 className="mt-5 text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[28px]">{title}</h1>
-          {description && <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-ink-3">{description}</p>}
+    <Container className="md:pb-20 lg:pb-28">
+      <div className="grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-10 md:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-x-20 lg:pt-10">
+        <div className="relative -mx-5 overflow-hidden bg-navy [grid-area:1/1] sm:-mx-6 md:mx-0 md:min-h-[620px] md:rounded-xl md:[grid-area:1/2/3/3] lg:min-h-[680px]">
+          <Image
+            src={src}
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            placeholder="blur"
+            sizes="(min-width: 768px) 1100px, 110vw"
+            className={cn('object-cover', className)}
+          />
+          {/* The phone band shows no time, so it keeps the photo's own light. */}
+          <NightShade timeZone={TIME_ZONE} className="max-md:hidden" />
+          <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.86),rgb(10_20_40/0.6)_45%,rgb(10_20_40/0.02)_92%)] md:bg-[linear-gradient(to_top,rgb(10_20_40/0.72),rgb(10_20_40/0)_32%)]" />
+          <p className="tabular absolute bottom-5 left-6 hidden text-base font-semibold text-white md:block">
+            <PlaceTime timeZone={TIME_ZONE} place="Lagos" />
+          </p>
+        </div>
+
+        <header className="relative pb-12 pt-24 text-white [grid-area:1/1] md:max-w-[420px] md:pb-0 md:pt-6 md:text-ink">
+          <h1 className="text-balance text-display-2 font-extrabold">{title}</h1>
+          {lead && <div className="mt-2 text-md leading-relaxed text-white/90 md:mt-3 md:text-ink-3">{lead}</div>}
         </header>
-        {children}
-        {footer && <div className="mt-6 flex justify-center">{footer}</div>}
+
+        <div className="relative -mx-5 -mt-6 rounded-t-xl bg-canvas px-5 pb-12 pt-6 sm:-mx-6 sm:px-6 md:m-0 md:max-w-[420px] md:rounded-none md:p-0 md:pt-7 md:[grid-area:2/1]">
+          {children}
+        </div>
       </div>
-    </div>
+    </Container>
+  );
+}
+
+/** The way back from the password screens. */
+export function BackToLogin() {
+  return (
+    <Link href="/login" className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-primary-ink underline decoration-primary/30 decoration-2 underline-offset-4 hover:decoration-primary">
+      Back to login
+    </Link>
   );
 }

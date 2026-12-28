@@ -3,20 +3,19 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CircleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore, useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
 import { validatePassword, friendlyAuthError } from '@/lib/auth/password';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { AuthBrandPanel, AuthSplitLayout } from '@/components/auth/AuthShell';
+import { AuthScreen, authLeadLink } from '@/components/auth/AuthShell';
 import { AuthDivider, GoogleIcon, PasswordInput } from '@/components/auth/AuthControls';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/primitives';
-import onTheGo from '@/public/images/on-the-go.jpg';
 
 export default function RegisterPage() {
   const router   = useRouter();
@@ -196,134 +195,116 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthSplitLayout
-      panel={
-        <AuthBrandPanel
-          image={onTheGo}
-          imageClassName="object-[40%_50%]"
-          eyebrow="Free to join"
-          title="Start your remote job search today."
-          description={`Save jobs, use the career tools and make ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days. Upgrade only when you need more.`}
-        />
+    <AuthScreen
+      photo="lagoon"
+      title="Create your free account"
+      lead={
+        <>
+          <p>Make {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.</p>
+          <p>
+            Already have an account?{' '}
+            <Link href="/login" className={authLeadLink}>Log in</Link>
+          </p>
+        </>
       }
     >
-      <div className="w-full max-w-[400px]">
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[30px]">Create your free account</h1>
-        <p className="mt-2 text-[15px] text-ink-3">
-          Already have an account?{' '}
-          <Link href="/login" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
-            Log in
-          </Link>
-        </p>
+      {/* Social sign-up */}
+      <Button
+        variant="secondary"
+        size="lg"
+        block
+        onClick={handleGoogleSignup}
+        disabled={loading}
+      >
+        <GoogleIcon />
+        Sign up with Google
+      </Button>
+      {/* The Terms checkbox below gates only the email form, so the Google
+          route states the same consent next to its own button. */}
+      <p className="mt-3 text-sm leading-relaxed text-ink-3">
+        By continuing with Google you agree to our{' '}
+        <Link href="/terms" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Terms</Link>
+        {' '}and{' '}
+        <Link href="/privacy" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
+      </p>
 
-        {/* Social sign-up */}
+      <AuthDivider>or sign up with email</AuthDivider>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* Honeypot — off-screen, aria-hidden, tabIndex=-1. Real users
+            never see or focus this; auto-fillers and naive crawlers
+            will populate any <input name="website"> they see. */}
+        <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
+          <label>Website (leave blank)
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={e => setWebsite(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <Field id="reg-name" label="Full name">
+          <Input
+            id="reg-name"
+            type="text" required value={name} onChange={e => setName(e.target.value)}
+            placeholder="Ada Okeke" autoComplete="name"
+          />
+        </Field>
+
+        <Field id="reg-email" label="Email">
+          <Input
+            id="reg-email"
+            type="email" required value={email} onChange={e => setEmail(e.target.value)}
+            placeholder="you@email.com" autoComplete="email"
+          />
+        </Field>
+
+        <Field id="reg-password" label="Password">
+          <PasswordInput
+            id="reg-password"
+            visible={showPass}
+            onToggleVisible={() => setShowPass(!showPass)}
+            required value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="At least 8 characters" autoComplete="new-password" minLength={8}
+            aria-describedby="reg-password-rules"
+          />
+          <PasswordStrength password={password} id="reg-password-rules" />
+        </Field>
+
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm leading-relaxed text-ink-2">
+          <input
+            type="checkbox" required checked={agree} onChange={e => setAgree(e.target.checked)}
+            className="mt-[3px] h-[18px] w-[18px] shrink-0 rounded-[5px] border-2 border-line-control bg-surface text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface dark:bg-surface-2 dark:checked:bg-primary"
+          />
+          <span>
+            I agree to the{' '}
+            <Link href="/terms" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Terms</Link>
+            {' '}and{' '}
+            <Link href="/privacy" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Privacy Policy</Link>.
+          </span>
+        </label>
+
+        {formError && (
+          <InlineAlert tone="danger" icon={<CircleAlert />}>
+            {formError}
+          </InlineAlert>
+        )}
+
         <Button
-          variant="secondary"
+          type="submit"
           size="lg"
           block
-          onClick={handleGoogleSignup}
-          disabled={loading}
-          className="mt-7"
+          loading={loading}
+          disabled={loading || !name || !email || !password || !agree}
         >
-          <GoogleIcon />
-          Sign up with Google
+          {loading ? 'Creating account…' : 'Create account'}
         </Button>
-        {/* The Terms checkbox below gates only the email form, so the Google
-            route states the same consent next to its own button. */}
-        <p className="mt-3 text-balance text-center text-[13px] leading-relaxed text-ink-3">
-          By continuing with Google you agree to our{' '}
-          <Link href="/terms" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Terms</Link>
-          {' '}and{' '}
-          <Link href="/privacy" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
-        </p>
-
-        <AuthDivider>or sign up with email</AuthDivider>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Honeypot — off-screen, aria-hidden, tabIndex=-1. Real users
-              never see or focus this; auto-fillers and naive crawlers
-              will populate any <input name="website"> they see. */}
-          <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
-            <label>Website (leave blank)
-              <input
-                type="text"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                value={website}
-                onChange={e => setWebsite(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <Field id="reg-name" label="Full name">
-            <Input
-              id="reg-name"
-              type="text" required value={name} onChange={e => setName(e.target.value)}
-              placeholder="Ada Okeke" autoComplete="name"
-            />
-          </Field>
-
-          <Field id="reg-email" label="Email">
-            <Input
-              id="reg-email"
-              type="email" required value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="you@email.com" autoComplete="email"
-            />
-          </Field>
-
-          <Field id="reg-password" label="Password">
-            <PasswordInput
-              id="reg-password"
-              visible={showPass}
-              onToggleVisible={() => setShowPass(!showPass)}
-              required value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="At least 8 characters" autoComplete="new-password" minLength={8}
-              aria-describedby="reg-password-rules"
-            />
-            <PasswordStrength password={password} id="reg-password-rules" />
-          </Field>
-
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm leading-relaxed text-ink-2">
-            <input
-              type="checkbox" required checked={agree} onChange={e => setAgree(e.target.checked)}
-              className="mt-[3px] h-[18px] w-[18px] shrink-0 rounded-[5px] border-2 border-line-control bg-surface text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface dark:bg-surface-2 dark:checked:bg-primary"
-            />
-            <span>
-              I agree to the{' '}
-              <Link href="/terms" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Terms</Link>
-              {' '}and{' '}
-              <Link href="/privacy" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Privacy Policy</Link>.
-            </span>
-          </label>
-
-          {formError && (
-            <InlineAlert tone="danger" icon={<CircleAlert />}>
-              {formError}
-            </InlineAlert>
-          )}
-
-          <Button
-            type="submit"
-            size="lg"
-            block
-            loading={loading}
-            disabled={loading || !name || !email || !password || !agree}
-          >
-            {loading ? 'Creating account…' : (
-              <>
-                Create account
-                <ArrowRight className="h-[18px] w-[18px]" />
-              </>
-            )}
-          </Button>
-        </form>
-
-        <p className="mt-5 text-balance text-center text-[13px] leading-relaxed text-ink-4">
-          Browse free and get {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.
-        </p>
-      </div>
-    </AuthSplitLayout>
+      </form>
+    </AuthScreen>
   );
 }

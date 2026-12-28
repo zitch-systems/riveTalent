@@ -4,7 +4,7 @@
 // Form-only client island for /reset-password. The page shell (logo,
 // heading, "set new password" copy) is server-rendered.
 import { useState } from 'react';
-import { CircleAlert, Lock } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore } from '@/lib/store';
 import { validatePassword, friendlyAuthError } from '@/lib/auth/password';
@@ -12,7 +12,7 @@ import { PasswordInput } from '@/components/auth/AuthControls';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
-import { Card, InlineAlert } from '@/components/ui/primitives';
+import { InlineAlert } from '@/components/ui/primitives';
 
 export function ResetPasswordForm() {
   const { toast } = useUIStore();
@@ -81,37 +81,34 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <Card variant="raised" padding="lg">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field id="new-password" label="New password">
-          <PasswordInput
-            id="new-password"
-            visible={showPass}
-            onToggleVisible={() => setShowPass(!showPass)}
-            exposePressed
-            required value={password}
-            onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"
-            autoComplete="new-password"
-            aria-describedby="new-password-rules"
-          />
-          {/* Disclose the rules validatePassword() enforces, matching /register. */}
-          <PasswordStrength password={password} id="new-password-rules" />
-        </Field>
-        <Field id="confirm-password" label="Confirm password">
-          <Input id="confirm-password" type="password" required value={confirm}
-            onChange={e => setConfirm(e.target.value)} placeholder="Repeat password"
-            autoComplete="new-password" />
-        </Field>
-        {formError && (
-          <InlineAlert tone="danger" icon={<CircleAlert />}>
-            {formError}
-          </InlineAlert>
-        )}
-        <Button type="submit" size="lg" block loading={loading} disabled={loading || !password || !confirm} className="mt-1">
-          {!loading && <Lock className="h-4 w-4" />}
-          {loading ? 'Updating…' : 'Set new password'}
-        </Button>
-      </form>
-    </Card>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <Field id="new-password" label="New password">
+        <PasswordInput
+          id="new-password"
+          visible={showPass}
+          onToggleVisible={() => setShowPass(!showPass)}
+          exposePressed
+          required value={password}
+          onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"
+          autoComplete="new-password"
+          aria-describedby="new-password-rules"
+        />
+        {/* Disclose the rules validatePassword() enforces, matching /register. */}
+        <PasswordStrength password={password} id="new-password-rules" />
+      </Field>
+      <Field id="confirm-password" label="Confirm password">
+        <Input id="confirm-password" type="password" required value={confirm}
+          onChange={e => setConfirm(e.target.value)} placeholder="Repeat password"
+          autoComplete="new-password" />
+      </Field>
+      {formError && (
+        <InlineAlert tone="danger" icon={<CircleAlert />}>
+          {formError}
+        </InlineAlert>
+      )}
+      <Button type="submit" size="lg" block loading={loading} disabled={loading || !password || !confirm} className="mt-1">
+        {loading ? 'Updating…' : 'Set new password'}
+      </Button>
+    </form>
   );
 }

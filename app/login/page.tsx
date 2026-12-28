@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, CircleAlert, CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
@@ -10,12 +10,11 @@ import { resolvePlan } from '@/lib/auth/plan';
 import { describeAuthCallbackError } from '@/lib/auth/callback-error';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { ResendVerificationLink } from '@/components/auth/ResendVerificationLink';
-import { AuthBrandPanel, AuthSplitLayout } from '@/components/auth/AuthShell';
+import { AuthScreen, authLeadLink } from '@/components/auth/AuthShell';
 import { AuthDivider, GoogleIcon, PasswordInput } from '@/components/auth/AuthControls';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { InlineAlert, Skeleton } from '@/components/ui/primitives';
-import homeOffice from '@/public/images/home-office.jpg';
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -252,17 +251,9 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-[400px]">
-      <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[30px]">Welcome back</h1>
-      <p className="mt-2 text-[15px] text-ink-3">
-        New to RiveTalent AI?{' '}
-        <Link href="/register" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
-          Create a free account
-        </Link>
-      </p>
-
+    <>
       {(success || errorMsg) && (
-        <div className="mt-6 space-y-3">
+        <div className="mb-5 space-y-3">
           {success && (
             <InlineAlert tone="success" title="Account created!" icon={<CircleCheck />}>
               Check your email for a confirmation link, then sign in below.
@@ -283,7 +274,6 @@ function LoginForm() {
         block
         onClick={handleGoogleLogin}
         disabled={loading}
-        className="mt-7"
       >
         <GoogleIcon />
         Continue with Google
@@ -351,54 +341,46 @@ function LoginForm() {
           loading={loading}
           disabled={loading || !email.trim() || !password}
         >
-          {loading ? 'Signing in…' : (
-            <>
-              Log in
-              <ArrowRight className="h-[18px] w-[18px]" />
-            </>
-          )}
+          {loading ? 'Signing in…' : 'Log in'}
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-[13px] leading-relaxed text-ink-4">
+      <p className="mt-5 text-sm leading-relaxed text-ink-3">
         By continuing you agree to our{' '}
-        <Link href="/terms" className="font-medium text-ink-3 underline underline-offset-2 hover:text-ink">Terms</Link>
+        <Link href="/terms" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Terms</Link>
         {' '}&amp;{' '}
-        <Link href="/privacy" className="font-medium text-ink-3 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
+        <Link href="/privacy" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
       </p>
 
-      <div className="mt-4 border-t border-line pt-4 text-center">
+      <div className="mt-3">
         <ResendVerificationLink />
       </div>
-    </div>
+    </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <AuthSplitLayout
-      panel={
-        <AuthBrandPanel
-          image={homeOffice}
-          imageClassName="object-[50%_35%]"
-          eyebrow="Remote jobs and career tools"
-          title="Pick up where you left off."
-          description="Your saved jobs, tracked applications and career tools are ready when you are."
-        />
+    <AuthScreen
+      photo="river"
+      title="Welcome back"
+      lead={
+        <p>
+          New to RiveTalent AI?{' '}
+          <Link href="/register" className={authLeadLink}>Create a free account</Link>
+        </p>
       }
     >
       <Suspense fallback={
-        <div className="w-full max-w-[400px]" aria-hidden="true">
-          <Skeleton className="h-9 w-48 rounded-md" />
-          <Skeleton className="mt-3 h-5 w-64 rounded-md" />
-          <Skeleton className="mt-7 h-12 w-full rounded-md" />
-          <Skeleton className="mt-6 h-11 w-full rounded-md" />
-          <Skeleton className="mt-4 h-11 w-full rounded-md" />
-          <Skeleton className="mt-6 h-12 w-full rounded-md" />
+        <div aria-hidden="true">
+          <Skeleton className="h-12 w-full rounded-md" />
+          <Skeleton className="mt-[72px] h-11 w-full rounded-md" />
+          <Skeleton className="mt-11 h-11 w-full rounded-md" />
+          <Skeleton className="mt-[76px] h-12 w-full rounded-md" />
         </div>
       }>
         <LoginForm />
       </Suspense>
-    </AuthSplitLayout>
+    </AuthScreen>
   );
 }

@@ -4,6 +4,7 @@
 // carries a stale time.
 import { cityTime } from '@/components/home/landing/time-fit';
 import { useMinute } from '@/components/home/landing/useMinute';
+import { cn } from '@/lib/utils';
 
 export function PlaceTime({ timeZone, place }: { timeZone: string; place?: string }) {
   const minute = useMinute();
@@ -13,8 +14,8 @@ export function PlaceTime({ timeZone, place }: { timeZone: string; place?: strin
   return <>{now.time} {now.period}{place && ` in ${place}`}</>;
 }
 
-export function NightShade({ timeZone }: { timeZone: string }) {
+export function NightShade({ timeZone, className }: { timeZone: string; className?: string }) {
   const minute = useMinute();
   const night = minute ? cityTime(timeZone, new Date(minute)).night : 0;
-  return <span aria-hidden="true" className="rt-night" style={{ opacity: night * 0.72 }} />;
+  return <span aria-hidden="true" className={cn('rt-night', className)} style={{ opacity: night * 0.72 }} />;
 }

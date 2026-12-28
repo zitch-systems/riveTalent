@@ -12,8 +12,6 @@ outcomes: they must never be presented as members, customers or testimonials.
 
 | File | Pexels photo | Photographer |
 | --- | --- | --- |
-| home-office.jpg | https://www.pexels.com/photo/36508716/ | Taiye Salawu |
-| on-the-go.jpg | https://www.pexels.com/photo/6000098/ | Pexels contributor |
 | cities/abidjan.jpg | https://www.pexels.com/photo/7381783/ | Silvere Meya |
 | cities/abuja.jpg | https://www.pexels.com/photo/31187374/ | Abdullahi Santuraki |
 | cities/accra.jpg | https://www.pexels.com/photo/20131678/ | Axel Dagrou |

@@ -61,7 +61,7 @@ export function ResendVerificationLink() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center rounded-sm px-1 text-[13px] font-medium text-ink-3 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
+        className="-mx-1 inline-flex min-h-11 items-center rounded-sm px-1 text-sm font-medium text-ink-3 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
       >
         Didn&rsquo;t receive a verification email?
       </button>

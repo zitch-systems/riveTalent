@@ -3,10 +3,8 @@
 // heading) with a Suspense fallback that never fired because there's
 // no useSearchParams call in the children.
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowLeft, LockKeyhole } from 'lucide-react';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
-import { AuthCardLayout } from '@/components/auth/AuthShell';
+import { AuthScreen, BackToLogin } from '@/components/auth/AuthShell';
 
 export const metadata: Metadata = {
   title: 'Set new password | RiveTalent AI',
@@ -17,18 +15,9 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthCardLayout
-      icon={<LockKeyhole />}
-      title="Set new password"
-      description="Choose a strong password for your account"
-      footer={
-        <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">
-          <ArrowLeft className="h-4 w-4" />
-          Back to login
-        </Link>
-      }
-    >
+    <AuthScreen title="Set new password" lead={<p>Choose a strong password for your account.</p>}>
       <ResetPasswordForm />
-    </AuthCardLayout>
+      <BackToLogin />
+    </AuthScreen>
   );
 }
