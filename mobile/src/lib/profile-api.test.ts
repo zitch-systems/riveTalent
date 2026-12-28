@@ -205,7 +205,7 @@ describe('uploadCv', () => {
     expect(mockFileUpload).toHaveBeenCalledTimes(1);
     const [uri, url, options] = mockFileUpload.mock.calls[0];
     expect(uri).toBe('file:///cache/cv.pdf');
-    expect(url).toBe('https://remotejobs44.com/api/cv');
+    expect(url).toBe('https://www.rivetalent.com/api/cv');
     expect(options).toMatchObject({
       httpMethod: 'POST',
       uploadType: 1, // UploadType.MULTIPART
