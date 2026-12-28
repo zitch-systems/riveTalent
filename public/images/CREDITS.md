@@ -13,8 +13,8 @@ taken at dusk and graded darker; the highlights in Cape Town were toned down.
 scenes/lagos-dusk is a wider crop of the same Lagos photo. In
 scenes/rooftop-night, company signs were painted out and the photo is mirrored
 so that its sky sits behind the copy.
-Abuja, Accra and Kigali have no night photo yet, because none was found whose
-page confirms the place: the site dims their day photo instead.
+Cities without a file there keep their day photo, dimmed after dark. For Abuja,
+Accra and Kigali no night photo was found whose page confirms the place.
 
 People shown are stock models. Do not pair these images with names, quotes or
 outcomes: they must never be presented as members, customers or testimonials.

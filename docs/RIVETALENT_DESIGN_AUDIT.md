@@ -34,9 +34,27 @@ The interface was competent but read as a generic job board in a leftover orange
 - Navigation: a shared nav config drives the header menus, the phone menu and a role-aware bottom bar with a career tools sheet.
 - Every page group redesigned on the same components, with loading, empty and error states.
 
+### Second round: phone first, real places
+
+A second round (December 2026) rebuilt the public pages for phones around real photos of cities, workplaces and views. The status column below and the summary above record the first round. This table lists what changed since; where the two differ, this table is current.
+
+| Findings | Now | What changed |
+| --- | --- | --- |
+| BRD-04, LND-09, A11-14 | Resolved | The moving company-logo row is gone, so nothing on the landing page loops. |
+| BRD-13, LND-07 | Resolved | The company logos are removed: nothing in the data showed that those companies' jobs are listed. A masked job now reads "Employer name with Pro", which explains the lock. |
+| BRD-06 | Partly resolved | The hero is now about where you live and where the team works, so its score mock-up is gone. AI is labelled where a model is used: on the interview step, and in the FAQ answer that names both AI features. |
+| BRD-11, LND-10 | Resolved | No portraits. Public pages open on named cities, offices, buildings and views; each file is credited. |
+| BRD-14, LND-04 | Resolved | Nine sections that each look different: rings, job row, photo wall, night office, city windows, steps, plans, questions, closing view. |
+| BRD-16, A11-09 | Partly resolved | The 404, closed-role and error screens show a photo with a job search. The last-resort crash page is still always dark. |
+| LND-08 | Partly resolved | The landing page is about 40% shorter on a 390px phone (13,440px to about 8,200px). Plans still run in price order, so Pro comes third. |
+| JOB-03 | Resolved | Job rows show pay in bold beside the actions, one status word and no chips. |
+| JOB-06 | Resolved | On a 390px phone the first job starts at 409px, inside the first screen. The page is 5,548px long, down from 9,343px. |
+| JOB-09 | Partly resolved | One search field with its button always visible sits on the header, work mode is a single row of tabs. There is still no location field. |
+| JOB-13 | Resolved | Pay leads a plain grid of facts; the photo shows the place the job names, with its local time. |
+
 ## Findings by lens
 
-Status values: **Resolved**, **Partly resolved** (the main problem is fixed and a smaller part remains), **Open** (not changed in this branch) and **Handed to the technical team** (the fix needs backend, data or configuration work outside the visual redesign).
+The status column records the first round; see the table above for later changes. Status values: **Resolved**, **Partly resolved** (the main problem is fixed and a smaller part remains), **Open** (not changed in this branch) and **Handed to the technical team** (the fix needs backend, data or configuration work outside the visual redesign).
 
 ### Brand and visual identity
 
