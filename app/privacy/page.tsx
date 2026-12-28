@@ -4,7 +4,7 @@ import { LegalDoc, type LegalSection } from '@/components/legal/LegalDoc';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How RemoteJobs44 collects, uses, shares and protects your personal data — and the rights you have over it under the Nigeria Data Protection Act (NDPR) and the GDPR.',
+    'How RiveTalent AI collects, uses, shares and protects your personal data — and the rights you have over it under the Nigeria Data Protection Act (NDPR) and the GDPR.',
   alternates: { canonical: '/privacy' },
 };
 
@@ -17,19 +17,19 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          RemoteJobs44 (&ldquo;RemoteJobs44&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
+          RiveTalent AI (formerly RemoteJobs44) (&ldquo;RiveTalent AI&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
           &ldquo;our&rdquo;) operates the website at{' '}
-          <a href="https://www.rivetalent.com">remotejobs44.com</a>{' '}and related services (together, the
+          <a href="https://www.rivetalent.com">rivetalent.com</a>{' '}and related services (together, the
           &ldquo;Service&rdquo;), a job-search platform that helps people find verified remote roles
           in Nigeria and worldwide.
         </p>
         <p>
           For the purposes of applicable data-protection law — including the Nigeria Data Protection
           Act 2023 and the Nigeria Data Protection Regulation (&ldquo;NDPR&rdquo;), and, where it
-          applies, the EU/UK General Data Protection Regulation (&ldquo;GDPR&rdquo;) — RemoteJobs44 is
+          applies, the EU/UK General Data Protection Regulation (&ldquo;GDPR&rdquo;) — RiveTalent AI is
           the <strong>data controller</strong> for the personal data described in this policy. You can
           reach us about any privacy matter at{' '}
-          <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>.
+          <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>.
         </p>
       </>
     ),
@@ -156,10 +156,10 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Legal &amp; safety</strong> — where we reasonably believe disclosure is required
             by law, regulation or legal process, or to protect the rights, property or safety of
-            RemoteJobs44, our users or the public.
+            RiveTalent AI, our users or the public.
           </li>
           <li>
-            <strong>Business transfers</strong> — if RemoteJobs44 is involved in a merger,
+            <strong>Business transfers</strong> — if RiveTalent AI is involved in a merger,
             acquisition or sale of assets, your data may be transferred as part of that transaction,
             subject to this policy.
           </li>
@@ -198,7 +198,7 @@ const SECTIONS: LegalSection[] = [
     heading: 'International data transfers',
     body: (
       <p>
-        RemoteJobs44 serves users globally and some of our providers process data outside your
+        RiveTalent AI serves users globally and some of our providers process data outside your
         country (for example, in the EU or the United States). Where personal data is transferred
         across borders, we take steps to ensure it remains protected to a standard consistent with the
         NDPR and, where applicable, the GDPR — including relying on providers that offer appropriate
@@ -221,7 +221,7 @@ const SECTIONS: LegalSection[] = [
           <li>unsubscribe from marketing emails using the link in any such email; and</li>
           <li>
             exercise any other right by emailing{' '}
-            <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>{' '}— we will respond within
+            <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>{' '}— we will respond within
             the time the law allows.
           </li>
         </ul>
@@ -273,7 +273,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Questions, requests or complaints about this policy or your personal data? Email us at{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>{' '}and we will be glad to help.
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>{' '}and we will be glad to help.
       </p>
     ),
   },
@@ -283,7 +283,7 @@ export default function PrivacyPage() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      subtitle="This policy explains what personal data RemoteJobs44 collects, why we collect it, who we share it with, and the choices and rights you have."
+      subtitle="This policy explains what personal data RiveTalent AI collects, why we collect it, who we share it with, and the choices and rights you have."
       updated={UPDATED}
       sections={SECTIONS}
     />
