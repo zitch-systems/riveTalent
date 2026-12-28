@@ -48,7 +48,8 @@ export const badgeVariants = cva('inline-flex items-center gap-1 whitespace-nowr
       solid: 'bg-navy text-white dark:bg-white dark:text-navy',
       outline: 'text-ink-2 ring-1 ring-inset ring-line-strong',
     },
-    size: { sm: 'h-5 px-2 text-[11px]', md: 'h-6 px-2.5 text-xs' },
+    // Both sizes set 12px text (the floor); they differ in height and padding.
+    size: { sm: 'h-5 px-2 text-xs', md: 'h-6 px-2.5 text-xs' },
   },
   defaultVariants: { tone: 'neutral', size: 'md' },
 });
@@ -102,9 +103,10 @@ export function IconBadge({ className, tone, size, ...props }:
 
 /* ── Typography ─────────────────────────────────────────────────────────── */
 
+/** Section kicker. `light` is for navy panels; only `ai` takes the cyan AI dot. */
 export function Eyebrow({ children, className, tone = 'primary' }: { children: ReactNode; className?: string; tone?: 'primary' | 'ai' | 'light' }) {
   const color = tone === 'ai' ? 'text-ai-ink' : tone === 'light' ? 'text-brand-200' : 'text-primary-ink';
-  const dot = tone === 'ai' ? 'bg-ai' : tone === 'light' ? 'bg-accent-light' : 'bg-primary';
+  const dot = tone === 'ai' ? 'bg-ai' : tone === 'light' ? 'bg-brand-300' : 'bg-primary';
   return (
     <span className={cn('inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]', color, className)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', dot)} aria-hidden="true" />
@@ -179,7 +181,7 @@ export function MatchRing({ value, size = 56, label = 'match', className }: { va
         <circle cx="26" cy="26" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className={cn(stroke, 'transition-[stroke-dashoffset] duration-700 ease-out')}
           strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} />
       </svg>
-      <span className="text-[13px] font-extrabold tracking-[-0.02em] text-ink tabular" aria-hidden="true">{v}<span className="text-[9px] font-bold text-ink-4">%</span></span>
+      <span className="text-[13px] font-extrabold tracking-[-0.02em] text-ink tabular" aria-hidden="true">{v}<span className="text-xs font-bold text-ink-4">%</span></span>
     </div>
   );
 }
@@ -190,14 +192,16 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton', className)} aria-hidden="true" />;
 }
 
-export function EmptyState({ art, icon, title, description, actions, className, compact = false }: {
+export function EmptyState({ art, icon, title, description, actions, className, compact = false, headingLevel: Heading = 'h3' }: {
   art?: ReactNode; icon?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string; compact?: boolean;
+  /** Use 'h2' when the empty state sits directly under the page's h1. */
+  headingLevel?: 'h2' | 'h3';
 }) {
   return (
     <div className={cn('flex flex-col items-center text-center', compact ? 'gap-3 px-4 py-8' : 'gap-4 px-6 py-14', className)}>
       {art ?? (icon && <IconBadge tone="primary" size="lg">{icon}</IconBadge>)}
       <div className="max-w-md">
-        <h3 className={cn('font-bold tracking-[-0.015em] text-ink', compact ? 'text-base' : 'text-lg')}>{title}</h3>
+        <Heading className={cn('font-bold tracking-[-0.015em] text-ink', compact ? 'text-base' : 'text-lg')}>{title}</Heading>
         {description && <p className="mt-1.5 text-sm leading-relaxed text-ink-3">{description}</p>}
       </div>
       {actions && <div className="mt-1 flex flex-wrap items-center justify-center gap-2">{actions}</div>}
@@ -220,7 +224,7 @@ export function InlineAlert({ tone = 'danger', title, children, className, icon 
       {icon && <span className="mt-0.5 shrink-0 [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
       <div className="min-w-0">
         {title && <div className="font-semibold">{title}</div>}
-        {children && <div className={cn(title && 'mt-0.5', 'opacity-90')}>{children}</div>}
+        {children && <div className={cn(title && 'mt-0.5')}>{children}</div>}
       </div>
     </div>
   );

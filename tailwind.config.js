@@ -92,6 +92,9 @@ module.exports = {
         line: {
           DEFAULT: v('--rt-line'),
           strong: v('--rt-line-strong'),
+          // Form-control borders (Input, Select, Textarea): 3:1 against the
+          // field fill in both themes. Cards and dividers keep line/line-strong.
+          control: v('--rt-line-control'),
         },
         ink: {
           DEFAULT: v('--rt-ink'),
@@ -124,6 +127,7 @@ module.exports = {
         },
         danger: {
           DEFAULT: v('--rt-danger'),
+          hover: v('--rt-danger-hover'),
           ink: v('--rt-danger-ink'),
           soft: v('--rt-danger-soft'),
         },
@@ -137,8 +141,8 @@ module.exports = {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
-        '2xs': ['10px', { lineHeight: '1.4' }],
-        xs: ['11px', { lineHeight: '1.5' }],
+        // xs is the floor: nothing readable renders below 12px.
+        xs: ['12px', { lineHeight: '1.5' }],
         sm: ['13px', { lineHeight: '1.55' }],
         base: ['15px', { lineHeight: '1.6' }],
         md: ['17px', { lineHeight: '1.6' }],

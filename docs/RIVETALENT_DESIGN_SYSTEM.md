@@ -61,21 +61,22 @@ semantic token is an `R G B` CSS variable, so Tailwind opacity modifiers work
 | `surface-2` | #F1F5FA | #14223B | Insets, table heads, input fills |
 | `surface-3` | #E8EEF6 | #192A46 | Hover and pressed states |
 | `line` | #E2E8F0 | #1E3150 | Hairlines, card borders |
-| `line-strong` | #CBD5E1 | #2A4066 | Input borders, dividers that must be seen |
+| `line-strong` | #CBD5E1 | #2A4066 | Dividers that must be seen, secondary buttons, disabled field borders |
+| `line-control` | #7D8AA0 | #66758C | Form-control borders (`Input`, `Select`, `Textarea`): 3:1 against the field fill in both themes (3.5:1 on white, 3.4:1 on the dark fill `surface-2`). Hover deepens to `ink-4`; focus turns the border `primary` and adds a 3px `primary/35` ring (the jobs and hero search boxes use the same ring). Cards keep `line`. |
 | `ink` | #0F1E38 | #EEF2F7 | Headings, primary text |
 | `ink-2` | #435064 | #B6C2D4 | Body text |
 | `ink-3` | #5B687C | #94A2B8 | Secondary text, descriptions |
-| `ink-4` | #6E7B90 | #8090A7 | Meta text, placeholders (large or non-essential text only in light mode) |
-| `ink-5` | #9AA6B8 | #5D6B82 | Disabled text, decorative icons only |
+| `ink-4` | #5F6C84 | #8090A7 | Meta text, inactive nav, table heads (AA: 5.3:1 on surface, 5.0:1 on canvas, 4.8:1 on surface-2) |
+| `ink-5` | #9AA6B8 | #5D6B82 | Disabled text, input placeholders (fields always carry a visible label), decorative icons and separators. Never for readable text. |
 | `primary` | #2563EB | #2563EB | Primary actions, selected states |
-| `primary-hover` | #1D4ED8 | #3B82F6 | Hover for primary fills |
+| `primary-hover` | #1D4ED8 | #1D4ED8 | Hover for primary fills (darkens in both themes so white text stays 6.7:1) |
 | `primary-ink` | #1D4ED8 | #7DB2FF | Links and active nav text |
 | `primary-soft` / `-soft-ink` | #EFF6FF / #1E40AF | #13254A / #93C5FD | Tinted chips, selected rows |
 | `ai` | #06B6D4 | #06B6D4 | AI sparks and graphics (not text) |
 | `ai-ink` / `ai-soft` | #0E7490 / #ECFEFF | #67E8F9 / #092838 | AI labels |
 | `success` (`-ink`, `-soft`) | #16A34A | | Positive status |
 | `warning` (`-ink`, `-soft`) | #F59E0B | | Needs attention |
-| `danger` (`-ink`, `-soft`) | #DC2626 | | Errors, destructive actions |
+| `danger` (`-hover`, `-ink`, `-soft`) | #DC2626 (hover #B91C1C) | | Errors, destructive actions; white text on the hover tone stays 6.5:1 |
 
 ### Brand palettes (fixed in both themes)
 
@@ -112,8 +113,12 @@ resolve to it), loaded with `next/font` as `--font-jakarta`.
 | Lead | `text-fluid-lead text-ink-3` | fluid 17–20px |
 | Body | `text-[15px]` or `text-base`, `leading-relaxed` | 15–16px |
 | Meta | `text-[13px] text-ink-4` | 13px |
+| Small | `text-xs` | 12px, line height 1.5 |
 | Eyebrow | `<Eyebrow>` | 12px bold, uppercase, 0.14em tracking |
 
+- **12px is the floor** for anything a person reads, badges and captions
+  included. `text-xs` is 12px and is the smallest step in the scale; do not
+  reach for `text-[9px]`–`text-[11px]`.
 - Headings use negative tracking (built into the display sizes) and
   `text-wrap: balance` (global).
 - Numbers that change or align use `tabular` (tabular-nums).
@@ -198,10 +203,10 @@ where noted.
 | `Button` / `buttonVariants` | `variant`: primary, navy, secondary, soft, ghost, danger, link, light, outline-light. `size`: sm (36), md (44), lg (48), xl (56), icon, icon-sm. `block`, `loading` | Use `buttonVariants()` on `<Link>`. One primary action per view. Client component. |
 | `Container` | `size`: narrow, default, wide; `as` | Page width and gutters |
 | `Card` / `cardVariants` | `variant`: default, flat, raised, inset, interactive. `padding`: none, sm, md, lg | `interactive` for clickable cards |
-| `Badge` | `tone`: neutral, primary, ai, success, warning, danger, solid, outline. `size`: sm, md | Short labels only |
+| `Badge` | `tone`: neutral, primary, ai, success, warning, danger, solid, outline. `size`: sm (20px tall), md (24px tall) | Short labels only; both sizes use 12px text |
 | `AIBadge`, `AISpark` | | Only for features that call an AI model |
 | `IconBadge` | `tone`: primary, ai, success, warning, danger, neutral, navy. `size` | Icon in a tinted tile |
-| `Eyebrow` | `tone`: primary, ai, light | Section kicker |
+| `Eyebrow` | `tone`: primary, ai, light | Section kicker. `light` is for navy panels (light blue dot); only `ai` takes the cyan dot |
 | `SectionHeading` | `eyebrow`, `title`, `description`, `align` | Marketing sections |
 | `PageHeader` | `title`, `description`, `actions`, `eyebrow` | Top of every app page |
 | `Stat` | `label`, `value`, `hint`, `icon`, `tone` | Dashboard metrics |
@@ -209,7 +214,9 @@ where noted.
 | `Skeleton` | | Loading placeholders |
 | `EmptyState` | `art`, `icon`, `title`, `description`, `actions`, `compact` | Every list needs one |
 | `InlineAlert` | `tone`, `title`, `icon` | Form and page messages |
-| `Field`, `Label`, `Input`, `Textarea`, `Select` | `Field`: `id`, `label`, `hint`, `error`, `optional` | 44px controls; errors use `role="alert"` |
+| `Field`, `Label`, `Input`, `Textarea`, `Select` | `Field`: `id`, `label`, `hint`, `error`, `optional` | 44px controls with `line-control` borders; errors use `role="alert"` |
+| `toast()` (`useUIStore`) | `message`, `type`: success, error, info, warning. `duration` in ms (default 4000; 0 keeps it until dismissed) | Errors are announced assertively (`role="alert"`) and stay at least 10s; the rest are polite (`role="status"`) and stay at least 6s. Hovering or focusing the stack holds every toast until 2s after the pointer and focus leave. |
+| `StatusScreen`, `StatusJobSearch` (`components/system`) | `art`, `eyebrow`, `title`, `titleId`, `description`, `actions` | Full-page 404 and error states. `titleId` makes the h1 focusable for error boundaries; `StatusJobSearch` is a no-JS GET search to `/jobs?q=` |
 | `Logo`, `LogoMark`, `AppIcon` | `tone`, `title` | See section 2 |
 | `BrandLoader`, `BrandLoaderScreen` | `size`, `label` | `role="status"` built in |
 
@@ -222,14 +229,20 @@ consistent; prefer the React components in new code.
 - Plain, direct, warm. Speak to one person ("you"). Sentence case everywhere.
 - Name things the same way every time: "Find jobs", "Career tools",
   "Job Match", "CV Builder", "Cover Letters", "AI Interview",
-  "Interview prep", "Day Pass", "Pro".
+  "Interview Prep", "CV review", "Day Pass", "Pro". Tool names are product
+  names, so they keep their capitals inside sentence-case copy.
 - Buttons say what happens ("Create free account", "Unlock apply link"), not
   "Submit" or "Click here".
-- **AI honesty rule.** As of this redesign, only Interview prep
+- **AI honesty rule.** On the web, only Interview Prep
   (`/api/ai/interview-prep`) and CV review (`/api/ai/cv-review`) call an AI
   model. Job Match, the CV score, the cover-letter generator and the mock
-  interview score run locally. Describe what they do; label only the
-  model-backed features with `AIBadge`. Update this list when that changes.
+  interview score run in the browser. In the mobile app, CV review,
+  interview prep and the cover letter call model-backed Supabase edge
+  functions, so those three rows may carry the AI label there. Describe what
+  each tool does; label only model-backed features with `AIBadge`. Update
+  this list when that changes.
+- **Daily AI limits.** Both AI routes allow 1 use a day on a free account
+  and 20 a day on a Day Pass or Pro. Quote those numbers, not "Pro only".
 - **Numbers.** Show live counts from the database, or no number. Never
   hard-code audience size, success rates or employer endorsements.
 - **Employer identity** on public pages follows the paywall rules already in
@@ -247,7 +260,16 @@ consistent; prefer the React components in new code.
 - **Empty states:** illustration, one-line title, one sentence of help, one
   primary action.
 - **Errors:** say what happened and what to do next; offer retry and a way
-  home. Never show raw error codes as the headline.
+  home. Never show raw error codes as the headline. Error boundaries
+  (`app/error.tsx`, `app/global-error.tsx`) wire "Try again" to Next's
+  `retry()`, which re-fetches before re-rendering (`reset()` only
+  re-renders), and move focus to the h1 on mount.
+- **Not found:** lead with a job search (`StatusJobSearch`), then ways to
+  browse and a way home. A job id with no record shows "This role is no
+  longer available" with search and category links; a closed role we still
+  know about keeps its "position closed" view.
+- **Toasts:** short confirmations and errors only; anything a person must
+  act on belongs on the page. See `toast()` in section 11 for timing.
 - **Loading:** skeletons that match the final layout; avoid layout shift.
 - **Tables (admin):** `surface` card, `surface-2` header row, 13–14px text,
   numeric columns right-aligned and `tabular`, row hover `surface-2`, sticky
@@ -257,7 +279,8 @@ consistent; prefer the React components in new code.
 
 ## 14. Accessibility checklist
 
-- Text contrast 4.5:1 (3:1 for 18px+ or bold 14px+); UI boundaries 3:1.
+- Text contrast 4.5:1 (3:1 for 18px+ or bold 14px+); UI boundaries 3:1
+  (form controls use `line-control`). Readable text is 12px or larger.
 - Focus: global `:focus-visible` ring; never remove outlines without a
   replacement.
 - Touch targets at least 44 × 44px on mobile.

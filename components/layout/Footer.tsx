@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 import { isMemberRoute } from '@/lib/member-routes';
 import { Logo, LogoMark } from '@/components/brand/Logo';
+import { isHandoffRoute } from './nav-config';
 
 // High-res SVG social icons - crisp at any resolution
 const SOCIAL = [
@@ -112,9 +113,9 @@ const FOOTER_LINKS = {
     { label: 'CV Builder',       href: '/cv' },
     { label: 'Cover Letters',    href: '/cover-letters' },
     { label: 'AI Interview',     href: '/interview' },
-    { label: 'Interview prep',   href: '/interview-prep' },
+    { label: 'Interview Prep',   href: '/interview-prep' },
     { label: 'Salary guide',     href: '/salary-guide' },
-    { label: 'Resources',        href: '/resources' },
+    { label: 'Career guides',    href: '/resources' },
   ],
   Explore: [
     { label: 'Companies hiring', href: '/companies' },
@@ -146,14 +147,15 @@ export function Footer() {
   // Signed-in member routes use the MemberShell chrome instead of the
   // marketing footer.
   const pathname = usePathname();
-  // Hidden on member routes AND the /admin portal (chromeless, own sidebar).
-  if (isMemberRoute(pathname) || pathname.startsWith('/admin')) return null;
+  // Hidden on member routes, the /admin portal (chromeless, own sidebar) and
+  // the mobile app's hand-off pages (/mobile/*, noindex).
+  if (isMemberRoute(pathname) || pathname.startsWith('/admin') || isHandoffRoute(pathname)) return null;
   // Rendered on every breakpoint. Under mobile-first indexing Googlebot crawls
   // the mobile viewport, so a footer hidden on mobile starved the
   // programmatic landing pages of their sitewide internal links. Extra bottom
   // padding on mobile clears the fixed BottomNav.
   return (
-    <footer className="relative overflow-hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
+    <footer className="relative overflow-hidden print:hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
       {/* Oversized mark as a quiet watermark */}
       <LogoMark tone="dark" title="" className="pointer-events-none absolute -right-24 -top-10 h-[340px] w-auto opacity-[0.04]" />
 
@@ -166,7 +168,7 @@ export function Footer() {
               <Logo tone="dark" title="" className="h-[26px]" />
             </Link>
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/65">
-              AI-powered job discovery and career tools that connect talent with global opportunities.
+              Remote job discovery and career tools that connect talent with global opportunities.
             </p>
             <a href={`mailto:${SUPPORT_EMAIL}`}
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition-colors hover:text-white">
