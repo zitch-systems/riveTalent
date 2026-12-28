@@ -3,7 +3,7 @@ import { applyWorkplaceFilter, parseWorkplace } from '@/lib/jobs/workplace-filte
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
-import { notExpired as visibilityNotExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
+import { notExpired as visibilityNotExpired, NOT_FLAGGED, AI_DISCOVERY_SOURCE } from '@/lib/jobs-visibility';
 import { MOCK_JOBS } from '@/lib/mock-data';
 import { rateLimit, getIP } from '@/lib/rate-limit';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName, SAFE_JOB_COLUMNS } from '@/lib/auth/requester-plan';
@@ -133,9 +133,9 @@ export async function GET(req: NextRequest) {
   // Authorise the visibility override before any DB work. Only these three
   // values exist; anything else is treated as absent rather than rejected, so
   // a stray query param can't 400 a public listing request.
-  type AdminView = 'all' | 'flagged' | 'inactive';
+  type AdminView = 'all' | 'flagged' | 'inactive' | 'review';
   let adminView: AdminView | null = null;
-  if (visibilityParam === 'all' || visibilityParam === 'flagged' || visibilityParam === 'inactive') {
+  if (visibilityParam === 'all' || visibilityParam === 'flagged' || visibilityParam === 'inactive' || visibilityParam === 'review') {
     const auth = await requireAdmin();
     if (!auth.ok) return auth.res;
     adminView = visibilityParam;
@@ -221,6 +221,8 @@ export async function GET(req: NextRequest) {
       let aq = supabase.from('jobs').select('*', { count: 'exact' });
       if (adminView === 'flagged')  aq = aq.eq('flagged', true);
       if (adminView === 'inactive') aq = aq.eq('is_active', false);
+      // AI Discovery listings saved hidden, waiting for an admin to publish.
+      if (adminView === 'review')   aq = aq.eq('is_active', false).eq('source', AI_DISCOVERY_SOURCE);
       // Strip the characters that would change the meaning of the filter
       // rather than the search: backslash and double-quote (PostgREST's
       // in-value escapes) and the LIKE wildcards % and _ (a bare '_' would

@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PlusCircle, Trash2, Eye, Star, AlertCircle, RotateCw } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { PlusCircle, Trash2, Eye, Star, AlertCircle, RotateCw, CircleCheck } from 'lucide-react';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
 import { CATEGORY_META, cn } from '@/lib/utils';
@@ -29,6 +30,9 @@ const VIEWS = [
   { key: 'all',      label: 'All' },
   { key: 'flagged',  label: 'Flagged' },
   { key: 'inactive', label: 'Inactive' },
+  // AI Discovery saves its listings hidden; they wait here until an admin
+  // checks each against a real posting and publishes it.
+  { key: 'review',   label: 'Awaiting review' },
 ] as const;
 type ViewKey = (typeof VIEWS)[number]['key'];
 
@@ -44,7 +48,12 @@ export default function AdminJobsPage() {
   const [error, setError]       = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
-  const [view, setView]         = useState<ViewKey>('');
+  // AI Discovery links here with ?view=review after a save.
+  const linkedView = useSearchParams()?.get('view');
+  const [view, setView]         = useState<ViewKey>(
+    VIEWS.find(x => x.key === linkedView)?.key ?? '',
+  );
+  const [publishing, setPublishing] = useState<string | null>(null);
   // Bumped by Retry so the fetch re-runs even when the query, page and view
   // are unchanged (setting them to their current values would not).
   const [reloadKey, setReloadKey] = useState(0);
@@ -112,6 +121,30 @@ export default function AdminJobsPage() {
       toast(err?.message ?? 'Failed to delete job', 'error');
     } finally {
       setDeleting(null);
+    }
+  }
+
+  async function publish(job: Job) {
+    const ok = await confirmDialog({
+      title: 'Publish this listing?',
+      description: <>“{job.title}” at {job.company} was written by AI Discovery. Publish it only if you found the same role on the employer’s own site and its apply link works. It goes live to job seekers straight away.</>,
+      confirmLabel: 'Publish',
+    });
+    if (ok === null) return;
+    setPublishing(job.id);
+    try {
+      await jobsApi.updateJob(job.id, { isActive: true });
+      if (view === 'review' || view === 'inactive') {
+        setJobs(prev => prev.filter(j => j.id !== job.id));
+        setTotal(t => Math.max(0, t - 1));
+      } else {
+        setJobs(prev => prev.map(j => j.id === job.id ? { ...j, isActive: true } : j));
+      }
+      toast('Listing published', 'success');
+    } catch (err: any) {
+      toast(err?.message ?? 'Failed to publish listing', 'error');
+    } finally {
+      setPublishing(null);
     }
   }
 
@@ -212,6 +245,7 @@ export default function AdminJobsPage() {
                     ? `No jobs match “${debouncedQ}”`
                     : view === 'flagged'  ? 'No flagged jobs — nothing to review'
                     : view === 'inactive' ? 'No inactive jobs'
+                    : view === 'review'   ? 'No AI listings awaiting review'
                     : 'No jobs found'}
                   description={debouncedQ ? 'Try a different title or company.' : 'Post a job to get started.'}
                   actions={debouncedQ
@@ -243,7 +277,9 @@ export default function AdminJobsPage() {
                               </Badge>
                             )}
                             {job.isActive === false && (
-                              <Badge size="sm" className="shrink-0">Inactive</Badge>
+                              <Badge size="sm" className="shrink-0">
+                                {job.source === 'ai-discovery' ? 'Awaiting review' : 'Inactive'}
+                              </Badge>
                             )}
                           </div>
                           <p className="line-clamp-2 text-xs text-ink-4 sm:line-clamp-1">
@@ -261,6 +297,13 @@ export default function AdminJobsPage() {
                           title="View" className={rowActionClass}>
                           <Eye className="h-4 w-4" aria-hidden="true" />
                         </Link>
+                        {job.isActive === false && job.source === 'ai-discovery' && (
+                          <button onClick={() => publish(job)} disabled={publishing === job.id}
+                            aria-label={`Publish “${job.title}”`} title="Publish"
+                            className={cn(rowActionClass, 'text-success-ink')}>
+                            <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
                         <button onClick={() => toggleFeatured(job)} disabled={toggling === job.id}
                           aria-label={job.featured ? `Unfeature “${job.title}”` : `Feature “${job.title}”`}
                           aria-pressed={job.featured}

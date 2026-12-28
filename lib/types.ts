@@ -21,7 +21,7 @@ export type JobCategory =
   | 'sales' | 'data' | 'hr' | 'product' | 'legal' | 'operations' | 'other';
 
 export type JobType = 'full-time' | 'part-time' | 'contract' | 'freelance';
-export type JobSource = 'rss' | 'scrape' | 'manual' | 'embedded-rss' | 'custom-rss' | 'api';
+export type JobSource = 'rss' | 'scrape' | 'manual' | 'embedded-rss' | 'custom-rss' | 'api' | 'ai-discovery';
 export type JobLevel = 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
 
 export interface Job {

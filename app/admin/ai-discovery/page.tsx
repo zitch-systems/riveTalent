@@ -2,6 +2,7 @@
 // app/admin/ai-discovery/page.tsx
 // AI-powered remote job discovery — uses 8 AI providers to search, scrape & save
 import { useState, useRef, useCallback, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Search, Play, Square, Save, Trash2,
   CheckCircle, XCircle, AlertCircle,
@@ -364,13 +365,13 @@ export default function AIDiscoveryPage() {
     const unsaved = jobs.filter(j => !j.saved);
     if (unsaved.length === 0) return;
 
-    // A model wrote these listings, and /api/ats/save publishes them live.
-    // Never one click from "generated" to "in front of job seekers".
+    // A model wrote these listings, so /api/ats/save stores them hidden
+    // (source 'ai-discovery'). They go public only when an admin publishes
+    // each one from Jobs → Awaiting review.
     const ok = await confirmDialog({
-      title: `Publish ${unsaved.length} AI-generated ${unsaved.length === 1 ? 'listing' : 'listings'}?`,
-      description: 'An AI model wrote these listings; they were not taken from employer sites. Saved jobs go live to job seekers immediately. Check each apply link first.',
-      tone: 'warning',
-      confirmLabel: 'Publish',
+      title: `Save ${unsaved.length} AI-generated ${unsaved.length === 1 ? 'listing' : 'listings'} for review?`,
+      description: 'An AI model wrote these listings; they were not taken from employer sites. They stay hidden from job seekers until you check each one against a real posting and publish it from Jobs, Awaiting review.',
+      confirmLabel: 'Save for review',
     });
     if (ok === null) return;
 
@@ -418,7 +419,7 @@ export default function AIDiscoveryPage() {
 
       setSaveResult({ inserted, skipped });
       setJobs(prev => prev.map(j => (savedIds.has(j.id) ? { ...j, saved: true } : j)));
-      addLog(`✅ Saved ${inserted} jobs (${skipped} duplicates skipped)`, 'success');
+      addLog(`✅ Saved ${inserted} jobs for review (${skipped} duplicates skipped). Publish them from Jobs, Awaiting review.`, 'success');
       if (failed > 0) addLog(`❌ ${failed} jobs were not saved; they stay in the list to retry.`, 'error');
     } catch (err: any) {
       addLog(`❌ Save failed: ${err.message}`, 'error');
@@ -508,8 +509,9 @@ export default function AIDiscoveryPage() {
       {/* Save result banner */}
       {saveResult && (
         <InlineAlert tone="success" icon={<CheckCircle />} className="mb-4">
-          <span className="font-semibold">{saveResult.inserted} jobs saved</span>
-          {saveResult.skipped > 0 && <span> · {saveResult.skipped} duplicates skipped</span>}
+          <span className="font-semibold">{saveResult.inserted} saved for review.</span>
+          {saveResult.skipped > 0 && <span> {saveResult.skipped} duplicates skipped.</span>}
+          {' '}<Link href="/admin/jobs?view=review" className="font-semibold underline underline-offset-2">Review and publish</Link>
         </InlineAlert>
       )}
 

@@ -71,3 +71,12 @@ describe('job listing filters', () => {
     expect(steps).toContain('textSearch');
   });
 });
+
+describe('AI Discovery review queue', () => {
+  it('is only shown to admins', async () => {
+    let queried = false;
+    resolver = () => { queried = true; return { data: [], count: 0 }; };
+    await GET(new NextRequest('https://example.test/api/jobs?visibility=review'));
+    expect(queried).toBe(false);
+  });
+});
