@@ -16,7 +16,7 @@ import { requireAdmin } from '@/lib/admin/auth';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
 import { syncATSSnapshot } from '@/lib/jobs/ats-snapshot';
 import { toJobRow } from '@/lib/ats-refresh';
-import { ADMIN_REMOVED } from '@/lib/jobs-visibility';
+import { COMPANY_REMOVED } from '@/lib/jobs-visibility';
 
 // Same statement_timeout issue as /api/ats/save — see comment
 // there. The search_vector trigger + GIN index on the 180k-row
@@ -118,11 +118,12 @@ export async function POST(req: NextRequest) {
   // New rows were already inserted above; including them here is harmless and
   // makes last_seen_at consistent across the entire board.
   const snapshotSource = deduped.find(row => row.source_url)?.source_url as string | undefined;
-  // Refreshing one company brings it back if an admin had removed it. "Refresh
-  // all" must not, so only that button sends `restore`.
+  // Refreshing one company brings back what removing it had hidden, but not a
+  // job an admin removed on its own. "Refresh all" must not bring companies
+  // back, so only that button sends `restore`.
   if (snapshotSource && body.restore === true) {
     const { error } = await admin.from('jobs').update({ flagged: false, flagged_reason: null })
-      .eq('source_url', snapshotSource).eq('flagged_reason', ADMIN_REMOVED);
+      .eq('source_url', snapshotSource).eq('flagged_reason', COMPANY_REMOVED);
     if (error) logError({ event: 'admin.companies_refresh.restore_failed', error: error.message });
   }
   const snapshot = snapshotSource

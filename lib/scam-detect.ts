@@ -26,6 +26,8 @@
 // Returns null when clean, or {flagged_reason} when suspicious. The
 // reason string is `<class>:<detail>` so /admin/jobs can group it.
 
+import { normalizeJobDescription } from '@/lib/job-description';
+
 export interface ScamCheckInput {
   title?: string | null;
   description?: string | null;
@@ -47,24 +49,51 @@ const OFF_PLATFORM_APPLY_HOSTS = [
   'chat.whatsapp.com', 'signal.me', 'discord.gg',
 ];
 
-const CHAT_APP = String.raw`(?:telegram|whats\s?app)`;
-const PAY_APP = String.raw`(?:cash\s?app|zelle|venmo)`;
-
-const APPLY_VIA_OFF_PLATFORM = [
+// A way to reach the poster: flagged wherever it stands.
+const CONTACT_DETAILS = [
   /\bt\.me\/[a-z0-9_]+/i,
   /\bwa\.me\/\+?\d/i,
   /\bwhatsapp\.com\/\+?\d/i,
   // "Telegram @handle", "WhatsApp: +1 555…", "Signal number 555…"
   /\b(?:telegram|whats\s?app|signal)\s*(?:number|no\.?|id|handle|username)?\s*[:#-]?\s*(?:@\w|\+?\(?\d[\d\s()-]{6,})/i,
-  // "message us on Telegram", "contact HR via Signal"
-  new RegExp(String.raw`\b(?:contact|message|text|dm|add|reach|write|chat|talk|ping)\s+(?:out\s+)?(?:to\s+|with\s+)?(?:us|me|hr|(?:our|the)\s+(?:hr|recruiter|hiring\s+manager|manager))\b[^.\n]{0,40}\b(?:${CHAT_APP}|signal)\b`, 'i'),
-  // "apply via WhatsApp", "send your CV on Telegram", "interviews are held on WhatsApp"
-  new RegExp(String.raw`\b(?:apply|cv|resume|résumé|your\s+(?:application|details)|interviews?)\b[^.\n]{0,40}\b(?:via|on|through|over|by|using|to)\s+(?:our\s+)?${CHAT_APP}\b`, 'i'),
-  new RegExp(String.raw`\b${PAY_APP}\s+(?:you|me|us)\b`, 'i'),
-  new RegExp(String.raw`\b(?:paid|pay\s+you|send\s+you|deposit(?:ed)?|fee|refund(?:ed)?|reimbursed?)\b[^.\n]{0,40}\b(?:via|through|by|on|using|with|to)\s+(?:your\s+)?${PAY_APP}\b`, 'i'),
-  /\byour\s+(?:btc|bitcoin|eth|ethereum|usdt|crypto(?:currency)?)\s*(?:wallet|address)\b/i,
-  /\b(?:send|transfer|deposit)\b[^.\n]{0,40}\b(?:btc|bitcoin|usdt|crypto)\b[^.\n]{0,20}\b(?:wallet|address)\b/i,
 ];
+
+// "signal" is an ordinary word too, so only "on Signal." or "via Signal for …".
+const CHAT_APP = String.raw`(?:telegram\b|whats\s?app\b|signal(?=\s*(?:$|[^\w\s-]|(?:app|messenger|for|at|if|to\s+(?!noise))\b)))`;
+const VIA_CHAT = String.raw`\b(?:via|on|through|over|by|using|to)\s+(?:(?:our|my|the|official)\s+){0,2}${CHAT_APP}`;
+const PAY_APP = String.raw`(?:cash\s?app|zelle|venmo)`;
+// The words between, unless they turn to the work itself: "your CV to join the
+// team that builds on WhatsApp", "interview customers over WhatsApp".
+const GAP = String.raw`(?:(?!\b(?:that|which|who|users?|customers?|clients?|candidates?|participants?|to\s+(?:join|build|work|help|lead|be|become|grow|create|support))\b)[^.\n]){0,40}`;
+
+// Instructions to the applicant in plain words.
+const INSTRUCTIONS = [
+  // "message us on Telegram", "contact HR via Signal"
+  String.raw`\b(?:contact|message|text|dm|add|reach|write|chat|talk|ping)\s+(?:out\s+)?(?:to\s+|with\s+)?(?:us|me|hr|(?:our|the)\s+(?:hr|recruiter|hiring\s+manager|manager))\b${GAP}${VIA_CHAT}`,
+  // "apply via WhatsApp", "send your CV on Telegram", "interviews are held on WhatsApp"
+  String.raw`\bapply(?:\s+(?:now|today|here|directly|online|only|for\s+(?:this|the)\s+\w+))*\s+${VIA_CHAT}`,
+  String.raw`\b(?:cv|resume|résumé|your\s+(?:application|details))\b${GAP}${VIA_CHAT}`,
+  String.raw`(?<!\b(?:customer|client|user|research)\s)\binterviews?\b${GAP}${VIA_CHAT}`,
+  // "we will Cash App you $500", "you are paid daily through Zelle"
+  String.raw`(?:\b(?:will|we|i|can|just|please|then)|['’]ll)\s+${PAY_APP}\s+(?:you|me)\b`,
+  String.raw`\b(?:paid|pay\s+you|send\s+you|deposit(?:ed)?|fee|refund(?:ed)?|reimbursed?)\b[^.\n]{0,40}\b(?:via|through|by|on|using|with|to)\s+(?:your\s+)?${PAY_APP}\b`,
+  String.raw`\byour\s+(?:btc|bitcoin|eth|ethereum|usdt|crypto(?:currency)?)\s*(?:wallet|address)\b`,
+  String.raw`\b(?:send|transfer|deposit)\b[^.\n]{0,40}\b(?:btc|bitcoin|usdt|crypto)\b[^.\n]{0,20}\b(?:wallet|address)\b`,
+].map(rule => new RegExp(rule, 'gi'));
+
+// Employers warn about fraud with the same words: "we never interview on
+// WhatsApp". "Don't hesitate to message us on WhatsApp" is no warning.
+const NOT = /\b(?:never|not|cannot|nor)\b|n['’]t\b/i;
+const NOT_REALLY = /\b(?:do\s+not|don['’]t|never)\s+(?:hesitate|wait|miss|delay)\b|\bnot\s+only\b|\bwhy\s+not\b|\b(?:no|not\s+an?)\s+(?:scam|fraud|fake)\w*/gi;
+const WARNING = /\b(?:never[^.\n]{0,40}:|scam|fraud|fake|impersonat|beware|phishing|pretend)/i;
+
+function isWarning(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 200), start).replace(NOT_REALLY, '');
+  const match = text.slice(start, end);
+  const after = text.slice(end, end + 120).split(/[.!?\n]/)[0];
+  const sentence = before.split(/[.!?\n]/).pop() + match;
+  return WARNING.test(before + match + after) || NOT.test(sentence);
+}
 
 const MLM_MARKERS = [
   /\bdownline\b/i,
@@ -75,7 +104,7 @@ const MLM_MARKERS = [
 
 const TOO_GOOD_PAY = [
   /\bearn\s*\$?(?:[3-9]\d{3}|\d{5,})\s*(?:per|\/|a)\s*(?:day|week)\b/i,
-  /\$\s?(?:[3-9]\d{2}|\d{4,})\s*(?:\/|per|an)\s*(?:hour|hr)\b/i, // "$500/hour"
+  /\$\s?(?:[5-9]\d{2}|\d{4,})\s*(?:\/|per|an)\s*(?:hour|hr)\b/i, // "$500/hour"; a lawyer may ask $350
 ];
 // Fair for a consultant, not for a job that asks for nothing.
 const HIGH_PAY = /\$\s?\d{3,}\s*(?:\/|per|an?)\s*(?:hour|hr|day)\b/i;
@@ -90,7 +119,9 @@ export function detectScam(job: ScamCheckInput): { flagged: true; flagged_reason
   // Scan the structured apply channel too — the apply_url / apply_email ARE the
   // off-platform routing a scam uses, and were previously never inspected (so a
   // clean description with `apply_url: t.me/...` sailed through).
-  const haystack = `${job.title ?? ''}\n${job.description ?? ''}\n${job.apply_url ?? ''}\n${job.apply_email ?? ''}`.toLowerCase();
+  const raw = `${job.title ?? ''}\n${job.description ?? ''}\n${job.apply_url ?? ''}\n${job.apply_email ?? ''}`;
+  // As a reader sees it. The raw text is searched too, for the links in its HTML.
+  const text = normalizeJobDescription(raw);
 
   // 0. apply_url pointing at an off-platform messaging host — near-certain
   //    fraud. Check the parsed host directly (the regex pass can miss URL forms).
@@ -104,24 +135,22 @@ export function detectScam(job: ScamCheckInput): { flagged: true; flagged_reason
   }
 
   // 1. Off-platform apply instructions — strong signal. Single hit flags.
-  for (const re of APPLY_VIA_OFF_PLATFORM) {
-    const m = re.exec(haystack);
-    if (m) {
-      const tag = (m[0] ?? '').replace(/\W+/g, '_').slice(0, 30);
-      return { flagged: true, flagged_reason: `apply_off_platform:${tag}` };
-    }
+  const hit = CONTACT_DETAILS.map(re => re.exec(raw) ?? re.exec(text)).find(Boolean)
+    ?? INSTRUCTIONS.flatMap(re => [...text.matchAll(re)]).find(m => !isWarning(text, m.index, m.index + m[0].length));
+  if (hit) {
+    return { flagged: true, flagged_reason: `apply_off_platform:${hit[0].toLowerCase().replace(/\W+/g, '_').slice(0, 30)}` };
   }
 
   // 2. MLM markers — strong signal. Single hit flags.
   for (const re of MLM_MARKERS) {
-    const m = re.exec(haystack);
+    const m = re.exec(text);
     if (m) {
-      return { flagged: true, flagged_reason: `mlm_marker:${(m[0] ?? '').replace(/\W+/g, '_').slice(0, 30)}` };
+      return { flagged: true, flagged_reason: `mlm_marker:${m[0].toLowerCase().replace(/\W+/g, '_').slice(0, 30)}` };
     }
   }
 
   // 3. Too-good pay claims — strong signal.
-  if (TOO_GOOD_PAY.some(re => re.test(haystack)) || (HIGH_PAY.test(haystack) && NO_EXPERIENCE.test(haystack))) {
+  if (TOO_GOOD_PAY.some(re => re.test(text)) || (HIGH_PAY.test(text) && NO_EXPERIENCE.test(text))) {
     return { flagged: true, flagged_reason: 'too_good_pay' };
   }
 

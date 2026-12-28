@@ -94,7 +94,8 @@ function fakeClient(board: string, reads: Record<string, unknown> = {}) {
   const from = (table: string) => {
     const filters: Record<string, unknown> = {};
     const answer = Promise.resolve({ data: reads[table] ?? null, error: null });
-    const query: any = { eq: (column: string, value: unknown) => { filters[column] = value; return query; },
+    const keep = (column: string, value: unknown) => { filters[column] = value; return query; };
+    const query: any = { eq: keep, in: keep, not: (column: string, _: string, value: unknown) => keep(`not ${column}`, value),
       select: () => query, order: () => query, limit: () => query, maybeSingle: () => answer, then: answer.then.bind(answer) };
     const write = (kind: string) => (values?: unknown) => { writes.push([table, kind, values, filters]); return query; };
     return { select: () => query, upsert: write('upsert'), update: write('update'), delete: write('delete') };
@@ -105,13 +106,14 @@ function fakeClient(board: string, reads: Record<string, unknown> = {}) {
 describe('jobs that should or should not be on the site', () => {
   const board = 'https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true';
 
-  it('shows the jobs the old salary rule hid, before the current rules screen the board', async () => {
-    fetchATSJobs.mockResolvedValueOnce({ jobs: [{ title: 'Clerk', applyUrl: 'https://acme.test/1' }], total: 1, platform: 'greenhouse', slug: 'acme', complete: true });
-    const { client, rpc, writes } = fakeClient(board);
+  it('shows a job an older scam rule hid when the current rules find it clean', async () => {
+    const job = (n: number, description: string) => ({ title: 'Clerk', applyUrl: `https://acme.test/${n}`, description, salaryMin: 90_000 });
+    fetchATSJobs.mockResolvedValueOnce({ jobs: [job(1, 'Keep the books.'), job(2, 'Message us on WhatsApp to start.'), job(3, 'Answer calls.')], total: 3, platform: 'greenhouse', slug: 'acme', complete: true });
+    const { client, rpc, writes } = fakeClient(board, { jobs: [{ apply_url: 'https://acme.test/1' }, { apply_url: 'https://acme.test/2' }] });
     await refreshStaleATSBoards(client, { budgetMs: 50_000 });
     const unflag = writes.find(([table, kind]) => table === 'jobs' && kind === 'update');
     expect(unflag?.[2]).toEqual({ flagged: false, flagged_reason: null });
-    expect(unflag?.[3]).toEqual({ source: 'api', source_url: board, flagged_reason: 'salary_hourly_suspicious' });
+    expect(unflag?.[3]).toEqual({ apply_url: ['https://acme.test/1'], flagged: true, 'not flagged_reason': 'admin_removed%' });
     expect(rpc).toHaveBeenCalledWith('update_ats_metadata', expect.anything());
   });
 

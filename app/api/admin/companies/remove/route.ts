@@ -12,7 +12,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { logError } from '@/lib/log';
-import { ADMIN_REMOVED } from '@/lib/jobs-visibility';
+import { COMPANY_REMOVED } from '@/lib/jobs-visibility';
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
   const { error, count } = await admin
     .from('jobs')
-    .update({ is_active: false, flagged: true, flagged_reason: ADMIN_REMOVED }, { count: 'exact' })
+    .update({ is_active: false, flagged: true, flagged_reason: COMPANY_REMOVED }, { count: 'exact' })
     .ilike('company', safeCompany)
     .eq('is_active', true);
 

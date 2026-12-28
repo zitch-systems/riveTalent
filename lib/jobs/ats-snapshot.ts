@@ -1,6 +1,7 @@
 import type { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { markSeenAndReactivate } from '@/lib/jobs-last-seen';
 import { logWarn } from '@/lib/log';
+import { showCleanJobs } from '@/lib/jobs/unflag';
 
 type AdminSupabase = ReturnType<typeof createAdminSupabaseClient>;
 
@@ -33,6 +34,8 @@ export async function syncATSSnapshot(
 ): Promise<ATSSnapshotResult> {
   const result: ATSSnapshotResult = { updated: 0, reactivated: 0, removed: 0, errors: 0 };
   const urls = Array.from(new Set((openUrls ?? rows.map(row => row.apply_url)).filter((url): url is string => !!url)));
+
+  await showCleanJobs(supabase, rows, sourceUrl);
 
   for (let i = 0; i < rows.length; i += METADATA_CHUNK) {
     // A board that lists its jobs without text must not erase text we have.

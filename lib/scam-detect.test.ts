@@ -119,7 +119,12 @@ describe('detectScam', () => {
       ['hiring for your own team', { description: 'Recruit a team of five engineers. You are a natural team builder.' }],
       ['a product about income', { description: 'Manage passive income products for retail investors.' }],
       ['a well-paid contract', { description: 'Senior consultants earn $150 per hour.' }],
+      ['a lawyer', { description: 'Competitive compensation - $200-$350/hour, depending on experience.' }],
       ['an entry-level job with a bonus', { description: 'No experience required. $500 sign-on bonus and $45000 a year.' }],
+      ['talk about signals', { description: 'Reach out to us if you love signal processing. Talk with our hiring manager about signal quality.' }],
+      ['work on a chat product', { description: 'Apply now to build business messaging on WhatsApp. Send your CV to join the team that builds on Telegram.' }],
+      ['research on a chat app', { description: 'Run customer interviews via WhatsApp. You will interview users over Telegram.' }],
+      ['a job at a payment app', { description: 'At Cash App you will lead design. Based in the Cash App US team.' }],
     ])('does not flag %s', (_, job) => {
       expect(detectScam({ title: 'Associate', apply_url: 'https://example.com/careers/1', ...job })).toBeNull();
     });
@@ -131,7 +136,28 @@ describe('detectScam', () => {
     });
   });
 
+  // Employers warn about fraud with the words a scam uses.
   it.each([
+    ['Recruitment fraud notice: we never conduct interviews via WhatsApp.'],
+    ['Please note that our team will never ask you to interview over WhatsApp.'],
+    ['We do not accept applications by email. We don’t take your application via Telegram.'],
+    ['We will never:\n- Ask you to apply via WhatsApp\n- Ask for money'],
+    ['<p>We will <b>never</b> ask you to <i>apply on Telegram</i>.</p>'],
+    ['Beware of scams. People posing as us may say: message us on Telegram.'],
+    ['Interviews on WhatsApp are fake, please tell us about them.'],
+  ])('does not flag a warning: %s', description => {
+    expect(detectScam({ title: 'Assistant', description, apply_url: 'https://example.com/1' })).toBeNull();
+  });
+
+  it.each([
+    ['We never ask for money. Message us on WhatsApp to get started.'],
+    ['Don’t hesitate to message us on WhatsApp.'],
+    ['100% real, not a scam! Message us on Telegram.'],
+    ['<p>Send your <b>CV</b> to HR on <b>WhatsApp</b></p>'],
+    ['<p>WhatsApp:</b> <span>+1 555 123 4567</span></p>'],
+    ['<a href="https://t.me/fastjobs">Apply here</a>'],
+    ['Apply now via our official WhatsApp.'],
+    ['We will Cash App you $500 today.'],
     ['Message us on WhatsApp to get started.'],
     ['Contact the hiring manager via Signal for an interview.'],
     ['All interviews are held on Telegram.'],

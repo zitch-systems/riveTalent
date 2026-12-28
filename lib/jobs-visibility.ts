@@ -26,3 +26,7 @@ export const AI_DISCOVERY_SOURCE = 'ai-discovery';
 
 /** flagged_reason of a job an admin removed. Imports leave flagged rows hidden. */
 export const ADMIN_REMOVED = 'admin_removed';
+
+/** The same for a job hidden with its whole company. Refreshing the company
+ *  brings these back, never the jobs an admin removed one at a time. */
+export const COMPANY_REMOVED = 'admin_removed_company';

@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { PlusCircle, Trash2, Eye, FileText, Star, AlertCircle, RotateCw, CircleCheck } from 'lucide-react';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
-import { ADMIN_REMOVED } from '@/lib/jobs-visibility';
+import { ADMIN_REMOVED, COMPANY_REMOVED } from '@/lib/jobs-visibility';
 import { isSafeOpenUrl } from '@/lib/safe-url';
 import { CATEGORY_META, cn } from '@/lib/utils';
 import type { Job } from '@/lib/types';
@@ -39,7 +39,7 @@ const VIEWS = [
 type ViewKey = (typeof VIEWS)[number]['key'];
 
 const flagText = (reason?: string | null) =>
-  reason === ADMIN_REMOVED ? 'removed by an admin' : `flagged by the scam screen: ${reason ?? 'no reason recorded'}`;
+  reason === ADMIN_REMOVED || reason === COMPANY_REMOVED ? 'removed by an admin' : `flagged by the scam screen: ${reason ?? 'no reason recorded'}`;
 
 /** What to check before publishing a hidden job. The public page only shows live ones. */
 function JobDetails({ job }: { job: Job }) {

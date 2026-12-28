@@ -167,7 +167,6 @@ export async function refreshStaleATSBoards(
 
       const boardErrorsBefore = res.errors;
       const rows = dedupeByApplyUrl(fetched.jobs.map(toJobRow).filter(r => !!r.apply_url));
-      await showWronglyHiddenJobs(supabase, board.source_url);
       const snapshot = await syncATSSnapshot(
         supabase,
         board.source_url,
@@ -238,17 +237,6 @@ const GONE = /\b(?:404|410)\b/;
 async function wasGoneBefore(supabase: AdminSupabase, sourceUrl: string): Promise<boolean> {
   const { data } = await supabase.from('ats_board_backoff').select('last_error').eq('source_url', sourceUrl).maybeSingle();
   return GONE.test(data?.last_error ?? '');
-}
-
-/**
- * Until December 2026 the scam screen took every yearly salary over $2,000 for
- * an impossible hourly rate and hid the job. A sync never clears a flag, so
- * those are cleared here. The sync that follows screens each open job again.
- */
-async function showWronglyHiddenJobs(supabase: AdminSupabase, sourceUrl: string): Promise<void> {
-  const { error } = await supabase.from('jobs').update({ flagged: false, flagged_reason: null })
-    .eq('source', 'api').eq('source_url', sourceUrl).eq('flagged_reason', 'salary_hourly_suspicious');
-  if (error) logWarn({ event: 'ats_refresh.unflag_failed', source_url: sourceUrl, error: error.message });
 }
 
 const DESCRIPTIONS_PER_VISIT = 40;

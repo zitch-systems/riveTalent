@@ -33,6 +33,7 @@ import { enrichDirectApplyLinks } from '@/lib/apply-link';
 import { validateExternalUrlAndResolve } from '@/lib/ssrf-guard';
 import { dedupeByApplyUrl, jobIdentityKey, filterByIdentity } from '@/lib/dedupe-jobs';
 import { touchLastSeen, batchByLength } from '@/lib/jobs-last-seen';
+import { showCleanJobs } from '@/lib/jobs/unflag';
 import {
   isJobSpyConfigured, fetchJobSpySearch, jobSpyJobToDbRow,
   jobSpySourceUrl, JOBSPY_DEFAULT_QUERIES, JobSpyHttpError,
@@ -472,6 +473,7 @@ export async function runIngest(): Promise<IngestResult> {
         // default; this covers the ones ON CONFLICT DO NOTHING skipped. We
         // deliberately don't flip is_active, so an admin soft-delete
         // (companies/remove) isn't undone.
+        await showCleanJobs(supabase, deduped);
         await touchLastSeen(supabase, deduped.map(r => r.apply_url), source.name);
         await recordSourceRun(supabase, source, up.inserted, up.failed > 0 ? 'error' : 'ok', up.firstError);
       }
@@ -635,6 +637,7 @@ export async function runIngest(): Promise<IngestResult> {
             ? `${up.inserted} (${up.failed} rows failed: ${up.firstError})`
             : up.inserted;
           totalAdded += up.inserted;
+          await showCleanJobs(supabase, deduped);
           await touchLastSeen(supabase, deduped.map(r => r.apply_url), label);
           if (knownSeenUrls.length) {
             await touchLastSeen(supabase, knownSeenUrls, label);
@@ -821,6 +824,7 @@ export async function runJobSpyIngest(opts?: { budgetMs?: number }): Promise<Ing
           totalAdded += up.inserted;
           // Matched by address, so this reaches the rows JobSpy added before,
           // not another source's copy of the same role.
+          await showCleanJobs(supabase, deduped);
           await touchLastSeen(supabase, deduped.map(r => r.apply_url), source.name);
           await recordSourceRun(supabase, source, up.inserted, up.failed > 0 ? 'error' : 'ok', up.firstError);
         }
@@ -888,6 +892,8 @@ async function filterExistingOnPlatform(
           .select('title, company, location')
           .in('company', chunk)
           .eq('is_active', true)
+          // A hidden copy must not keep a visible one off the site.
+          .eq('flagged', false)
           .order('id')
           .range(from, from + 999);
         if (error) throw error;
