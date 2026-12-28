@@ -233,7 +233,7 @@ describe('paystack-initialize edge function', () => {
     expect(response.status).toBe(200);
     const [, init] = fetchImpl.mock.calls[0];
     const sent = JSON.parse(String(init?.body));
-    expect(sent.callback_url).toBe('https://remotejobs44.com/mobile/payment-return');
+    expect(sent.callback_url).toBe('https://www.rivetalent.com/mobile/payment-return');
     expect(sent.amount).toBe(2_999_900);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
