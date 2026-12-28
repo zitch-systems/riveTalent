@@ -1,6 +1,16 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Jobs Page', () => {
+  test('anonymous keyword search returns real masked results', async ({ request }) => {
+    const response = await request.get('/api/jobs?q=software%20engineer&perPage=5');
+    expect(response.status()).toBe(200);
+    const json = await response.json();
+    expect(json.total).toBeGreaterThan(0);
+    expect(json.jobs.length).toBeGreaterThan(0);
+    expect(json.jobs[0].title).toMatch(/software engineer/i);
+    expect(json.jobs[0].company).not.toBe('Fixture Employer');
+  });
+
   test('loads job listings', async ({ page }) => {
     await page.goto('/jobs');
     await expect(page).toHaveTitle(/jobs|RiveTalent AI/i);
