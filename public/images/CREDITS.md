@@ -108,6 +108,19 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/rooftop.jpg | https://www.pexels.com/photo/33798950/ | Pexels contributor |
 | scenes/rooftop-night.jpg | https://www.pexels.com/photo/3204577/ | Pexels contributor |
 | scenes/sea-desk.jpg | https://www.pexels.com/photo/10975691/ | Pexels contributor |
+| scenes/sea-desk-waves.jpg | https://www.pexels.com/photo/10975691/, sea from https://www.pexels.com/video/8649834/ | Pexels contributor, Jess Loiterton |
 | scenes/sunrise-city.jpg | https://www.pexels.com/photo/681368/ | Pexels contributor |
 | scenes/window-desk.jpg | https://www.pexels.com/photo/15599144/ | Dextar Studio |
 | scenes/window-lounge.jpg | https://www.pexels.com/photo/35074089/ | Pexels contributor |
+
+## Video
+
+`public/videos` holds two silent eight-second loops for the end of the landing
+page, each in a wide and a phone size. The desk and the terrace are the photos
+above, unchanged; only the water moves. By day it is footage of real waves. At
+night the movement of a real calm sea is laid over the photo's own water.
+
+| File | Pexels sources | By |
+| --- | --- | --- |
+| closing-sea-day.mp4, closing-sea-day-phone.mp4 | https://www.pexels.com/photo/10975691/, https://www.pexels.com/video/8649834/ | Pexels contributor, Jess Loiterton |
+| closing-sea-night.mp4, closing-sea-night-phone.mp4 | https://www.pexels.com/photo/11823240/, https://www.pexels.com/video/1570919/ | Emma Benitez, Nino Souza |
