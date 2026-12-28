@@ -29,5 +29,5 @@ export function applyTextSearch<T extends TextQuery<T>>(query: T, text: string, 
 /** The titles let through above can name the employer themselves. When the
  *  search does too, the job must still be left out of the answer. */
 export function searchNamesEmployer(text: string, company: string | null | undefined): boolean {
-  return scrubCompanyMentions(text, company) !== text;
+  return scrubCompanyMentions(text, company, true) !== text;
 }

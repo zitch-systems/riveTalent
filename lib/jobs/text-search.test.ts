@@ -48,6 +48,7 @@ describe('searchNamesEmployer', () => {
   it('is true when the search has the employer’s whole name', () => {
     expect(searchNamesEmployer('spacex engineer', 'SpaceX')).toBe(true);
     expect(searchNamesEmployer('jobs at acme', 'Acme Inc.')).toBe(true);
+    expect(searchNamesEmployer('stone engineer', 'Stone - Linkedin')).toBe(true);
   });
 
   it('is false for a word the two only share', () => {

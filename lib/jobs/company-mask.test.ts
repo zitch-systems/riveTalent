@@ -83,6 +83,27 @@ describe('scrubCompanyMentions', () => {
     expect(scrubCompanyMentions('Share your insights with us', 'Insight')).toBe('Share your insights with us');
   });
 
+  it('finds the name without a tag from the hiring board', () => {
+    expect(scrubCompanyMentions('About Stone. Join STONE today.', 'Stone - Linkedin')).toBe('About the company. Join the company today.');
+    expect(scrubCompanyMentions('Wolt delivers', 'Wolt – English')).toBe('The company delivers');
+    expect(scrubCompanyMentions('At Acme we ship', 'Acme Inc. - Careers')).toBe('At the company we ship');
+    expect(scrubCompanyMentions('Grow at Acme', 'Acme - Sales - Linkedin')).toBe('Grow at the company');
+    // Only a dash with spaces starts a tag.
+    expect(scrubCompanyMentions('A coca plant', 'Coca-Cola')).toBe('A coca plant');
+  });
+
+  it('keeps the ordinary word when the name without its tag is one', () => {
+    expect(scrubCompanyMentions('CLEAR values clear writing.', 'CLEAR - Corporate')).toBe('The company values clear writing.');
+  });
+
+  it('finds the name without its short form in brackets, and the short form', () => {
+    expect(scrubCompanyMentions('Syms Strategic Group hires. SSG grows.', 'Syms Strategic Group, LLC (SSG)'))
+      .toBe('The company hires. The company grows.');
+    expect(scrubCompanyMentions('At Intuitive Surgical, Intuitive robots', 'Intuitive (Intuitive Surgical)'))
+      .toBe('At the company, the company robots');
+    expect(scrubCompanyMentions('Acme sells in the USA', 'Acme (USA)')).toBe('The company sells in the USA');
+  });
+
   it('exports a non-empty display label', () => {
     expect(HIDDEN_COMPANY_LABEL.length).toBeGreaterThan(0);
   });
