@@ -12,6 +12,8 @@ import { useEffect, useRef, useState, useTransition, type SelectHTMLAttributes }
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { parseWorkplace, WORKPLACE_OPTIONS } from '@/lib/jobs/workplace-filter';
+import { OPEN_TO_COUNTRIES, openToCountry } from '@/lib/jobs/open-to';
+import { saveCountry, useSavedCountry } from './saved-country';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
 import { Field, Select } from '@/components/ui/Field';
@@ -117,6 +119,10 @@ const COUNTRIES: { value: string; label: string; group: string }[] = [
   { value: 'worldwide',    label: 'Worldwide mentioned',   group: 'Global'       },
 ];
 const COUNTRY_GROUPS = Array.from(new Set(COUNTRIES.map(c => c.group)));
+const OPEN_TO_GROUPS = Array.from(new Set(OPEN_TO_COUNTRIES.map(c => c.group)));
+// "Work where I live" offers every arrangement except relocation, which is the
+// other journey.
+const LIVE_TABS = WORKPLACE_OPTIONS.filter(o => o.value !== 'relocation');
 
 // Native <select> with the design-system control styling (the forms plugin
 // draws the chevron, as on every other Select in the product).
@@ -187,8 +193,9 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-export function JobsFiltersBar() {
+export function JobsFiltersBar({ openToReady = false }: { openToReady?: boolean }) {
   const router = useRouter();
+  const savedCountry = useSavedCountry();
   const searchParams = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [searchInput, setSearchInput] = useState(searchParams.get('q') ?? '');
@@ -211,12 +218,15 @@ export function JobsFiltersBar() {
   const region      = searchParams.get('region')      ?? '';
   const country     = searchParams.get('country')     ?? '';
   const sort        = searchParams.get('sort')        ?? 'newest';
+  const journey = workplace === 'relocation' ? 'move' : 'live';
+  const visa = searchParams.get('visa') === '1';
+  const from = journey === 'live' && openToReady ? openToCountry(searchParams.get('from')) : null;
 
   const activeFilterCount = [type, level, salary, timezone, posted, region, country].filter(Boolean).length;
   // region + timezone were counted toward the "Filters" badge but had no
   // removable chip, so the only way to clear them was re-opening the panel.
   // Include them here so they get a chip like every other active filter.
-  const hasActiveChips = category !== 'all' || type || level || country || posted || region || timezone || salary;
+  const hasActiveChips = category !== 'all' || type || level || country || posted || region || timezone || salary || from || visa;
 
   const effectiveSort = SORTS.some(s => s.value === sort) ? sort : 'newest';
 
@@ -238,6 +248,18 @@ export function JobsFiltersBar() {
     if (key === 'region' && value) p.delete('country');
     p.delete('page');
     startTransition(() => { router.push(`/jobs?${p.toString()}`); });
+  }
+  // Switching journeys starts that journey's place filters afresh.
+  function setJourney(next: 'live' | 'move') {
+    if (next === journey || isPending) return;
+    const p = new URLSearchParams(searchParams.toString());
+    for (const key of ['remote', 'page', 'country', 'region', 'from', 'visa']) p.delete(key);
+    p.set('workplace', next === 'move' ? 'relocation' : 'remote');
+    startTransition(() => { router.push(`/jobs?${p.toString()}`); });
+  }
+  function setFrom(slug: string) {
+    if (slug) saveCountry(slug);
+    setParam('from', slug);
   }
   // The search box, Search button and workplace buttons stay enabled while
   // a navigation is pending, so focus (and the phone keyboard) is not
@@ -301,16 +323,70 @@ export function JobsFiltersBar() {
       </div>
       <span className="sr-only" aria-live="polite">{isPending ? 'Searching…' : ''}</span>
 
+      {/* Two journeys: work from the country you live in, or move abroad for
+          work. Each brings its own place control on the same line. */}
+      <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+        <div role="group" aria-label="How you want to work" className="grid grid-cols-2 rounded-full bg-surface-2 p-1 ring-1 ring-inset ring-line sm:inline-grid sm:shrink-0">
+          {([['live', 'Work where I live'], ['move', 'Move for work']] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={journey === value} onClick={() => setJourney(value)}
+              className={cn(
+                'min-h-11 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold transition-colors duration-150 sm:min-h-10 sm:px-5',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                journey === value ? 'bg-surface text-ink shadow-xs ring-1 ring-line' : 'text-ink-3 hover:text-ink',
+              )}
+            >{label}</button>
+          ))}
+        </div>
+
+        {journey === 'live' && openToReady && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="jobs-from" className="shrink-0 text-[15px] font-semibold text-ink-2">I live in</label>
+            <PillSelect id="jobs-from" value={from?.slug ?? ''} active={!!from} onChange={e => setFrom(e.target.value)}>
+              <option value="">Choose a country</option>
+              {OPEN_TO_GROUPS.map(group => (
+                <optgroup key={group} label={group}>
+                  {OPEN_TO_COUNTRIES.filter(c => c.group === group).map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </optgroup>
+              ))}
+            </PillSelect>
+            {!from && savedCountry && (
+              <button type="button" onClick={() => setFrom(savedCountry.slug)} className={cn(pill, pillIdle, 'px-4')}>
+                Use {savedCountry.name}
+              </button>
+            )}
+          </div>
+        )}
+
+        {journey === 'move' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="jobs-to" className="shrink-0 text-[15px] font-semibold text-ink-2">Move to</label>
+            <PillSelect id="jobs-to" value={country} active={!!country} onChange={e => setParam('country', e.target.value)}>
+              <option value="">Any country</option>
+              {COUNTRY_GROUPS.filter(g => g !== 'Global').map(group => (
+                <optgroup key={group} label={group}>
+                  {COUNTRIES.filter(c => c.group === group).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </optgroup>
+              ))}
+            </PillSelect>
+            <button type="button" aria-pressed={visa} onClick={() => setParam('visa', visa ? '' : '1')}
+              className={cn(pill, visa ? pillActive : pillIdle, 'px-4')}>
+              Visa sponsorship
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Phones: work-type tabs, then one swipeable row with filters, sort and
           categories. From sm the filters and sort move up beside the tabs
           (`contents` lets the same controls take part in the outer grid). */}
-      <div className="mt-3 sm:mt-6 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-5 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="mt-3 sm:mt-5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-5 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+        {journey === 'move' ? <div aria-hidden="true" className="hidden sm:block sm:border-b sm:border-line" /> : (
         <div
           role="group"
-          aria-label="Work arrangement and relocation"
+          aria-label="Work arrangement"
           className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto border-b border-line px-5 xs:gap-5 sm:mx-0 sm:gap-6 sm:px-0"
         >
-          {WORKPLACE_OPTIONS.map(option => (
+          {LIVE_TABS.map(option => (
             <button key={option.value} type="button" aria-pressed={workplace === option.value}
               onClick={() => { if (!isPending) setParam('workplace', option.value); }}
               className={cn(
@@ -321,6 +397,7 @@ export function JobsFiltersBar() {
             >{option.label}</button>
           ))}
         </div>
+        )}
 
         <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-1 sm:contents">
           {/* Job type, level and date are pills from xl up. Below that the same
@@ -371,8 +448,9 @@ export function JobsFiltersBar() {
       </div>
 
       {/* Always rendered, so the note is announced when it appears. */}
-      <p aria-live="polite" className={cn('max-w-[62ch] text-sm leading-relaxed text-ink-3', workplace === 'relocation' && 'mt-3')}>
-        {workplace === 'relocation' && 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'}
+      <p aria-live="polite" className={cn('max-w-[62ch] text-sm leading-relaxed text-ink-3', (journey === 'move' || from) && 'mt-3')}>
+        {journey === 'move' && 'Jobs whose ads offer help with relocation or visa sponsorship. Check the employer’s terms before you apply.'}
+        {from && `Jobs that hire people living in ${from.name}, and jobs open worldwide. Jobs that don’t say where they hire are left out.`}
       </p>
 
       {/* Advanced filters panel */}
@@ -421,7 +499,9 @@ export function JobsFiltersBar() {
           )}
           {type    && <FilterChip label={TYPES.find(t => t.value === type)?.label}     onRemove={() => setParam('type',    '')} />}
           {level   && <FilterChip label={LEVELS.find(l => l.value === level)?.label}   onRemove={() => setParam('level',   '')} />}
-          {country && <FilterChip label={COUNTRIES.find(c => c.value === country)?.label} onRemove={() => setParam('country', '')} />}
+          {from && <FilterChip label={`Open to people in ${from.name}`} onRemove={() => setParam('from', '')} />}
+          {visa && <FilterChip label="Visa sponsorship" onRemove={() => setParam('visa', '')} />}
+          {country && <FilterChip label={journey === 'move' ? `Move to ${COUNTRIES.find(c => c.value === country)?.label ?? country}` : COUNTRIES.find(c => c.value === country)?.label} onRemove={() => setParam('country', '')} />}
           {region  && <FilterChip label={REGIONS.find(r => r.value === region)?.label} onRemove={() => setParam('region', '')} />}
           {timezone && <FilterChip label={TIMEZONES.find(t => t.value === timezone)?.label} onRemove={() => setParam('timezone', '')} />}
           {salary && <FilterChip label={SALARY_RANGES.find(r => r.value === salary)?.label} onRemove={() => setParam('salary', '')} />}

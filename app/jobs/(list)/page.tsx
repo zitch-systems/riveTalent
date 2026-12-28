@@ -21,6 +21,9 @@ import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/aut
 import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { applyPlaceFilter, applyTimezoneFilter } from '@/lib/jobs/region-terms';
 import { applyTextSearch, searchNamesEmployer, searchText } from '@/lib/jobs/text-search';
+import { HIRING_COLUMNS, applyOpenToFilter, hiringColumnsReady } from '@/lib/jobs/hiring-filter';
+import { jobHiring } from '@/lib/jobs/hiring-countries';
+import { openToCountry } from '@/lib/jobs/open-to';
 import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
 import { cn, CATEGORY_META, isNewJob } from '@/lib/utils';
 import { plainLine } from '@/lib/job-description';
@@ -92,6 +95,10 @@ interface SearchParams {
   workplace?:   string;
   region?:      string;
   country?:     string;
+  /** Where the visitor lives (an OPEN_TO_COUNTRIES slug): jobs open to people there. */
+  from?:        string;
+  /** '1': visa sponsorship only (the "Move for work" journey). */
+  visa?:        string;
   sort?:        string;
   page?:        string;
 }
@@ -113,6 +120,7 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     workplaceType: j.workplace_type ?? 'unknown',
     relocationSupported: j.relocation_supported === true,
     visaSponsorship: j.visa_sponsorship === true,
+    ...jobHiring(j),
     salaryMin:    j.salary_min ?? undefined,
     salaryMax:    j.salary_max ?? undefined,
     currency:     j.currency ?? 'USD',
@@ -150,6 +158,7 @@ interface ListingParams {
   q: string; category: string; type: string; level: string;
   salary: string; timezone: string; posted: string;
   workplace: WorkplaceFilter; region: string; country: string;
+  from: string; visa: boolean;
   sort: string; page: number;
 }
 
@@ -165,6 +174,8 @@ function normalizeParams(sp: SearchParams): ListingParams {
     workplace: parseWorkplace(sp.workplace, sp.remote === 'false' ? 'all' : 'remote'),
     region:     sp.region   ?? '',
     country:    sp.country  ?? '',
+    from:       openToCountry(sp.from)?.slug ?? '',
+    visa:       sp.visa === '1',
     sort:       sp.sort     ?? 'newest',
     page:       Math.max(1, parseInt(sp.page ?? '1', 10) || 1),
   };
@@ -187,10 +198,13 @@ class ListingQueryError extends Error {
 // SELECT-column list: anon/free get SAFE_JOB_COLUMNS (no apply_url/
 // apply_email), paid get '*' — `seePaid` is part of the cache key, so the
 // two variants never cross.
-async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: boolean): Promise<FetchJobsResult> {
-  const { q, category, type, level, salary, timezone, posted, workplace, region, country, sort, page } = p;
+async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: boolean, hiringReady: boolean): Promise<FetchJobsResult> {
+  const { q, category, type, level, salary, timezone, posted, workplace, region, country, visa, sort, page } = p;
   const supabase = createAdminSupabaseClient();
-  const cols = seePaid ? `${JOB_CARD_COLUMNS},apply_url,apply_email` : JOB_CARD_COLUMNS;
+  // The hiring columns arrive with a database update; until it has run, cards
+  // read the location instead and the "open to" filter is switched off.
+  const cardCols = hiringReady ? `${JOB_CARD_COLUMNS},${HIRING_COLUMNS}` : JOB_CARD_COLUMNS;
+  const cols = seePaid ? `${cardCols},apply_url,apply_email` : cardCols;
 
   // Use one indexed query for search, workplace filters, count and pagination.
   const safeQ = searchText(q);
@@ -206,6 +220,8 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   query = applyWorkplaceFilter(query, workplace);
   query = applyTextSearch(query, safeQ, seeCompany);
   query = applyPlaceFilter(query, country || region);
+  if (hiringReady && workplace !== 'relocation') query = applyOpenToFilter(query, openToCountry(p.from)?.code);
+  if (visa) query = query.eq('visa_sponsorship', true);
   query = applyTimezoneFilter(query, timezone);
   if (salary && /^\d+-\d+$/.test(salary)) {
     query = query.eq('currency', 'USD');
@@ -275,8 +291,9 @@ const queryJobsListingCached = unstable_cache(
   { revalidate: 60, tags: ['jobs', 'jobs-listing'] },
 );
 
-async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult & { seeCompany: boolean }> {
+async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult & { seeCompany: boolean; hiringReady: boolean }> {
   const params = normalizeParams(sp);
+  const hiringReady = await hiringColumnsReady();
   // Plan resolution stays per-request (it reads the session cookie); for
   // anonymous traffic getRequesterPlan short-circuits without hitting the
   // Auth server. Only the heavy data work below is cached.
@@ -284,11 +301,11 @@ async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult & { seeCompa
   const seePaid = canSeePaidFields(requesterPlan);
   const seeCompany = canSeeCompanyName(requesterPlan);
   try {
-    return { ...await queryJobsListingCached(params, seePaid, seeCompany), seeCompany };
+    return { ...await queryJobsListingCached(params, seePaid, seeCompany, hiringReady), seeCompany, hiringReady };
   } catch (err) {
-    if (err instanceof ListingQueryError) return { ...err.result, seeCompany };
+    if (err instanceof ListingQueryError) return { ...err.result, seeCompany, hiringReady };
     console.error('[fetchJobs] listing query threw:', err instanceof Error ? err.message : String(err));
-    return { jobs: [], total: 0, page: params.page, pages: 1, error: true, seeCompany };
+    return { jobs: [], total: 0, page: params.page, pages: 1, error: true, seeCompany, hiringReady };
   }
 }
 
@@ -326,7 +343,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // (`paginationHref(sp, …)` is functionally identical to passing the
   // raw object that previously came in synchronously).
   const sp = await searchParams;
-  const { jobs, total, page, pages, error: fetchError, outOfRange, seeCompany } = await fetchJobs(sp);
+  const { jobs, total, page, pages, error: fetchError, outOfRange, seeCompany, hiringReady } = await fetchJobs(sp);
 
   // PostgREST returns PGRST103 before it gives us a count when an offset is
   // beyond the result set. Recover to page one instead of presenting a fake
@@ -349,18 +366,22 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const workplace = parseWorkplace(sp.workplace, sp.remote === 'false' ? 'all' : 'remote');
   const workplaceLabel = WORKPLACE_OPTIONS.find(o => o.value === workplace)!.label;
   const salary     = sp.salary ?? '';
-  const activeFilterCount = ['type','level','salary','timezone','posted','region','country']
+  const visaOnly   = sp.visa === '1';
+  const activeFilterCount = ['type','level','salary','timezone','posted','region','country','visa']
     .filter(k => sp[k as keyof SearchParams]).length;
-  const hasActive = !!(q || workplace !== 'remote' || (category && category !== 'all') || activeFilterCount > 0);
+  // "Move for work" is about the destination, so where you live is not a filter there.
+  const openTo = hiringReady && workplace !== 'relocation' ? openToCountry(sp.from) : null;
+  const hasActive = !!(q || workplace !== 'remote' || (category && category !== 'all') || activeFilterCount > 0 || openTo);
   const catMeta = CATEGORY_META[category as keyof typeof CATEGORY_META] ?? CATEGORY_META['all'];
   // "48 remote jobs in Design for “figma”", or without the count when the
   // query failed and there is none to show.
   const matching = [
-    workplace !== 'all' && workplaceLabel.toLowerCase(),
+    workplace !== 'all' && !(workplace === 'relocation' && visaOnly) && workplaceLabel.toLowerCase(),
     !fetchError && total === 1 ? 'job' : 'jobs',
+    visaOnly && 'with visa sponsorship',
     category !== 'all' && `in ${catMeta.label}`,
     q && `for “${q}”`,
-  ].filter(Boolean).join(' ');
+  ].filter(Boolean).join(' ') + (openTo ? `, open to people in ${openTo.name}` : '');
   const resultsHeading = fetchError ? matching.charAt(0).toUpperCase() + matching.slice(1) : `${total.toLocaleString()} ${matching}`;
 
   // JSON-LD ItemList of JobPostings — gives Google + AI engines a clean
@@ -437,7 +458,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       </div>
       <Container className="relative -mt-[31px]">
         {/* Filter UI — client island. URL changes re-run the server fetch above. */}
-        <JobsFiltersBar />
+        <JobsFiltersBar openToReady={hiringReady} />
       </Container>
 
       <Container className="pb-12 pt-5 sm:pb-20 sm:pt-10">

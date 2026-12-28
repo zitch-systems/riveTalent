@@ -1,7 +1,7 @@
 'use client';
 import { memo } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, BookmarkCheck, BookmarkPlus, CheckCircle2, Lock, MapPin } from 'lucide-react';
+import { AlertTriangle, BookmarkCheck, BookmarkPlus, CheckCircle2, Globe2, Lock, MapPin } from 'lucide-react';
 import { cn, formatRelativeDate, formatSalary } from '@/lib/utils';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
 import { modalService } from '@/components/ui/Modal';
@@ -9,6 +9,8 @@ import { PaywallModal } from '@/components/jobs/PaywallModal';
 import { saveJobRemote, unsaveJobRemote } from '@/lib/saved-jobs-sync';
 import { evaluateFreeTrial } from '@/lib/auth/free-trial';
 import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
+import { canApplyFrom } from '@/lib/jobs/open-to';
+import { useSavedCountry } from './saved-country';
 import { CompanyLogo } from './CompanyLogo';
 import { EmployerName } from './EmployerName';
 import { useApply } from './use-apply';
@@ -54,6 +56,7 @@ function JobCardImpl({ job }: JobCardProps) {
   const toggleSave = useJobsStore(s => s.toggleSave);
   const toast = useUIStore(s => s.toast);
   const { apply, applying } = useApply(job);
+  const savedCountry = useSavedCountry();
 
   const salary  = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
   const locationInfo = hiringLocationDisclosure(job.location, job.remote);
@@ -105,7 +108,23 @@ function JobCardImpl({ job }: JobCardProps) {
     : job.visaSponsorship ? 'Visa sponsorship'
     : null;
   const salaryMissing = salary === 'Salary not listed';
+  // Where a remote job hires from. Listings without a hiring answer keep the
+  // plain eligibility warning below.
+  const remoteish = job.workplaceType === 'remote' || (job.workplaceType === 'unknown' && job.remote);
+  const hiring = remoteish && job.hiringScope && job.hiringScope !== 'unknown'
+    ? (savedCountry && canApplyFrom({ scope: job.hiringScope, countries: job.hiringCountries ?? [] }, savedCountry.code) === 'yes'
+      ? { open: true, text: `Open to people in ${savedCountry.name}` }
+      : { open: false, text: job.hiringScope === 'worldwide' ? 'Hires worldwide' : `Hires in ${job.hiringLabel ?? 'listed countries'}` })
+    : null;
   const locationText = locationInfo.uncertain ? locationInfo.label : job.location;
+  // Say where a job hires once: no "not stated" above a known answer, and no
+  // "Hires in Canada" under a location that already reads "Canada".
+  const placeWords = job.location.trim().toLowerCase().replace(/^remote[\s,(–-]*/, '').replace(/[)\s]+$/, '');
+  const repeatsLocation = !!hiring && !hiring.open && !locationInfo.uncertain && (
+    job.hiringScope === 'worldwide'
+      ? /^(worldwide|anywhere|work from anywhere|global)$/.test(placeWords)
+      : placeWords === (job.hiringLabel ?? '').toLowerCase());
+  const showLocation = !(hiring && locationInfo.uncertain);
   // Signed-out visitors are sent to log in (they may still have a free
   // trial), so their locked CTA says that rather than "Subscribe".
   const lockedLabel = loggedIn ? 'Subscribe to apply' : 'Log in to apply';
@@ -148,10 +167,12 @@ function JobCardImpl({ job }: JobCardProps) {
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
-        <span className="inline-flex min-w-0 items-start gap-1.5 break-words" title={locationInfo.detail}>
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
-          {locationText}
-        </span>
+        {showLocation && (
+          <span className="inline-flex min-w-0 items-start gap-1.5 break-words" title={locationInfo.detail}>
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
+            {locationText}
+          </span>
+        )}
         {job.timezone && <span>{job.timezone}</span>}
         {hideCompany && (job.unnamed ? <span className="text-ink-4">Employer not named</span> : (
           <span className="inline-flex items-start gap-1.5 text-ink-4">
@@ -161,7 +182,15 @@ function JobCardImpl({ job }: JobCardProps) {
         ))}
       </div>
       {highlight && <p className="mt-1.5 text-sm font-semibold text-success-ink">{highlight}</p>}
-      {locationInfo.uncertain && (
+      {hiring && !repeatsLocation && (
+        <p className={cn('mt-1.5 flex items-start gap-1.5 text-sm font-medium', hiring.open ? 'text-success-ink' : 'text-ink-2')}>
+          {hiring.open
+            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            : <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />}
+          {hiring.text}
+        </p>
+      )}
+      {!hiring && locationInfo.uncertain && (
         <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-warning-ink">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" /> Check country eligibility
         </p>

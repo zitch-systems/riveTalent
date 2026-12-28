@@ -16,6 +16,8 @@ const query: any = {
 
 vi.mock('react', () => ({ cache: (fn: unknown) => fn }));
 vi.mock('next/cache', () => ({ unstable_cache: unstableCache }));
+// Before the hiring columns exist; the page then reads the location instead.
+vi.mock('@/lib/jobs/hiring-filter', () => ({ HIRING_COLUMNS: 'hiring_scope', hiringColumnsReady: async () => false }));
 vi.mock('@/lib/supabase/server', () => ({
   createAdminSupabaseClient: () => ({ from }),
   createServerSupabaseClient: async () => ({}),

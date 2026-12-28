@@ -23,6 +23,7 @@ import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/sup
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { SAFE_JOB_COLUMNS, getRequesterPlan, type RequesterPlan } from '@/lib/auth/requester-plan';
 import { isSafeClosedJobMeta } from '@/lib/jobs/closed-job';
+import { HIRING_COLUMNS, hiringColumnsReady } from '@/lib/jobs/hiring-filter';
 
 // Raw snake_case row (SAFE columns only). Typed as `any`-ish record for the
 // same reason the page casts: select() with a runtime column string can't
@@ -40,9 +41,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 async function fetchJobRow(id: string): Promise<JobDetailRow | null> {
   const supabase = createAdminSupabaseClient();
+  // The hiring columns arrive with a database update; until then the page reads the location.
+  const columns = (await hiringColumnsReady()) ? `${SAFE_JOB_COLUMNS}, ${HIRING_COLUMNS}` : SAFE_JOB_COLUMNS;
   const { data, error } = await supabase
     .from('jobs')
-    .select(SAFE_JOB_COLUMNS)
+    .select(columns)
     .eq('id', id)
     .eq('is_active', true)
     .or(notExpired())
