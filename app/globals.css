@@ -67,6 +67,11 @@
     /* Logo parts that flip with the theme (the right ring and "AI" are
        always Blue). */
     --rt-logo-left: #0F1E38;
+    --rt-city-sky: #dce9ff;
+    --rt-city-far: #cfe0fe;
+    --rt-city-near: #c3d9fd;
+    --rt-city-window: #d9e7ff;
+    --rt-city-cloud: #ffffff;
     --rt-logo-word: #0F1E38;
 
     /* Neutral scale behind the stone-* and slate-* utilities. */
@@ -118,6 +123,11 @@
     --rt-danger-soft: 54 18 24;
 
     --rt-logo-left: #FFFFFF;
+    --rt-city-sky: #0b1730;
+    --rt-city-far: #11203f;
+    --rt-city-near: #1a2f59;
+    --rt-city-window: #24427a;
+    --rt-city-cloud: #1a2c50;
     --rt-logo-word: #FFFFFF;
 
     /* Mid-tones lift on navy so dark:text-stone-400/500 meta text clears AA. */
@@ -299,6 +309,41 @@
   }
   .prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"] *)) { letter-spacing: -0.02em; }
 
+  /* Landing hero: the flat city behind the headline (CityScape.tsx). Homes in
+     the colour of the page pass in front of two rows of towers; clouds drift the
+     other way and the dark theme has stars. Flat shapes only: no gradient, glow
+     or shadow. Text stands on every one of these colours, so each keeps 4.5:1
+     with ink-2 and the link blue. content-visibility stops it off the screen. */
+  .rt-city { position: absolute; inset: 0; z-index: -10; overflow: hidden; content-visibility: auto; background: var(--rt-city-sky); }
+  .rt-city-strip {
+    --scale: 1;
+    position: absolute; left: 0; bottom: 0; height: calc(var(--height) * var(--scale)); width: calc(100% + var(--length) * var(--scale));
+    animation: rtPass calc(var(--seconds) * 1s) linear infinite; will-change: transform;
+  }
+  .rt-city-strip > g { transform: scale(var(--scale)); }
+  .rt-city-far { bottom: 14px; fill: var(--rt-city-far); }
+  .rt-city-near { bottom: 8px; fill: var(--rt-city-near); }
+  .rt-city-windows { fill: none; stroke: var(--rt-city-window); stroke-width: 8; }
+  .rt-city-homes { fill: rgb(var(--rt-canvas)); }
+  .rt-city-cloud {
+    position: absolute; left: 0; fill: var(--rt-city-cloud); will-change: transform;
+    animation: rtDrift calc(var(--seconds) * 1s) linear infinite; animation-delay: calc(var(--seconds) * var(--from) * -1s);
+  }
+  .rt-city-stars { display: none; position: absolute; inset: 0; width: 100%; height: 100%; fill: #bfdbfe; animation: rtTwinkle 6s ease-in-out infinite; }
+  .dark .rt-city-stars { display: block; }
+  @media (max-width: 767px) { .rt-city-far, .rt-city-near { --scale: .75; } }
+  /* At this pace thirty pictures a second look the same as every refresh of the
+     screen, for half the work or less. Safari (the only one that knows this
+     font) has the graphics chip do it, but not with steps. */
+  @supports not (font: -apple-system-body) {
+    .rt-city-strip, .rt-city-cloud { animation-timing-function: steps(calc(var(--seconds) * 30)); }
+    .rt-city-stars { animation-timing-function: steps(90); }
+  }
+  /* Standing still, each cloud keeps its own place. */
+  @media (prefers-reduced-motion: reduce) { .rt-city-cloud { left: calc(var(--from) * 100%); } }
+  /* Forced colours change the text but not these shapes. */
+  @media (forced-colors: active), (prefers-contrast: more) { .rt-city { display: none; } }
+
   /* Landing hero: the Match Link rings as photo windows (TimeRings.tsx).
      --rt-size is the ring diameter and --d the distance between the ring
      centres as a share of it. The stage is one diameter wide, so whatever the
@@ -429,11 +474,17 @@
   16%, 100% { transform: rotate(360deg); }
 }
 
+/* The city behind the landing headline: a strip moves on by one copy of itself,
+   a cloud crosses the screen, the stars take turns. */
+@keyframes rtPass { to { transform: translateX(calc(var(--length) * var(--scale) * -1)); } }
+@keyframes rtDrift { from { transform: translateX(-260px); } to { transform: translateX(calc(max(100vw, 700px) + 20px)); } }
+@keyframes rtTwinkle { 50% { opacity: .25; } }
+
 /* The big mark behind the footer: one calm turn every 48 seconds. */
 .rt-wheel { animation: rtSpin 48s linear infinite; will-change: transform; }
 
 /* The pause switch stops everything that keeps moving. lib/motion.ts */
-[data-motion="off"] .rt-wheel { animation-play-state: paused; }
+[data-motion="off"] :is(.rt-wheel, .rt-city-strip, .rt-city-cloud, .rt-city-stars) { animation-play-state: paused; }
 [data-motion="off"] :is(.rt-turn-left, .rt-turn-right) { animation: none; }
 
 /* The line along the top edge while the next page loads. It never claims to be

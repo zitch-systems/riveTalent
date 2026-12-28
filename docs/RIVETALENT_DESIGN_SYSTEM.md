@@ -261,7 +261,13 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
 - Durations: 150ms (colour), 200ms (hover lift, menus).
-- Three things keep moving, all built from the logo or the sea:
+- Four things keep moving. Do not add a fifth without taking one away:
+  - **City** (`CityScape`, `.rt-city`): behind the landing headline, homes pass
+    in front of office towers under a few clouds, and stars take turns in the
+    dark theme. The owner chose it over soft water rings, so keep backgrounds
+    flat: solid shapes, no gradient, glow or shadow. It is drawn on the server
+    and sends no code. Small text on it uses `ink-2`, and every one of its
+    colours keeps 4.5:1 with the text (`tests/e2e/mobile-audit.spec.ts`).
   - **Logo in the bar** (`<Logo turning>`): every 9 seconds the two links part,
     turn once and lock. Only at the top of a page, so it is still while someone
     reads.

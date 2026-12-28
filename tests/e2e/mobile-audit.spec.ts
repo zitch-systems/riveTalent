@@ -86,6 +86,38 @@ test.describe('320px mobile audit', () => {
     await expect(pause).toHaveCount(0);
   });
 
+  test('the city behind the headline has no gap, and its colours keep the text readable in both themes', async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 900 });
+    await page.goto('/', { waitUntil: 'load' });
+    // The copies of a strip join up, and at the end of its way it still covers the screen.
+    const strips = await page.locator('.rt-city-strip').evaluateAll((all) => all.map((strip) => {
+      const length = parseFloat((strip as SVGElement).style.getPropertyValue('--length'));
+      const copies = [...strip.querySelectorAll('use')];
+      const [first, second] = copies.map((copy) => copy.getBoundingClientRect().left);
+      return { joins: Math.abs(second - first - length) < 0.1, covers: Math.min(strip.clientWidth, copies.length * length) >= window.innerWidth + length };
+    }));
+    expect(strips).toEqual(Array(3).fill({ joins: true, covers: true }));
+
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((choice) => localStorage.setItem('theme', choice), theme);
+      await page.reload({ waitUntil: 'load' });
+      await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+      const lowest = await page.evaluate(() => {
+        const luminance = (colour: string) => {
+          const [r, g, b] = colour.match(/[\d.]+/g)!.map((part) => Number(part) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const city = document.querySelector('.rt-city')!;
+        const grounds = [getComputedStyle(city).backgroundColor, ...[...city.querySelectorAll('.rt-city-strip, .rt-city-cloud')].map((part) => getComputedStyle(part).fill), getComputedStyle(city.querySelector('.rt-city-windows')!).stroke];
+        const texts = [...city.parentElement!.querySelectorAll('h1, h1 + p, [aria-live], [aria-live] + a')].map((text) => getComputedStyle(text).color);
+        const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return { grounds: grounds.length, texts: texts.length, ratio: Math.min(...texts.flatMap((text) => grounds.map((ground) => ratio(luminance(text), luminance(ground))))) };
+      });
+      expect(lowest).toMatchObject({ grounds: 8, texts: 4 });
+      expect(lowest.ratio, theme).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   // Whatever keeps moving needs a way to stop it (WCAG 2.2.2).
   test('one switch stops everything that keeps moving, and the choice is remembered', async ({ page }) => {
     // On screen only: what is scrolled away stands still and is skipped by the browser.
@@ -97,7 +129,7 @@ test.describe('320px mobile audit', () => {
       ...[...document.querySelectorAll('video')].filter((video) => !video.paused).map(() => 'video'),
     ]);
     await page.goto('/', { waitUntil: 'load' });
-    expect(await moving()).toEqual(expect.arrayContaining(['rtTurnLeft', 'rtTurnRight']));
+    expect(await moving()).toEqual(expect.arrayContaining(['rtTurnLeft', 'rtTurnRight', 'rtPass', 'rtDrift']));
     const otherTab = await page.context().newPage();
     await otherTab.goto('/', { waitUntil: 'load' });
 
