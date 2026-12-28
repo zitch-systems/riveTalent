@@ -166,7 +166,8 @@ def main() -> None:
         # account or charge even if a CI environment is configured.
         clear_app_data()
         cold_launch_deep_link("remotejobs44://auth-callback?error=access_denied")
-        wait_for("Sign-in failed")
+        # The first start on an emulator that has just booted can take a while.
+        wait_for("Sign-in failed", timeout=90)
         wait_for("Social sign-in was cancelled or denied. Please try again.")
         screenshot("auth-callback-denied")
 

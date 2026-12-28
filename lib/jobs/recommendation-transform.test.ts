@@ -18,7 +18,7 @@ describe('transformRecommendedJob', () => {
     expect(out.company).not.toBe('Acme');
     expect(out.applyUrl).toBeNull();
     expect(out.applyEmail).toBeNull();
-    expect(out.description).not.toMatch(/greenhouse\.io/);
+    expect(out.description).not.toContain('greenhouse.io');
     expect(out.description).not.toMatch(/jobs@acme\.com/);
     expect(out.description).not.toMatch(/acme/i);
     expect(out.title).not.toMatch(/acme/i);
