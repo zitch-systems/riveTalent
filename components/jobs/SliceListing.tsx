@@ -3,13 +3,16 @@
 // the first ~30 jobs that match the filter, with a CTA to view all matches.
 // Used by /jobs/category/[slug], /jobs/country/[slug], /jobs/skill/[slug],
 // /jobs/timezone/[slug], and /jobs/region/[slug].
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, MapPin, Building2, Briefcase, ChevronRight, Clock } from 'lucide-react';
-import { formatRelativeDate } from '@/lib/utils';
+import { ChevronRight } from 'lucide-react';
+import { cn, formatRelativeDate } from '@/lib/utils';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { FaqJsonLd } from '@/components/seo/FaqJsonLd';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
-import { Card, Container, EmptyState, Eyebrow } from '@/components/ui/primitives';
+import { NightShade, PlaceTime } from '@/components/jobs/PlaceClock';
+import type { SlicePhoto } from '@/components/jobs/slice-photos';
+import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { SearchArt } from '@/components/brand/Illustrations';
 
@@ -34,6 +37,7 @@ export function SliceListing({
   breadcrumbs,
   faqs,
   relatedLinks,
+  photo,
 }: {
   title: string;
   blurb: string;
@@ -59,6 +63,8 @@ export function SliceListing({
    * being orphans of the global nav.
    */
   relatedLinks?: Array<{ label: string; href: string }>;
+  /** The place or workplace behind the title, from slice-photos.ts. */
+  photo?: SlicePhoto;
 }) {
   // ItemList JSON-LD — gives Google + AI engines (Perplexity, ChatGPT,
   // ClaudeBot, Gemini) a structured signal that this slice is a curated
@@ -103,113 +109,120 @@ export function SliceListing({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionPage).replace(/</g, '\\u003c') }}
       />
 
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
-          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
-          <div className="absolute -right-40 -top-48 h-[560px] w-[560px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
-        </div>
-        <Container className="max-w-[1040px] pb-9 pt-6 sm:pb-12 sm:pt-10">
-          {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumb" className="mb-6">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-4">
-                {breadcrumbs.map((crumb, i) => {
-                  const last = i === breadcrumbs.length - 1;
-                  return (
-                    <li key={crumb.href} className="flex items-center gap-1.5">
-                      {i > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                      {last ? (
-                        <span aria-current="page" className="font-medium text-ink-2">{crumb.name}</span>
-                      ) : (
-                        <Link href={crumb.href} className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{crumb.name}</Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
+      <Container className="max-w-[1040px] pb-14 sm:pb-24">
+        {/* On phones the title sits on the photo, edge to edge. From lg the
+            photo is a window beside it. */}
+        <header className="grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[1fr_auto] lg:gap-x-14 lg:pt-10">
+          {photo && (
+            <div
+              className="relative -mx-5 overflow-hidden [grid-area:1/1] sm:-mx-6 lg:mx-0 lg:aspect-[4/3] lg:rounded-xl lg:[grid-area:1/2/3/3]"
+              style={{ backgroundColor: photo.tint }}
+            >
+              <Image
+                src={photo.src}
+                alt=""
+                fill
+                loading="eager"
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 400px, 100vw"
+                className={cn('object-cover', photo.position)}
+              />
+              {photo.clock && <NightShade timeZone={photo.clock.timeZone} />}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.7)_32%,rgb(10_20_40/0.36)_60%,rgb(10_20_40/0)_90%)] lg:bg-[linear-gradient(to_top,rgb(10_20_40/0.8),rgb(10_20_40/0)_40%)]"
+              />
+              {photo.clock && (
+                <p className="tabular absolute bottom-0 left-0 hidden p-5 text-md font-semibold text-white lg:block">
+                  <PlaceTime {...photo.clock} />
+                </p>
+              )}
+            </div>
           )}
-          <Eyebrow>Remote job collection</Eyebrow>
-          <h1 className="mt-3 max-w-3xl text-balance text-display-3 font-extrabold text-ink">{title}</h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-3 sm:text-md">{blurb}</p>
-          <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[13px] font-semibold text-ink shadow-xs">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-            </span>
-            <span><span className="tabular">{total.toLocaleString()}</span> open roles</span>
-          </p>
-        </Container>
-      </section>
 
-      <Container className="max-w-[1040px] py-8 sm:py-10">
+          <div className={cn('relative', photo ? 'self-end pb-5 pt-24 text-white [grid-area:1/1] sm:pt-40 lg:pb-0 lg:pt-0 lg:text-ink' : 'pt-6 text-ink')}>
+            {breadcrumbs && breadcrumbs.length > 0 && (
+              <nav aria-label="Breadcrumb">
+                <ol className={cn('flex flex-wrap items-center gap-1.5 text-sm', photo ? 'text-white/85 lg:text-ink-3' : 'text-ink-3')}>
+                  {breadcrumbs.map((crumb, i) => {
+                    const last = i === breadcrumbs.length - 1;
+                    return (
+                      <li key={crumb.href} className="flex items-center gap-1.5">
+                        {i > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {last ? (
+                          <span aria-current="page" className="font-semibold">{crumb.name}</span>
+                        ) : (
+                          <Link href={crumb.href} className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">{crumb.name}</Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            )}
+            <h1 className="mt-2 text-balance text-display-2 font-extrabold lg:mt-4">{title}</h1>
+            {photo?.clock && (
+              <p className="tabular mt-2 text-md font-semibold lg:hidden"><PlaceTime {...photo.clock} /></p>
+            )}
+          </div>
+
+          <div className="pt-5 lg:pt-4 lg:[grid-area:2/1]">
+            {total > 0 && <p className="tabular text-md font-bold tracking-[-0.015em] text-ink">{total.toLocaleString()} open {total === 1 ? 'role' : 'roles'}</p>}
+            <p className="mt-1 max-w-[62ch] text-pretty text-base leading-relaxed text-ink-3 sm:text-md">{blurb}</p>
+          </div>
+        </header>
+
         {jobs.length === 0 ? (
-          <Card padding="none" className="shadow-card">
+          <Card padding="none" className="mt-8 shadow-card sm:mt-12">
             <EmptyState
               headingLevel="h2"
               art={<SearchArt />}
               title="No matching jobs right now"
               description="New listings get added every few hours."
-              actions={
-                <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>
-                  Browse all jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              }
+              actions={<Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse all jobs</Link>}
             />
           </Card>
         ) : (
-          <Card as="ul" padding="none" role="list" className="divide-y divide-line overflow-hidden shadow-card">
+          <ul className="mt-6 divide-y divide-line border-y border-line sm:mt-12">
             {jobs.map(j => (
               <li key={j.id}>
                 <Link
                   href={`/jobs/${j.id}`}
-                  className="group flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-2/70 focus-visible:bg-surface-2/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5"
+                  className="group flex flex-col gap-x-8 gap-y-1 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-baseline sm:justify-between sm:py-5"
                 >
-                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-surface-2 text-ink-4 ring-1 ring-inset ring-line">
-                    <Briefcase className="h-5 w-5" strokeWidth={1.8} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold tracking-[-0.01em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                      <span className="inline-flex min-w-0 items-center gap-1.5"><Building2 className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" /><CompanyMask company={j.company} /></span>
-                      {j.location && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />{j.location}</span>}
-                      {j.posted_at && <span className="inline-flex items-center gap-1.5 text-ink-4"><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{formatRelativeDate(j.posted_at)}</span>}
+                  <span className="min-w-0">
+                    <span className="block text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</span>
+                    <span className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
+                      {j.location && <span>{j.location}</span>}
+                      <CompanyMask company={j.company} />
                     </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
+                  {j.posted_at && <span className="shrink-0 text-sm text-ink-4">{formatRelativeDate(j.posted_at)}</span>}
                 </Link>
               </li>
             ))}
-          </Card>
+          </ul>
         )}
 
         {/* An empty slice already offers "Browse all jobs" above; a
             "See all 0 jobs" link would only repeat the empty count. */}
         {total > 0 && (
-          <div className="mt-6 flex justify-center">
-            <Link href={browseHref} className={buttonVariants({ variant: jobs.length === 0 ? 'secondary' : 'primary', size: 'lg' })}>
-              See all {total.toLocaleString()} jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
+          <Link href={browseHref} className={buttonVariants({ variant: jobs.length === 0 ? 'secondary' : 'primary', size: 'lg', className: 'mt-6 w-full sm:w-auto' })}>
+            See all {total.toLocaleString()} jobs
+          </Link>
         )}
 
         {/* Visible FAQ section — same Q&A pairs as the FAQPage JSON-LD
             above. Users get the content directly; Google + Perplexity +
             ChatGPT can extract the rich-result accordion from the schema. */}
         {faqs && faqs.length > 0 && (
-          <section aria-labelledby="slice-faq-heading" className="mt-14 border-t border-line pt-10">
-            <h2 id="slice-faq-heading" className="text-xl font-bold tracking-[-0.02em] text-ink sm:text-2xl">
-              Frequently asked
-            </h2>
-            <div className="mt-6 grid gap-3 md:grid-cols-2">
+          <section aria-labelledby="slice-faq-heading" className="mt-14 sm:mt-20">
+            <h2 id="slice-faq-heading" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Frequently asked</h2>
+            <div className="mt-3 grid md:mt-6 md:grid-cols-2 md:gap-x-14">
               {faqs.map((faq, i) => (
-                <div key={i} className="rounded-lg border border-line bg-surface p-5 shadow-xs">
-                  <h3 className="text-[15px] font-bold leading-snug text-ink">
-                    {faq.q}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-3">
-                    {faq.a}
-                  </p>
+                <div key={i} className="border-t border-line py-5 sm:py-6">
+                  <h3 className="text-md font-bold leading-snug tracking-[-0.015em] text-ink">{faq.q}</h3>
+                  <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-ink-3">{faq.a}</p>
                 </div>
               ))}
             </div>
@@ -217,16 +230,14 @@ export function SliceListing({
         )}
 
         {relatedLinks && relatedLinks.length > 0 && (
-          <nav aria-labelledby="slice-related-heading" className="mt-12 border-t border-line pt-8">
-            <h2 id="slice-related-heading" className="text-xs font-bold uppercase tracking-[0.12em] text-ink-4">
-              Browse related
-            </h2>
+          <nav aria-labelledby="slice-related-heading" className="mt-10 sm:mt-14">
+            <h2 id="slice-related-heading" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Browse related</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
               {relatedLinks.map(link => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink-2 shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-primary-soft hover:text-primary-soft-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9"
+                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-2 transition-colors duration-150 hover:border-primary/50 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {link.label}
                   </Link>
