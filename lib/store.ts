@@ -213,7 +213,11 @@ export const useJobsStore = create<JobsState>()(
       setSavedJobIds: (ids)   => set(() => ({
         savedJobIds: Array.from(new Set(ids)),
       })),
-      addApplication: (app)   => set((s) => ({ applications: [app, ...s.applications] })),
+      // Idempotent: server backfills (dashboard, applications page,
+      // AuthSync) may replay rows the store already holds.
+      addApplication: (app)   => set((s) => (
+        s.applications.some((a) => a.id === app.id) ? s : { applications: [app, ...s.applications] }
+      )),
       hasApplied:     (jobId) => get().applications.some((a) => a.jobId === jobId),
       setSavedFilters:(f)     => set({ savedFilters: f }),
       // Wipe in-memory state AND the persisted localStorage entry. Called from

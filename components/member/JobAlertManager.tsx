@@ -13,9 +13,12 @@
 // second client-side implementation would drift from the cron's filter.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Plus, Trash2, Loader2, Lock } from 'lucide-react';
-import { CATEGORY_META } from '@/lib/utils';
+import { BellRing, Plus, Trash2, Lock } from 'lucide-react';
+import { CATEGORY_META, cn } from '@/lib/utils';
 import { useUIStore } from '@/lib/store';
+import { Badge, Card, IconBadge, InlineAlert } from '@/components/ui/primitives';
+import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
+import { Field, Input, Select } from '@/components/ui/Field';
 
 type Alert = {
   id: string;
@@ -108,100 +111,114 @@ export function JobAlertManager() {
   }
 
   return (
-    <div className="ja-panel">
-      <div className="ja-head">
-        <div className="ja-ic"><Bell /></div>
-        <div>
-          <div className="ja-title">Job alert emails</div>
-          <div className="ja-sub">
+    <Card as="section" padding="none" aria-labelledby="job-alerts-title" className="min-w-0">
+      <div className="flex items-start gap-3.5 border-b border-line px-5 py-4 sm:px-6">
+        <IconBadge tone="primary"><BellRing /></IconBadge>
+        <div className="min-w-0">
+          <h2 id="job-alerts-title" className="text-[15px] font-bold leading-snug tracking-[-0.01em] text-ink">Job alert emails</h2>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-ink-3">
             Get new roles matching your search emailed to you each morning.
-          </div>
+          </p>
         </div>
       </div>
 
-      {loading ? (
-        <div className="ja-loading"><Loader2 className="ja-spin" /> Loading your alerts…</div>
-      ) : !canCreate ? (
-        <div className="ja-locked">
-          <Lock />
-          <div>
-            <strong>Job alerts are a Pro feature.</strong>
-            <p>
-              Upgrade to a monthly or annual plan and we&apos;ll email you new roles
-              that match your search, every morning.
-            </p>
-            <Link href="/pricing" className="btn btn-primary btn-sm">View plans</Link>
+      <div className="p-5 sm:p-6">
+        {loading ? (
+          <div role="status" className="flex items-center gap-2.5 text-sm text-ink-3">
+            <Spinner className="text-primary" /> Loading your alerts…
           </div>
-        </div>
-      ) : (
-        <>
-          {!confirmed && (
-            <p className="ja-note">
-              Confirm your email address before creating an alert — check your inbox
-              for the verification link.
-            </p>
-          )}
-
-          <form className="ja-form" onSubmit={create}>
-            <label className="ja-field">
-              <span>Category</span>
-              <select value={category} onChange={e => setCat(e.target.value)} disabled={saving}>
-                {CATEGORY_OPTIONS.map(c => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="ja-field ja-grow">
-              <span>Keywords <em>(optional)</em></span>
-              <input
-                type="text"
-                value={keywords}
-                maxLength={200}
-                placeholder="e.g. react, senior"
-                onChange={e => setKw(e.target.value)}
-                disabled={saving}
-              />
-            </label>
-            <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-              {saving ? <Loader2 className="ja-spin" /> : <Plus />}
-              Create alert
-            </button>
-          </form>
-          <p className="ja-hint">
-            Every keyword must appear in the job title or company name. Leave it
-            blank to get everything in the category.
-          </p>
-
-          <div className="ja-list">
-            {alerts.length === 0 && (
-              <div className="ja-empty">No alerts yet. Create one above.</div>
+        ) : !canCreate ? (
+          <div className="flex flex-col gap-3.5 rounded-lg border border-dashed border-line-strong bg-surface-2 p-4 sm:flex-row sm:items-start sm:p-5">
+            <IconBadge tone="neutral" size="sm" className="bg-surface ring-1 ring-inset ring-line"><Lock /></IconBadge>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Job alerts are a Pro feature.</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-3">
+                Upgrade to a monthly or annual plan and we&apos;ll email you new roles
+                that match your search, every morning.
+              </p>
+              <Link href="/pricing" className={cn(buttonVariants({ variant: 'primary', size: 'sm' }), 'mt-4 max-sm:h-11')}>
+                View plans
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            {!confirmed && (
+              <InlineAlert tone="warning" className="mb-5">
+                Confirm your email address before creating an alert — check your inbox
+                for the verification link.
+              </InlineAlert>
             )}
-            {alerts.map(a => {
-              const catKey   = (a.category ?? 'all') as keyof typeof CATEGORY_META;
-              const catLabel = CATEGORY_META[catKey]?.label ?? a.category ?? 'All Jobs';
-              return (
-                <div key={a.id} className="ja-row">
-                  <div className="ja-row-text">
-                    <span className="ja-cat">{catLabel}</span>
-                    {a.keywords
-                      ? <span className="ja-kw">{a.keywords}</span>
-                      : <span className="ja-kw ja-muted">all roles</span>}
-                  </div>
-                  <button
-                    type="button"
-                    className="ja-del"
-                    onClick={() => remove(a.id)}
-                    disabled={busyId === a.id}
-                    aria-label={`Delete ${catLabel} alert`}
-                  >
-                    {busyId === a.id ? <Loader2 className="ja-spin" /> : <Trash2 />}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
+
+            {/* One inline row from `sm`; stacked on phones. */}
+            <form onSubmit={create} className="grid gap-4 sm:grid-cols-[minmax(0,210px)_minmax(0,1fr)_auto] sm:items-end">
+              <Field id="job-alert-category" label="Category">
+                <Select id="job-alert-category" value={category} onChange={e => setCat(e.target.value)} disabled={saving}>
+                  {CATEGORY_OPTIONS.map(c => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field id="job-alert-keywords" label="Keywords" optional>
+                <Input
+                  id="job-alert-keywords"
+                  type="text"
+                  value={keywords}
+                  maxLength={200}
+                  placeholder="e.g. react, senior"
+                  onChange={e => setKw(e.target.value)}
+                  disabled={saving}
+                  aria-describedby="job-alert-keywords-hint"
+                />
+              </Field>
+              <Button type="submit" loading={saving} disabled={saving} className="w-full sm:w-auto">
+                {!saving && <Plus className="h-4 w-4" aria-hidden="true" />}
+                Create alert
+              </Button>
+            </form>
+            <p id="job-alert-keywords-hint" className="mt-2.5 text-[13px] leading-relaxed text-ink-4">
+              Every keyword must appear in the job title or company name. Leave it
+              blank to get everything in the category.
+            </p>
+
+            <div className="mt-6 border-t border-line pt-5">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-ink-3">Your alerts</h3>
+              {alerts.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-3">
+                  No alerts yet. Create one above.
+                </p>
+              ) : (
+                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                  {alerts.map(a => {
+                    const catKey   = (a.category ?? 'all') as keyof typeof CATEGORY_META;
+                    const catLabel = CATEGORY_META[catKey]?.label ?? a.category ?? 'All Jobs';
+                    return (
+                      <li key={a.id} className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <Badge tone="primary">{catLabel}</Badge>
+                          {a.keywords
+                            ? <span className="min-w-0 truncate text-sm text-ink-2">{a.keywords}</span>
+                            : <span className="text-sm text-ink-4">all roles</span>}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => remove(a.id)}
+                          disabled={busyId === a.id}
+                          aria-label={`Delete ${catLabel} alert`}
+                          className="text-ink-3 hover:bg-danger-soft hover:text-danger-ink"
+                        >
+                          {busyId === a.id ? <Spinner /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
