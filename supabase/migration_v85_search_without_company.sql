@@ -2,6 +2,12 @@
 -- RemoteJobs44 — Migration v85
 -- Company-free free-text search for callers who can't see the employer.
 --
+-- NOT FOR THE LIVE DATABASE. It rewrites every job while the table is locked,
+-- and a broad search would then read about nine times as much. The live
+-- database has lighter, title-only versions of the public functions below, and
+-- the website keeps hidden employers out of search itself
+-- (lib/jobs/text-search.ts). Fine for a new, empty database.
+--
 -- WHY (audit 2026-12-11, W2):
 --   jobs.search_vector (migration_v17) indexes `company` at weight B, and
 --   search_jobs_trgm (migration_v18) also matches `q <% company`. The

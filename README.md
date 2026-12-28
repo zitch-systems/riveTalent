@@ -48,7 +48,7 @@ There is no single command that builds the database, and the SQL files do not ap
 
 In a local rehearsal, v19, v29, v57 and v64 failed with errors, and v47 and v54 could not run without `pg_cron` and `pg_net`. The admin overview lists any database function the site needs that is not installed.
 
-Not part of that order: `setup.sql` (an older all-in-one setup), `catchup_v9_to_v16.sql` (for old databases) and `create_admin.sql`. Some migrations may not be applied on the live database. Check there before you rely on one.
+Not part of that order: `setup.sql` (an older all-in-one setup), `catchup_v9_to_v16.sql` (for old databases) and `create_admin.sql`. Some migrations are not applied on the live database: `docs/RELEASE_2026-12-28.md` lists which ones still have to be, and which must not.
 
 ## Edge functions
 

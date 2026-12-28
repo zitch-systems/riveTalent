@@ -183,6 +183,9 @@ kept under "Original finding text" below.
 
 ## Deploy steps (owner)
 
+> **Out of date.** Follow `docs/RELEASE_2026-12-28.md` instead. In particular, do not run v85 on
+> the live database: it locks the jobs table and makes broad searches much heavier.
+
 Order matters: v80 changes the return shape and adds functions the new code calls.
 
 1. Restore P1 first; none of this can be applied while the project is unreachable.
