@@ -7,6 +7,7 @@
 // Answers are built field by field. Employer names, apply links and emails are
 // never part of them, whatever the reads return.
 import { hiringLabel, OPEN_TO_COUNTRIES, type HiringScope } from '@/lib/jobs/hiring-countries';
+import { logError } from '@/lib/log';
 import { CATEGORY_META } from '@/lib/utils';
 import type { JobCategory, JobLevel } from '@/lib/types';
 
@@ -290,15 +291,17 @@ const failure = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0
 
 async function callTool(params: unknown, deps: McpDeps) {
   if (!isObject(params) || typeof params.name !== 'string') throw new InvalidParams('A tool name is required');
-  const run = params.name === 'search_jobs' ? searchJobsTool : params.name === 'get_hiring_index' ? hiringIndexTool : null;
-  if (!run) throw new InvalidParams(`Unknown tool: ${params.name.slice(0, 50)}`);
+  // The name to log is one of ours, never the text the caller sent.
+  const tool = params.name === 'search_jobs' ? 'search_jobs' : params.name === 'get_hiring_index' ? 'get_hiring_index' : null;
+  if (!tool) throw new InvalidParams('Unknown tool');
+  const run = tool === 'search_jobs' ? searchJobsTool : hiringIndexTool;
   const args = params.arguments ?? {};
   if (!isObject(args)) throw new InvalidParams('arguments must be an object');
   try {
     return await run(args, deps);
   } catch (error) {
     if (error instanceof InvalidParams) throw error;
-    console.error(`[mcp] ${params.name} failed:`, error instanceof Error ? error.message : String(error));
+    logError({ event: 'mcp.tool_failed', tool, error: error instanceof Error ? error.message : String(error) });
     return textResult('RiveTalent AI could not read its jobs just now. Please try again in a minute.', undefined, true);
   }
 }
@@ -333,7 +336,7 @@ async function handleMessage(message: unknown, deps: McpDeps): Promise<object | 
     }
   } catch (error) {
     if (error instanceof InvalidParams) return failure(id, -32602, error.message);
-    console.error('[mcp] request failed:', error instanceof Error ? error.message : String(error));
+    logError({ event: 'mcp.request_failed', error: error instanceof Error ? error.message : String(error) });
     return failure(id, -32603, 'Internal error');
   }
 }
