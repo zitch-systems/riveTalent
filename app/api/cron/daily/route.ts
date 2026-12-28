@@ -11,9 +11,8 @@
 //       feed without redeploying.
 //   (2) Expire subscriptions (Day Pass + Pro Monthly/Annual with the
 //       documented 24h grace, plus payment_failed accounts).
-//   (3) Mark jobs older than 7 days as is_new = false, and deactivate
-//       jobs not seen in any feed for 60 days (is_active = false), keeping
-//       the visible job DB fresh. Staleness keys off last_seen_at
+//   (3) Deactivate jobs not seen in any feed for 60 days (is_active = false),
+//       keeping the visible job DB fresh. Staleness keys off last_seen_at
 //       (migration_v27) so a posting a feed keeps listing never ages out.
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
@@ -22,10 +21,8 @@ import { runIngest } from '@/lib/ingest-pipeline';
 import { reconcilePaystackCharges } from '@/lib/paystack/reconcile';
 import { requireCronSecret } from '@/lib/cron-auth';
 import { logError, logWarn } from '@/lib/log';
-import { updateFreshnessIds } from '@/lib/jobs/daily-freshness';
 
 const STALE_JOB_DAYS = 60;
-const NEW_JOB_DAYS   = 7;
 
 export async function GET(req: NextRequest) {
   // Shared guard: fails closed (503) when CRON_SECRET is unset/short;
@@ -102,110 +99,42 @@ export async function GET(req: NextRequest) {
     failures.push('expiry');
   }
 
-  // ── TASK 3: Job freshness pass ────────────────────────────────────
-  //   * Mark jobs older than 7 days as is_new = false (UI badge).
-  //   * Deactivate (is_active = false) jobs not seen in any feed for 60
-  //     days. Public listings already filter `expires_at < now()`, but
-  //     ATS upstreams rarely set expires_at, so without this sweep stale
-  //     postings live forever in the DB.
+  // ── TASK 3: Retire jobs no source has listed for 60 days ──────────
+  // Public listings already filter `expires_at < now()`, but ATS upstreams
+  // rarely set expires_at, so without this sweep stale postings live forever
+  // in the DB.
   //
   // Staleness keys off last_seen_at (migration_v27), which the ingest
   // bumps every time a posting appears in a feed. A job an upstream keeps
   // listing therefore stays visible indefinitely; one that drops out of
-  // every feed ages out 60 days later. (is_new still keys off posted_at —
-  // newness is about when the job was posted, not when we last saw it.)
-  const sevenDaysAgo = new Date(Date.now() - NEW_JOB_DAYS  * 86_400_000).toISOString();
-  const staleCutoff  = new Date(Date.now() - STALE_JOB_DAYS * 86_400_000).toISOString();
-
-  // Update in bounded batches. A single UPDATE across the six-figure jobs
-  // table exceeded Supabase's statement timeout and achieved nothing. Each
-  // batch is independently committed and small enough to stay below the DB
-  // timeout; any remaining backlog drains on the next daily run.
-  // Small write batches avoid repeating the observed 500-row statement timeout.
-  // Commit useful progress and resume any backlog on the next run.
-  const FRESHNESS_BATCH_SIZE = 5;
-  // Preserve the prior 2,000-row per-phase ceiling after reducing batches
-  // from 25 to 5; the 10-second deadline remains the normal limiting bound.
-  const FRESHNESS_MAX_ROWS = 2_000;
-  const FRESHNESS_MAX_BATCHES = Math.ceil(FRESHNESS_MAX_ROWS / FRESHNESS_BATCH_SIZE);
-  const freshnessDeadline = Date.now() + 10_000;
-
-  let unflaggedNew = 0;
-  let unflagErr: { message: string } | null = null;
-  let unflagCapped = false;
-  for (let batch = 0; batch < FRESHNESS_MAX_BATCHES; batch++) {
-    if (Date.now() >= freshnessDeadline) { unflagCapped = true; break; }
-    const { data: rows, error: selectErr } = await supabase
-      .from('jobs')
-      .select('id')
-      .eq('is_new', true)
-      .lt('posted_at', sevenDaysAgo)
-      .order('posted_at', { ascending: true })
-      .limit(FRESHNESS_BATCH_SIZE);
-    if (selectErr) { unflagErr = selectErr; break; }
-    const ids = (rows ?? []).map((row: { id: string }) => row.id);
-    if (ids.length === 0) break;
-
-    const outcome = await updateFreshnessIds(ids, batchIds => supabase
-      .from('jobs')
-      .update({ is_new: false }, { count: 'exact' })
-      .in('id', batchIds)
-      .eq('is_new', true)
-      .lt('posted_at', sevenDaysAgo), freshnessDeadline);
-    unflaggedNew += outcome.updated;
-    if (outcome.error) { unflagErr = outcome.error; break; }
-    if (ids.length < FRESHNESS_BATCH_SIZE) break;
-    if (batch === FRESHNESS_MAX_BATCHES - 1) unflagCapped = true;
-  }
-  if (unflagErr) {
-    logError({ event: 'cron.daily.unflag_new_failed', error: unflagErr.message });
-    failures.push('freshness.mark_not_new');
-  } else if (unflagCapped) {
-    logWarn({ event: 'cron.daily.unflag_new_backlog', updated: unflaggedNew });
-  }
-
-  // Give the stale sweep its own bounded slot so badge cleanup cannot starve it.
-  const staleDeadline = Date.now() + 10_000;
+  // every feed ages out 60 days later. The "New" label needs no sweep: it
+  // comes from posted_at (isNewJob in lib/utils.ts).
+  //
+  // Several thousand jobs can fall due in a day. The database retires the 100
+  // oldest per call (migration_v89) in about a quarter of a second, well
+  // inside its statement timeout; what is left when the time is up goes the
+  // next night.
+  const staleDeadline = Date.now() + 20_000;
   let deactivated = 0;
   let staleErr: { message: string } | null = null;
-  let staleCapped = false;
-  for (let batch = 0; batch < FRESHNESS_MAX_BATCHES; batch++) {
-    if (Date.now() >= staleDeadline) { staleCapped = true; break; }
-    const { data: rows, error: selectErr } = await supabase
-      .from('jobs')
-      .select('id')
-      .eq('is_active', true)
-      .lt('last_seen_at', staleCutoff)
-      .order('last_seen_at', { ascending: true })
-      .limit(FRESHNESS_BATCH_SIZE);
-    if (selectErr) { staleErr = selectErr; break; }
-    const ids = (rows ?? []).map((row: { id: string }) => row.id);
-    if (ids.length === 0) break;
-
-    const outcome = await updateFreshnessIds(ids, batchIds => supabase
-      .from('jobs')
-      .update({ is_active: false }, { count: 'exact' })
-      .in('id', batchIds)
-      .eq('is_active', true)
-      .lt('last_seen_at', staleCutoff), staleDeadline);
-    deactivated += outcome.updated;
-    if (outcome.error) { staleErr = outcome.error; break; }
-    if (ids.length < FRESHNESS_BATCH_SIZE) break;
-    if (batch === FRESHNESS_MAX_BATCHES - 1) staleCapped = true;
+  let backlogRemaining = true;
+  while (backlogRemaining && Date.now() < staleDeadline) {
+    const { data, error } = await supabase.rpc('archive_stale_jobs', { max_age_days: STALE_JOB_DAYS });
+    if (error) { staleErr = error; break; }
+    deactivated += data ?? 0;
+    backlogRemaining = !!data;
   }
   if (staleErr) {
     logError({ event: 'cron.daily.stale_sweep_failed', error: staleErr.message });
     failures.push('freshness.stale_sweep');
-  } else if (staleCapped) {
+  } else if (backlogRemaining) {
     logWarn({ event: 'cron.daily.stale_sweep_backlog', updated: deactivated });
   }
 
   log.freshness = {
-    markedNotNew:   unflaggedNew,
     deactivated,
     staleAfterDays: STALE_JOB_DAYS,
-    backlogRemaining: unflagCapped || staleCapped,
-    ...(unflagErr ? { markedNotNewError: unflagErr.message } : {}),
+    backlogRemaining,
     ...(staleErr  ? { deactivatedError:  staleErr.message  } : {}),
   };
 

@@ -9,6 +9,7 @@ export const DB_FUNCTIONS: Record<string, string> = {
   agent_commission_admin_summary: 'the agents page in admin',
   agent_commission_plan_breakdown: 'the agent dashboard',
   agent_commission_summary:       'the agent dashboard',
+  archive_stale_jobs:             'closing jobs no source lists any more',
   claim_push_token:               'moving phone notifications to the account that is signed in',
   companies_aggregate:            'the company directory',
   consume_rate_limit:             'shared usage limits',
