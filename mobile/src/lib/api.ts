@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-const DEFAULT_API_ORIGIN = 'https://remotejobs44.com';
+const DEFAULT_API_ORIGIN = 'https://www.rivetalent.com';
 
 export function apiUrl(path: string): string {
   const origin = (process.env.EXPO_PUBLIC_API_URL ?? DEFAULT_API_ORIGIN).replace(/\/$/, '');
