@@ -88,7 +88,7 @@ jobs:
           # nor appropriate for a compile-time validation build.
           NEXT_PUBLIC_SUPABASE_URL:      'https://gnyilmahiyddplsrrhoq.supabase.co'
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_Nlou0I27U4KFmppxMN46ow_q_WryHY3'
-          NEXT_PUBLIC_APP_URL:           'https://remotejobs44.com'
+          NEXT_PUBLIC_APP_URL:           'https://www.rivetalent.com'
         run: npm run build
 
   # End-to-end smoke suite (hardening: the Playwright suite existed but never
