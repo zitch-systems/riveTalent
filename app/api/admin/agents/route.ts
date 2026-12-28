@@ -40,6 +40,9 @@ export async function GET() {
       admin.from('profiles').select('referred_by').in('referred_by', agentIds).limit(50000),
       admin.rpc('agent_commission_admin_summary'),
     ]);
+    // An error must not read as "nothing owed".
+    const failed = signupsRes.error ?? commRes.error;
+    if (failed) throw failed;
 
     const signupsByAgent = new Map<string, number>();
     for (const r of signupsRes.data ?? []) {

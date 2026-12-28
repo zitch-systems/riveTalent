@@ -6,8 +6,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
+import { endPaidTime } from '@/lib/admin/paid-time';
 import { ensureAgentReferralCode } from '@/lib/referral/code';
 import { disablePaystackSubscriptionForUser } from '@/lib/paystack/disable-subscription';
+import { removeUserFiles } from '@/supabase/functions/delete-account/remove-user-files';
 import { logError, logInfo } from '@/lib/log';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,6 +64,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const patch: Record<string, any> = {};
   if (body.plan !== undefined) {
     if (!ALLOWED_PLANS.includes(body.plan)) return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
+    // Paid time has an end date and a subscription row; a plan name alone
+    // would give endless access or none.
+    if (body.plan === 'daily' || body.plan === 'pro') {
+      return NextResponse.json({ error: 'Use “Give paid time” to put someone on a paid plan.' }, { status: 400 });
+    }
     patch.plan = body.plan;
   }
   if (body.role !== undefined) {
@@ -107,10 +114,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   patch.updated_at = new Date().toISOString();
 
   const supabase = createAdminSupabaseClient();
-  const { error } = await supabase.from('profiles').update(patch).eq('id', id);
+  const { plan: newPlan, ...fields } = patch;
+  const { error } = await supabase.from('profiles').update(newPlan === 'free' ? fields : patch).eq('id', id);
   if (error) {
     logError({ event: 'admin.user.update_failed', admin_email: auth.adminEmail, target_user_id: id, error: error.message });
     return NextResponse.json({ error: 'Failed to update user.' }, { status: 500 });
+  }
+
+  // After the role, so one save can turn an admin into an ordinary free member.
+  if (newPlan === 'free') {
+    try {
+      if (await endPaidTime(supabase, [id]) === 0) {
+        return NextResponse.json({ error: 'This account can’t be put on Free. Admins always have full access.' }, { status: 400 });
+      }
+    } catch (e) {
+      logError({ event: 'admin.user.end_plan_failed', admin_email: auth.adminEmail, target_user_id: id, error: e instanceof Error ? e.message : String(e) });
+      return NextResponse.json({ error: 'Failed to update user.' }, { status: 500 });
+    }
   }
 
   logInfo({ event: 'admin.user.updated', admin_email: auth.adminEmail, target_user_id: id, patch });
@@ -175,6 +195,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   const supabase = createAdminSupabaseClient();
+  // The CV and photos live in Storage, which the account's deletion doesn't
+  // reach. Remove them first and stop if that fails: once the account is gone
+  // nobody could find them again.
+  try {
+    await removeUserFiles(supabase, id);
+  } catch (e) {
+    logError({ event: 'admin.user.storage_cleanup_failed', admin_email: auth.adminEmail, target_user_id: id, error: e instanceof Error ? e.message : String(e) });
+    return NextResponse.json({ error: 'Their files couldn’t be deleted, so the account was kept. Please try again.' }, { status: 500 });
+  }
   // Stop any legacy Paystack recurring subscription before the account (and
   // the subscription row that holds its code/token) is deleted, so Paystack
   // isn't still billing a deleted account (audit W3). A failure is logged and

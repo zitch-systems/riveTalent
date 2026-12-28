@@ -1,10 +1,12 @@
 // app/api/admin/users/[id]/reset-password/route.ts
-// Admin-triggered password reset — sends Supabase's standard recovery email
-// to the user's address. The user clicks the link and lands on /reset-password.
+// Admin-triggered password reset: emails the user a link that signs them in and
+// lands on /reset-password.
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
+import { sendEmail } from '@/lib/email/send';
+import { passwordResetEmail } from '@/lib/email/templates';
 import { rateLimit } from '@/lib/rate-limit';
 import { logError, logWarn } from '@/lib/log';
 
@@ -33,21 +35,23 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const supabase = createAdminSupabaseClient();
-  // Look up the user's email — we need it for the resetPasswordForEmail call.
   const { data: profile } = await supabase.from('profiles').select('email').eq('id', id).maybeSingle();
   if (!profile?.email) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-  // generateLink with type='recovery' returns a magic link; admin.inviteUserByEmail
-  // would re-trigger signup. Sending via resetPasswordForEmail keeps the UX the
-  // same as a user-initiated "forgot password" flow.
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
-  const { error } = await supabase.auth.resetPasswordForEmail(profile.email, {
-    redirectTo: appUrl ? `${appUrl}/reset-password` : undefined,
+  // Build the link ourselves. Supabase's own recovery email, when asked for by
+  // a server, carries its session in the URL fragment, which /reset-password
+  // can't read: the user would type a new password and be told the link is dead.
+  const { data: link, error } = await supabase.auth.admin.generateLink({ type: 'recovery', email: profile.email });
+  const tokenHash = link?.properties?.hashed_token;
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/+$/, '');
+  const sent = !!tokenHash && await sendEmail({
+    to: profile.email,
+    ...passwordResetEmail(`${appUrl}/auth/callback?${new URLSearchParams({ token_hash: tokenHash, type: 'recovery', next: '/reset-password' })}`),
   });
-  if (error) {
+  if (!sent) {
     // Don't echo Supabase auth API messages (can include rate-limit
     // info, user-state hints) — log server-side and return generic.
-    logError({ event: 'admin.reset_password.failed', admin_email: auth.adminEmail, target_user_id: id, error: error.message });
+    logError({ event: 'admin.reset_password.failed', admin_email: auth.adminEmail, target_user_id: id, error: error?.message ?? 'email not sent' });
     return NextResponse.json({ error: 'Could not send reset email. Please try again.' }, { status: 500 });
   }
 

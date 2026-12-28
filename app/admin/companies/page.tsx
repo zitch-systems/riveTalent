@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   RefreshCw, ExternalLink, Info, Trash2, CloudUpload,
@@ -32,6 +32,7 @@ type SortBy = 'vacancies' | 'name' | 'last_updated';
 export default function AdminCompaniesPage() {
   const { toast } = useUIStore();
   const [companies, setCompanies] = useState<CompanyRow[]>([]);
+  const [total,     setTotal]     = useState(0);
   const [loading,   setLoading]   = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [q,         setQ]         = useState('');
@@ -42,28 +43,38 @@ export default function AdminCompaniesPage() {
   const [bulkRefreshing, setBulkRefreshing] = useState(false);
   const [removing, setRemoving]     = useState<string | null>(null);
 
-  async function load() {
+  // The server searches every company; only the newest request may fill the table.
+  const latest = useRef(0);
+  const search = q.trim();
+  const load = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     setLoadError(null);
     try {
       // cache: 'no-store' so the page doesn't serve a stale (e.g. 0
       // companies, pre-deploy) response right after a bulk import.
-      const res = await fetch('/api/admin/companies', { cache: 'no-store' });
+      const res = await fetch(`/api/admin/companies?${new URLSearchParams({ q: search })}`, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
+      if (request !== latest.current) return;
       if (!res.ok) throw new Error(data.error ?? 'Failed to load companies');
       setCompanies(data.companies ?? []);
+      setTotal(data.total ?? 0);
     } catch (err: any) {
       // Keep any rows already on screen; an empty table plus an error must
       // not read as "no companies yet".
-      setLoadError(err?.message ?? 'Failed to load companies');
+      if (request === latest.current) setLoadError(err?.message ?? 'Failed to load companies');
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
-  }
+  }, [search]);
 
-  useEffect(() => { load(); }, []);
+  // Each search reads the whole jobs table, so wait until the typing stops.
+  useEffect(() => {
+    const timer = setTimeout(load, search ? 500 : 0);
+    return () => clearTimeout(timer);
+  }, [load, search]);
 
-  async function refreshOne(row: CompanyRow): Promise<{ added: number; removed: number; reactivated: number } | null> {
+  async function refreshOne(row: CompanyRow, restore = false): Promise<{ added: number; removed: number; reactivated: number } | null> {
     setRefreshing(prev => new Set(prev).add(row.company));
     try {
       const res = await fetch('/api/admin/companies/refresh', {
@@ -74,6 +85,7 @@ export default function AdminCompaniesPage() {
           platform:         row.platform,
           slug:             row.slug,
           apply_url_sample: row.apply_url_sample,
+          restore,
         }),
       });
       const data = await res.json();
@@ -100,7 +112,7 @@ export default function AdminCompaniesPage() {
   }
 
   async function handleRefreshOne(row: CompanyRow) {
-    const res = await refreshOne(row);
+    const res = await refreshOne(row, true);
     if (res) {
       toast(`${row.company}: +${res.added} new, ${res.removed} expired${res.reactivated ? `, ${res.reactivated} reactivated` : ''}`, 'success', 4500);
     }
@@ -158,7 +170,7 @@ export default function AdminCompaniesPage() {
     const CONCURRENCY = 3;
     for (let i = 0; i < eligible.length; i += CONCURRENCY) {
       const batch = eligible.slice(i, i + CONCURRENCY);
-      const results = await Promise.all(batch.map(refreshOne));
+      const results = await Promise.all(batch.map(row => refreshOne(row)));
       for (const r of results) {
         if (r) {
           totals.ok++;
@@ -188,18 +200,15 @@ export default function AdminCompaniesPage() {
   const filtered = useMemo(() => {
     let list = companies;
     if (platform !== 'all') list = list.filter(c => c.platform === platform);
-    if (q.trim()) {
-      const needle = q.trim().toLowerCase();
-      list = list.filter(c => c.company.toLowerCase().includes(needle) || c.slug.toLowerCase().includes(needle));
-    }
     const sorted = [...list];
     if (sortBy === 'vacancies') sorted.sort((a, b) => b.active_count - a.active_count);
     else if (sortBy === 'name') sorted.sort((a, b) => a.company.localeCompare(b.company));
     else sorted.sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
     return sorted;
-  }, [companies, q, platform, sortBy]);
+  }, [companies, platform, sortBy]);
 
   const totalVacancies = companies.reduce((s, c) => s + c.active_count, 0);
+  const partial = companies.length < total;
 
   return (
     <Container size="wide" className="py-6 sm:py-8">
@@ -208,7 +217,12 @@ export default function AdminCompaniesPage() {
         title="Scraped companies"
         description={loadError && companies.length === 0
           ? 'Company counts are unavailable until the list loads.'
-          : <span className="tabular">{companies.length} companies · {totalVacancies.toLocaleString()} active vacancies</span>}
+          : <span className="tabular">
+              {total.toLocaleString()} {search ? 'matching ' : ''}{total === 1 ? 'company' : 'companies'}
+              {partial
+                ? `. Showing the ${companies.length.toLocaleString()} with the most open jobs; search to find any other.`
+                : ` · ${totalVacancies.toLocaleString()} active vacancies`}
+            </span>}
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={load} disabled={loading || bulkRefreshing} className="h-11 sm:h-9">
@@ -233,8 +247,8 @@ export default function AdminCompaniesPage() {
           <div className="flex w-full flex-col gap-3">
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-2">
-              <SearchInput value={q} onChange={e => setQ(e.target.value)} placeholder="Search company or slug…"
-                aria-label="Search companies by name or slug" wrapperClassName="w-full sm:w-72" />
+              <SearchInput value={q} onChange={e => setQ(e.target.value)} placeholder="Search all companies by name…"
+                aria-label="Search all companies by name" wrapperClassName="w-full sm:w-72" />
               <ToolbarSelect value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)} aria-label="Sort companies"
                 className="w-full sm:ml-auto sm:w-auto">
                 <option value="vacancies">Most vacancies</option>
@@ -291,10 +305,10 @@ export default function AdminCompaniesPage() {
               <TableMessageRow colSpan={5}>
                 <EmptyState compact
                   art={<SearchArt className="h-20" />}
-                  title={companies.length === 0
+                  title={companies.length === 0 && !search
                     ? 'No scraped companies yet. Run a bulk import from /admin/company-import.'
                     : 'No companies match these filters.'}
-                  actions={companies.length === 0 ? (
+                  actions={companies.length === 0 && !search ? (
                     <Link href="/admin/company-import" className={buttonVariants({ size: 'sm' })}>
                       <CloudUpload className="h-4 w-4" aria-hidden="true" /> Open bulk import
                     </Link>

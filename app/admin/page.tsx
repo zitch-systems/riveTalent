@@ -1,10 +1,10 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Briefcase, Users, TrendingUp, Banknote, Rss, PlusCircle, RefreshCw, ArrowRight, Zap, Activity,
   CheckCircle2, AlertCircle, Shield, Globe, Trash2, Star, Eye, Smartphone, Wallet, ChevronRight,
-  Database, HelpCircle,
+  Building2, Database, HelpCircle, Megaphone, Wrench,
 } from 'lucide-react';
 import { formatNumber, CATEGORY_META } from '@/lib/utils';
 import { jobsApi } from '@/lib/api';
@@ -29,7 +29,7 @@ type Check = 'checking' | 'ok' | 'failed' | 'unknown';
 const CHECK_META: Record<Check, { label: string; tone: 'success' | 'danger' | 'neutral' }> = {
   checking: { label: 'Checking…', tone: 'neutral' },
   ok:       { label: 'OK',        tone: 'success' },
-  failed:   { label: 'Failed',    tone: 'danger'  },
+  failed:   { label: 'Problem',   tone: 'danger'  },
   unknown:  { label: 'Unknown',   tone: 'neutral' },
 };
 
@@ -46,6 +46,15 @@ interface Stats {
   mobile:  number;
   ios:     number;
   android: number;
+}
+
+// GET /api/admin/health. A part that is null could not be read.
+interface Imports { last: string | null; failing: number; total?: number }
+interface PlatformHealth { missing: string[] | null; feeds: Imports | null; boards: Imports | null; errorReports: boolean }
+
+/** Feeds are read once a day, company boards every 15 minutes. */
+function isLate(part: Imports, hours: number): boolean {
+  return !part.last || Date.now() - Date.parse(part.last) > hours * 3_600_000;
 }
 
 // The sync/reconcile handlers report with a leading status glyph; show that
@@ -73,7 +82,14 @@ export default function AdminPage() {
   const [health, setHealth] = useState<{ db: Check; statsApi: Check; jobsApi: Check }>({
     db: 'checking', statsApi: 'checking', jobsApi: 'checking',
   });
+  const [platform, setPlatform] = useState<PlatformHealth | null | 'loading'>('loading');
   const paystackKeySet = !!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
+
+  useEffect(() => {
+    fetch('/api/admin/health', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(setPlatform, () => setPlatform(null));
+  }, []);
 
   const loadStats = useCallback(async () => {
     setLoading(true);
@@ -194,7 +210,7 @@ export default function AdminPage() {
         return;
       }
       const alreadyOk = (data.skippedRecorded ?? 0) + (data.skippedActive ?? 0);
-      setSyncResult(`✅ Reconcile done — credited ${data.credited ?? 0} of ${data.checked ?? 0} checked · ${alreadyOk} already OK${data.errors ? ` · ${data.errors} errors` : ''}.`);
+      setSyncResult(`✅ Reconcile done — credited ${data.credited ?? 0} of ${data.checked ?? 0} checked · ${alreadyOk} already OK${data.needsAttention ? ` · ${data.needsAttention} paid but not credited: compare Payments with Paystack` : ''}${data.errors ? ` · ${data.errors} errors` : ''}.`);
     } catch (err: any) {
       setSyncResult(`❌ Reconcile failed. ${err?.message ?? 'Check console.'}`);
     } finally {
@@ -233,7 +249,7 @@ export default function AdminPage() {
   }
 
   const cards = stats ? [
-    { label: 'Total jobs',   value: formatNumber(stats.jobs),    sub: `+${stats.newToday} today`, icon: <Briefcase />,  tone: 'primary' as const, href: '/admin/jobs' },
+    { label: 'Total jobs',   value: formatNumber(stats.jobs),    sub: `${formatNumber(stats.newToday)} posted today`, icon: <Briefcase />,  tone: 'primary' as const, href: '/admin/jobs' },
     { label: 'Total users',  value: formatNumber(stats.users),   sub: 'registered accounts', icon: <Users />,      tone: 'primary' as const, href: '/admin/users' },
     { label: 'Mobile users', value: formatNumber(stats.mobile),  sub: `${stats.ios} iOS · ${stats.android} Android`, icon: <Smartphone />, tone: 'neutral' as const, href: '/admin/users' },
     { label: 'Paid users',   value: formatNumber(stats.pro + stats.daily), sub: `${stats.pro} pro · ${stats.daily} day`, icon: <TrendingUp />, tone: 'success' as const, href: '/admin/subscriptions' },
@@ -442,47 +458,80 @@ export default function AdminPage() {
           <SectionCard title="System health" icon={<Activity />} iconTone="primary" bodyClassName="p-0"
             description="Checked when this page loads.">
             <ul>
-              {([
-                { label: 'Database',       state: health.db,       icon: <Database className="h-4 w-4" />,
-                  why: { ok: 'Stats queries succeeded.', failed: 'The stats route reported failed database queries.', unknown: 'Not checked: the stats route did not answer.', checking: 'Checking…' } },
-                { label: 'Admin stats API', state: health.statsApi, icon: <Zap className="h-4 w-4" />,
-                  why: { ok: 'Answered normally.', failed: 'Request failed or returned an error.', unknown: 'Not checked.', checking: 'Checking…' } },
-                { label: 'Jobs API',       state: health.jobsApi,  icon: <Globe className="h-4 w-4" />,
-                  why: { ok: 'Answered normally.', failed: 'Request failed or returned an error.', unknown: 'Not checked.', checking: 'Checking…' } },
-              ] as { label: string; state: Check; icon: React.ReactNode; why: Record<Check, string> }[]).map(item => {
-                const meta = CHECK_META[item.state];
-                return (
-                  <li key={item.label} className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-                    <span className="text-ink-4" aria-hidden="true">{item.icon}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-ink-2">{item.label}</span>
-                      <span className="block text-[13px] text-ink-3">{item.why[item.state]}</span>
-                    </span>
-                    <Badge tone={meta.tone} size="sm">
-                      {item.state === 'ok' ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        : item.state === 'failed' ? <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                        : <HelpCircle className="h-3 w-3" aria-hidden="true" />}
-                      {meta.label}
-                    </Badge>
-                  </li>
-                );
-              })}
-              <li className="flex items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
-                <span className="text-ink-4" aria-hidden="true"><Shield className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-ink-2">Paystack public key</span>
-                  <span className="block text-[13px] text-ink-3">Build setting only; payments themselves are not tested here.</span>
-                </span>
-                <Badge tone={paystackKeySet ? 'success' : 'warning'} size="sm">
-                  {paystackKeySet ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertCircle className="h-3 w-3" aria-hidden="true" />}
-                  {paystackKeySet ? 'Set' : 'Not set'}
-                </Badge>
-              </li>
+              <HealthRow label="Database" icon={<Database />}
+                {...probe(health.db, 'Stats queries succeeded.', 'The stats route reported failed database queries.')} />
+              <HealthRow label="Admin stats API" icon={<Zap />}
+                {...probe(health.statsApi, 'Answered normally.', 'Request failed or returned an error.')} />
+              <HealthRow label="Jobs API" icon={<Globe />}
+                {...probe(health.jobsApi, 'Answered normally.', 'Request failed or returned an error.')} />
+              <PlatformRows platform={platform} />
+              <HealthRow label="Paystack public key" icon={<Shield />} {...setting(paystackKeySet)}
+                text="Build setting only; payments themselves are not tested here." />
             </ul>
           </SectionCard>
         </div>
       </div>
     </Container>
+  );
+}
+
+function PlatformRows({ platform }: { platform: PlatformHealth | null | 'loading' }) {
+  const known = platform === 'loading' ? null : platform;
+  const state = (value: Check): Check => (platform === 'loading' ? 'checking' : value);
+  const imports = (part: Imports | null | undefined, hours: number, often: string, failing: string) => {
+    if (!part) return probe(state('unknown'), '', '');
+    const late = isLate(part, hours);
+    const mostFail = part.failing * 2 > (part.total ?? Infinity);
+    const text = [
+      `Last read ${relativeOr(part.last, 'never')}.`,
+      part.failing > 0 && `${part.failing} ${failing}`,
+      late && `They should be read ${often}.`,
+    ].filter(Boolean).join(' ');
+    return probe(state(late || mostFail ? 'failed' : 'ok'), text, text);
+  };
+  const missing = known?.missing;
+
+  return (
+    <>
+      <HealthRow label="Database updates" icon={<Wrench />}
+        {...probe(state(!missing ? 'unknown' : missing.length > 0 ? 'failed' : 'ok'),
+          'Everything the site needs is installed.',
+          `Not installed yet, so these do not work: ${missing?.join(', ')}.`)} />
+      <HealthRow label="Job feeds" icon={<Rss />} {...imports(known?.feeds, 26, 'every day', 'failed last time: see Sources.')} />
+      <HealthRow label="Company boards" icon={<Building2 />} {...imports(known?.boards, 3, 'every 15 minutes', 'are paused after an error.')} />
+      {known && (
+        <HealthRow label="Error reports" icon={<Megaphone />} {...setting(known.errorReports)}
+          text={known.errorReports ? 'Server errors are sent to your webhook.' : 'Set ERROR_REPORT_URL to a Slack or Discord webhook to hear about server errors.'} />
+      )}
+    </>
+  );
+}
+
+function probe(state: Check, ok: string, failed: string) {
+  return {
+    badge: CHECK_META[state],
+    text: { ok, failed, checking: 'Checking…', unknown: 'Could not be checked.' }[state],
+  };
+}
+
+function setting(set: boolean) {
+  return { badge: set ? { label: 'Set', tone: 'success' as const } : { label: 'Not set', tone: 'warning' as const } };
+}
+
+function HealthRow({ label, icon, badge, text }: {
+  label: string; icon: ReactNode; text: string;
+  badge: { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' };
+}) {
+  const Icon = badge.tone === 'success' ? CheckCircle2 : badge.tone === 'neutral' ? HelpCircle : AlertCircle;
+  return (
+    <li className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
+      <span className="text-ink-4 [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-ink-2">{label}</span>
+        <span className="block text-[13px] text-ink-3 [overflow-wrap:anywhere]">{text}</span>
+      </span>
+      <Badge tone={badge.tone} size="sm"><Icon className="h-3 w-3" aria-hidden="true" /> {badge.label}</Badge>
+    </li>
   );
 }
 

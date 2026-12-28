@@ -2,7 +2,7 @@
 //
 // Cross-project admin single sign-on (SSO) handoff token.
 //
-// When an authenticated RemoteJobs44 admin clicks "Switch to <sibling>", the
+// When an authenticated admin clicks "Switch to <sibling>", the
 // switch route mints one of these short-lived, HMAC-signed tokens carrying the
 // admin's email and hands it to the sibling app (which shares ADMIN_SSO_SECRET).
 // The sibling verifies it and logs that admin in without a second password

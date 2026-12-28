@@ -145,7 +145,7 @@ export default function AgentPortalPage() {
                   readOnly value={referralLink}
                   onFocus={e => e.currentTarget.select()}
                   aria-label="Your referral link"
-                  className="flex-1 font-mono text-[13px]"
+                  className="flex-1 font-mono md:text-[13px]"
                 />
                 <Button onClick={copyLink} className="shrink-0">
                   {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}

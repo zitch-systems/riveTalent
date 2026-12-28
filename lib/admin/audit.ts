@@ -17,7 +17,7 @@ export interface AdminActionInput {
 export async function recordAdminAction(input: AdminActionInput): Promise<void> {
   try {
     const supabase = createAdminSupabaseClient();
-    await supabase.from('admin_actions').insert({
+    const { error } = await supabase.from('admin_actions').insert({
       admin_id:    input.adminId,
       admin_email: input.adminEmail,
       action:      input.action,
@@ -25,6 +25,7 @@ export async function recordAdminAction(input: AdminActionInput): Promise<void> 
       target_id:   input.targetId,
       metadata:    input.metadata ?? null,
     });
+    if (error) throw new Error(error.message);
   } catch (err) {
     // Audit log is best-effort. If admin_actions doesn't exist yet
     // (migration_v4 not applied) we still want the underlying admin

@@ -366,7 +366,7 @@ export default function SourcesPage() {
             <Textarea id="source-bulk" value={bulkText} onChange={e => setBulkText(e.target.value)}
               placeholder={'https://jobs.ashby.com/company-x\nhttps://company.greenhouse.io/boards/\nhttps://weworkremotely.com/remote-jobs.rss\n...'}
               rows={6}
-              className="resize-y font-mono text-[13px]"
+              className="resize-y font-mono md:text-[13px]"
               disabled={bulkProgress !== null} />
           </Field>
           {bulkProgress && (

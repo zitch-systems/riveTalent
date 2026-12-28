@@ -15,6 +15,8 @@ import { recordAdminAction } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
 import { syncATSSnapshot } from '@/lib/jobs/ats-snapshot';
+import { toJobRow } from '@/lib/ats-refresh';
+import { ADMIN_REMOVED } from '@/lib/jobs-visibility';
 
 // Same statement_timeout issue as /api/ats/save — see comment
 // there. The search_vector trigger + GIN index on the 180k-row
@@ -27,7 +29,7 @@ export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.res;
 
-  let body: { company?: string; platform?: ATSPlatform; slug?: string; apply_url_sample?: string } = {};
+  let body: { company?: string; platform?: ATSPlatform; slug?: string; apply_url_sample?: string; restore?: boolean } = {};
   try { body = await req.json(); } catch {}
 
   const company = (body.company ?? '').trim();
@@ -90,40 +92,9 @@ export async function POST(req: NextRequest) {
   // new vacancies are added. Stale rows that fell off the board are aged
   // out by the daily staleness sweep / the Remove Company button on
   // /admin/companies.
-  const fetchedJobs = fetched.jobs;
   const admin = createAdminSupabaseClient();
 
-  const toInsert: Array<Record<string, any>> = fetchedJobs.map(j => ({
-    title:        j.title ?? 'Untitled',
-    company:      j.company ?? company,
-    logo:         j.logo ?? (j.company ? j.company[0] : '?'),
-    category:     j.category ?? 'other',
-    type:         j.type ?? 'full-time',
-    level:        j.level ?? null,
-    salary_text: j.salaryText ?? null,
-    workplace_hint: j.workplaceType ?? null,
-    salary_min:   j.salaryMin ?? null,
-    salary_max:   j.salaryMax ?? null,
-    currency:     j.currency ?? 'USD',
-    location:     j.location ?? 'Worldwide',
-    timezone:     j.timezone ?? null,
-    description:  j.description ?? '',
-    requirements: j.requirements ?? null,
-    skills:       j.skills ?? null,
-    benefits:     j.benefits ?? null,
-    apply_url:    j.applyUrl ?? null,
-    apply_email:  j.applyEmail ?? null,
-    posted_at:    j.posted ? new Date(j.posted).toISOString() : new Date().toISOString(),
-    expires_at:   j.expires ?? null,
-    featured:     false,
-    is_new:       true,
-    is_active:    true,
-    source:       j.source ?? platform,
-    source_url:   j.sourceUrl ?? null,
-    remote:       j.remote ?? true,
-  }));
-
-  const deduped = dedupeByApplyUrl(toInsert);
+  const deduped = dedupeByApplyUrl(fetched.jobs.map(j => toJobRow({ ...j, company: j.company ?? company })));
   let added = 0;
   let firstError: string | null = null;
   for (let i = 0; i < deduped.length; i += INSERT_CHUNK_SIZE) {
@@ -147,9 +118,16 @@ export async function POST(req: NextRequest) {
   // New rows were already inserted above; including them here is harmless and
   // makes last_seen_at consistent across the entire board.
   const snapshotSource = deduped.find(row => row.source_url)?.source_url as string | undefined;
+  // Refreshing one company brings it back if an admin had removed it. "Refresh
+  // all" must not, so only that button sends `restore`.
+  if (snapshotSource && body.restore === true) {
+    const { error } = await admin.from('jobs').update({ flagged: false, flagged_reason: null })
+      .eq('source_url', snapshotSource).eq('flagged_reason', ADMIN_REMOVED);
+    if (error) logError({ event: 'admin.companies_refresh.restore_failed', error: error.message });
+  }
   const snapshot = snapshotSource
     ? await syncATSSnapshot(admin, snapshotSource, deduped, fetched.complete === true,
-      `admin:${platform}/${slug}`)
+      `admin:${platform}/${slug}`, fetched.openUrls)
     : { updated: 0, reactivated: 0, removed: 0, errors: 0 };
 
   // Surface a 502 only when a chunk actually errored at the DB and nothing

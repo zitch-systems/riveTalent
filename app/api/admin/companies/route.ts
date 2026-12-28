@@ -12,9 +12,14 @@
 // in Postgres and returns one row per company. Platform detection
 // still runs in JS because detectATSFromUrl reads our ats-detect
 // pattern catalogue — it'd be ugly to mirror in SQL.
+//
+// The same 1,000-row cap applies to the RPC's answer, and there are several
+// thousand companies. So this returns the 1,000 with the most open jobs plus
+// the real total, and `?q=` searches all of them by name.
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { detectATSFromUrl, type ATSPlatform } from '@/lib/ats-detect';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { requireAdmin } from '@/lib/admin/auth';
 import { logError } from '@/lib/log';
 
@@ -50,12 +55,17 @@ interface AggregatedRow {
   last_updated:      string | null;
 }
 
-export async function GET(_req: NextRequest) {
+const MAX_ROWS = 1000;
+
+export async function GET(req: NextRequest) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.res;
 
   const supabase = createAdminSupabaseClient();
-  const { data, error } = await supabase.rpc('admin_companies_aggregate');
+  const q = (req.nextUrl.searchParams.get('q') ?? '').trim().slice(0, 80);
+  let query = supabase.rpc('admin_companies_aggregate', {}, { count: 'exact' });
+  if (q) query = query.ilike('company', `%${q.replace(/[\\%_]/g, '\\$&')}%`);
+  const { data, error, count } = await query.order('active_count', { ascending: false }).limit(MAX_ROWS);
   if (error) {
     logError({ event: 'admin.companies.aggregate_failed', admin_email: auth.adminEmail, error: error.message });
     return NextResponse.json({ error: 'Failed to load companies.' }, { status: 500 });
@@ -69,7 +79,7 @@ export async function GET(_req: NextRequest) {
       slug:             detected?.slug ?? '',
       source:           r.source ?? 'unknown',
       source_url:       r.source_url ?? null,
-      apply_url_sample: r.apply_url_sample ?? null,
+      apply_url_sample: applyPageUrl(r.apply_url_sample),
       active_count:     Number(r.active_count ?? 0),
       inactive_count:   Number(r.inactive_count ?? 0),
       last_updated:     r.last_updated ?? new Date(0).toISOString(),
@@ -79,8 +89,7 @@ export async function GET(_req: NextRequest) {
   // companies with multiple postings (admins use these to track their
   // own ad-hoc imports).
   const companies = rows
-    .filter((c: CompanyRow) => c.source !== 'manual' || c.active_count + c.inactive_count > 1)
-    .sort((a: CompanyRow, b: CompanyRow) => b.active_count - a.active_count);
+    .filter((c: CompanyRow) => c.source !== 'manual' || c.active_count + c.inactive_count > 1);
 
-  return NextResponse.json({ companies, total: companies.length });
+  return NextResponse.json({ companies, total: count ?? companies.length });
 }

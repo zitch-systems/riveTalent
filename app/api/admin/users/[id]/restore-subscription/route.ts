@@ -1,15 +1,14 @@
 // app/api/admin/users/[id]/restore-subscription/route.ts
 // Admin escape-hatch for restoring a paid plan that got wiped — typically
 // from the old applications-route auto-downgrade bug (fix in 4610193) or a
-// failed webhook. Sets profile.plan, plan_expires_at, AND the subscriptions
-// row atomically (admin_restore_entitlement RPC, migration v80), extending
-// from the later of now and the current expiry.
+// failed webhook. The rules are in lib/admin/paid-time.ts.
 //
 // Body: { plan: 'daily' | 'pro' | 'pro_annual' }
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
+import { givePaidTime, type PaidTime } from '@/lib/admin/paid-time';
 import { isValidPlan } from '@/lib/paystack/plans';
 import { logError, logInfo } from '@/lib/log';
 
@@ -43,26 +42,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Cannot restore subscription for an admin (admins have permanent access)' }, { status: 400 });
   }
 
-  // One atomic SQL call (migration v80) so profile + subscription can never
-  // disagree, and so the extension is computed under the same profile lock
-  // as payment fulfilment. Rule (audit B4): new expiry =
-  // greatest(now, current active expiry) + period — a restore never shortens
-  // a longer entitlement, and restoring a Day Pass on top of active Pro adds
-  // the 24h as Pro instead of downgrading the user.
-  const { data: restored, error: restoreError } = await supabase.rpc('admin_restore_entitlement', {
-    p_user_id: id, p_selection: plan,
-  });
-  if (restoreError || !restored?.expires_at) {
+  let given: PaidTime;
+  try {
+    given = await givePaidTime(supabase, id, plan);
+  } catch (e) {
     // Log the raw Postgres message for ops, ship a generic shape.
-    logError({ event: 'admin.restore_subscription.failed', admin_email: auth.adminEmail, target_user_id: id, error: restoreError?.message ?? 'invalid result' });
+    logError({ event: 'admin.restore_subscription.failed', admin_email: auth.adminEmail, target_user_id: id, error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: 'Subscription restoration failed; no success was recorded.' },
       { status: 500 },
     );
   }
-  const tier = restored.plan as string;
-  const billing = restored.billing as string;
-  const expiresAt = String(restored.expires_at);
 
   logInfo({ event: 'admin.subscription_restored', admin_email: auth.adminEmail, target_user_id: id, target_email: profile.email, plan });
   await recordAdminAction({
@@ -72,17 +62,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     targetType: 'user',
     targetId:   id,
     metadata:   {
-      plan, tier, expires_at: expiresAt, email: profile.email,
-      previous_plan: restored.previous_plan ?? profile.plan,
-      previous_expires_at: restored.previous_expires_at ?? profile.plan_expires_at,
-      extended_existing: !!restored.extended_existing,
+      plan, tier: given.plan, expires_at: given.expires_at, email: profile.email,
+      previous_plan: given.previous_plan ?? profile.plan,
+      previous_expires_at: given.previous_expires_at ?? profile.plan_expires_at,
+      extended_existing: !!given.extended_existing,
     },
   });
 
   return NextResponse.json({
     success:    true,
-    plan:       tier,
-    billing,
-    expires_at: expiresAt,
+    plan:       given.plan,
+    billing:    given.billing,
+    expires_at: given.expires_at,
   });
 }

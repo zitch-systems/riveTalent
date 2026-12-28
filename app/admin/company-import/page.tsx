@@ -760,7 +760,7 @@ export default function CompanyImportPage() {
             aria-label="Career page or ATS URLs, one per line"
             aria-describedby="import-urls-hint"
             placeholder={`Paste employer career pages or ATS job links, one per line:\n\nhttps://boards.greenhouse.io/stripe\nhttps://jobs.lever.co/netflix\nhttps://jobs.ashbyhq.com/scale%20army%20careers/16907f84-05a5-4c06-98f5-eeceef3d1512\nhttps://apply.workable.com/algolia\nhttps://www.anthropic.com/careers\n...(up to ${URL_LIMIT.toLocaleString()} at a time)`}
-            className="mb-4 min-h-[200px] resize-y font-mono text-xs leading-relaxed"
+            className="mb-4 min-h-[200px] resize-y font-mono leading-relaxed md:text-xs"
           />
           <div className="flex flex-wrap gap-2">
             <Button

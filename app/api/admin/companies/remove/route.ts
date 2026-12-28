@@ -4,15 +4,15 @@
 // the DB because saved_jobs + applications FK back to them — deleting would
 // corrupt user dashboards and application history.
 //
-// To bring a removed company back, the admin clicks Refresh on the
-// /admin/companies page and the reconcile flow will flip rows back to
-// is_active=true (or mark them gone forever, depending on what the live
-// feed shows).
+// The rows are flagged as well: a board refresh makes every job it still finds
+// active again, but it never clears a flag. To bring a removed company back,
+// the admin refreshes that company on the /admin/companies page.
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { logError } from '@/lib/log';
+import { ADMIN_REMOVED } from '@/lib/jobs-visibility';
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
   const { error, count } = await admin
     .from('jobs')
-    .update({ is_active: false, updated_at: new Date().toISOString() }, { count: 'exact' })
+    .update({ is_active: false, flagged: true, flagged_reason: ADMIN_REMOVED }, { count: 'exact' })
     .ilike('company', safeCompany)
     .eq('is_active', true);
 

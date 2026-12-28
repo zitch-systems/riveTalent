@@ -17,9 +17,9 @@ export async function POST() {
   if (!auth.ok) return auth.res;
 
   try {
-    // Wider window than the daily cron — an admin clicking this is usually
-    // chasing a backlog after a webhook misconfig.
-    const result = await reconcilePaystackCharges(createAdminSupabaseClient(), { sinceDays: 14, maxPages: 5 });
+    // Far wider than the daily run's week: this is for after an outage, and
+    // one has lasted two months. A charge already credited is left alone.
+    const result = await reconcilePaystackCharges(createAdminSupabaseClient(), { sinceDays: 90, maxPages: 5 });
     await recordAdminAction({
       adminId: auth.adminId, adminEmail: auth.adminEmail,
       action: 'payments.reconcile', targetType: null, targetId: null, metadata: result,
