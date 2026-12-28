@@ -4,7 +4,7 @@
 
 ## What is RiveTalent AI?
 
-RiveTalent AI (https://remotejobs44.com) is a subscription-based remote job board built for African talent applying to global companies. Free users browse jobs; paid plans unlock direct apply links, application tracking, AI CV review, and AI interview prep. Jobs are aggregated from Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, plus direct Greenhouse / Lever / Ashby / Workable ATS feeds and SerpApi-backed Google Jobs.
+RiveTalent AI (https://www.rivetalent.com) is a subscription-based remote job board built for African talent applying to global companies. Free users browse jobs; paid plans unlock direct apply links, application tracking, AI CV review, and AI interview prep. Jobs are aggregated from Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, plus direct Greenhouse / Lever / Ashby / Workable ATS feeds and SerpApi-backed Google Jobs.
 
 ## Plans
 
@@ -38,7 +38,7 @@ Remote workers in Africa (especially Nigeria, Kenya, South Africa, Ghana, Egypt,
 ## Contact
 
 - Website: https://www.rivetalent.com
-- Email: hello@remotejobs44.com
+- Email: hello@rivetalent.com
 - Instagram: https://instagram.com/remotejobs_44 (@remotejobs_44)
 - WhatsApp: https://wa.me/2349169582776
 - X (Twitter): https://x.com/remotejobs44
