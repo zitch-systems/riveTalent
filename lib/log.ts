@@ -37,6 +37,9 @@
 //   or a custom collector. If you later wire @sentry/nextjs, swap the
 //   reportToWebhook call below for Sentry.captureException.
 
+// This package only loads in Node.js, so middleware.ts must not import this file.
+import { waitUntil } from '@vercel/functions';
+
 export type LogLevel = 'info' | 'warn' | 'error';
 
 export interface LogPayload {
@@ -97,13 +100,14 @@ function reportToWebhook(obj: Record<string, unknown>): void {
     body = line;
   }
   try {
-    // Don't await — request handlers shouldn't hang on a slow reporter.
-    fetch(url, {
+    // Not awaited: a request shouldn't hang on a slow reporter. waitUntil keeps
+    // the server up until the report is out, after the response has gone.
+    waitUntil(fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
       signal: AbortSignal.timeout(3000),
-    }).catch(() => { /* swallow — reporter never breaks the request */ });
+    }).catch(() => { /* swallow — reporter never breaks the request */ }));
   } catch {
     // fetch can throw synchronously in some edge environments; same policy.
   }
