@@ -7,7 +7,7 @@ export function Countries({ renderedAt }: { renderedAt: number }) {
       <Container>
         <div className="max-w-[60ch]">
           <h2 id="countries-title" className="text-display-2 font-extrabold text-ink">Jobs by country</h2>
-          <p className="mt-3 text-pretty text-base leading-relaxed text-ink-3 sm:mt-4 sm:text-md">
+          <p className="mt-3 text-balance text-base leading-relaxed text-ink-3 sm:mt-4 sm:text-md">
             Each window opens on roles that list that country, or work from anywhere. Where it’s night, the lights are on.
           </p>
         </div>

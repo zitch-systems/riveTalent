@@ -66,7 +66,7 @@ function RoleCard({ job }: { job: LandingJob }) {
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-4">
             <span>{titleCase(job.type)}</span>
             {job.relocationSupported && <span className="font-medium text-success-ink">Relocation offered</span>}
-            <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />{job.company}</span>
+            <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Employer name with Pro</span>
           </p>
         </div>
       </Link>

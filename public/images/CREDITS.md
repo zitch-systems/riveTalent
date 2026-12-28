@@ -10,6 +10,9 @@ a place only when its Pexels page says the photo was taken there.
 cities/night holds the same cities after dark. Lit company signs and adverts
 were painted out of Lagos, Nairobi, Berlin, New York and Toronto. Lagos was
 taken at dusk and graded darker; the highlights in Cape Town were toned down.
+scenes/lagos-dusk is a wider crop of the same Lagos photo. In
+scenes/rooftop-night, company signs were painted out and the photo is mirrored
+so that its sky sits behind the copy.
 Abuja, Accra and Kigali have no night photo yet, because none was found whose
 page confirms the place: the site dims their day photo instead.
 
@@ -81,6 +84,7 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/accra.jpg | https://www.pexels.com/photo/20131678/ | Axel Dagrou |
 | scenes/blue-desks.jpg | https://www.pexels.com/photo/6794966/ | Pexels contributor |
 | scenes/cape-town.jpg | https://www.pexels.com/photo/28452011/ | Mareike Mgwelo |
+| scenes/evening-terrace.jpg | https://www.pexels.com/photo/11823240/ | Emma Benitez |
 | scenes/glass-corner.jpg | https://www.pexels.com/photo/35758419/ | Alexander Tisko |
 | scenes/glass-fins.jpg | https://www.pexels.com/photo/19784799/ | Jan van der Wolf |
 | scenes/glass-office.jpg | https://www.pexels.com/photo/28715052/ | Eric Wang |
@@ -89,6 +93,7 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/home-study-wide.jpg | https://www.pexels.com/photo/4231428/ | Pexels contributor |
 | scenes/home-study.jpg | https://www.pexels.com/photo/4231428/ | Pexels contributor |
 | scenes/kigali-boulevard.jpg | https://www.pexels.com/photo/31466706/ | Faustin Nkurunziza |
+| scenes/lagos-dusk.jpg | https://www.pexels.com/photo/36602313/ | FERA |
 | scenes/lagos-lagoon.jpg | https://www.pexels.com/photo/37405043/ | Pexels contributor |
 | scenes/lagos-river.jpg | https://www.pexels.com/photo/41353479/ | Taiwo Samson |
 | scenes/library.jpg | https://www.pexels.com/photo/33892136/ | Ugo Mendes Donelli |
@@ -97,6 +102,7 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/office-night.jpg | https://www.pexels.com/photo/29931645/ | Pexels contributor |
 | scenes/office-walk.jpg | https://www.pexels.com/photo/5483161/ | Pexels contributor |
 | scenes/rooftop.jpg | https://www.pexels.com/photo/33798950/ | Pexels contributor |
+| scenes/rooftop-night.jpg | https://www.pexels.com/photo/3204577/ | Pexels contributor |
 | scenes/sea-desk.jpg | https://www.pexels.com/photo/10975691/ | Pexels contributor |
 | scenes/sunrise-city.jpg | https://www.pexels.com/photo/681368/ | Pexels contributor |
 | scenes/window-desk.jpg | https://www.pexels.com/photo/15599144/ | Dextar Studio |
