@@ -261,7 +261,14 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
 - Durations: 150ms (colour), 200ms (hover lift, menus).
-- Three things keep moving, all built from the logo or the sea:
+- Four things keep moving. Do not add a fifth without taking one away:
+  - **People behind the rings** (`RingPeople`): drawn people look out from behind
+    the two circles of the landing page and say hello the way it is said in the
+    chosen cities, one voice at a time. The owner chose them over water rings, a
+    flat city and flowing lines. Greetings are in `cities.ts`: at most eleven
+    characters, so that the bubble fits a 320px screen. The drawings are twelve
+    on one sheet, `public/images/people.svg`. They are nobody in particular:
+    never give them a name, a claim or a quote about the service.
   - **Logo in the bar** (`<Logo turning>`): every 9 seconds the two links part,
     turn once and lock. Only at the top of a page, so it is still while someone
     reads.
@@ -278,7 +285,7 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
   phone's low-power mode, and on data saver or 2G where the browser says so
   (Chrome and other Chromium browsers; not iPhone or Firefox).
 - Loops move only `transform` and `opacity`, and pause off screen
-  (`content-visibility: auto`).
+  (`content-visibility: auto`; the people leave the page, for older iPhones).
 - On the landing page the two rings slide together once on load, and slide again
   when a visitor changes a city, because the overlap is the information.
   Sections do not animate in on scroll.
