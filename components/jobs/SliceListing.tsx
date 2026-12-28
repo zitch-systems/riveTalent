@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import { renderTime } from '@/lib/render-time';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { FaqJsonLd } from '@/components/seo/FaqJsonLd';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
@@ -189,7 +190,7 @@ export function SliceListing({
                   <span className="min-w-0">
                     <span className="block text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</span>
                     <span className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
-                      {j.location && <span>{j.location}</span>}
+                      <span>{statedLocation(j.location) ?? 'Location not stated'}</span>
                       <CompanyMask company={j.company} />
                     </span>
                   </span>

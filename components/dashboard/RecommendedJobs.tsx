@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { CATEGORY_META, cn, formatSalary } from '@/lib/utils';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
 import { Badge, Skeleton, cardVariants } from '@/components/ui/primitives';
 import { CompanyAvatar, MoreLink, SectionHeader } from '@/components/member/ui';
@@ -119,7 +120,7 @@ export function RecommendedJobs() {
                   {j.featured && <Badge tone="primary" size="sm">Featured</Badge>}
                   {/* Category label only: CATEGORY_META's emoji glyphs aren't part of the visual language. */}
                   <Badge tone="neutral" size="sm">{cat.label}</Badge>
-                  {j.location && (
+                  {statedLocation(j.location) && (
                     <span className="flex min-w-0 items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{j.location}</span>

@@ -41,7 +41,7 @@ import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { companySlug } from '@/lib/company-slug';
-import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
+import { hiringLocationDisclosure, statedLocation } from '@/lib/jobs/location-disclosure';
 import type { Job } from '@/lib/types';
 import { renderTime } from '@/lib/render-time';
 
@@ -448,7 +448,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
           <dl className="grid grid-cols-2 sm:grid-cols-3 lg:border-t lg:border-line">
             <Fact label="Pay" muted={salary === 'Salary not listed'}>{salary}</Fact>
-            <Fact label="Location" sub={job.timezone}>{job.location}</Fact>
+            <Fact label="Location" sub={job.timezone}>{statedLocation(job.location) ?? 'Not stated'}</Fact>
             <Fact label="Arrangement" sub={arrangementExtras}>{workplaceLabel}</Fact>
             <Fact label="Job type">{capitalize(job.type)}</Fact>
             <Fact label="Level">{job.level ? capitalize(job.level) : 'Not stated'}</Fact>

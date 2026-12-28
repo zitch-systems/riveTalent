@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hiringLocationDisclosure } from './location-disclosure';
+import { hiringLocationDisclosure, statedLocation } from './location-disclosure';
 import { REGION_TERMS } from './region-terms';
 
 describe('hiring location disclosure', () => {
@@ -15,5 +15,10 @@ describe('hiring location disclosure', () => {
     expect(hiringLocationDisclosure('Worldwide', true).label).toBe('Worldwide stated');
     expect(hiringLocationDisclosure('Worldwide except US', true).label).toBe('Employer-listed location');
     expect(REGION_TERMS.worldwide).not.toContain('remote');
+  });
+
+  it('never passes on a placeholder as if it were a place', () => {
+    for (const blank of [undefined, null, '', '  ', 'Unknown', 'unknown ', 'Not specified', 'Location not specified', 'N/A']) expect(statedLocation(blank)).toBeNull();
+    for (const stated of ['Remote', 'Worldwide', 'Lagos, Nigeria']) expect(statedLocation(` ${stated} `)).toBe(stated);
   });
 });

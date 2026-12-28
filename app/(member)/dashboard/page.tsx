@@ -10,6 +10,7 @@ import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
 import { resolveRole } from '@/lib/auth/redirect';
 import { resolvePlan } from '@/lib/auth/plan';
 import { formatRelativeDate, cn } from '@/lib/utils';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
@@ -450,7 +451,7 @@ function DashboardContent() {
                       <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-ink group-hover:text-primary-ink">{job.title}</p>
-                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} />, {job.location}</p>
+                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} />{statedLocation(job.location) && `, ${job.location}`}</p>
                       </div>
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
                     </Link>
@@ -525,7 +526,7 @@ function DashboardContent() {
                     <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{job.title}</p>
                     <p className="mt-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
                       <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{job.location}</span>
+                      <span className="truncate">{statedLocation(job.location) ?? 'Location not stated'}</span>
                     </p>
                   </Link>
                 </li>

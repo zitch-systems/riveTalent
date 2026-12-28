@@ -14,6 +14,7 @@ import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/sup
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { companySlug } from '@/lib/company-slug';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { formatRelativeDate, formatSalary } from '@/lib/utils';
 import { Container } from '@/components/ui/primitives';
@@ -190,15 +191,16 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         <ul className="mt-8 divide-y divide-line border-y border-line sm:mt-12">
           {jobs.map(j => {
             const salary = formatSalary(j.salary_min ?? undefined, j.salary_max ?? undefined, j.currency ?? 'USD');
+            const place = statedLocation(j.location);
             return (
               <li key={j.id}>
                 <Link href={`/jobs/${j.id}`}
                   className="group flex flex-col gap-x-8 gap-y-1 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-baseline sm:justify-between sm:py-5">
                   <div className="min-w-0">
                     <h2 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</h2>
-                    {(j.location || j.posted_at) && (
+                    {(place || j.posted_at) && (
                       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
-                        {j.location && <span className="min-w-0">{j.location}</span>}
+                        {place && <span className="min-w-0">{place}</span>}
                         {j.posted_at && <span className="text-ink-4">{formatRelativeDate(j.posted_at)}</span>}
                       </p>
                     )}

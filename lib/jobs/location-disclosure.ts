@@ -25,3 +25,9 @@ export function hiringLocationDisclosure(location: string | null | undefined, re
     uncertain: false,
   };
 }
+
+/** The location a listing gives, or null when its source left it blank or wrote "Unknown". */
+export function statedLocation(location: string | null | undefined): string | null {
+  const stated = location?.trim() ?? '';
+  return !stated || /^(unknown|(?:location )?not specified|n\/a)$/i.test(stated) ? null : stated;
+}
