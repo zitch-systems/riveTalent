@@ -27,7 +27,7 @@ import {
 } from '@/lib/paystack/plans';
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY!;
-const ADMIN_NOTIFY    = process.env.CONTACT_EMAIL ?? 'hello@remotejobs44.com';
+const ADMIN_NOTIFY    = process.env.CONTACT_EMAIL ?? 'hello@rivetalent.com';
 
 // Events whose handler is an idempotent atomic RPC. A redelivery of one that
 // was already processed is re-run rather than short-circuited: the RPC (not
