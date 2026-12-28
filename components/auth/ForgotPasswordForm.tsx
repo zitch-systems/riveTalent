@@ -43,15 +43,19 @@ export function ForgotPasswordForm() {
         setRequestError('The request is taking too long. Please try again.');
         return;
       }
-      if (result.error) console.error('[forgot-password]', result.error.message);
-    } catch (err) {
-      console.error('[forgot-password]', err);
+      if (result.error && (!result.error.status || result.error.status >= 500)) {
+        setRequestError('Password reset is temporarily unavailable. Please try again later.');
+        return;
+      }
+    } catch {
+      setRequestError('We could not reach the password service. Please try again later.');
+      return;
     } finally {
       if (timer) clearTimeout(timer);
       setLoading(false);
     }
-    // Do this for both success and server errors so the form never reveals
-    // whether an address is registered.
+    // Use the same confirmation for success and account-specific errors so
+    // the form never reveals whether an address is registered.
     setSent(true);
     setLoading(false);
   }
@@ -63,7 +67,7 @@ export function ForgotPasswordForm() {
         {/* Worded as a condition: the same screen shows whether or not the
             address has an account, so it must not claim an email was sent. */}
         <p className="mt-1.5 text-base leading-relaxed text-ink-2">
-          If an account exists for <strong className="break-words font-semibold text-ink">{email}</strong>, we have sent a password reset link to it.
+          If an account exists for <strong className="break-words font-semibold text-ink">{email}</strong>, check your inbox and spam folder for a reset link.
         </p>
         <p className="mt-3 text-base leading-relaxed text-ink-3">
           Can&rsquo;t find it? Check your spam folder. Signed up with Google? Use &ldquo;Continue with Google&rdquo; on the login page.
