@@ -6,7 +6,7 @@ import type { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/lib/email/send';
 import { logError, logWarn } from '@/lib/log';
 
-const ADMIN_NOTIFY = process.env.CONTACT_EMAIL ?? 'hello@remotejobs44.com';
+const ADMIN_NOTIFY = process.env.CONTACT_EMAIL ?? 'hello@rivetalent.com';
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '')
