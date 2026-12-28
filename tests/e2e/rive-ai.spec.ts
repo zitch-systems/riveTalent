@@ -262,6 +262,8 @@ test.describe('Rive AI and courses', () => {
     await expect(headline).toHaveValue('My own headline');
     await page.getByRole('button', { name: 'Use the new one' }).click();
     await expect(headline).toHaveValue('Office Manager');
+    // The matches were found with this CV, so they are not old.
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).matchesAreOld, `rj44-rive:${id}`)).toBe(false);
     await page.reload();
     await page.getByRole('button', { name: 'Swap back' }).click();
     await expect(headline).toHaveValue('My own headline');

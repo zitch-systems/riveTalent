@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleProfile } from '@/lib/test/rive';
 import { profileToCv } from './convert';
-import { afterUpload, bestProfile, builderProfile } from './my-cv';
+import { afterUpload, backToCv, bestProfile } from './my-cv';
 import { NOTHING_YET } from './store';
 
 describe('bestProfile, the CV the tools work from', () => {
@@ -42,8 +42,13 @@ describe('afterUpload', () => {
   });
 });
 
-it('builderProfile mixes nothing from an uploaded CV into the builder’s, only the country', () => {
-  const mine = builderProfile(profileToCv(sampleProfile({ years: 9 })), 'Ghana');
-  expect(mine).toMatchObject({ country: 'Ghana', strengths: [], searches: [] });
-  expect(mine.years).toBeLessThan(9);
+describe('backToCv, when the builder goes back to an earlier CV', () => {
+  const memory = { ...NOTHING_YET, profile: sampleProfile({ country: 'Ghana' }), matches: [] };
+  it('keeps what is known when it is another version of the same one', () => {
+    expect(backToCv({ ...profileToCv(sampleProfile()), headline: 'Older words' }, memory)).toEqual({});
+  });
+  it('mixes nothing from the uploaded CV into a different one, only the country', () => {
+    const other = { headline: 'Driver', experience: [{ title: 'Driver', company: 'Example Transport', start: '2019', end: '2021', desc: '' }] };
+    expect(backToCv(other, memory)).toMatchObject({ profile: { country: 'Ghana', strengths: [], searches: [], years: 2 }, matchesAreOld: true });
+  });
 });

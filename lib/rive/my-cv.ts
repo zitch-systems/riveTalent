@@ -37,3 +37,11 @@ export const builderProfile = (cv: CvDraft, country: string): RiveProfile => ({ 
 export function afterUpload(draft: CvDraft | null, { matches }: RiveMemory, found: RiveProfile) {
   return { profile: found, uploadIsNewer: hasCv(draft), matchesAreOld: matches !== null };
 }
+
+/** What to remember when the builder goes back to an earlier CV. If that shares
+ *  no employer with the uploaded one, nothing known from the upload is true of it. */
+export function backToCv(cv: CvDraft, { profile, matches }: RiveMemory): Partial<RiveMemory> {
+  const employers = new Set(profile?.experience.map(e => e.company.trim().toLowerCase()));
+  return cv.experience?.some(e => e.company.trim() && employers.has(e.company.trim().toLowerCase())) ? {}
+    : { profile: builderProfile(cv, profile?.country ?? ''), matchesAreOld: matches !== null };
+}

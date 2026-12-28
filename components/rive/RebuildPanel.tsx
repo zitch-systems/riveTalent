@@ -9,7 +9,7 @@ import { LogoMark } from '@/components/brand/Logo';
 import { isSampleCv, type CvDraft } from '@/lib/member/drafts';
 import { askRive, jobInput } from '@/lib/rive/client';
 import { applyRebuild, cvToProfile, profileToCv } from '@/lib/rive/convert';
-import { builderProfile } from '@/lib/rive/my-cv';
+import { backToCv } from '@/lib/rive/my-cv';
 import { useRive } from '@/lib/rive/store';
 import type { RiveProfile, RiveRebuild } from '@/lib/rive/types';
 import { CvUpload } from './CvUpload';
@@ -21,7 +21,8 @@ export function RebuildPanel({ ownerId, cv, blank, onChange }: {
   /** Puts another version in the builder. */
   onChange: (cv: CvDraft) => void;
 }) {
-  const [{ profile, rebuild, uploadIsNewer, replaced, matches }, remember] = useRive(ownerId);
+  const [memory, remember] = useRive(ownerId);
+  const { profile, rebuild, uploadIsNewer, replaced } = memory;
   const [job, setJob] = useJobChoice();
   const [uploading, setUploading] = useState(false);
   const label = useJobLabel(job, ownerId);
@@ -40,12 +41,10 @@ export function RebuildPanel({ ownerId, cv, blank, onChange }: {
     remember({ replaced: nothing ? null : cv, uploadIsNewer: false, rebuild: null, ...news });
     toTitle();
   };
-  const take = (found: RiveProfile) => {
+  const read = (found: RiveProfile) => {
     setUploading(false);
-    swap(profileToCv(found), { profile: found, matchesAreOld: matches !== null });
+    swap(profileToCv(found), { profile: found, matchesAreOld: memory.matches !== null });
   };
-  /** Back to a CV that wasn't uploaded, so what is known from the upload goes. */
-  const mine = (own: CvDraft) => ({ profile: builderProfile(own, profile?.country ?? ''), matchesAreOld: matches !== null });
 
   const start = () => run(async () => {
     const answer = await askRive<{ rebuild: RiveRebuild }>('rebuild-cv', { profile: cvToProfile(cv, profile), job: jobInput(job) });
@@ -81,13 +80,13 @@ export function RebuildPanel({ ownerId, cv, blank, onChange }: {
             <Review cv={cv} rebuild={rebuild} onUse={use} onDrop={() => { remember({ rebuild: null }); toTitle(); }} />
           ) : choosing ? (
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button size="lg" onClick={() => take(profile!)}>Use the new one</Button>
-              <Button size="lg" variant="ghost" onClick={() => { remember({ ...mine(cv), uploadIsNewer: false }); toTitle(); }}>Keep the one in the builder</Button>
+              <Button size="lg" onClick={() => swap(profileToCv(profile!), {})}>Use the new one</Button>
+              <Button size="lg" variant="ghost" onClick={() => { remember({ ...backToCv(cv, memory), uploadIsNewer: false }); toTitle(); }}>Keep the one in the builder</Button>
             </div>
           ) : nothing || uploading ? (
             <>
-              {nothing && profile && <Button size="lg" variant="secondary" className="mb-4 w-full sm:w-auto" onClick={() => take(profile)}>Use the CV I already uploaded</Button>}
-              <CvUpload onRead={take} />
+              {nothing && profile && <Button size="lg" variant="secondary" className="mb-4 w-full sm:w-auto" onClick={() => swap(profileToCv(profile), {})}>Use the CV I already uploaded</Button>}
+              <CvUpload onRead={read} />
               {uploading && <Button variant="ghost" className="mt-2 w-full sm:w-auto" onClick={() => setUploading(false)}>Keep the CV I have</Button>}
             </>
           ) : (
@@ -105,7 +104,7 @@ export function RebuildPanel({ ownerId, cv, blank, onChange }: {
                 <div className="mb-5 rounded-md bg-surface-2 px-4 py-3 text-sm text-ink-2" role="status">
                   <p className="font-semibold">The CV in the builder has changed. The one from before is still here.</p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
-                    <Button variant="secondary" size="sm" className="max-sm:h-11" onClick={() => swap(replaced, mine(replaced))}><ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> Swap back</Button>
+                    <Button variant="secondary" size="sm" className="max-sm:h-11" onClick={() => swap(replaced, backToCv(replaced, memory))}><ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> Swap back</Button>
                     <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => { remember({ replaced: null }); toTitle(); }}>I don’t need it</Button>
                   </div>
                 </div>
