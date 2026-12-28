@@ -1,13 +1,17 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  CreditCard, Calendar, CheckCircle, XCircle, AlertCircle,
-  ArrowLeft, RefreshCw, Trash2, Zap, Bell,
+  CreditCard, Calendar, XCircle, TriangleAlert, ArrowLeft, Trash2, Zap, Bell, Clock, ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
+import { PLAN_PRICE } from '@/lib/plan-display';
+import { Container, PageHeader, Card, Badge, IconBadge, Skeleton } from '@/components/ui/primitives';
+import { Button, buttonVariants, Spinner } from '@/components/ui/Button';
+import { Input, Label } from '@/components/ui/Field';
 
 interface Subscription {
   plan: string; billing: string; status: string;
@@ -15,6 +19,30 @@ interface Subscription {
   current_period_start: string | null; current_period_end: string | null;
   created_at: string;
 }
+
+// Subscription status values (see the subscriptions table check constraint).
+const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
+  active:         { label: 'Active',         tone: 'success' },
+  cancelled:      { label: 'Cancelled',      tone: 'warning' },
+  past_due:       { label: 'Past due',       tone: 'warning' },
+  payment_failed: { label: 'Payment failed', tone: 'danger' },
+  expired:        { label: 'Expired',        tone: 'neutral' },
+};
+
+const BILLING: Record<string, string> = {
+  daily:    'One-time, 24 hours',
+  monthly:  'Monthly',
+  annually: 'Annually',
+};
+
+const humanise = (value: string) =>
+  value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ') : '—';
+
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+const focusRing =
+  'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
 export default function BillingPage() {
   const router = useRouter();
@@ -85,11 +113,11 @@ export default function BillingPage() {
     // /api/profile response shape `{ profile: {...} }`, so it spread the
     // wrapper object instead of the profile fields. Removing the refresh
     // entirely is correct because cancel doesn't change `user.plan` — the
-    // local subscription card already updated (line 79) and the Header
+    // local subscription card already updated (setSub above) and the Header
     // badge still shows the right plan until cron expiry.
     toast(
       data.access_until
-        ? `Cancelled. You keep access until ${new Date(data.access_until).toLocaleDateString()}.`
+        ? `Cancelled. You keep access until ${fmtDate(data.access_until)}.`
         : 'Subscription cancelled.',
       'success', 6000
     );
@@ -125,10 +153,14 @@ export default function BillingPage() {
   }
 
   if (loading) return (
-    <div className="max-w-[700px] mx-auto px-5 py-10 animate-pulse">
-      <div className="skeleton h-8 w-48 rounded mb-6" />
-      <div className="skeleton h-48 rounded-lg" />
-    </div>
+    <Container size="narrow" className="py-6 sm:py-8 lg:py-10">
+      <span className="sr-only" role="status">Loading billing…</span>
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="mt-6 h-8 w-40" />
+      <Skeleton className="mt-3 h-5 w-72 max-w-full" />
+      <Skeleton className="mt-8 h-52 rounded-lg" />
+      <Skeleton className="mt-5 h-72 rounded-lg" />
+    </Container>
   );
 
   const planLabel =
@@ -137,201 +169,269 @@ export default function BillingPage() {
     user?.plan === 'admin' ? 'Admin' :
                              'Free';
 
+  const PlanIcon: LucideIcon =
+    user?.plan === 'pro'   ? Zap :
+    user?.plan === 'daily' ? Clock :
+    user?.plan === 'admin' ? ShieldCheck :
+                             CreditCard;
+
   const fmtMoney = (amt: number | null, cur: string | null) =>
     amt == null ? '—' : `${cur === 'NGN' || !cur ? '₦' : cur + ' '}${amt.toLocaleString()}`;
 
+  // Plans are one-time charges for a fixed term (see
+  // app/api/paystack/initialize), so the end date is never a renewal date.
+  // The wording also holds for an older recurring Paystack subscription.
+  const periodEndLabel = subscription?.status === 'expired' ? 'Ended' : 'Access until';
+
+  // A Day Pass ends on its own: it gets a note instead of the cancel card.
+  const isDayPass = subscription?.billing === 'daily';
+
   return (
-    <div className="max-w-[700px] mx-auto px-5 py-10">
-      <Link href="/profile" className="flex items-center gap-2 text-sm text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition-colors mb-4 w-fit">
-        <ArrowLeft className="w-4 h-4" /> Back to profile
+    <Container size="narrow" className="py-6 sm:py-8 lg:py-10">
+      <Link
+        href="/profile"
+        className={cn('-ml-1 mb-4 inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold text-ink-3 transition-colors hover:text-ink', focusRing)}
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to profile
       </Link>
 
-      <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight mb-1">
-        Billing
-      </h1>
-      <p className="text-sm text-stone-400 mb-8">Manage your plan, billing, and account.</p>
+      <PageHeader title="Billing" description="Manage your plan, billing, and account." />
 
-      {/* Current plan card */}
-      <div className="card p-6 mb-5">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Current plan</p>
-            <p className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 mt-0.5">
-              {planLabel}
-            </p>
-            {subscription?.current_period_end && (
-              <p className="text-xs text-stone-400 mt-1 flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                {subscription.status === 'cancelled'
-                  ? `Access ends ${new Date(subscription.current_period_end).toLocaleDateString()}`
-                  : `Renews ${new Date(subscription.current_period_end).toLocaleDateString()}`}
-              </p>
+      <div className="space-y-5">
+        {/* Current plan */}
+        <Card padding="none" className="overflow-hidden">
+          <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex min-w-0 items-start gap-4">
+              <IconBadge tone={user?.plan === 'admin' ? 'navy' : user?.plan === 'free' || !user?.plan ? 'neutral' : 'primary'} size="lg">
+                <PlanIcon />
+              </IconBadge>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-ink-3">Current plan</p>
+                <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-ink">{planLabel}</p>
+                {subscription?.current_period_end && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-3">
+                    <Calendar className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
+                    {periodEndLabel} {fmtDate(subscription.current_period_end)}
+                  </p>
+                )}
+                {user?.plan === 'free' && !subscription && (
+                  <p className="mt-1.5 text-sm text-ink-3">
+                    Plans start at {PLAN_PRICE.dayPass} for apply links and contact emails.
+                  </p>
+                )}
+              </div>
+            </div>
+            {user?.plan === 'free' && (
+              <Link href="/pricing" className={cn(buttonVariants({ variant: 'primary' }), 'w-full sm:w-auto')}>
+                <Zap className="h-4 w-4" aria-hidden="true" /> Upgrade
+              </Link>
             )}
           </div>
-          {user?.plan === 'free' && (
-            <Link href="/pricing"
-              className="flex items-center gap-2 px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-              <Zap className="w-4 h-4" /> Upgrade
+
+          {subscription && (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line bg-surface-2/60 px-5 py-5 sm:grid-cols-4 sm:px-6">
+              <Meta label="Billing" value={BILLING[subscription.billing] ?? humanise(subscription.billing)} />
+              <Meta label="Price"   value={<span className="tabular">{fmtMoney(subscription.price, subscription.currency)}</span>} />
+              <Meta label="Status"  value={<StatusBadge status={subscription.status} />} />
+              <Meta label="Started" value={fmtDate(subscription.created_at)} />
+            </dl>
+          )}
+        </Card>
+
+        {/* Active Day Pass: nothing to cancel */}
+        {subscription && subscription.status === 'active' && isDayPass && (
+          <Card>
+            <SectionTitle icon={<Clock />} title="Your Day Pass">
+              {subscription.current_period_end
+                ? <>Your Day Pass ends on its own on {fmtDate(subscription.current_period_end)}. Nothing to cancel.</>
+                : <>Your Day Pass ends on its own 24 hours after purchase. Nothing to cancel.</>}
+            </SectionTitle>
+          </Card>
+        )}
+
+        {/* Active subscription: manage */}
+        {subscription && subscription.status === 'active' && !isDayPass && (
+          <Card>
+            <SectionTitle icon={<CreditCard />} title="Manage subscription">
+              Plans bought today never renew. If yours is an older recurring subscription, cancelling stops future charges. Either way, you keep access until the end of your current period.
+            </SectionTitle>
+            {!showCancel ? (
+              <Button
+                variant="secondary"
+                className="mt-5 w-full text-danger-ink hover:border-danger/40 hover:bg-danger-soft sm:w-auto"
+                onClick={() => setShowCancel(true)}
+              >
+                Cancel subscription
+              </Button>
+            ) : (
+              <div className="mt-5 flex flex-col gap-3 rounded-md border border-danger/25 bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-semibold text-danger-ink">Are you sure?</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="danger" onClick={handleCancel} disabled={cancelling} loading={cancelling} className="flex-1 sm:flex-none">
+                    {!cancelling && <XCircle className="h-4 w-4" aria-hidden="true" />}
+                    Yes, cancel
+                  </Button>
+                  <Button variant="secondary" onClick={() => setShowCancel(false)} disabled={cancelling} className="flex-1 sm:flex-none">
+                    Keep it
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Card>
+        )}
+
+        {subscription?.status === 'cancelled' && (
+          <div className="flex flex-col gap-4 rounded-lg border border-warning/30 bg-warning-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex gap-3">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning-ink" aria-hidden="true" />
+              <p className="text-sm leading-relaxed text-ink-2">
+                <span className="font-semibold text-ink">Subscription cancelled.</span>{' '}
+                {subscription.current_period_end
+                  ? <>You keep access until {fmtDate(subscription.current_period_end)}.</>
+                  : <>You keep access until the end of your current period.</>}
+              </p>
+            </div>
+            <Link href="/pricing" className={cn(buttonVariants({ variant: 'primary' }), 'w-full shrink-0 sm:w-auto')}>
+              See plans
             </Link>
-          )}
-        </div>
-
-        {subscription && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-stone-100 dark:border-night-700 text-sm">
-            <Meta label="Billing"        value={subscription.billing} />
-            <Meta label="Price"          value={fmtMoney(subscription.price, subscription.currency)} />
-            <Meta label="Status"         value={subscription.status} statusBadge />
-            <Meta label="Started"        value={new Date(subscription.created_at).toLocaleDateString()} />
           </div>
         )}
-      </div>
 
-      {/* Active subscription — manage */}
-      {subscription && subscription.status === 'active' && (
-        <div className="card p-6 mb-5">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2 flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-brand-600" /> Manage subscription
-          </h2>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">
-            Cancellation takes effect at the end of your current billing period — you keep Pro access until then.
-          </p>
-          {!showCancel ? (
-            <button onClick={() => setShowCancel(true)}
-              className="px-4 py-2 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-semibold rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors">
-              Cancel subscription
-            </button>
+        {/* Email preferences */}
+        {emailPrefs && (
+          <Card id="emails" className="scroll-mt-24">
+            <SectionTitle icon={<Bell />} title="Email notifications">
+              Choose what we email you. Billing receipts always send — they&rsquo;re required by Paystack.
+            </SectionTitle>
+            <div className="mt-5 divide-y divide-line overflow-hidden rounded-md border border-line">
+              {([
+                { key: 'job_alerts',      label: 'Job alerts',      desc: 'Personalised job matches & saved-search digests.' },
+                { key: 'product_updates', label: 'Product updates', desc: 'New features, ATS adapters, big improvements.' },
+                { key: 'marketing',       label: 'Marketing',       desc: 'Tips, founder notes, occasional promos.' },
+                { key: 'billing',         label: 'Billing & receipts', desc: 'Required transactional emails (always on).' },
+              ] as const).map(row => {
+                const checked = emailPrefs[row.key] ?? true;
+                const forced  = row.key === 'billing'; // can't turn off receipts
+                return (
+                  <label
+                    key={row.key}
+                    className={cn(
+                      'flex items-start gap-3.5 px-4 py-3.5 transition-colors',
+                      forced ? 'cursor-default bg-surface-2/50' : 'cursor-pointer hover:bg-surface-2',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={forced ? true : checked}
+                      disabled={forced || savingPref === row.key}
+                      onChange={e => !forced && togglePref(row.key, e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[6px] border-2 border-line-control bg-surface text-primary transition-colors checked:bg-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface-2 dark:checked:bg-primary"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">{row.label}</p>
+                      <p className="mt-0.5 text-[13px] leading-snug text-ink-3">{row.desc}</p>
+                    </div>
+                    {savingPref === row.key && (
+                      <Spinner className="mt-0.5 text-ink-4" />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
+        {/* Delete account */}
+        <Card id="danger" className="scroll-mt-24 border-danger/30">
+          <SectionTitle icon={<Trash2 />} title="Delete account" tone="danger">
+            Permanently wipes your profile, uploaded CV and photos, applications, saved jobs, and subscription. Cannot be undone.
+          </SectionTitle>
+
+          {!showDelete ? (
+            <Button
+              variant="secondary"
+              className="mt-5 w-full text-danger-ink hover:border-danger/40 hover:bg-danger-soft sm:w-auto"
+              onClick={() => setShowDelete(true)}
+            >
+              Delete my account
+            </Button>
           ) : (
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-sm text-red-600 dark:text-red-400 font-semibold mr-2">Are you sure?</p>
-              <button onClick={handleCancel} disabled={cancelling}
-                className="px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors flex items-center gap-2">
-                {cancelling ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
-                Yes, cancel
-              </button>
-              <button onClick={() => setShowCancel(false)} disabled={cancelling}
-                className="px-4 py-2 border border-stone-200 dark:border-night-700 text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-                Keep it
-              </button>
+            <div className="mt-5 space-y-3 rounded-md border border-danger/25 bg-danger-soft p-4">
+              <div>
+                <Label htmlFor="delete-account-confirm" className="text-danger-ink">
+                  Type DELETE to permanently delete your account
+                </Label>
+                <Input
+                  id="delete-account-confirm"
+                  value={deleteConfirm}
+                  onChange={e => setDeleteConfirm(e.target.value)}
+                  placeholder='Type "DELETE" to confirm'
+                  className="max-w-sm"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="danger"
+                  onClick={handleDelete}
+                  disabled={deleting || deleteConfirm !== 'DELETE'}
+                  loading={deleting}
+                  className="flex-1 sm:flex-none"
+                >
+                  {!deleting && <Trash2 className="h-4 w-4" aria-hidden="true" />}
+                  Permanently delete
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => { setShowDelete(false); setDeleteConfirm(''); }}
+                  disabled={deleting}
+                  className="flex-1 sm:flex-none"
+                >
+                  Nevermind
+                </Button>
+              </div>
             </div>
           )}
-        </div>
-      )}
+        </Card>
+      </div>
+    </Container>
+  );
+}
 
-      {subscription?.status === 'cancelled' && (
-        <div className="card p-5 mb-5 border-amber-200 dark:border-amber-900 bg-amber-50/40 dark:bg-amber-900/10">
-          <p className="text-sm text-amber-700 dark:text-amber-400 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4" />
-            Subscription cancelled — won&rsquo;t renew. You keep access until{' '}
-            {subscription.current_period_end && new Date(subscription.current_period_end).toLocaleDateString()}.
-          </p>
-          <Link href="/pricing"
-            className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Re-subscribe
-          </Link>
-        </div>
-      )}
-
-      {/* Email preferences */}
-      {emailPrefs && (
-        <div id="emails" className="card p-6 mb-5 scroll-mt-24">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-brand-600" /> Email notifications
-          </h2>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">
-            Choose what we email you. Billing receipts always send — they&rsquo;re required by Paystack.
-          </p>
-          <div className="space-y-3">
-            {([
-              { key: 'job_alerts',      label: 'Job alerts',      desc: 'Personalised job matches & saved-search digests.' },
-              { key: 'product_updates', label: 'Product updates', desc: 'New features, ATS adapters, big improvements.' },
-              { key: 'marketing',       label: 'Marketing',       desc: 'Tips, founder notes, occasional promos.' },
-              { key: 'billing',         label: 'Billing & receipts', desc: 'Required transactional emails (always on).' },
-            ] as const).map(row => {
-              const checked = emailPrefs[row.key] ?? true;
-              const forced  = row.key === 'billing'; // can't turn off receipts
-              return (
-                <label key={row.key} className="flex items-start gap-3 p-3 rounded-lg border border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={forced ? true : checked}
-                    disabled={forced || savingPref === row.key}
-                    onChange={e => !forced && togglePref(row.key, e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-600 focus:ring-brand-500 cursor-pointer disabled:cursor-not-allowed"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{row.label}</p>
-                    <p className="text-xs text-stone-400 dark:text-stone-500">{row.desc}</p>
-                  </div>
-                  {savingPref === row.key && (
-                    <RefreshCw className="w-3.5 h-3.5 text-stone-400 animate-spin shrink-0 mt-1" />
-                  )}
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Delete account */}
-      <div id="danger" className="card p-6 border-red-200 dark:border-red-900 bg-red-50/30 dark:bg-red-900/5 scroll-mt-24">
-        <h2 className="font-bold text-sm text-red-700 dark:text-red-400 mb-2 flex items-center gap-2">
-          <Trash2 className="w-4 h-4" /> Delete account
-        </h2>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">
-          Permanently wipes your profile, uploaded CV and photos, applications, saved jobs, and subscription. Cannot be undone.
-        </p>
-
-        {!showDelete ? (
-          <button onClick={() => setShowDelete(true)}
-            className="px-4 py-2 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-semibold rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors">
-            Delete my account
-          </button>
-        ) : (
-          <div className="space-y-3">
-            <input
-              value={deleteConfirm}
-              onChange={e => setDeleteConfirm(e.target.value)}
-              placeholder='Type "DELETE" to confirm'
-              className="input text-sm"
-            />
-            <div className="flex items-center gap-2 flex-wrap">
-              <button onClick={handleDelete} disabled={deleting || deleteConfirm !== 'DELETE'}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                {deleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                Permanently delete
-              </button>
-              <button onClick={() => { setShowDelete(false); setDeleteConfirm(''); }} disabled={deleting}
-                className="px-4 py-2 border border-stone-200 dark:border-night-700 text-sm font-semibold text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-                Nevermind
-              </button>
-            </div>
-          </div>
-        )}
+function SectionTitle({ icon, title, tone = 'neutral', children }: {
+  icon: ReactNode; title: string; tone?: 'neutral' | 'danger'; children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3.5">
+      <IconBadge tone={tone} size="sm">{icon}</IconBadge>
+      <div className="min-w-0">
+        <h2 className={cn('text-base font-bold tracking-[-0.01em]', tone === 'danger' ? 'text-danger-ink' : 'text-ink')}>{title}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-3">{children}</p>
       </div>
     </div>
   );
 }
 
-function Meta({ label, value, statusBadge }: { label: string; value: string; statusBadge?: boolean }) {
-  if (statusBadge) {
-    const color =
-      value === 'active'    ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-400' :
-      value === 'cancelled' ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' :
-                              'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400';
-    return (
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">{label}</p>
-        <span className={cn('badge', color)}>
-          {value === 'active' ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-          {value}
-        </span>
-      </div>
-    );
-  }
+function StatusBadge({ status }: { status: string }) {
+  const s = STATUS[status] ?? { label: humanise(status), tone: 'neutral' as const };
   return (
-    <div>
-      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">{label}</p>
-      <p className="text-sm text-stone-800 dark:text-stone-200 truncate capitalize">{value}</p>
+    <Badge tone={s.tone}>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'h-1.5 w-1.5 rounded-full',
+          s.tone === 'success' ? 'bg-success' : s.tone === 'warning' ? 'bg-warning' : s.tone === 'danger' ? 'bg-danger' : 'bg-ink-4',
+        )}
+      />
+      {s.label}
+    </Badge>
+  );
+}
+
+function Meta({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] font-medium text-ink-3">{label}</dt>
+      <dd className="mt-1 truncate text-sm font-semibold text-ink">{value}</dd>
     </div>
   );
 }
