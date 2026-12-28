@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Briefcase } from 'lucide-react';
 import { useAuthStore, useJobsStore } from '@/lib/store';
+import { EmployerName } from '@/components/jobs/CompanyMask';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
@@ -189,7 +190,7 @@ function ApplicationGroup({ id, title, apps, tone }: { id: string; title: string
                   )}>
                     {app.jobTitle}
                   </p>
-                  <p className="mt-0.5 text-[13px] text-ink-3 sm:truncate">{app.company}, applied {formatRelativeDate(app.appliedAt)}</p>
+                  <p className="mt-0.5 text-[13px] text-ink-3 sm:truncate"><EmployerName company={app.company} />, applied {formatRelativeDate(app.appliedAt)}</p>
                   <StatusBadge status={app.status} label={tone === 'offer' ? 'Offer received' : undefined} className="mt-2 sm:hidden" />
                   {showProgress && <StepTrack steps={app.steps} className="mt-2.5 max-w-[260px] lg:hidden" />}
                 </div>

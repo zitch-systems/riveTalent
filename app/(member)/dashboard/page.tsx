@@ -13,7 +13,7 @@ import { formatRelativeDate, cn } from '@/lib/utils';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
-import { CompanyMask } from '@/components/jobs/CompanyMask';
+import { CompanyMask, EmployerName } from '@/components/jobs/CompanyMask';
 import { CAREER_TOOLS } from '@/components/layout/nav-config';
 import {
   AIBadge, Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
@@ -411,7 +411,7 @@ function DashboardContent() {
                     <CompanyAvatar logo={app.companyLogo} company={app.company} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{app.jobTitle}</p>
-                      <p className="truncate text-[13px] text-ink-3">{app.company}, {formatRelativeDate(app.appliedAt)}</p>
+                      <p className="truncate text-[13px] text-ink-3"><EmployerName company={app.company} />, {formatRelativeDate(app.appliedAt)}</p>
                     </div>
                     <StatusBadge status={app.status} size="sm" className="shrink-0" />
                   </li>
@@ -520,7 +520,7 @@ function DashboardContent() {
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
-                      <p className="truncate text-[13px] font-semibold text-ink-3">{job.company}</p>
+                      <p className="min-w-0 truncate text-[13px] font-semibold text-ink-3"><EmployerName company={job.company} /></p>
                     </div>
                     <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{job.title}</p>
                     <p className="mt-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">

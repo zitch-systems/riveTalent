@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 const TIERS = [
   {
     name: 'Free', price: '₦0', per: 'to browse',
-    body: `Read every listing, save jobs, and send ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days.`,
+    body: `Read every listing, save jobs, and send ${FREE_TRIAL_APPLICATIONS}\u00a0free applications in your first ${FREE_TRIAL_DAYS} days.`,
     cta: 'Create free account', href: '/register',
   },
   {
