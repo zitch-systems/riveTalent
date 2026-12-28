@@ -60,6 +60,7 @@ describe('reconcilePaystackCharges', () => {
       credited: 0,
       skippedRecorded: 0,
       skippedActive: 0,
+      needsAttention: 0,
       errors: 1,
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -91,8 +92,18 @@ describe('reconcilePaystackCharges', () => {
       credited: 0,
       skippedRecorded: 0,
       skippedActive: 0,
+      needsAttention: 0,
       errors: 1,
     });
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+
+  it('sets aside a charge that trying again cannot credit, without calling it an error', async () => {
+    mockList([transaction({ amount: 40000 }), transaction()]);
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'Payment account not found' } });
+    const reconcile = await loadReconcile('sk_test_reconcile');
+
+    expect(await reconcile({ rpc } as any)).toMatchObject({ checked: 2, credited: 0, needsAttention: 2, errors: 0 });
     expect(rpc).toHaveBeenCalledOnce();
   });
 
@@ -115,6 +126,7 @@ describe('reconcilePaystackCharges', () => {
       credited: 0,
       skippedRecorded: 1,
       skippedActive: 0,
+      needsAttention: 0,
       errors: 0,
     });
     expect(rpc).toHaveBeenCalledWith('fulfill_paystack_charge', expect.objectContaining({
@@ -137,7 +149,7 @@ describe('reconcilePaystackCharges — charges queued for review (B3)', () => {
 
     const result = await reconcile({ rpc } as any);
 
-    expect(result).toEqual({ checked: 1, credited: 0, skippedRecorded: 1, skippedActive: 0, errors: 0 });
+    expect(result).toEqual({ checked: 1, credited: 0, skippedRecorded: 1, skippedActive: 0, needsAttention: 0, errors: 0 });
     expect(reviewAlerts).toEqual([expect.objectContaining({ reference: 'review_ref', source: 'reconcile' })]);
   });
 });

@@ -1,15 +1,17 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
-  CreditCard, Calendar, XCircle, TriangleAlert, ArrowLeft, Trash2, Zap, Bell, Clock, ShieldCheck,
+  CreditCard, Calendar, XCircle, TriangleAlert, ArrowLeft, Trash2, Zap, Bell, Clock, ShieldCheck, RotateCw,
   type LucideIcon,
 } from 'lucide-react';
+import { signOutAndLeave } from '@/lib/auth/sign-out';
+import { useMemberGate } from '@/lib/member/use-member-gate';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE } from '@/lib/plan-display';
-import { Container, PageHeader, Card, Badge, IconBadge, Skeleton } from '@/components/ui/primitives';
+import { Container, PageHeader, Card, Badge, EmptyState, IconBadge, Skeleton } from '@/components/ui/primitives';
+import { UnlinkedArt } from '@/components/brand/Illustrations';
 import { Button, buttonVariants, Spinner } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Field';
 
@@ -41,42 +43,67 @@ const humanise = (value: string) =>
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** With the time, for a Day Pass: the date alone leaves out whether it ends this morning or tonight. */
+const fmtDateTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
 const focusRing =
   'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
+/**
+ * One request to our own API. Throws a message that can be shown as it is,
+ * also when the connection drops or a gateway answers with an error page.
+ */
+async function request(path: string, init: RequestInit | undefined, failed: string): Promise<any> {
+  let res: Response;
+  try {
+    res = await fetch(path, { signal: AbortSignal.timeout(20_000), ...init });
+  } catch {
+    throw new Error(`${failed} Check your connection and try again.`);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error ?? `${failed} Please try again.`);
+  return data;
+}
+
 export default function BillingPage() {
-  const router = useRouter();
-  const { user, setUser, isLoggedIn } = useAuthStore();
+  const { ready } = useMemberGate();
+  const user = useAuthStore(s => s.user);
   const { toast } = useUIStore();
 
-  const [loading,    setLoading]    = useState(true);
   const [subscription, setSub]      = useState<Subscription | null>(null);
+  const [emailPrefs, setEmailPrefs] = useState<Record<string, boolean> | null>(null);
+  const [load, setLoad]             = useState<'loading' | 'ready' | 'failed'>('loading');
   const [cancelling, setCancelling] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
   const [deleting,   setDeleting]   = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
-  const [emailPrefs, setEmailPrefs] = useState<Record<string, boolean> | null>(null);
   const [savingPref, setSavingPref] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isLoggedIn()) { router.replace('/login?next=/profile/billing'); return; }
-    (async () => {
-      const [billRes, prefRes] = await Promise.all([
-        fetch('/api/profile/billing'),
-        fetch('/api/profile/email-prefs'),
+  const loadAll = useCallback(async () => {
+    try {
+      const [billing, prefs] = await Promise.all([
+        request('/api/profile/billing', undefined, 'Could not load your billing details.'),
+        request('/api/profile/email-prefs', undefined, 'Could not load your email choices.'),
       ]);
-      if (billRes.ok) {
-        const data = await billRes.json();
-        setSub(data.subscription);
-      }
-      if (prefRes.ok) {
-        const data = await prefRes.json();
-        setEmailPrefs(data.prefs);
-      }
-      setLoading(false);
-    })();
+      setSub(billing.subscription);
+      setEmailPrefs(prefs.prefs);
+      setLoad('ready');
+    } catch {
+      setLoad('failed');
+    }
   }, []);
+
+  useEffect(() => { if (ready) void loadAll(); }, [ready, loadAll]);
+
+  // Emails link to #emails here. That part of the page did not exist yet when
+  // the browser looked for it.
+  useEffect(() => {
+    if (load === 'ready' && window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [load]);
 
   async function togglePref(key: string, value: boolean) {
     if (!emailPrefs) return;
@@ -84,43 +111,39 @@ export default function BillingPage() {
     const prev = emailPrefs;
     // Optimistic update so the checkbox flips instantly; revert on error.
     setEmailPrefs({ ...emailPrefs, [key]: value });
-    const res = await fetch('/api/profile/email-prefs', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [key]: value }),
-    });
-    if (!res.ok) {
+    try {
+      await request('/api/profile/email-prefs', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value }),
+      }, 'Your choice was not saved.');
+    } catch (err: any) {
       setEmailPrefs(prev);
-      const data = await res.json().catch(() => ({}));
-      toast(data.error ?? 'Failed to update preference', 'error');
+      toast(err.message, 'error');
+    } finally {
+      setSavingPref(null);
     }
-    setSavingPref(null);
   }
 
   async function handleCancel() {
     setCancelling(true);
-    const res = await fetch('/api/profile/cancel-subscription', { method: 'POST' });
-    const data = await res.json();
-    setCancelling(false);
-    if (!res.ok) { toast(data.error ?? 'Cancellation failed', 'error'); return; }
-    setShowCancel(false);
-    setSub(s => s ? { ...s, status: 'cancelled' } : s);
-    // No setUser refresh here. Cancellation is "soft" — user keeps their
-    // current plan until plan_expires_at passes (cron flips them then).
-    // The previous version did
-    //   setUser({ ...user, ...(profile?.user ?? profile ?? {}) })
-    // which was broken: `profile.user` is undefined and `profile` is the
-    // /api/profile response shape `{ profile: {...} }`, so it spread the
-    // wrapper object instead of the profile fields. Removing the refresh
-    // entirely is correct because cancel doesn't change `user.plan` — the
-    // local subscription card already updated (setSub above) and the Header
-    // badge still shows the right plan until cron expiry.
-    toast(
-      data.access_until
-        ? `Cancelled. You keep access until ${fmtDate(data.access_until)}.`
-        : 'Subscription cancelled.',
-      'success', 6000
-    );
+    try {
+      const data = await request('/api/profile/cancel-subscription', { method: 'POST' }, 'Your subscription was not cancelled.');
+      setShowCancel(false);
+      // Cancelling is "soft": the plan stays until the end of the period, so
+      // user.plan (the header badge) does not change here.
+      setSub(s => s ? { ...s, status: 'cancelled' } : s);
+      toast(
+        data.access_until
+          ? `Cancelled. You keep access until ${fmtDate(data.access_until)}.`
+          : 'Subscription cancelled.',
+        'success', 6000,
+      );
+    } catch (err: any) {
+      toast(err.message, 'error', 6000);
+    } finally {
+      setCancelling(false);
+    }
   }
 
   async function handleDelete() {
@@ -129,30 +152,21 @@ export default function BillingPage() {
       return;
     }
     setDeleting(true);
-    const res = await fetch('/api/profile/delete-account', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ confirm: 'DELETE' }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setDeleting(false);
-      toast(data.error ?? 'Account deletion failed', 'error');
-      return;
-    }
-    // Wipe local state and redirect to home.
-    setUser(null);
     try {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('sb-') || k.startsWith('supabase') || k.startsWith('rj44')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch {}
-    window.location.replace('/?account=deleted');
+      await request('/api/profile/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'DELETE' }),
+        signal: AbortSignal.timeout(60_000), // it also deletes files and stops any Paystack subscription
+      }, 'We could not confirm that your account was deleted.');
+      await signOutAndLeave('/?account=deleted', { forgetDrafts: true });
+    } catch (err: any) {
+      toast(err.message, 'error', 8000);
+      setDeleting(false);
+    }
   }
 
-  if (loading) return (
+  if (!ready || load === 'loading') return (
     <Container size="narrow" className="py-6 sm:py-8 lg:py-10">
       <span className="sr-only" role="status">Loading billing…</span>
       <Skeleton className="h-5 w-32" />
@@ -160,6 +174,25 @@ export default function BillingPage() {
       <Skeleton className="mt-3 h-5 w-72 max-w-full" />
       <Skeleton className="mt-8 h-52 rounded-lg" />
       <Skeleton className="mt-5 h-72 rounded-lg" />
+    </Container>
+  );
+
+  if (load === 'failed') return (
+    <Container size="narrow" className="py-6 sm:py-8 lg:py-10">
+      <PageHeader title="Billing" />
+      <Card padding="none">
+        <EmptyState
+          headingLevel="h2"
+          art={<UnlinkedArt />}
+          title="Couldn’t load your billing details"
+          description="The server didn’t answer. Your plan has not changed."
+          actions={
+            <Button onClick={() => { setLoad('loading'); void loadAll(); }}>
+              <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
+            </Button>
+          }
+        />
+      </Card>
     </Container>
   );
 
@@ -211,7 +244,7 @@ export default function BillingPage() {
                 {subscription?.current_period_end && (
                   <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-3">
                     <Calendar className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
-                    {periodEndLabel} {fmtDate(subscription.current_period_end)}
+                    {periodEndLabel} {(isDayPass ? fmtDateTime : fmtDate)(subscription.current_period_end)}
                   </p>
                 )}
                 {user?.plan === 'free' && !subscription && (
@@ -243,7 +276,7 @@ export default function BillingPage() {
           <Card>
             <SectionTitle icon={<Clock />} title="Your Day Pass">
               {subscription.current_period_end
-                ? <>Your Day Pass ends on its own on {fmtDate(subscription.current_period_end)}. Nothing to cancel.</>
+                ? <>Your Day Pass ends on its own on {fmtDateTime(subscription.current_period_end)}. Nothing to cancel.</>
                 : <>Your Day Pass ends on its own 24 hours after purchase. Nothing to cancel.</>}
             </SectionTitle>
           </Card>

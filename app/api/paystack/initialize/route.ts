@@ -90,11 +90,15 @@ export async function POST(req: NextRequest) {
     // consume and any Paystack call, so a blocked attempt is free.
     const { data: currentProfile, error: profileError } = await supabase
       .from('profiles')
-      .select('role, plan, plan_expires_at')
+      .select('role, plan, plan_expires_at, suspended')
       .eq('id', user.id)
       .maybeSingle();
     if (profileError || !currentProfile) {
       return NextResponse.json({ error: 'We could not confirm your current plan. Please try again later.' }, { status: 503 });
+    }
+    // Don't take money for access a suspended member can't use.
+    if (currentProfile.suspended === true) {
+      return NextResponse.json({ error: 'Your account is suspended, so you can’t buy a plan. Contact support for help.' }, { status: 403 });
     }
     const currentTier = resolvePlan({
       role:          currentProfile?.role,
@@ -110,10 +114,11 @@ export async function POST(req: NextRequest) {
         .select('billing')
         .eq('user_id', user.id)
         .maybeSingle();
-      if (billingError || !sub?.billing) {
+      if (billingError) {
         return NextResponse.json({ error: 'We could not confirm your billing period. Please try again later.' }, { status: 503 });
       }
-      currentBilling = sub.billing;
+      // Pro given by an admin may have no row. That counts as monthly.
+      currentBilling = sub?.billing ?? null;
     }
     const decision = canPurchase({ tier: currentTier, billing: currentBilling }, plan);
     if (!decision.ok) {
