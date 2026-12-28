@@ -7,6 +7,7 @@ cropped and compressed; next/image serves AVIF/WebP at runtime. The brand mark
 on the laptop in work/engineering.jpg was retouched out. A file is named after
 a place only when its Pexels page says the photo was taken there.
 
+cities/ring holds closer crops of Lagos and London for the hero rings.
 cities/night holds the same cities after dark. Lit company signs and adverts
 were painted out of Lagos, Nairobi, Berlin, New York and Toronto. Lagos was
 taken at dusk and graded darker; the highlights in Cape Town were toned down.
@@ -42,8 +43,8 @@ outcomes: they must never be presented as members, customers or testimonials.
 | cities/kampala.jpg | https://www.pexels.com/photo/39554460/ | Pexels contributor |
 | cities/karachi.jpg | https://www.pexels.com/photo/34096455/ | Tahamie Farooqui |
 | cities/kigali.jpg | https://www.pexels.com/photo/31466702/ | Pexels contributor |
-| cities/lagos.jpg | https://www.pexels.com/photo/38784175/ | Pexels contributor |
-| cities/london.jpg | https://www.pexels.com/photo/34247839/ | Candid Flaneur |
+| cities/lagos.jpg | https://www.pexels.com/photo/39393241/ | Paul Uchechukwu |
+| cities/london.jpg | https://www.pexels.com/photo/18111270/ | Joaquin Carfagna |
 | cities/manila.jpg | https://www.pexels.com/photo/1098322/ | Pexels contributor |
 | cities/mauritius.jpg | https://www.pexels.com/photo/7425964/ | Pexels contributor |
 | cities/mexico-city.jpg | https://www.pexels.com/photo/13250781/ | Pexels contributor |
@@ -51,6 +52,8 @@ outcomes: they must never be presented as members, customers or testimonials.
 | cities/mumbai.jpg | https://www.pexels.com/photo/34979010/ | Pexels contributor |
 | cities/nairobi.jpg | https://www.pexels.com/photo/36964425/ | Pexels contributor |
 | cities/new-york.jpg | https://www.pexels.com/photo/11317196/ | Pexels contributor |
+| cities/ring/lagos.jpg | https://www.pexels.com/photo/39393241/ | Paul Uchechukwu |
+| cities/ring/london.jpg | https://www.pexels.com/photo/18111270/ | Joaquin Carfagna |
 | cities/san-francisco.jpg | https://www.pexels.com/photo/8673767/ | Pexels contributor |
 | cities/sao-paulo.jpg | https://www.pexels.com/photo/9434443/ | Pexels contributor |
 | cities/sidi-bou-said.jpg | https://www.pexels.com/photo/27599624/ | Pexels contributor |

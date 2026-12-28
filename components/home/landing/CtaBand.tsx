@@ -26,7 +26,7 @@ export function CtaBand() {
           <span className="block lg:inline">Change the job.</span>
         </h2>
         <p className="mt-4 max-w-[48ch] text-balance text-base leading-relaxed text-navy/85 sm:text-lg dark:text-white/85">
-          Create a free account to save roles, use the career tools and send {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.
+          Create a free account to save roles, use the career tools and send {FREE_TRIAL_APPLICATIONS}&nbsp;free applications in your first {FREE_TRIAL_DAYS} days.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/register" className={buttonVariants({ size: 'lg' })}>Create free account</Link>

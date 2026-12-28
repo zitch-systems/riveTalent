@@ -22,7 +22,7 @@ export function PlaceTime({ timeZone, place }: { timeZone: string; place?: strin
  * page, so a phone rarely fetches a photo only to replace it.
  */
 export function PlacePhoto({ photo, timeZone, renderedAt, className, ...image }: {
-  photo: PlaceScene & { position?: string };
+  photo: PlaceScene;
   /** Without one the photo keeps its own light. */
   timeZone?: string;
   renderedAt: number;

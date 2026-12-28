@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { jobPhoto, slicePhoto, type SliceKind } from '@/components/jobs/slice-photos';
+import { SUN_AT } from '@/components/home/landing/sun';
 import { cityTime } from '@/components/home/landing/time-fit';
 import { CATEGORIES, COUNTRIES, REGIONS, SKILLS, TIMEZONES } from '@/lib/seo-slices';
 import { CITIES, INDUSTRIES } from '@/lib/seo-extra';
@@ -22,10 +23,11 @@ describe('photos for the job listing pages', () => {
     expect(missing.map(m => m.slug)).toEqual([]);
   });
 
-  it('shows a clock only for zones the runtime knows', () => {
+  it('shows a clock only for zones the runtime knows, and knows the sun there', () => {
     const clocks = LISTS.flatMap(([kind, list]) => list.map(({ slug }) => slicePhoto(kind, slug)?.clock)).filter(c => !!c);
     expect(clocks.length).toBeGreaterThan(40);
     for (const clock of clocks) expect(cityTime(clock.timeZone, new Date('2026-12-28T12:00:00Z')).time).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(clocks.filter(c => !SUN_AT[c.timeZone]).map(c => c.timeZone)).toEqual([]);
   });
 
   it('reads the time in the named place', () => {

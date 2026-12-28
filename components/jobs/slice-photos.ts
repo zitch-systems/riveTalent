@@ -4,8 +4,6 @@
 import { CITIES as LANDING_CITIES, cityScene, type PlaceScene } from '@/components/home/landing/cities';
 
 export interface SlicePhoto extends PlaceScene {
-  /** An object-position class, where the centre is not the subject. */
-  position?: string;
   /** Places only: whose clock to show, and how the sentence names it. */
   clock?: { timeZone: string; place: string };
 }

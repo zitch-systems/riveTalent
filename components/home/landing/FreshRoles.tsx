@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Lock, MapPin } from 'lucide-react';
 import { Container } from '@/components/ui/primitives';
+import { capitalize } from '@/lib/utils';
 import { type LandingJob, payLabel, ageLabel, workplaceLabel } from '@/components/home/deep-ocean/helpers';
 
 // Freshest roles from the shared landing fetch (featured first). A swipe row
@@ -38,10 +39,6 @@ export function FreshRoles({ jobs, totalRoles = 0 }: { jobs: LandingJob[]; total
   );
 }
 
-function titleCase(s: string) {
-  return s.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
-}
-
 function RoleCard({ job }: { job: LandingJob }) {
   const pay = payLabel(job);
   return (
@@ -64,7 +61,7 @@ function RoleCard({ job }: { job: LandingJob }) {
         <div className="mt-auto pt-5">
           {pay ? <p className="text-md font-bold tracking-[-0.01em] text-ink">{pay}</p> : <p className="text-[15px] text-ink-4">Pay not published</p>}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-4">
-            <span>{titleCase(job.type)}</span>
+            <span>{capitalize(job.type)}</span>
             {job.relocationSupported && <span className="font-medium text-success-ink">Relocation offered</span>}
             <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Employer name with Pro</span>
           </p>

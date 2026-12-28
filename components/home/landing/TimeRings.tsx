@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { PlacePhoto } from '@/components/jobs/PlaceClock';
 import { cn } from '@/lib/utils';
-import { CITIES, DEFAULT_HERE, DEFAULT_THERE, REGIONS, cityForTimeZone, cityScene, findCity, type City } from './cities';
+import { CITIES, DEFAULT_HERE, DEFAULT_THERE, REGIONS, cityForTimeZone, findCity, ringScene, type City } from './cities';
 import { cityTime, hoursLabel, ringDistance, timeFit } from './time-fit';
 import { useMinute } from './useMinute';
 
@@ -87,7 +87,7 @@ function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; 
   return (
     <div className={cn('rt-window', side === 'left' ? 'rt-left' : 'rt-right')}>
       <PlacePhoto
-        photo={cityScene(city)}
+        photo={ringScene(city)}
         timeZone={city.timeZone}
         renderedAt={renderedAt}
         loading="eager"
@@ -95,6 +95,8 @@ function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; 
         sizes="(min-width: 1024px) 352px, (min-width: 768px) 304px, 57vw"
         className="animate-fade-in"
       />
+      {/* What keeps the white clock readable: blue sky by day, shadow by night. */}
+      <div className="rt-sky" style={{ '--sky': city.sky } as CSSProperties} />
       <div className={cn('rt-shade', side === 'left' ? 'rt-shade-left' : 'rt-shade-right')} />
       {children}
     </div>

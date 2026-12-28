@@ -308,7 +308,7 @@
     --rt-stroke: calc(var(--rt-size) * 0.062);
     position: relative; width: var(--rt-size); height: var(--rt-size); margin-inline: auto;
   }
-  .rt-window, .rt-ring, .rt-lens, .rt-night, .rt-shade { position: absolute; inset: 0; }
+  .rt-window, .rt-ring, .rt-lens, .rt-night, .rt-sky, .rt-shade { position: absolute; inset: 0; }
   .rt-window, .rt-ring, .rt-lens { border-radius: 50%; transition: transform .7s var(--ease-out); }
   .rt-window { overflow: hidden; }
   .rt-left { transform: translateX(calc(var(--d) * -50%)); animation: rtLinkLeft 1s var(--ease-out) backwards; }
@@ -322,8 +322,19 @@
     animation: rtLinkLens 1s var(--ease-out) backwards;
   }
   .rt-night { background: linear-gradient(to bottom, #22357e, #3a4c96 46%, #8c6a93 78%, #d08a6c); mix-blend-mode: multiply; transition: opacity .7s; }
+  /* Behind the clock by day: a blue multiplied into the photo. Bright sky and
+     cloud turn blue while buildings keep their detail, and no photo can come
+     out lighter than the blue itself. Deepest behind the small am/pm line,
+     gone by the rooftops. */
+  .rt-sky {
+    background: linear-gradient(to bottom, rgb(98 154 226), rgb(92 147 220) 30%, rgb(80 134 211) 45%, rgb(60 112 197) 52%, rgb(62 114 198) 59%, #fff 90%);
+    mix-blend-mode: multiply; opacity: var(--sky); transition: opacity .7s;
+  }
+  /* And by night: a shadow on the clock's side only, so the lights stay lit. */
+  .rt-shade { opacity: 0; transition: opacity .7s; }
   .rt-shade-left { background: radial-gradient(circle at 26% 44%, rgb(7 14 28 / .72), rgb(7 14 28 / 0) 47%); }
   .rt-shade-right { background: radial-gradient(circle at 74% 44%, rgb(7 14 28 / .72), rgb(7 14 28 / 0) 47%); }
+  .rt-window [data-light="night"] ~ .rt-sky { opacity: 0; }
   .rt-window [data-light="night"] ~ .rt-shade { opacity: .9; }
   .rt-clock, .rt-lens-label {
     position: absolute; top: 44%; transform: translate(-50%, -50%);

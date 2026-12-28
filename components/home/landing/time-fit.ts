@@ -1,6 +1,7 @@
 // Time zone arithmetic for the hero rings: how much of a 9-to-5 two cities
 // share, and what the team's working day looks like on the visitor's clock.
 // Pure functions, so the server and the browser agree on the first render.
+import { darkness } from './sun';
 
 const HOUR = 60;
 const DAY = 24 * HOUR;
@@ -76,13 +77,15 @@ export function ringDistance(shared: number): number {
   return Number((farthest - (shared / WORKDAY) * (farthest - closest)).toFixed(4));
 }
 
-/** The time in a city, split so the numerals can be set large. */
+/** The time in a city, split so the numerals can be set large, and how dark it is there from 0 to 1. */
 export function cityTime(timeZone: string, at: Date): { time: string; period: 'am' | 'pm'; night: number } {
   const { hour, minute } = wallClock(timeZone, at);
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   const t = hour + minute / 60;
-  // 0 in full daylight, 1 at night, with an hour and a half of dawn and dusk.
-  const night = t < 5.5 || t >= 19.5 ? 1 : t < 7 ? (7 - t) / 1.5 : t >= 18 ? (t - 18) / 1.5 : 0;
+  // Without a sun to go by: dark from 7:30 pm to 5:30 am, with an hour and a
+  // half of dusk and dawn.
+  const byTheClock = t < 5.5 || t >= 19.5 ? 1 : t < 7 ? (7 - t) / 1.5 : t >= 18 ? (t - 18) / 1.5 : 0;
+  const night = darkness(timeZone, at) ?? byTheClock;
   return { time: `${h12}:${String(minute).padStart(2, '0')}`, period: hour < 12 ? 'am' : 'pm', night: Number(night.toFixed(2)) };
 }
 

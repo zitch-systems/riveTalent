@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { CITIES, cityForTimeZone, cityScene, findCity } from '@/components/home/landing/cities';
+import { CITIES, cityForTimeZone, cityScene, findCity, ringScene } from '@/components/home/landing/cities';
+import { SUN_AT, darkness, sunHeight } from '@/components/home/landing/sun';
 import { cityTime, clockLabel, hoursLabel, lightNow, ringDistance, timeFit, utcOffset, WORKDAY } from '@/components/home/landing/time-fit';
 import { findCountry, findRegion } from '@/lib/seo-slices';
 
@@ -52,6 +53,34 @@ describe('time zone arithmetic for the hero rings', () => {
   });
 });
 
+describe('how dark it is in a city', () => {
+  const height = (zone: string, iso: string) => sunHeight(...SUN_AT[zone], new Date(iso));
+
+  it('puts the sun on the horizon at sunrise and sunset', () => {
+    // Known sunrises and sunsets, to within a few minutes.
+    for (const [zone, iso] of [
+      ['Europe/London', '2026-12-28T08:06:00Z'], ['Europe/London', '2026-12-28T15:58:00Z'],
+      ['Europe/London', '2026-06-21T03:43:00Z'], ['Europe/London', '2026-06-21T20:21:00Z'],
+      ['Africa/Lagos', '2026-12-28T17:40:00Z'], ['America/New_York', '2026-12-28T21:35:00Z'],
+    ]) expect(Math.abs(height(zone, iso)), `${zone} ${iso}`).toBeLessThan(1.6);
+  });
+
+  it('follows the season, not only the clock', () => {
+    const at5 = { winter: new Date('2026-12-28T17:20:00Z'), summer: new Date('2026-06-21T16:20:00Z') };
+    expect(cityTime('Europe/London', at5.winter)).toEqual({ time: '5:20', period: 'pm', night: 1 });
+    expect(cityTime('Europe/London', at5.summer)).toEqual({ time: '5:20', period: 'pm', night: 0 });
+    // Near the equator it is still light at the same moment, an hour later on the clock.
+    expect(cityTime('Africa/Lagos', at5.winter).time).toBe('6:20');
+    expect(cityTime('Africa/Lagos', at5.winter).night).toBeLessThan(0.1);
+  });
+
+  it('knows the sun for every city, and falls back to the clock elsewhere', () => {
+    for (const city of CITIES) expect(SUN_AT[city.timeZone], city.slug).toBeDefined();
+    expect(darkness('Pacific/Auckland', WINTER)).toBeUndefined();
+    expect(cityTime('Pacific/Auckland', WINTER)).toMatchObject({ time: '4:04', period: 'am', night: 1 });
+  });
+});
+
 describe('day and night photos', () => {
   it('dims the day photo through the evening, then shows the night one', () => {
     expect(lightNow(0, true)).toEqual({ afterDark: false, dusk: 0 });
@@ -64,16 +93,18 @@ describe('day and night photos', () => {
     expect(lightNow(1, false)).toEqual({ afterDark: false, dusk: 0.72 });
   });
 
-  it('has no night photo that is missing or unused', () => {
+  it('has no night or hero photo that is missing or unused', () => {
     const listed = CITIES.flatMap(c => cityScene(c).night ? [`${c.slug}.jpg`] : []);
     expect(readdirSync(join(process.cwd(), 'public/images/cities/night')).sort()).toEqual(listed.sort());
+    const rings = CITIES.flatMap(c => c.ring ? [`${c.slug}.jpg`] : []);
+    expect(readdirSync(join(process.cwd(), 'public/images/cities/ring')).sort()).toEqual(rings.sort());
   });
 });
 
 describe('hero cities', () => {
   it('have a photo and a listing page that exists', () => {
     for (const city of CITIES) {
-      expect(existsSync(join(process.cwd(), 'public', cityScene(city).src)), city.slug).toBe(true);
+      for (const { src } of [cityScene(city), ringScene(city)]) expect(existsSync(join(process.cwd(), 'public', src)), src).toBe(true);
       const [, , kind, slug] = city.jobs.href.split('/');
       expect(kind === 'country' ? findCountry(slug) : findRegion(slug), city.jobs.href).toBeTruthy();
     }

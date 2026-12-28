@@ -187,6 +187,7 @@ Real photos of real places are the main visual element. They live in
 | Folder | What | Used by |
 | --- | --- | --- |
 | `cities/` | One photo per city, by day | Hero rings, country wall, country, city and timezone pages, job pages |
+| `cities/ring/` | Closer day crops of Lagos and London, with open sky behind the clock | Hero rings only |
 | `cities/night/` | The same cities after dark | The same places, when it is night there |
 | `scenes/` | Workplaces, buildings and views | Page headers, closing scenes, sign-in, status screens |
 | `work/` | One desk or room per job category | Category wall, category pages, job pages |
@@ -207,12 +208,15 @@ Real photos of real places are the main visual element. They live in
 
 **Day and night**
 
-A photo of a place follows the clock there. `lightNow()` in
-`components/home/landing/time-fit.ts` turns the hour into one of three states:
-the day photo, the day photo dimmed for dusk, or the night photo. The server
-picks one with `renderTime()` and the browser corrects it, so a phone rarely
-downloads both. Fifteen of the cities have a night photo (`night` in
-`components/home/landing/cities.ts`); the rest stay on the dimmed day photo.
+A photo of a place follows the sun there, not the clock: at 5 pm in December
+London is dark while Lagos, at 6 pm, is still light. `sun.ts` in
+`components/home/landing/` works out the height of the sun from the place and
+the date, and `lightNow()` in `time-fit.ts` turns it into one of three states:
+the day photo, the day photo dimmed for dusk, or the night photo, which takes
+over shortly after sunset. The server picks one with `renderTime()` and the
+browser corrects it, so a phone rarely downloads both. Fifteen of the cities
+have a night photo (`night` in `cities.ts`); the rest stay on the dimmed day
+photo. A place in a new time zone needs a row in `SUN_AT`.
 
 **Text on photos**
 
@@ -225,6 +229,11 @@ downloads both. Fifteen of the cities have a night photo (`night` in
   it onto a bright sky.
 - Automatic checkers skip text on images, so measure it: 4.5:1 for text, 3:1
   for large text, from 320px up, and for places at dawn, midday and night.
+- The hero clock is the exception. By day a blue is multiplied into the photo
+  (`.rt-sky`), so sky and cloud turn blue and buildings keep their detail. Each
+  city sets how much it needs (`sky` in `cities.ts`): after changing a photo,
+  raise it until the small am/pm line reaches 4.5:1 on both sides. By night a
+  soft shadow does the same job (`.rt-shade`).
 - On phones the title sits on the photo and longer copy moves below it.
 
 **Technical**
@@ -240,7 +249,8 @@ downloads both. Fifteen of the cities have a night photo (`night` in
 ## 9. Illustration
 
 `components/brand/Illustrations.tsx` provides ring-motif spot illustrations
-for empty and error states inside a page: `SearchArt`, `UnlinkedArt`, `SavedArt`, `ApplicationsArt`, `DocumentArt`, `InterviewArt`, `AlertsArt`.
+for empty and error states inside a page: `SearchArt`, `UnlinkedArt`,
+`SavedArt`, `ApplicationsArt`, `DocumentArt`, `InterviewArt`, `AlertsArt`.
 They use theme tokens, so they adapt to dark mode. Use one per state, at
 120–160px wide. Full-page states (404, closed role, crash) use a photo through
 `StatusScreen`.
