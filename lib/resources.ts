@@ -24,7 +24,7 @@ export const ARTICLES: Article[] = [
       { heading: 'What makes you stand out', body: 'Three things move the needle: (1) a working portfolio or GitHub profile that shows shipped work, not just listed skills, (2) clear written English in your CV and cover letter, (3) a one-paragraph summary at the top of your CV that says exactly what role you want and why you’re a good fit. Recruiters skim — make their job easy.' },
       { heading: 'Timezone strategy', body: 'WAT (UTC+1) overlaps with London mornings (UTC+0/+1) and German afternoons. EAT (UTC+3) overlaps with London afternoons. Both can hit US East Coast morning hours (UTC-5) for 2–3 productive hours. Be specific in your application: "I can do 9am–1pm EST daily" is more persuasive than "flexible hours."' },
       { heading: 'How to get paid', body: 'Wise (TransferWise), Geegpay, Grey, Chipper Cash, and Payoneer are the standard rails for receiving USD/GBP/EUR into Nigerian, Kenyan, or South African accounts. For salaried roles, Deel and Remote.com handle payroll, contracts, and benefits — you just give them your local bank details.' },
-      { heading: 'Your first 30 days', body: '1) Pick one role you want (e.g. "frontend engineer"). 2) Update your CV to that role specifically. 3) Apply to 5 roles per day for 14 days from RemoteJobs44 with a Day Pass. 4) Iterate on what gets responses. Most people fail because they apply to one role per week with a generic CV.' },
+      { heading: 'Your first 30 days', body: '1) Pick one role you want (e.g. "frontend engineer"). 2) Update your CV to that role specifically. 3) Apply to 5 roles per day for 14 days from RiveTalent AI (Pro, or a Day Pass on the days you apply). 4) Iterate on what gets responses. Most people fail because they apply to one role per week with a generic CV.' },
     ],
   },
   {
@@ -48,7 +48,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { heading: 'CV builder & ATS check', body: 'FlowCV (free) and Resume.io (limited free) generate clean, ATS-friendly CVs. JobScan (3 free scans/mo) tells you which keywords from a job description are missing from your CV — fixing those alone usually doubles response rate.' },
       { heading: 'Cold email', body: 'Hunter.io (25 free searches/mo) finds verified emails by company domain. Lemlist and Mailshake have free trials. For one-off outreach, just use Gmail with a clear subject line and a 4-line message — over-engineered "sequences" backfire.' },
-      { heading: 'Job alerts & aggregators', body: 'RemoteJobs44 (us, free to browse), Remotive, Jobicy, Working Nomads, and Himalayas cover most of the global remote-first market. LinkedIn’s "Remote" filter is still very useful for senior roles.' },
+      { heading: 'Job alerts & aggregators', body: 'RiveTalent AI (us, free to browse), Remotive, Jobicy, Working Nomads, and Himalayas cover most of the global remote-first market. LinkedIn’s "Remote" filter is still very useful for senior roles.' },
       { heading: 'Payments', body: 'Wise, Grey, Geegpay, Chipper Cash, and Payoneer for receiving USD/GBP/EUR. For salaried roles, Deel and Remote handle full payroll. Bitnob and Yellow Card are useful as on/off-ramps if you hold crypto.' },
       { heading: 'Productivity', body: 'Notion (free) for tracking applications and prep. Loom (free) for async video answers in interviews — many remote-first companies prefer this over live calls. Cron.com for global timezone coordination.' },
     ],
@@ -100,7 +100,7 @@ export const ARTICLES: Article[] = [
       { heading: 'The Kenya advantage', body: 'EAT (UTC+3) overlaps with London afternoons and EU mornings, plus a productive 2 hours with US East Coast mornings. English-first market, strong M-Pesa rails, growing tech ecosystem (Twiga, Cellulant, Sendy).' },
       { heading: 'Hot categories', body: 'Engineering, data analytics, customer success, fintech-adjacent roles. Many global fintechs (Stripe, Mercury, Plaid-equivalents) hire Kenyan developers for African market expertise.' },
       { heading: 'Pay benchmarks', body: 'Junior dev: KES 80k–250k/mo. Mid: 250k–700k/mo. Senior: 700k–1.8M+/mo. USD-denominated roles typically pay 2× equivalent Kenyan salary.' },
-      { heading: 'Tools that work', body: 'Wise + M-Pesa for receiving and using USD locally. Deel/Remote for salaried roles. Apply through RemoteJobs44, Brighter Monday, and direct YC company listings.' },
+      { heading: 'Tools that work', body: 'Wise + M-Pesa for receiving and using USD locally. Deel/Remote for salaried roles. Apply through RiveTalent AI, Brighter Monday, and direct YC company listings.' },
     ],
   },
   {
@@ -136,7 +136,7 @@ export const ARTICLES: Article[] = [
       { heading: 'Red flags', body: 'Asks you to pay anything (training, equipment, "certification") — always a scam. Hiring without an interview. Pays via gift cards or crypto only. Job ad has no company name or links to a Gmail address. Pressure to start "today."' },
       { heading: 'Quick verification checks', body: 'Search the company name + "Glassdoor" and + "LinkedIn". Real companies have profiles. Check their domain on a WHOIS — newly registered domains are suspect. Match the recruiter name against LinkedIn — fake recruiters often have empty profiles.' },
       { heading: 'Equipment scams', body: 'Common pattern: company "hires" you, mails a check to buy a laptop from "their preferred vendor", check bounces after you’ve sent money. Never accept a payment before you’ve started work. Real companies ship equipment themselves.' },
-      { heading: 'Aggregator hygiene', body: 'On RemoteJobs44, every paid-Day-Pass apply link is to a real company application page or apply email. We pull from public APIs (Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas) and direct ATS feeds. If a posting looks off, the apply link will tell you — real companies use Greenhouse, Lever, Ashby, or Workable URLs.' },
+      { heading: 'Aggregator hygiene', body: 'On RiveTalent AI, apply links (unlocked with a Day Pass or Pro) take you to the original posting: the company’s application page, its apply email, or the job feed we found it on. We pull from public APIs (Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas) and direct ATS feeds. If a posting looks off, the apply link will tell you — real companies use Greenhouse, Lever, Ashby, or Workable URLs.' },
     ],
   },
   {
@@ -235,7 +235,7 @@ export const ARTICLES: Article[] = [
       { heading: 'Month 3: React + TypeScript', body: 'React fundamentals, hooks, context, simple state. TypeScript basics: types, generics, narrowing. Build a CRUD app with React Query and a real API (Supabase free tier). Ship it.' },
       { heading: 'Month 4: Next.js + Tailwind', body: 'App router, server components, server actions. Tailwind for everything. Build a mini "Hacker News" or "Indiehackers" clone. Deploy to Vercel. This is also when you start contributing to one open-source Next.js project.' },
       { heading: 'Month 5: Performance, testing, accessibility', body: 'Lighthouse 95+, basic React Testing Library, ARIA. These are the things that separate "knows React" from "can ship to production". Add tests to your earlier project. Refactor it for performance.' },
-      { heading: 'Month 6: Apply', body: 'Polish portfolio. Apply to 5 remote roles per day for 30 days from RemoteJobs44 with a Day Pass. Track what gets responses. Iterate. The act of applying is itself the last 5% of training.' },
+      { heading: 'Month 6: Apply', body: 'Polish portfolio. Apply to 5 remote roles per day for 30 days from RiveTalent AI (Pro, or a Day Pass on the days you apply). Track what gets responses. Iterate. The act of applying is itself the last 5% of training.' },
     ],
   },
   {
@@ -296,7 +296,7 @@ export const ARTICLES: Article[] = [
       { heading: 'What a CSM actually does', body: 'You\'re a customer’s assigned point of contact after sale. You drive adoption, do quarterly business reviews, handle escalations, and (most importantly) prevent churn. Metric: net revenue retention.' },
       { heading: 'Why it’s accessible', body: 'Most CSM job descriptions list "3+ years in a customer-facing role" — that includes support, account management, even teaching. If you have strong written English and product instincts, the bar is lower than engineering.' },
       { heading: 'Tools to learn', body: 'Gainsight, ChurnZero, HubSpot, Intercom, Notion. Most of these have free trials. Sit through 1–2 hours of YouTube tutorials per tool until you can talk about them confidently in interviews.' },
-      { heading: 'Where to apply', body: 'Mid-stage B2B SaaS startups ($5M–$50M ARR) hire most aggressively. Browse RemoteJobs44 with category=operations or search "customer success" — there are dozens of openings most weeks.' },
+      { heading: 'Where to apply', body: 'Mid-stage B2B SaaS startups ($5M–$50M ARR) hire most aggressively. Browse RiveTalent AI and search "customer success" — new openings come in as the job feeds refresh, so check back regularly.' },
     ],
   },
   {
@@ -342,7 +342,7 @@ export const ARTICLES: Article[] = [
     description: 'Where to find real, paid remote internships — and the application strategy that gets shortlisted.',
     category: 'getting-started', readMinutes: 5, updated: _U,
     sections: [
-      { heading: 'Where the openings are', body: 'YC startups (most have summer/winter cohorts), Toptal Academy, Andela Learning, Outreachy (paid OSS internships), Major League Hacking, RemoteJobs44 filtered by level=entry. LinkedIn’s "Internships" filter works if you set location to "Remote".' },
+      { heading: 'Where the openings are', body: 'YC startups (most have summer/winter cohorts), Toptal Academy, Andela Learning, Outreachy (paid OSS internships), Major League Hacking, RiveTalent AI filtered to entry-level roles. LinkedIn’s "Internships" filter works if you set location to "Remote".' },
       { heading: 'What to apply with', body: 'A 1-page CV (even if it feels light). A GitHub with 3 projects. A 200-word cover letter that doesn’t say "I’m a fast learner". Mention your timezone clearly.' },
       { heading: 'Compensation expectations', body: 'Paid remote internships from US/EU startups: $1k–$3k/mo. Outreachy: $7k stipend. Free internships exist but rarely lead to full-time offers — prioritize paid ones even if pay is low.' },
       { heading: 'Conversion to full-time', body: 'Show up on time every day. Ask before asking again. Write end-of-week summaries unprompted. Most full-time offers from internships go to the person who needed the least handholding.' },

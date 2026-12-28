@@ -2,8 +2,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Banknote, TrendingUp } from 'lucide-react';
+import { ArrowRight, Banknote, TrendingUp, Info } from 'lucide-react';
 import { SALARY_ROLES } from '@/lib/seo-extra';
+import { PLAN_PRICE } from '@/lib/plan-display';
+import { Badge, Card, Container, IconBadge } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
+import { cn } from '@/lib/utils';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -58,77 +64,115 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
     skills: r.skills.join(', '),
   };
 
+  // Scale for the range bars: every band is drawn against the role's top USD figure.
+  const scaleMax = Math.max(...r.bands.map(b => b.usdHigh));
+  const jobsHref = `/jobs?q=${encodeURIComponent(r.role)}`;
+
   return (
-    <div className="max-w-[860px] mx-auto px-5 py-10">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
-      <Link href="/salary-guide" className="inline-flex items-center gap-2 text-sm text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to salary guide
-      </Link>
+      <MarketingHero
+        narrow
+        size="md"
+        back={{ href: '/salary-guide', label: 'Back to salary guide' }}
+        pill="2026 salary benchmark"
+        pillIcon={<TrendingUp />}
+        title={`Remote ${r.role} salary`}
+        lead={r.blurb}
+      >
+        <dl className="mt-8 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-line bg-surface/90 p-4 shadow-xs backdrop-blur">
+            <dt className="text-xs font-semibold text-ink-4">USD / year, all levels</dt>
+            <dd className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-ink tabular">
+              {fmtUSD(r.bands[0].usdLow)} – {fmtUSD(r.bands[r.bands.length-1].usdHigh)}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-line bg-surface/90 p-4 shadow-xs backdrop-blur">
+            <dt className="text-xs font-semibold text-ink-4">NGN / year, all levels</dt>
+            <dd className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-ink tabular">
+              {fmtNGN(r.bands[0].nairaLow)} – {fmtNGN(r.bands[r.bands.length-1].nairaHigh)}
+            </dd>
+          </div>
+        </dl>
+      </MarketingHero>
 
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-        <TrendingUp className="w-3.5 h-3.5" /> 2026 Salary Benchmark
-      </div>
-      <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-        Remote {r.role} Salary
-      </h1>
-      <p className="text-stone-500 dark:text-stone-400 mt-3 leading-relaxed">{r.blurb}</p>
+      <Container size="narrow" className="space-y-6 pb-16 sm:pb-24">
+        {/* Salary table */}
+        <Card padding="none" className="overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
+            <IconBadge tone="primary" size="sm"><Banknote /></IconBadge>
+            <h2 className="text-[17px] font-bold tracking-[-0.015em] text-ink">Salary bands by level</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-surface-2">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.12em] text-ink-4 sm:px-6">Level</th>
+                  <th scope="col" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.12em] text-ink-4 sm:px-6">USD<span className="sm:hidden"> · NGN</span> / year</th>
+                  <th scope="col" className="hidden px-6 py-3 text-left text-xs font-bold uppercase tracking-[0.12em] text-ink-4 sm:table-cell">NGN / year</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {r.bands.map(b => (
+                  <tr key={b.level}>
+                    <th scope="row" className="px-4 py-4 text-left font-bold text-ink sm:px-6">{b.level}</th>
+                    <td className="px-4 py-4 sm:px-6">
+                      <span className="block font-semibold text-ink-2 tabular">{fmtUSD(b.usdLow)} – {fmtUSD(b.usdHigh)}</span>
+                      <span className="mt-0.5 block text-[13px] font-medium text-ink-3 tabular sm:hidden">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</span>
+                      <span aria-hidden="true" className="relative mt-2 block h-1.5 w-full max-w-[180px] rounded-full bg-surface-3">
+                        <span
+                          className="absolute inset-y-0 rounded-full bg-gradient-to-r from-primary to-accent"
+                          style={{ left: `${(b.usdLow / scaleMax) * 100}%`, width: `${((b.usdHigh - b.usdLow) / scaleMax) * 100}%` }}
+                        />
+                      </span>
+                    </td>
+                    <td className="hidden px-6 py-4 font-semibold text-ink-2 tabular sm:table-cell">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
 
-      {/* Salary table */}
-      <div className="card overflow-hidden mt-6">
-        <table className="w-full text-sm">
-          <thead className="bg-stone-50 dark:bg-night-900 border-b border-stone-100 dark:border-night-700">
-            <tr>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Level</th>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">USD / year</th>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">NGN / year</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-night-700">
-            {r.bands.map(b => (
-              <tr key={b.level}>
-                <td className="p-4 font-bold text-stone-900 dark:text-stone-100">{b.level}</td>
-                <td className="p-4 text-stone-700 dark:text-stone-300">{fmtUSD(b.usdLow)} – {fmtUSD(b.usdHigh)}</td>
-                <td className="p-4 text-stone-700 dark:text-stone-300">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</td>
-              </tr>
+        {/* Skills */}
+        <Card padding="lg">
+          <h2 className="text-[17px] font-bold tracking-[-0.015em] text-ink">Skills employers actually pay for</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {r.skills.map(s => (
+              <li key={s}>
+                <Badge tone="neutral" className="h-8 px-3 text-[13px]">{s}</Badge>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </Card>
 
-      {/* Skills */}
-      <div className="card p-5 mt-5">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
-          <Banknote className="w-4 h-4 text-brand-600" /> Skills employers actually pay for
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {r.skills.map(s => (
-            <span key={s} className="px-3 py-1.5 rounded-full bg-stone-100 dark:bg-night-850 text-stone-700 dark:text-stone-300 text-xs font-semibold">
-              {s}
-            </span>
-          ))}
-        </div>
-      </div>
+        {/* Methodology */}
+        <Card variant="inset" padding="lg" className="flex gap-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-ink-4" aria-hidden="true" />
+          <div>
+            <h2 className="text-[15px] font-bold text-ink">About these ranges</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-3">
+              These are indicative ranges for fully-remote roles, not live data from listings. Pay varies with the employer, where they hire and the type of contract, so always check the pay published on each listing. NGN figures convert the USD bands at a reference rate of ₦1,500 to $1. Senior bands assume 5+ years’ experience and fully-remote contracts with US, UK or EU companies.
+            </p>
+          </div>
+        </Card>
+      </Container>
 
-      {/* Methodology */}
-      <div className="card p-5 mt-5">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2">How we calculate these ranges</h2>
-        <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed">
-          USD bands are taken from active fully-remote listings on RemoteJobs44 cross-referenced with public Glassdoor and Levels.fyi data. NGN equivalents use a ~1500 NGN/USD reference rate. Senior bands assume 5+ years experience and fully-remote contracts with US, UK, or EU companies. Local-only roles paid in NGN typically pay 30–60% less.
-        </p>
-      </div>
-
-      {/* CTA */}
-      <div className="card p-6 mt-5 bg-brand-50/40 dark:bg-brand-900/10 border-brand-200 dark:border-brand-800">
-        <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-2">See live {r.role} listings</h2>
-        <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
-          70,000+ remote jobs on RemoteJobs44 — filter by role, level, and country. Day Pass from ₦500.
-        </p>
-        <Link href={`/jobs?q=${encodeURIComponent(r.role)}`}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-          Browse {r.role} jobs
-        </Link>
-      </div>
-    </div>
+      <MarketingCta
+        title={`See live ${r.role} listings`}
+        description={`Remote jobs on RiveTalent AI — filter by role, level, and country. Day Pass from ${PLAN_PRICE.dayPass}.`}
+        actions={
+          <>
+            <Link href={jobsHref} className={cn(buttonVariants({ variant: 'primary', size: 'xl' }), 'h-auto min-h-[56px] whitespace-normal py-3 text-center')}>
+              Browse {r.role} jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/salary-guide" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
+              All salary benchmarks
+            </Link>
+          </>
+        }
+      />
+    </>
   );
 }

@@ -3,8 +3,11 @@
 //
 // Form-only client island. The page shell (heading, description,
 // "email us directly" footer) is now server-rendered.
-import { useState } from 'react';
-import { Mail, MessageSquare, User, Send, CheckCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Card, IconBadge, InlineAlert } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { Field, Input, Textarea } from '@/components/ui/Field';
 
 export function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -14,6 +17,20 @@ export function ContactForm() {
   // never see or focus it; naive bots that auto-fill every form input
   // will populate it. Same pattern as /register.
   const [website, setWebsite] = useState('');
+
+  // The success card and the form replace each other, which would drop focus
+  // to <body>. Move it to the success heading after a send, and back to the
+  // first field when the person chooses to send another message.
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const refocusForm = useRef(false);
+  useEffect(() => {
+    if (status === 'success') {
+      successHeadingRef.current?.focus();
+    } else if (status === 'idle' && refocusForm.current) {
+      refocusForm.current = false;
+      document.getElementById('contact-name')?.focus();
+    }
+  }, [status]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -53,26 +70,31 @@ export function ContactForm() {
 
   if (status === 'success') {
     return (
-      <div className="card p-8 text-center">
-        <div className="w-14 h-14 bg-brand-50 dark:bg-brand-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle className="w-7 h-7 text-brand-600 dark:text-brand-400" />
-        </div>
-        <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Message sent!</h2>
-        <p className="text-stone-500 dark:text-stone-400 mb-6">
+      <Card padding="lg" className="flex flex-col items-center py-12 text-center sm:py-16" role="status">
+        <IconBadge tone="success" size="lg" className="h-14 w-14 rounded-full"><CheckCircle2 /></IconBadge>
+        <h2 ref={successHeadingRef} tabIndex={-1} className="mt-5 text-xl font-extrabold tracking-[-0.02em] text-ink">Message sent!</h2>
+        <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-ink-3">
           Thanks for reaching out. We&rsquo;ll get back to you soon.
         </p>
-        <button
-          onClick={() => setStatus('idle')}
-          className="px-5 py-2.5 border border-brand-600 dark:border-brand-500 text-brand-700 dark:text-brand-400 font-semibold rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors text-sm"
+        <Button
+          variant="secondary"
+          size="md"
+          className="mt-7"
+          onClick={() => {
+            refocusForm.current = true;
+            setStatus('idle');
+          }}
         >
           Send another message
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
   }
 
+  const sending = status === 'sending';
+
   return (
-    <form onSubmit={handleSubmit} className="card p-6 space-y-5">
+    <Card as="form" padding="lg" onSubmit={handleSubmit} className="relative space-y-5">
       {/* Honeypot — off-screen, aria-hidden, tabIndex=-1. Real users
           never see or focus this; auto-fillers fill any
           <input name="website"> they encounter. */}
@@ -88,82 +110,68 @@ export function ContactForm() {
           />
         </label>
       </div>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="contact-name" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-            <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Name</span>
-          </label>
-          <input
+
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+        <Field id="contact-name" label="Name">
+          <Input
             id="contact-name"
             type="text" name="name" value={form.name} onChange={handleChange} required
-            className="input w-full" placeholder="Your name"
-            disabled={status === 'sending'}
+            placeholder="Your name"
+            disabled={sending}
           />
-        </div>
-        <div>
-          <label htmlFor="contact-email" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-            <span className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Email</span>
-          </label>
-          <input
+        </Field>
+        <Field id="contact-email" label="Email">
+          <Input
             id="contact-email"
             type="email" name="email" value={form.email} onChange={handleChange} required
-            className="input w-full" placeholder="you@example.com"
-            disabled={status === 'sending'}
+            placeholder="you@example.com"
+            disabled={sending}
           />
-        </div>
+        </Field>
       </div>
 
-      <div>
-        <label htmlFor="contact-subject" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-          Subject <span className="text-stone-400 font-normal">(optional)</span>
-        </label>
-        <input
+      <Field id="contact-subject" label="Subject" optional>
+        <Input
           id="contact-subject"
           type="text" name="subject" value={form.subject} onChange={handleChange}
-          className="input w-full" placeholder="What's this about?"
-          disabled={status === 'sending'}
+          placeholder="What's this about?"
+          disabled={sending}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="contact-message" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-          <span className="flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" /> Message</span>
-        </label>
-        <textarea
+      <Field id="contact-message" label="Message">
+        <Textarea
           id="contact-message"
           name="message" value={form.message} onChange={handleChange} required
           rows={5}
-          className="input w-full resize-y min-h-[120px]"
+          className="resize-y"
           placeholder="How can we help?"
-          disabled={status === 'sending'}
+          disabled={sending}
           maxLength={2000}
+          aria-describedby="contact-message-count"
         />
-        <p className="text-xs text-stone-400 mt-1 text-right">{form.message.length}/2000</p>
-      </div>
+        <p id="contact-message-count" className="mt-1.5 text-right text-xs text-ink-4 tabular">
+          {form.message.length}/2000
+        </p>
+      </Field>
 
       {status === 'error' && (
-        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400">
+        <InlineAlert tone="danger" icon={<AlertCircle />}>
           {error}
-        </div>
+        </InlineAlert>
       )}
 
-      <button
-        type="submit"
-        disabled={status === 'sending'}
-        className="flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-600 dark:hover:bg-brand-500 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        {status === 'sending' ? (
-          <>
-            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            Sending…
-          </>
-        ) : (
-          <>
-            <Send className="w-4 h-4" />
-            Send Message
-          </>
-        )}
-      </button>
-    </form>
+      <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-ink-4">All fields are required unless marked optional.</p>
+        <Button type="submit" size="lg" loading={sending} className="w-full sm:w-auto">
+          {sending ? 'Sending…' : (
+            <>
+              <Send className="h-4 w-4" aria-hidden="true" />
+              Send message
+            </>
+          )}
+        </Button>
+      </div>
+    </Card>
   );
 }

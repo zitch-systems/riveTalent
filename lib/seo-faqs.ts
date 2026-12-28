@@ -11,6 +11,10 @@
 // across 7 page types. Hand-writing FAQs for each is not realistic; a
 // template that interpolates the label gives Google enough variance to
 // treat each page as unique without flagging them as doorway content.
+//
+// Plan prices and limits come from lib/plan-display so the copy can't drift
+// from what checkout charges or what the server allows.
+import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
 
 export type SliceType =
   | 'category'
@@ -30,38 +34,38 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
   category: (label) => [
     {
       q: `Can I work remotely in ${label} from Africa?`,
-      a: `Yes. Most companies hiring remotely for ${label} roles accept candidates from any timezone, including Nigeria, Kenya, South Africa, Ghana and other African markets. Many list "Worldwide" or "EMEA" explicitly; others overlap with European or US business hours. We surface country-friendly roles first.`,
+      a: `Yes. Most companies hiring remotely for ${label} roles accept candidates from any timezone, including Nigeria, Kenya, South Africa, Ghana and other African markets. Many list "Worldwide" or "EMEA" explicitly; others overlap with European or US business hours. Use the Country and Region filters on /jobs to find roles that accept your location.`,
     },
     {
       q: `How much do remote ${label} jobs pay?`,
-      a: `Salary varies widely. For roles that disclose a range on the source ATS, you'll see it on the job card. Junior remote ${label} roles typically pay $25k-$45k/yr, mid-level $45k-$90k, senior $90k-$160k+. Use the salary filter on /jobs to narrow to a band.`,
+      a: `Salary varies widely with seniority, employer and location rules. For roles that disclose a range on the source posting, you'll see it on the job card. Use the salary filter on /jobs to narrow to a band.`,
     },
     {
       q: `What companies are hiring remote ${label} right now?`,
-      a: `We aggregate from Remotive, RemoteOK, Arbeitnow, Jobicy, Findwork, Greenhouse, Lever, Ashby, Workable and Google Jobs. Hundreds of companies post ${label} roles every week — see the live list above and browse /companies for the active employer directory.`,
+      a: `We aggregate from Remotive, RemoteOK, Arbeitnow, Jobicy, Findwork, Greenhouse, Lever, Ashby, Workable and Google Jobs. The live list above shows the latest roles; Pro members see each employer's name and can browse /companies for the employer directory.`,
     },
     {
-      q: `How fast can I land a remote ${label} job through RemoteJobs44?`,
-      a: `Most users land their first interview within 2-3 weeks of active applying. The Day Pass (₦500) gives you 24 hours of full apply-link access — useful for a focused weekend sprint. Pro Monthly (₦2,999) unlocks unlimited applications plus alerts and AI CV review.`,
+      q: `How do I apply for remote ${label} jobs through RiveTalent AI?`,
+      a: `Browsing is free, and a free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. The Day Pass (${PLAN_PRICE.dayPass}) gives you 24 hours of apply-link access with up to ${DAY_PASS_APPLICATIONS} applications — useful for a focused sprint. Pro Monthly (${PLAN_PRICE.pro}) adds unlimited applications, company names and job alerts. The AI CV review works on every account: 1 review a day free, 20 a day on a Day Pass or Pro.`,
     },
   ],
 
   skill: (label) => [
     {
       q: `Which companies hire remote ${label} engineers?`,
-      a: `Both well-known names (Shopify, GitLab, Buffer, Automattic, Toptal-style consultancies) and hundreds of smaller startups post ${label} roles remotely. We aggregate from 8+ job boards and direct ATS feeds so the list updates every 6 hours.`,
+      a: `Both well-known remote-first companies and smaller startups post ${label} roles remotely. We aggregate from public job feeds and direct company ATS boards, and the list refreshes automatically several times a day.`,
     },
     {
       q: `What's the typical salary for a remote ${label} role?`,
-      a: `Mid-level remote ${label} engineers usually earn $55k-$110k/yr; senior engineers $90k-$180k; staff/lead $130k-$220k+. Companies hiring from Africa often pay closer to the lower end of these ranges, but international Pro-level roles routinely match US rates.`,
+      a: `It depends on seniority, the employer and whether the role is paid on a global or a regional band. When the source posting discloses a range, you'll see it on the job card; use the salary filter on /jobs to narrow to a band.`,
     },
     {
       q: `Can I get a ${label} job without a CS degree?`,
-      a: `Yes — most companies prioritise demonstrated experience over credentials. A solid portfolio (GitHub, side projects), a focused CV, and 1-2 referrals usually outweigh a degree. The AI CV review tool on Pro highlights gaps that block ATS systems.`,
+      a: `Yes — most companies prioritise demonstrated experience over credentials. A solid portfolio (GitHub, side projects), a focused CV, and 1-2 referrals usually outweigh a degree. The AI CV review (on every account: 1 review a day free, 20 a day on a Day Pass or Pro) points out gaps and ATS keywords your CV is missing.`,
     },
     {
       q: `What level of experience do remote ${label} jobs require?`,
-      a: `Listings range from junior (0-2 years) to staff/principal (8+ years). Filter by Level on /jobs/skill/${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')} to match your seniority. Most listings explicitly state required experience in the body.`,
+      a: `Listings range from junior (0-2 years) to staff/principal (8+ years). Use the Level filter on /jobs to match your seniority. Most listings explicitly state required experience in the body.`,
     },
   ],
 
@@ -114,7 +118,7 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `Can I apply from outside ${label}?`,
-      a: `Often yes — many roles allow applicants from any country as long as they can overlap with the listed timezone window. Use the Country filter alongside to confirm eligibility.`,
+      a: `Often yes — many roles allow applicants from any country as long as they can overlap with the listed timezone window. Use the Country and Timezone filters on /jobs together, and check each posting for the countries it hires from.`,
     },
     {
       q: `Are async-friendly jobs included in the ${label} filter?`,
@@ -125,11 +129,11 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
   industry: (label) => [
     {
       q: `What kinds of roles are in remote ${label} jobs?`,
-      a: `${label} companies hire across engineering, design, product, marketing, finance, ops and sales — same shape as any tech company. ${label}-specific roles also show up (compliance, risk, integrations). Filter by Category on top to narrow.`,
+      a: `${label} companies hire across engineering, design, product, marketing, finance, ops and sales — same shape as any tech company. ${label}-specific roles also show up (compliance, risk, integrations). Use the category filters on /jobs to narrow by function.`,
     },
     {
       q: `Are remote ${label} jobs at startups or established companies?`,
-      a: `Both. We surface roles at early-stage startups, growth-stage scale-ups and large public ${label} companies. Use the Company Size filter on /jobs to narrow.`,
+      a: `Both. We surface roles at early-stage startups, growth-stage scale-ups and large public ${label} companies. Pro members see the company name on every listing, so you can check its size and stage before applying.`,
     },
     {
       q: `Do remote ${label} jobs require domain-specific experience?`,
@@ -137,7 +141,7 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `What companies hire remote in ${label}?`,
-      a: `See the live list on the page above. We aggregate from Remotive, RemoteOK, Jobicy, Greenhouse, Lever, Ashby and Workable — the active employer set updates every 6 hours.`,
+      a: `See the live list on the page above (Pro members see each employer's name). We aggregate from Remotive, RemoteOK, Jobicy, Greenhouse, Lever, Ashby and Workable — the active employer set refreshes automatically several times a day.`,
     },
   ],
 
@@ -148,11 +152,11 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `How do international companies pay ${label}-based remote workers?`,
-      a: `Wise, Deel, Remote.com, Payoneer and direct USD/EUR bank transfers to a USD-domiciled account are the standard options. Wise + Deel are the most popular in ${label}.`,
+      a: `Wise, Deel, Remote.com, Payoneer and direct USD/EUR bank transfers to a USD-domiciled account are the standard options. Wise and Deel are widely used by remote workers across Africa.`,
     },
     {
       q: `Are there meetups or coworking spaces for remote workers in ${label}?`,
-      a: `Yes — there's an active remote-work community in ${label} with regular meetups, coworking spaces and informal Slack/WhatsApp groups. Search local tech communities for the current list.`,
+      a: `Many African cities have coworking spaces, tech meetups and informal Slack/WhatsApp groups for remote workers. Search local tech communities in ${label} for what's running now.`,
     },
     {
       q: `What's the timezone overlap between ${label} and US/EU companies?`,

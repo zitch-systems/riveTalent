@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
+import { PLAN_PRICE } from '@/lib/plan-display';
+import { Badge } from '@/components/ui/primitives';
+import { BlogPostShell } from '@/components/marketing/BlogPostShell';
 
 const POST = {
   slug:          'best-remote-jobs-for-beginners',
@@ -31,7 +35,7 @@ const JOBS = [
 
 export default function Post() {
   return (
-    <div className="max-w-[720px] mx-auto px-5 py-14">
+    <>
       <ArticleJsonLd
         url={URL}
         title={POST.title}
@@ -40,43 +44,42 @@ export default function Post() {
         authorName={POST.author}
         authorUrl="https://www.rivetalent.com/about#editorial"
       />
-      <Link href="/blog" className="text-sm text-stone-400 hover:text-brand-700 transition-colors mb-8 inline-block">← Back to Blog</Link>
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4 flex-wrap">
-          <span className="px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold">{POST.category}</span>
-          <span className="text-xs text-stone-400">
-            By <a href="/about#editorial" className="text-stone-600 dark:text-stone-300 font-semibold hover:text-brand-700 dark:hover:text-brand-400 hover:underline">{POST.author}</a>
-            {' · '}<time dateTime={POST.datePublished}>{new Date(POST.datePublished).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
-            {' · '}{POST.readingTime}
-          </span>
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight mb-4">
-          Best Remote Jobs for Beginners With No Experience
-        </h1>
-        <p className="text-lg text-stone-500 dark:text-stone-400 leading-relaxed">
-          You don&rsquo;t need years of experience to work remotely. These entry-level roles are hiring globally right now — and they pay well.
-        </p>
-      </div>
-      <div className="space-y-5">
-        {JOBS.map((job, i) => (
-          <div key={i} className="card p-5">
-            <div className="flex items-start justify-between flex-wrap gap-2 mb-2">
-              <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100">{job.title}</h2>
-              <span className="font-bold text-brand-700 dark:text-brand-400 text-sm">{job.salary}/yr</span>
-            </div>
-            <p className="text-xs text-stone-400 dark:text-stone-500 mb-2"><strong className="text-stone-600 dark:text-stone-300">Skills needed:</strong> {job.skills}</p>
-            <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed">{job.why}</p>
-            <Link href={`/jobs?q=${encodeURIComponent(job.title)}`} className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline mt-2 inline-block">
-              See {job.title} jobs →
-            </Link>
-          </div>
-        ))}
-      </div>
-      <div className="mt-12 card p-6 bg-brand-50 dark:bg-brand-900/10 border-brand-200 dark:border-brand-800">
-        <h3 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-2">Start your remote job search today</h3>
-        <p className="text-stone-500 dark:text-stone-400 text-sm mb-4">Browse free. Apply from ₦500.</p>
-        <Link href="/jobs" className="inline-block px-6 py-3 bg-brand-700 text-white font-bold rounded-xl hover:bg-brand-600 transition-colors text-sm">Browse Jobs →</Link>
-      </div>
-    </div>
+      <BlogPostShell
+        category={POST.category}
+        title="Best Remote Jobs for Beginners With No Experience"
+        lead={<>You don&rsquo;t need years of experience to work remotely. These entry-level roles are hiring globally right now — and they pay well.</>}
+        author={POST.author}
+        datePublished={POST.datePublished}
+        readingTime={POST.readingTime}
+        cta={{
+          title: 'Start your remote job search today',
+          description: `Browse free. Apply from ${PLAN_PRICE.dayPass}.`,
+        }}
+      >
+        <ol className="space-y-4">
+          {JOBS.map((job, i) => (
+            <li key={i} className="rounded-lg border border-line bg-surface p-5 shadow-card sm:p-7">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <h2 className="text-lg font-bold leading-snug tracking-[-0.015em] text-ink sm:text-xl">
+                  <span className="mr-2 text-ink-4 tabular" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  {job.title}
+                </h2>
+                <Badge tone="primary" className="h-7 px-3 text-[13px] tabular">{job.salary}/yr</Badge>
+              </div>
+              <p className="mt-3 text-sm text-ink-3">
+                <strong className="font-semibold text-ink-2">Skills needed:</strong> {job.skills}
+              </p>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink-2 sm:text-base">{job.why}</p>
+              <Link
+                href={`/jobs?q=${encodeURIComponent(job.title)}`}
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline sm:min-h-0"
+              >
+                See {job.title} jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </BlogPostShell>
+    </>
   );
 }
