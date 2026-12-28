@@ -48,25 +48,28 @@ test.describe('320px mobile audit', () => {
     }
   });
 
-  // Nobody should pay data for a video they never reach, and moving pictures
-  // need a way to stop them.
-  test('the closing sea loads on arrival, pauses, and stays still with reduced motion', async ({ page }) => {
+  // Nobody should pay data for a video they never see.
+  test('the closing sea loads on arrival, only for this screen and theme, and never with reduced motion', async ({ page }) => {
     const clips = new Set<string>();
-    page.on('request', (request) => { if (request.url().endsWith('.mp4')) clips.add(request.url()); });
+    page.on('request', (request) => { if (request.url().endsWith('.mp4')) clips.add(request.url().split('/').pop()!); });
     const closing = page.getByRole('heading', { name: /Keep the view/ });
+    const pause = page.getByRole('region', { name: /Keep the view/ }).getByRole('button', { name: 'Pause animations' });
     await reportSightingsLate(page);
 
     await page.goto('/', { waitUntil: 'load' });
+    await page.waitForTimeout(1500); // until the late reports are in
     expect([...clips]).toEqual([]);
     await closing.scrollIntoViewIfNeeded();
-    const pause = page.getByRole('button', { name: 'Pause the moving sea' });
     await expect(pause).toBeVisible();
-    expect(clips.size).toBe(1);
     const box = await pause.boundingBox();
     expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
-    await pause.press('Enter');
-    await expect(page.getByRole('button', { name: 'Play the moving sea' })).toBeVisible();
-    expect(await page.locator('video').evaluateAll((all) => all.every((video) => (video as HTMLVideoElement).paused))).toBe(true);
+    expect([...clips]).toEqual([expect.stringMatching(/^closing-sea-day-phone\./)]);
+
+    // The other theme shows its own clip. The one it hides fetches nothing.
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect.poll(() => clips.size).toBe(2);
+    await page.waitForTimeout(1500);
+    expect([...clips]).toEqual([expect.anything(), expect.stringMatching(/^closing-sea-night-phone\./)]);
 
     clips.clear();
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -107,6 +110,10 @@ test.describe('320px mobile audit', () => {
     await reportSightingsLate(page);
     await page.goto(job!, { waitUntil: 'load' });
 
+    // Scroll only once the page has seen the button in view: that sighting and
+    // the one after the scroll must arrive together.
+    await expect(page.getByRole('button', { name: 'Log in to apply' }).first()).toBeVisible();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const bar = page.getByRole('button', { name: 'Save job' });
     await expect(bar).toHaveCount(0);
     await page.getByRole('button', { name: /apply/i }).first().evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom + 40));

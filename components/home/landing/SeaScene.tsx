@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { Pause, Play } from 'lucide-react';
 import eveningTerrace from '@/public/images/scenes/evening-terrace.jpg';
 import seaDesk from '@/public/images/scenes/sea-desk-waves.jpg';
+import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { clipFor, savesData, type Clip } from './moving-sea';
 
@@ -20,20 +21,22 @@ const NIGHT: Clip = {
 
 // A silent loop laid exactly over its still photo: same framing, and only the
 // water differs. It loads when the section comes near the screen and stops
-// when it leaves. Hidden by CSS (other theme, reduced motion) it never comes
-// near, so nothing is fetched and the photo stands.
-function MovingSea({ clip, paused, onStart, className }: { clip: Clip; paused: boolean; onStart: () => void; className: string }) {
+// when it leaves. Hidden by CSS (other theme, reduced motion) it never loads,
+// so the photo stands.
+function MovingSea({ clip, still, onStart, className }: { clip: Clip; still: boolean; onStart: () => void; className: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     const video = ref.current;
-    if (!video || paused || typeof IntersectionObserver === 'undefined') return;
+    if (!video || still || typeof IntersectionObserver === 'undefined') return;
     let near = false;
     const update = () => {
-      if (!near) { video.pause(); return; }
-      if (!video.src && savesData(navigator)) return;
-      const file = clipFor(clip, video.clientWidth, video.clientHeight);
+      // No width means hidden: it must not fetch a file for a size of zero.
+      if (!near || !video.clientWidth) { video.pause(); return; }
+      // With data saver on, a clip that is already here may go on.
+      const file = savesData(navigator) ? video.getAttribute('src') : clipFor(clip, video.clientWidth, video.clientHeight);
+      if (!file) return;
       if (video.getAttribute('src') !== file) video.src = file;
       video.muted = true;
       // Refused in a phone's low-power mode: the photo stays.
@@ -42,10 +45,13 @@ function MovingSea({ clip, paused, onStart, className }: { clip: Clip; paused: b
     // A busy phone reports several sightings in one go; the last one is now.
     const seen = new IntersectionObserver((sightings) => { near = sightings[sightings.length - 1].isIntersecting; update(); }, { rootMargin: '200px 0px' });
     const turned = new ResizeObserver(() => { if (near) update(); });
+    // Phones stop videos behind a locked screen and don't always start them again.
+    const back = () => { if (!document.hidden) update(); };
     seen.observe(video);
     turned.observe(video);
-    return () => { seen.disconnect(); turned.disconnect(); video.pause(); };
-  }, [clip, paused]);
+    document.addEventListener('visibilitychange', back);
+    return () => { seen.disconnect(); turned.disconnect(); document.removeEventListener('visibilitychange', back); video.pause(); };
+  }, [clip, still]);
 
   return (
     <video
@@ -67,8 +73,8 @@ function MovingSea({ clip, paused, onStart, className }: { clip: Clip; paused: b
 // one is ever fetched.
 export function SeaScene() {
   const [moves, setMoves] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const sea = { paused, onStart: () => setMoves(true) };
+  const still = useMotionOff();
+  const sea = { still, onStart: () => setMoves(true) };
 
   return (
     <>
@@ -82,14 +88,14 @@ export function SeaScene() {
         <MovingSea {...sea} clip={NIGHT} className="object-[50%_56%]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_14_28/0.5),rgb(7_14_28/0.12)_60%,rgb(7_14_28/0))]" />
       </div>
-      {moves && (
+      {(moves || still) && (
         <button
           type="button"
-          onClick={() => setPaused(was => !was)}
-          aria-label={paused ? 'Play the moving sea' : 'Pause the moving sea'}
+          onClick={() => setMotionOff(!still)}
+          aria-label={still ? 'Play animations' : 'Pause animations'}
           className="absolute bottom-4 right-4 grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-navy/60 text-white transition-colors duration-150 hover:bg-navy/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:hidden sm:bottom-6 sm:right-6"
         >
-          {paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+          {still ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
         </button>
       )}
     </>
