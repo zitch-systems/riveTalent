@@ -15,8 +15,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Info, BarChart3, CheckCircle2, MessageSquareText, RotateCcw, Play, Settings2, Timer } from 'lucide-react';
-import { useUIStore } from '@/lib/store';
+import { useAuthStore, useUIStore } from '@/lib/store';
+import { readCvDraft } from '@/lib/member/drafts';
 import { useMemberGate } from '@/lib/member/use-member-gate';
+import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
 import { PageHeader, Badge, Card, EmptyState, MatchRing } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
@@ -131,29 +133,27 @@ function fmt(sec: number) {
   return `${m}:${s}`;
 }
 
-/** Headline from a saved CV Builder draft, used to suggest the role. A sample CV suggests nothing. */
-function savedCvHeadline(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    const raw = localStorage.getItem('rj44-cv-draft');
-    if (!raw) return '';
-    const cv = JSON.parse(raw) as { name?: unknown; email?: unknown; headline?: unknown };
-    return isSampleCv(cv) ? '' : String(cv.headline ?? '').trim().slice(0, 80);
-  } catch {
-    return '';
-  }
+/** Headline from the member's CV Builder draft, used to suggest the role. A sample CV suggests nothing. */
+function savedCvHeadline(owner: User): string {
+  const cv = readCvDraft(owner);
+  return !cv || isSampleCv(cv) ? '' : (cv.headline ?? '').trim().slice(0, 80);
 }
 
 type Phase = 'setup' | 'running';
 
 export default function AiInterviewPage() {
   const { ready } = useMemberGate();
+  const user = useAuthStore((s) => s.user);
+  if (!ready || !user) return <MemberLoading />;
+  return <AiInterview key={user.id} owner={user} />;
+}
+
+function AiInterview({ owner }: { owner: User }) {
   const { toast } = useUIStore();
   const [phase, setPhase] = useState<Phase>('setup');
   // The role starts as the headline of a saved CV Builder draft, if any; the
-  // member can change or clear it before starting. (The page shows a loader
-  // until the member is confirmed, so this never affects server markup.)
-  const [setup, setSetup] = useState<Setup>(() => ({ ...EMPTY_SETUP, role: savedCvHeadline() }));
+  // member can change or clear it before starting.
+  const [setup, setSetup] = useState<Setup>(() => ({ ...EMPTY_SETUP, role: savedCvHeadline(owner) }));
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -193,8 +193,6 @@ export default function AiInterviewPage() {
       setupHeadingRef.current?.focus();
     }
   }, [phase, index, questionCount]);
-
-  if (!ready) return <MemberLoading />;
 
   const current = questions[index];
   const runningScore = answered.length

@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { complete } from '@/lib/ai/provider';
 import { rateLimit, getIP } from '@/lib/rate-limit';
+import { sharedRateLimit } from '@/lib/rate-limit-shared';
 import { resolvePlan } from '@/lib/auth/plan';
 import { logError, logWarn } from '@/lib/log';
 
@@ -40,7 +41,7 @@ const PROMPT = (cv: string, role: string) => `Review the CV inside the <user_cv>
 Provide exactly 3 strengths, 3 gaps, 4 to 6 rewrite_tips, and at most 10 ats_keywords_missing. Keep every string under 30 words. Output only the JSON object.
 
 <user_cv>
-${escapeForPrompt(cv.slice(0, 8000))}
+${escapeForPrompt(cv)}
 </user_cv>`;
 
 export async function POST(req: NextRequest) {
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
     const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
     const isPaid = ['admin','daily','pro'].includes(plan);
     const limit  = isPaid ? 20 : 1;
-    const rl = rateLimit(`ai:cv:${user.id}`, limit, 24 * 60 * 60 * 1000);
+    const rl = await sharedRateLimit(`ai:cv:${user.id}`, limit, 24 * 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json(
         { error: isPaid
@@ -97,12 +98,11 @@ export async function POST(req: NextRequest) {
     // Second gate: IP-keyed cap on top of the user-id gate. Without this,
     // a bot can register N fresh accounts (1 free CV review each) from
     // one IP and burn LLM credits unbounded. 30 reviews/day/IP allows a
-    // small office sharing an IP, blocks the churn pattern. (When the
-    // rate-limiter moves to KV this gate becomes truly enforceable
-    // across instances — the in-memory store is best-effort for now,
-    // but the wiring is in place.)
+    // small office sharing an IP, blocks the churn pattern. Counted per
+    // server instance, so it is best-effort.
     const ipRl = rateLimit(`ai:cv:ip:${getIP(req)}`, 30, 24 * 60 * 60 * 1000);
     if (!ipRl.success) {
+      await rl.refund();
       logWarn({ event: 'ai.cv_review.ip_cap_hit', ip: getIP(req) });
       return NextResponse.json(
         { error: 'Too many CV reviews from this network. Please try again tomorrow.', retryAt: ipRl.resetAt },
@@ -110,19 +110,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 900 was too tight: a full-length CV pushes the structured JSON over
-    // the cap, the model stops mid-object (stop_reason: max_tokens), the
-    // truncated text fails safeParseJson and the route 502s. 2000 gives
-    // ~4x headroom over a verbose-but-bounded response. The prompt now
-    // caps array sizes, so this is belt-and-braces, not a band-aid.
+    // The answer is about 800 tokens. The room above that keeps a long one,
+    // or a model that thinks first, from being cut off mid-JSON.
     const raw = await complete({
       system:    SYSTEM,
       prompt:    PROMPT(cv, role),
-      maxTokens: 2000,
-    });
+      maxTokens: 4000,
+    }).catch(async err => { await rl.refund(); throw err; });
 
     const json = safeParseJson(raw);
     if (!json) {
+      await rl.refund();
       // Don't leak raw LLM output to the client — log it server-side instead.
       logError({ event: 'ai.cv_review.unparseable_response', raw_excerpt: raw.slice(0, 1000) });
       return NextResponse.json({ error: 'AI returned malformed output. Please try again in a moment.' }, { status: 502 });

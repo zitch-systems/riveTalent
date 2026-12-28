@@ -10,15 +10,17 @@
 // Print styles keep only the letter body, so "Download PDF" (window.print)
 // produces a clean page.
 import { useMemo, useState } from 'react';
-import { Check, Copy, Download, Eraser, FileSignature, FileText, PenLine, RefreshCw, Save, SlidersHorizontal } from 'lucide-react';
+import { Check, Copy, Download, Eraser, FileSignature, FileText, PenLine, RefreshCw, Save, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
+import { MAX_LETTERS, readLetters, saveLetters, type SavedLetter } from '@/lib/member/drafts';
 import { useMemberGate } from '@/lib/member/use-member-gate';
+import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
-import { PageHeader, Badge, EmptyState } from '@/components/ui/primitives';
+import { PageHeader, EmptyState } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { DocumentArt } from '@/components/brand/Illustrations';
-import { cn } from '@/lib/utils';
+import { cn, formatRelativeDate } from '@/lib/utils';
 import { ToolPage, ToolPanel, GroupTitle, ExampleNotice } from '../cv/_components/tool-ui';
 
 type Tone = 'Professional' | 'Enthusiastic' | 'Concise' | 'Conversational';
@@ -56,18 +58,6 @@ const EXAMPLE: LetterInputs = {
   tone: 'Professional',
   points: 'five years supporting software customers\nonboarding new business customers\nclear written communication\nworking across time zones',
 };
-
-const DRAFTS_KEY = 'rj44-cover-letters';
-
-function readDraftCount(): number {
-  if (typeof window === 'undefined') return 0;
-  try {
-    const raw = localStorage.getItem(DRAFTS_KEY);
-    return raw ? (JSON.parse(raw) as unknown[]).length : 0;
-  } catch {
-    return 0;
-  }
-}
 
 /** Splits the key points and drops trailing punctuation, so joining them never yields "..". */
 function bulletsFromPoints(points: string): string[] {
@@ -119,23 +109,23 @@ function generate(input: LetterInputs, name: string, email: string): string[] {
 
 export default function CoverLetterPage() {
   const { ready } = useMemberGate();
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  if (!ready || !user) return <MemberLoading />;
+  return <CoverLetters key={user.id} owner={user} />;
+}
+
+function CoverLetters({ owner }: { owner: User }) {
   const { toast } = useUIStore();
   const [inputs, setInputs] = useState<LetterInputs>(DEFAULTS);
   const [paras, setParas] = useState<string[]>([]);
-  // Saved draft count. (The page shows a loader until the member is
-  // confirmed, so reading localStorage here never affects server markup.)
-  const [draftCount, setDraftCount] = useState(readDraftCount);
+  const [letters, setLetters] = useState(() => readLetters(owner));
   const [isExample, setIsExample] = useState(false);
   const [roleError, setRoleError] = useState('');
 
   // The sign-off comes from the member's account; no stand-in name.
-  const name = user?.name || '';
-  const email = user?.email || '';
+  const { name, email } = owner;
 
   const letterText = useMemo(() => paras.join('\n\n'), [paras]);
-
-  if (!ready) return <MemberLoading />;
 
   const set = <K extends keyof LetterInputs>(k: K, v: LetterInputs[K]) => {
     if (k === 'role' && roleError) setRoleError('');
@@ -189,18 +179,29 @@ export default function CoverLetterPage() {
     }
   }
 
-  function saveDraft() {
-    if (!needLetter()) return;
-    try {
-      const raw = localStorage.getItem(DRAFTS_KEY);
-      const drafts = raw ? (JSON.parse(raw) as unknown[]) : [];
-      drafts.unshift({ ...inputs, text: letterText, savedAt: new Date().toISOString() });
-      localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts.slice(0, 20)));
-      setDraftCount(Math.min(drafts.length, 20));
-      toast('Draft saved', 'success');
-    } catch {
-      toast('Could not save draft', 'error');
+  function store(next: SavedLetter[], done: string) {
+    if (!saveLetters(owner.id, next)) {
+      toast('This browser’s storage is full or switched off. Copy the letter instead.', 'error', 6000);
+      return;
     }
+    setLetters(next.slice(0, MAX_LETTERS));
+    toast(done, 'success');
+  }
+
+  function saveLetter() {
+    if (!needLetter()) return;
+    store([{ ...inputs, text: letterText, savedAt: new Date().toISOString() }, ...letters], 'Letter saved in this browser');
+  }
+
+  function openLetter(letter: SavedLetter) {
+    const { role, company, manager, tone, points, text } = letter;
+    setInputs({ role, company, manager, points, tone: TONES.find((t) => t === tone) ?? 'Professional' });
+    setParas(text.split('\n\n'));
+    setIsExample(false);
+    setRoleError('');
+    const heading = document.getElementById('cl-letter-title');
+    heading?.scrollIntoView({ block: 'center' });
+    heading?.focus({ preventScroll: true });
   }
 
   return (
@@ -210,16 +211,9 @@ export default function CoverLetterPage() {
         title="Cover Letters"
         description="Add the role, choose a tone and list what to highlight. You get a first draft built from your inputs, ready to personalise."
         actions={(
-          <>
-            {draftCount > 0 && (
-              <Badge tone="success" className="h-8 px-3">
-                <Check className="h-3.5 w-3.5" aria-hidden="true" /> {draftCount} draft{draftCount === 1 ? '' : 's'} saved
-              </Badge>
-            )}
-            <Button variant="secondary" onClick={printLetter}>
-              <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
-            </Button>
-          </>
+          <Button variant="secondary" onClick={printLetter}>
+            <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
+          </Button>
         )}
       />
 
@@ -335,7 +329,7 @@ export default function CoverLetterPage() {
           className="min-w-0 rounded-lg border border-line bg-surface-2 p-3 sm:p-5 xl:sticky xl:top-20 print:static print:rounded-none print:border-0 print:bg-transparent print:p-0"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 print:hidden">
-            <h2 id="cl-letter-title" className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+            <h2 id="cl-letter-title" tabIndex={-1} className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
               <FileSignature className="h-4 w-4 text-ink-4" aria-hidden="true" /> Your letter
             </h2>
             <span className="text-xs text-ink-3">A first draft built from your inputs</span>
@@ -387,14 +381,47 @@ export default function CoverLetterPage() {
                 <Button variant="ghost" onClick={regenerate}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" /> Regenerate
                 </Button>
-                <Button variant="secondary" onClick={saveDraft} className="sm:ml-auto">
-                  <Save className="h-4 w-4" aria-hidden="true" /> Save draft
+                <Button variant="secondary" onClick={saveLetter} className="sm:ml-auto">
+                  <Save className="h-4 w-4" aria-hidden="true" /> Save letter
                 </Button>
               </div>
             )}
           </article>
         </section>
       </div>
+
+      {letters.length > 0 && (
+        <ToolPanel
+          icon={<Save />}
+          title="Saved letters"
+          description={`Kept in this browser only, up to your ${MAX_LETTERS} newest.`}
+          className="mt-6 xl:mt-8 print:hidden"
+          bodyClassName="p-0 sm:p-0"
+        >
+          <ul className="divide-y divide-line">
+            {letters.map((letter) => {
+              const title = [letter.role, letter.company].filter(Boolean).join(', ');
+              return (
+                <li key={letter.savedAt} className="flex items-center gap-2 py-1.5 pl-5 pr-2 sm:pl-6">
+                  <button type="button" onClick={() => openLetter(letter)} className="group min-h-11 min-w-0 flex-1 rounded-sm py-1.5 text-left">
+                    <span className="block truncate text-sm font-semibold text-ink group-hover:text-primary-ink">{title}</span>
+                    <span className="block text-[13px] text-ink-3">Saved {formatRelativeDate(letter.savedAt)}</span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => store(letters.filter((l) => l !== letter), 'Letter deleted')}
+                    aria-label={`Delete the letter for ${title}`}
+                    className="text-ink-3 hover:bg-danger-soft hover:text-danger-ink"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </ToolPanel>
+      )}
     </ToolPage>
   );
 }

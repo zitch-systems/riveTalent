@@ -7,6 +7,8 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { decryptSecret } from '@/lib/crypto/secret';
+import { DEFAULT_AI_MODELS } from '@/lib/ai/models';
+import { claudeText } from '@/lib/ai/provider';
 import { logError } from '@/lib/log';
 
 export const runtime = 'nodejs';
@@ -42,15 +44,15 @@ type ProviderRequest = {
   maxJobs?: number;
 };
 
-const PROVIDER_CONFIGS: Record<string, { defaultModel: string; baseUrl?: string }> = {
-  claude:   { defaultModel: 'claude-sonnet-4-6' },
-  openai:   { defaultModel: 'gpt-4o-mini',                          baseUrl: 'https://api.openai.com/v1' },
-  gemini:   { defaultModel: 'gemini-1.5-flash' },
-  groq:     { defaultModel: 'llama-3.3-70b-versatile',              baseUrl: 'https://api.groq.com/openai/v1' },
-  kimi:     { defaultModel: 'moonshot-v1-32k',                      baseUrl: 'https://api.moonshot.cn/v1' },
-  mistral:  { defaultModel: 'mistral-large-latest',                 baseUrl: 'https://api.mistral.ai/v1' },
-  cohere:   { defaultModel: 'command-r-plus' },
-  together: { defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', baseUrl: 'https://api.together.xyz/v1' },
+const PROVIDER_CONFIGS: Record<string, { baseUrl?: string }> = {
+  claude:   {},
+  openai:   { baseUrl: 'https://api.openai.com/v1' },
+  gemini:   {},
+  groq:     { baseUrl: 'https://api.groq.com/openai/v1' },
+  kimi:     { baseUrl: 'https://api.moonshot.cn/v1' },
+  mistral:  { baseUrl: 'https://api.mistral.ai/v1' },
+  cohere:   {},
+  together: { baseUrl: 'https://api.together.xyz/v1' },
 };
 
 // Local rate-limit helper — counts how many AI discovery calls the authed
@@ -174,7 +176,7 @@ async function callClaude(apiKey: string, model: string, userMessage: string): P
     throw new Error(err?.error?.message ?? `Anthropic ${res.status}`);
   }
   const data = await res.json();
-  return data?.content?.[0]?.text ?? '';
+  return claudeText(data);
 }
 
 // ─── OpenAI-compatible (OpenAI, Groq, Together, Kimi, Mistral) ────────────────
@@ -315,7 +317,7 @@ export async function POST(req: NextRequest) {
   const needsStored = !bodyKeyClean || !body.model;
   const stored = needsStored ? await lookupStoredConfig(providerId) : { apiKey: null, model: null };
   const apiKey = bodyKeyClean || stored.apiKey || '';
-  const model  = body.model?.trim() || stored.model || config.defaultModel;
+  const model  = body.model?.trim() || stored.model || DEFAULT_AI_MODELS[providerId];
 
   if (!apiKey) {
     return NextResponse.json(

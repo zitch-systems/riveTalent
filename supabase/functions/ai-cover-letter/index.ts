@@ -9,6 +9,7 @@
 //   supabase secrets set AI_API_KEY=<key> \
 //     AI_API_URL=https://api.openai.com/v1/chat/completions AI_MODEL=gpt-4o-mini
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { requireAiQuota } from '../_shared/ai-quota.ts';
 
 const AI_API_URL = Deno.env.get('AI_API_URL') ?? 'https://api.openai.com/v1/chat/completions';
 const AI_API_KEY = Deno.env.get('AI_API_KEY');
@@ -26,11 +27,11 @@ const clean = (s: string) => s.replace(/[<>]/g, ' ');
 // client so profiles RLS confines the read to the caller's own row.
 // deno-lint-ignore no-explicit-any
 async function callerIsPaid(supabase: any, userId: string): Promise<boolean> {
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles').select('plan, role, plan_expires_at, suspended').eq('id', userId).maybeSingle();
   // A suspended account is never paid, admins included (matches the web
   // requireAdmin kill-switch and the job_apply_channel RPC).
-  if (!profile || profile.suspended === true) return false;
+  if (error || !profile || profile.suspended === true) return false;
   const role = profile.role ?? 'user';
   if (role === 'admin') return true;
   let plan = profile?.plan ?? 'free';
@@ -71,6 +72,12 @@ Deno.serve(async (req: Request) => {
   if (cv.length < 50) return Response.json({ error: 'CV text is too short. Paste at least 50 characters.' }, { status: 400 });
   if (cv.length > 12000) return Response.json({ error: 'CV text too long. Keep it under 12,000 characters.' }, { status: 400 });
 
+  const quotaClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const quotaError = await requireAiQuota(quotaClient, user.id, 'cover');
+  if (quotaError) return quotaError;
+
   const prompt = `Write a tailored cover letter (180–280 words) for a candidate applying to the "${clean(role)}" remote role${
     company ? ` at "${clean(company)}"` : ''
   }, drawing only on the CV inside the <user_cv> tags. Specific to the role, professional, ready to send, with paragraph breaks. Return JSON with exactly this shape:
@@ -86,6 +93,7 @@ ${clean(cv.slice(0, 8000))}
   let aiRes: Response;
   try {
     aiRes = await fetch(AI_API_URL, {
+      signal: AbortSignal.timeout(25_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AI_API_KEY}` },
       body: JSON.stringify({
