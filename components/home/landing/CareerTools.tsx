@@ -38,7 +38,7 @@ export function CareerTools() {
           <div className="absolute -bottom-9 left-4 right-4 flex items-center gap-4 rounded-lg border border-line bg-surface p-4 shadow-float sm:left-auto sm:right-6 sm:w-[340px] lg:-right-8 lg:bottom-10 dark:bg-night-800">
             <MatchRing value={84} size={72} />
             <div className="min-w-0 text-[13px]">
-              <p className="font-bold text-ink">Your match for this role</p>
+              <p className="font-bold text-ink">Example match</p>
               <Skills tone="text-success-ink" label="Matched" value="React, TypeScript" />
               <Skills tone="text-warning-ink" label="Close" value="Next.js" />
               <Skills tone="text-danger-ink" label="Missing" value="GraphQL" />

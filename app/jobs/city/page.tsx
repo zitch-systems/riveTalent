@@ -56,7 +56,7 @@ export default function CityHub() {
       <PhotoIndex
         kind="city"
         crumb="City"
-        title="Remote Jobs by City"
+        title={<><span className="whitespace-nowrap">Remote Jobs</span> by City</>}
         lead={`Remote roles open to candidates in ${CITIES.length} major African cities. Each page surfaces live openings from global remote-first companies, with timezone overlap notes for your location.`}
         items={CITIES}
         nameFor={{ before: 'Remote Jobs in' }}

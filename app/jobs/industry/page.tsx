@@ -57,7 +57,7 @@ export default function IndustryHub() {
       <PhotoIndex
         kind="industry"
         crumb="Industry"
-        title="Remote Jobs by Industry"
+        title={<><span className="whitespace-nowrap">Remote Jobs</span> by Industry</>}
         lead={`Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across ${INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.`}
         items={INDUSTRIES}
         nameFor={{ before: 'Remote', after: 'Jobs' }}

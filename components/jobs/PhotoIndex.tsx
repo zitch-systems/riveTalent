@@ -11,7 +11,7 @@ import { renderTime } from '@/lib/render-time';
 export function PhotoIndex({ kind, crumb, title, lead, items, nameFor }: {
   kind: 'city' | 'industry';
   crumb: string;
-  title: string;
+  title: React.ReactNode;
   lead: string;
   items: readonly { slug: string; label: string; blurb: string }[];
   /** The link's full name: the part before and after the label is read out, not shown. */
