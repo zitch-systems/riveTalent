@@ -2,9 +2,9 @@
 # https://spawning.ai/ai-txt
 
 # RiveTalent AI — https://www.rivetalent.com
-# Maintainer: hello@remotejobs44.com
+# Maintainer: hello@rivetalent.com
 
-# The content on remotejobs44.com is:
+# The content on rivetalent.com is:
 #   - Aggregated public job postings (sourced from Remotive, Jobicy,
 #     RemoteOK, Arbeitnow, Greenhouse / Lever / Ashby / Workable ATS
 #     feeds, and SerpApi-backed Google Jobs results).
