@@ -10,7 +10,7 @@ import type { JobCategory } from './types';
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['2xs', 'md', 'display-1', 'display-2', 'display-3', 'fluid-h2', 'fluid-lead'],
+      text: ['md', 'display-1', 'display-2', 'display-3', 'fluid-h2', 'fluid-lead'],
       shadow: ['xs', 'card', 'raised', 'float', 'glow', 'sm-brand', 'md-brand', 'lg-brand', 'xl-brand'],
     },
   },

@@ -1,11 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PlusCircle, Trash2, Eye, Star, ToggleLeft, ToggleRight, Search, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { PlusCircle, Trash2, Eye, Star, AlertCircle, RotateCw } from 'lucide-react';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
-import { formatRelativeDate, CATEGORY_META, cn } from '@/lib/utils';
+import { CATEGORY_META, cn } from '@/lib/utils';
 import type { Job } from '@/lib/types';
+import { Badge, Container, EmptyState, IconBadge, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
+import {
+  DataTable, Pager, SearchInput, Segmented, SegmentedButton, TableCard, TableMessageRow, Td, Th, THead,
+  relativeOr, rowActionClass, rowClass, rowDangerClass,
+} from '../_components/admin-ui';
+import { confirmDialog } from '../_components/confirm';
 
 const PER_PAGE = 50;
 
@@ -36,6 +45,9 @@ export default function AdminJobsPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [view, setView]         = useState<ViewKey>('');
+  // Bumped by Retry so the fetch re-runs even when the query, page and view
+  // are unchanged (setting them to their current values would not).
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Debounce the search box and reset to page 1 whenever the query changes.
   // The previous version filtered the 50 already-loaded rows client-side, so
@@ -76,10 +88,18 @@ export default function AdminJobsPage() {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [debouncedQ, page, view]);
+  }, [debouncedQ, page, view, reloadKey]);
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this job?')) return;
+    const job = jobs.find(j => j.id === id);
+    const ok = await confirmDialog({
+      title: 'Delete this job?',
+      description: job
+        ? <>“{job.title}” at {job.company} is removed from the site. This can’t be undone.</>
+        : 'The job is removed from the site. This can’t be undone.',
+      confirmLabel: 'Delete job',
+    });
+    if (ok === null) return;
     setDeleting(id);
     try {
       await jobsApi.deleteJob(id);
@@ -115,148 +135,153 @@ export default function AdminJobsPage() {
   const rangeEnd   = (page - 1) * PER_PAGE + jobs.length;
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Manage Jobs</h1>
-          <p className="text-sm text-stone-500 mt-1">
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Manage jobs"
+        description={
+          <span className="tabular">
             {total.toLocaleString()} jobs{debouncedQ ? ' match' : ' in database'}
             {total > 0 && ` · showing ${rangeStart.toLocaleString()}–${rangeEnd.toLocaleString()}`}
-          </p>
-        </div>
-        <Link href="/admin/jobs/new"
-          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors w-full sm:w-auto">
-          <PlusCircle className="w-4 h-4 shrink-0" /> Post New Job
-        </Link>
-      </div>
+          </span>
+        }
+        actions={
+          <Link href="/admin/jobs/new" className={buttonVariants({ size: 'sm', className: 'h-11 w-full sm:h-9 sm:w-auto' })}>
+            <PlusCircle className="h-4 w-4" aria-hidden="true" /> Post new job
+          </Link>
+        }
+      />
 
-      {/* Search — server-side across the whole table */}
-      <div className="flex flex-wrap items-center gap-3 mb-5">
-        <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg w-full max-w-sm">
-          <Search className="w-4 h-4 text-stone-400 shrink-0" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search all jobs…"
-            aria-label="Search jobs by title or company"
-            className="flex-1 bg-transparent border-none outline-none text-sm placeholder:text-stone-400" />
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-night-850 rounded-lg" role="group" aria-label="Job visibility">
-          {VIEWS.map(v => (
-            <button key={v.key || 'live'} onClick={() => { setView(v.key); setPage(1); }}
-              aria-pressed={view === v.key}
-              className={cn('px-3 py-1.5 rounded-md text-xs font-bold transition-colors',
-                view === v.key
-                  ? 'bg-white dark:bg-night-900 text-stone-900 dark:text-stone-100 shadow-sm'
-                  : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300')}>
-              {v.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card overflow-x-auto">
-        {loading ? (
-          <div className="p-8 animate-pulse space-y-3">{[1,2,3].map(i => <div key={i} className="skeleton h-14 rounded" />)}</div>
-        ) : error ? (
-          <div className="p-10 text-center">
-            <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-3" />
-            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">Couldn’t load jobs</p>
-            <p className="text-xs text-stone-500 mt-1 mb-4">Something went wrong reaching the database.</p>
-            <button onClick={() => { setDebouncedQ(q.trim()); setPage(p => p); setError(false); setLoading(true); setPage(1); }}
-              className="px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-              Retry
-            </button>
-          </div>
-        ) : jobs.length === 0 ? (
-          <div className="p-10 text-center">
-            <Search className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-3" />
-            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-              {debouncedQ
-                ? `No jobs match “${debouncedQ}”`
-                : view === 'flagged'  ? 'No flagged jobs — nothing to review'
-                : view === 'inactive' ? 'No inactive jobs'
-                : 'No jobs found'}
-            </p>
-            <p className="text-xs text-stone-500 mt-1">{debouncedQ ? 'Try a different title or company.' : 'Post a job to get started.'}</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-stone-100 dark:divide-night-700">
-            {/* Header */}
-            <div className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <div className="col-span-5">Job</div>
-              <div className="col-span-2">Category</div>
-              <div className="col-span-2">Posted</div>
-              <div className="col-span-3">Actions</div>
-            </div>
-            {jobs.map(job => {
-              const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
-              return (
-                <div key={job.id} className="grid grid-cols-12 min-w-[680px] gap-2 px-5 py-3 items-center hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-                  <div className="col-span-5 flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">
-                      {job.logo ?? job.company?.[0] ?? '?'}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{job.title}</p>
-                        {job.featured && <Star className="w-3 h-3 text-amber-500 shrink-0" />}
-                        {job.flagged && (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400"
-                            title={job.flaggedReason ?? 'Flagged by the scam screen'}>
-                            Flagged
-                          </span>
-                        )}
-                        {job.isActive === false && (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-500">
-                            Inactive
-                          </span>
-                        )}
+      <TableCard
+        toolbar={
+          <>
+            {/* Search — server-side across the whole table */}
+            <SearchInput value={q} onChange={e => setQ(e.target.value)} placeholder="Search all jobs…"
+              aria-label="Search jobs by title or company" wrapperClassName="w-full sm:max-w-sm sm:flex-1" />
+            <Segmented label="Job visibility" className="sm:ml-auto">
+              {VIEWS.map(v => (
+                <SegmentedButton key={v.key || 'live'} onClick={() => { setView(v.key); setPage(1); }}
+                  active={view === v.key}>
+                  {v.label}
+                </SegmentedButton>
+              ))}
+            </Segmented>
+          </>
+        }
+        footer={!loading && !error && pages > 1 ? (
+          <Pager
+            summary={<>Page {page.toLocaleString()} of {pages.toLocaleString()}</>}
+            onPrev={() => setPage(p => Math.max(1, p - 1))} prevDisabled={page <= 1}
+            onNext={() => setPage(p => Math.min(pages, p + 1))} nextDisabled={page >= pages}
+          />
+        ) : undefined}
+      >
+        <DataTable caption="Jobs">
+          <THead>
+            <tr>
+              <Th>Job</Th>
+              <Th className="hidden sm:table-cell">Category</Th>
+              <Th className="hidden sm:table-cell">Posted</Th>
+              <Th className="text-right">Actions</Th>
+            </tr>
+          </THead>
+          <tbody>
+            {loading ? (
+              [1, 2, 3, 4, 5].map(i => (
+                <tr key={i} className={rowClass}>
+                  <Td colSpan={4}><Skeleton className="h-10" /></Td>
+                </tr>
+              ))
+            ) : error ? (
+              <TableMessageRow colSpan={4}>
+                <EmptyState compact
+                  art={<IconBadge tone="danger" size="lg"><AlertCircle /></IconBadge>}
+                  title="Couldn’t load jobs"
+                  description="Something went wrong reaching the database. Try again in a moment."
+                  actions={
+                    <Button size="sm" onClick={() => setReloadKey(k => k + 1)}>
+                      <RotateCw className="h-4 w-4" aria-hidden="true" /> Retry
+                    </Button>
+                  }
+                />
+              </TableMessageRow>
+            ) : jobs.length === 0 ? (
+              <TableMessageRow colSpan={4}>
+                <EmptyState compact
+                  art={<SearchArt className="h-20" />}
+                  title={debouncedQ
+                    ? `No jobs match “${debouncedQ}”`
+                    : view === 'flagged'  ? 'No flagged jobs — nothing to review'
+                    : view === 'inactive' ? 'No inactive jobs'
+                    : 'No jobs found'}
+                  description={debouncedQ ? 'Try a different title or company.' : 'Post a job to get started.'}
+                  actions={debouncedQ
+                    ? <Button size="sm" variant="secondary" onClick={() => setQ('')}>Clear search</Button>
+                    : <Link href="/admin/jobs/new" className={buttonVariants({ size: 'sm' })}><PlusCircle className="h-4 w-4" aria-hidden="true" /> Post a job</Link>}
+                />
+              </TableMessageRow>
+            ) : (
+              jobs.map(job => {
+                const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
+                return (
+                  <tr key={job.id} className={rowClass}>
+                    <Td className="w-full max-w-0">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <CompanyLogo src={job.logo} company={job.company ?? '?'} size={32} />
+                        <div className="min-w-0">
+                          <div className="flex min-w-0 items-start gap-1.5 sm:items-center">
+                            <p className="line-clamp-2 font-semibold text-ink sm:line-clamp-1">{job.title}</p>
+                            {job.featured && (
+                              <>
+                                <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-warning-ink text-warning-ink sm:mt-0" aria-hidden="true" />
+                                <span className="sr-only">Featured</span>
+                              </>
+                            )}
+                            {job.flagged && (
+                              <Badge tone="danger" size="sm" className="shrink-0"
+                                title={job.flaggedReason ?? 'Flagged by the scam screen'}>
+                                Flagged
+                              </Badge>
+                            )}
+                            {job.isActive === false && (
+                              <Badge size="sm" className="shrink-0">Inactive</Badge>
+                            )}
+                          </div>
+                          <p className="line-clamp-2 text-xs text-ink-4 sm:line-clamp-1">
+                            {job.company}
+                            <span className="sm:hidden"> · {cat.label} · {relativeOr(job.posted, '—')}</span>
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-xs text-stone-500 truncate">{job.company}</p>
-                    </div>
-                  </div>
-                  <div className="col-span-2">
-                    <span className={cn('badge text-xs', cat.color)}>{cat.icon} {cat.label}</span>
-                  </div>
-                  <div className="col-span-2 text-xs text-stone-500">
-                    {formatRelativeDate(job.posted)}
-                  </div>
-                  <div className="col-span-3 flex items-center gap-2">
-                    <Link href={`/jobs/${job.id}`} target="_blank" aria-label={`View “${job.title}” (opens in new tab)`}
-                      className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors">
-                      <Eye className="w-4 h-4" />
-                    </Link>
-                    <button onClick={() => toggleFeatured(job)} disabled={toggling === job.id}
-                      aria-label={job.featured ? `Unfeature “${job.title}”` : `Feature “${job.title}”`}
-                      aria-pressed={job.featured}
-                      className={cn('p-1.5 rounded-md transition-colors disabled:opacity-40', job.featured ? 'text-amber-500 hover:bg-amber-50' : 'text-stone-400 hover:text-amber-500 hover:bg-amber-50')}>
-                      {job.featured ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                    </button>
-                    <button onClick={() => handleDelete(job.id)} disabled={deleting === job.id}
-                      aria-label={`Delete “${job.title}”`}
-                      className="p-1.5 rounded-md text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors disabled:opacity-40">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {!loading && !error && pages > 1 && (
-        <div className="flex items-center justify-between mt-5">
-          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-night-700 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            <ChevronLeft className="w-4 h-4" /> Prev
-          </button>
-          <span className="text-sm text-stone-500">Page {page.toLocaleString()} of {pages.toLocaleString()}</span>
-          <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page >= pages}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-night-700 rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Next <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-    </div>
+                    </Td>
+                    <Td className="hidden sm:table-cell"><Badge size="sm">{cat.label}</Badge></Td>
+                    <Td className="hidden whitespace-nowrap text-ink-3 sm:table-cell">{relativeOr(job.posted, '—')}</Td>
+                    <Td className="py-2">
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Link href={`/jobs/${job.id}`} target="_blank" aria-label={`View “${job.title}” (opens in new tab)`}
+                          title="View" className={rowActionClass}>
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <button onClick={() => toggleFeatured(job)} disabled={toggling === job.id}
+                          aria-label={job.featured ? `Unfeature “${job.title}”` : `Feature “${job.title}”`}
+                          aria-pressed={job.featured}
+                          title={job.featured ? 'Unfeature' : 'Feature'}
+                          className={cn(rowActionClass, job.featured && 'text-warning-ink')}>
+                          <Star className={cn('h-4 w-4', job.featured && 'fill-warning-ink text-warning-ink')} aria-hidden="true" />
+                        </button>
+                        <button onClick={() => handleDelete(job.id)} disabled={deleting === job.id}
+                          aria-label={`Delete “${job.title}”`} title="Delete"
+                          className={rowDangerClass}>
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </DataTable>
+      </TableCard>
+    </Container>
   );
 }

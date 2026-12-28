@@ -11,41 +11,63 @@
 //      only toggle (default on)
 //   3. "Send test to me" sends one copy to the admin's own address
 //      so they can sanity-check rendering before the real fan-out
-//   4. "Send to <N> users" runs the real send. Confirms in the
-//      browser; the server enforces a 5k-recipient cap
+//   4. "Send broadcast" runs the real send after a confirmation that
+//      shows the subject, audience and estimate; the server caps one
+//      broadcast at 500 recipients
 //
 // The body is plain HTML — no markdown parser pulled in. We surface
 // a quick preview iframe with the same string so the admin sees what
 // they're shipping.
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Send, Mail, Eye, Loader2, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
+import { Send, Mail, Eye, AlertTriangle, CheckCircle, RefreshCw, ArrowLeft, Users } from 'lucide-react';
 import { useUIStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
-import { cn } from '@/lib/utils';
+import { DAY_PASS_APPLICATIONS, PLAN_PRICE } from '@/lib/plan-display';
+import { Container, InlineAlert, PageHeader } from '@/components/ui/primitives';
+import { Button, Spinner } from '@/components/ui/Button';
+import { Field, Input, Select, Textarea } from '@/components/ui/Field';
+import { ChipButton, SectionCard, checkboxClass, planName } from '../_components/admin-ui';
+import { confirmDialog } from '../_components/confirm';
 
+// Mirrors MAX_RECIPIENTS in app/api/admin/broadcasts/route.ts (display only:
+// the server enforces it and reports `capped` when it applies).
+const MAX_RECIPIENTS = 500;
+
+// Placeholders are not filled in per recipient, so a send that contains one
+// would mail "Hi {{NAME}}," to everyone. handleSend blocks it.
+const NAME_PLACEHOLDER = /\{\{\s*NAME\s*\}\}/i;
+
+// Plan wording comes from the billing config and the plan rules (never typed
+// in): a Day Pass and Pro both unlock apply links and contact emails.
 const TEMPLATES: Array<{ id: string; name: string; subject: string; body: string }> = [
   {
     id:      'blank',
     name:    'Blank',
     subject: '',
-    body:    '<p>Hi there,</p>\n<p></p>\n<p>—</p>\n<p>The RemoteJobs44 Team</p>',
+    body:    '<p>Hi there,</p>\n<p></p>\n<p>—</p>\n<p>The RiveTalent AI Team</p>',
   },
   {
     id:      'product_update',
     name:    'Product update',
-    subject: 'New on RemoteJobs44 — a few updates worth knowing',
-    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">What\'s new this week</h2>\n<p>Hi {{NAME}},</p>\n<ul>\n  <li>Update one</li>\n  <li>Update two</li>\n</ul>\n<p>Browse the latest: <a href="https://remotejobs44.com/jobs" style="color:#1d4ed8;font-weight:600">remotejobs44.com/jobs</a></p>',
+    subject: 'New on RiveTalent AI — a few updates worth knowing',
+    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">What\'s new this week</h2>\n<p>Hi there,</p>\n<ul>\n  <li>Update one</li>\n  <li>Update two</li>\n</ul>\n<p>Browse the latest: <a href="https://remotejobs44.com/jobs" style="color:#1d4ed8;font-weight:600">remotejobs44.com/jobs</a></p>',
   },
   {
     id:      'plan_nudge',
-    name:    'Pro plan nudge',
-    subject: 'Unlock direct apply links for ₦2,999',
-    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">Pro unlocks the actual apply links</h2>\n<p>Hi {{NAME}},</p>\n<p>Pro is ₦2,999/month and unlocks the full apply URL on every listing, auto-apply, application tracking, and unlimited AI CV review.</p>\n<p><a href="https://remotejobs44.com/pricing" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">See plans →</a></p>',
+    name:    'Upgrade nudge',
+    subject: `Get direct apply links from ${PLAN_PRICE.dayPass}`,
+    body:    '<h2 style="margin:0 0 16px;font-size:20px;color:#1e293b">Unlock apply links and contact emails</h2>\n<p>Hi there,</p>\n'
+      + `<p>A Day Pass (${PLAN_PRICE.dayPass} for 24 hours, up to ${DAY_PASS_APPLICATIONS} applications, no auto-renew) or Pro (${PLAN_PRICE.pro}/month) shows the apply link and contact email on every listing. Pro also shows employer names and sends job alerts. Both include up to 20 AI CV reviews a day.</p>\n`
+      + '<p><a href="https://remotejobs44.com/pricing" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">See plans →</a></p>',
   },
 ];
 
 type Plan = 'all' | 'free' | 'daily' | 'pro';
+
+const audienceName = (p: Plan) => (p === 'all' ? 'All users' : planName(p));
+
+interface SendResult { sent: number; failed: number; audience: number; capped: boolean; optedOut: number }
 
 export default function BroadcastComposerPage() {
   const supabase = createClient();
@@ -62,7 +84,7 @@ export default function BroadcastComposerPage() {
 
   const [sendingTest, setSendingTest] = useState(false);
   const [sendingReal, setSendingReal] = useState(false);
-  const [lastResult,  setLastResult]  = useState<{ sent: number; failed: number; audience: number } | null>(null);
+  const [lastResult,  setLastResult]  = useState<SendResult | null>(null);
 
   // Resolve the admin's own email up front so the "send test to me"
   // button has somewhere to send. Pulls from the live session, not
@@ -132,8 +154,34 @@ export default function BroadcastComposerPage() {
   async function handleSend() {
     if (sendingReal || sendingTest) return;
     if (!subject.trim() || !body.trim()) { toast('Subject and body required', 'error'); return; }
-    const audienceLabel = audienceCount === null ? 'all matching users' : `${audienceCount} user${audienceCount === 1 ? '' : 's'}`;
-    if (!confirm(`Send this broadcast to ${audienceLabel}?\n\nThis cannot be undone. You can run a test send to yourself first.`)) return;
+    if (NAME_PLACEHOLDER.test(subject) || NAME_PLACEHOLDER.test(body)) {
+      toast('Remove {{NAME}} first: placeholders are sent as written, not replaced with each person’s name.', 'error', 7000);
+      return;
+    }
+    // The count is a plan total from /api/admin/stats: the server also drops
+    // opt-outs, suspended accounts, bounced or complained addresses (and
+    // unconfirmed ones when that filter is on) and caps the send, so it is
+    // shown as an estimate, never as the recipient count.
+    const estimate = audienceCount === null
+      ? 'The audience size could not be estimated.'
+      : `About ${audienceCount.toLocaleString()} user${audienceCount === 1 ? '' : 's'} before ${onlyConfirmed ? 'the confirmed-only filter, ' : ''}opt-outs and undeliverable addresses.`;
+    const ok = await confirmDialog({
+      title: 'Send this broadcast?',
+      description: 'Emails go out straight away and can’t be recalled. Send a test to yourself first if you haven’t.',
+      details: (
+        <div className="space-y-1.5">
+          <p><span className="font-semibold text-ink">Subject:</span> {subject.trim()}</p>
+          <p>
+            <span className="font-semibold text-ink">Audience:</span> {audienceName(plan)},{' '}
+            {onlyConfirmed ? 'confirmed emails only' : 'confirmed and unconfirmed emails'}
+          </p>
+          <p>{estimate} A broadcast reaches at most {MAX_RECIPIENTS} recipients.</p>
+        </div>
+      ),
+      confirmLabel: 'Send broadcast',
+      tone: 'warning',
+    });
+    if (ok === null) return;
 
     setSendingReal(true);
     setLastResult(null);
@@ -147,9 +195,12 @@ export default function BroadcastComposerPage() {
       if (!res.ok) throw new Error(data.error ?? 'Broadcast failed');
       if (data.reason === 'no_recipients') {
         toast('No recipients matched the filter.', 'info', 5000);
-        setLastResult({ sent: 0, failed: 0, audience: 0 });
+        setLastResult({ sent: 0, failed: 0, audience: 0, capped: false, optedOut: 0 });
       } else {
-        setLastResult({ sent: data.sent ?? 0, failed: data.failed ?? 0, audience: data.audience_count ?? 0 });
+        setLastResult({
+          sent: data.sent ?? 0, failed: data.failed ?? 0, audience: data.audience_count ?? 0,
+          capped: data.capped === true, optedOut: Number(data.opted_out ?? 0) || 0,
+        });
         toast(`Sent to ${data.sent} of ${data.audience_count}${data.failed ? ` (${data.failed} failed)` : ''}`,
           data.failed ? 'error' : 'success', 6000);
       }
@@ -161,135 +212,129 @@ export default function BroadcastComposerPage() {
   }
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-8">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center">
-            <Mail className="w-5 h-5 text-brand-700 dark:text-brand-400" />
-          </div>
-          <div>
-            <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Broadcast Email</h1>
-            <p className="text-sm text-stone-400 mt-0.5">Send a one-off email to a slice of registered users.</p>
-          </div>
-        </div>
-      </div>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader title="Broadcast email" description="Send a one-off email to a slice of registered users." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Composer column */}
-        <div className="space-y-5">
-          <div className="card p-4">
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Template</label>
-            <select value={templateId} onChange={e => applyTemplate(e.target.value)}
-              className="input text-sm w-full">
-              {TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-            <p className="text-[10px] text-stone-400 mt-1">Placeholder <code className="px-1 bg-stone-100 dark:bg-stone-800 rounded">{'{{NAME}}'}</code> is currently left literal — no per-row personalisation yet.</p>
-          </div>
+        <div className="min-w-0 space-y-6">
+          <SectionCard title="Compose" icon={<Mail />} iconTone="primary">
+            <div className="space-y-4">
+              <Field id="broadcast-template" label="Template"
+                hint={<>No personalisation yet: <code className="rounded bg-surface-2 px-1 font-mono text-[12px] text-ink-2">{'{{NAME}}'}</code> would go out as written, so a send that contains it is blocked.</>}>
+                <Select id="broadcast-template" value={templateId} onChange={e => applyTemplate(e.target.value)}
+                  aria-describedby="broadcast-template-hint">
+                  {TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </Select>
+              </Field>
 
-          <div className="card p-4">
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Subject</label>
-            <input value={subject} onChange={e => setSubject(e.target.value)}
-              placeholder="Email subject" maxLength={200}
-              className="input text-sm w-full" />
-            <p className="text-[10px] text-stone-400 mt-1 text-right">{subject.length}/200</p>
-          </div>
+              <div>
+                <Field id="broadcast-subject" label="Subject">
+                  <Input id="broadcast-subject" value={subject} onChange={e => setSubject(e.target.value)}
+                    placeholder="Email subject" maxLength={200} />
+                </Field>
+                <p className="mt-1 text-right text-xs text-ink-4 tabular">{subject.length}/200</p>
+              </div>
 
-          <div className="card p-4">
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">HTML body</label>
-            <textarea value={body} onChange={e => setBody(e.target.value)}
-              placeholder="<p>Hi there,</p>"
-              rows={12} maxLength={50_000}
-              className="input text-sm w-full font-mono resize-y min-h-[180px]" />
-            <p className="text-[10px] text-stone-400 mt-1 text-right">{body.length}/50,000</p>
-          </div>
+              <div>
+                <Field id="broadcast-body" label="HTML body">
+                  <Textarea id="broadcast-body" value={body} onChange={e => setBody(e.target.value)}
+                    placeholder="<p>Hi there,</p>"
+                    rows={12} maxLength={50_000}
+                    className="min-h-[180px] resize-y font-mono text-[13px]" />
+                </Field>
+                <p className="mt-1 text-right text-xs text-ink-4 tabular">{body.length}/50,000</p>
+              </div>
+            </div>
+          </SectionCard>
 
-          <div className="card p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">Audience</p>
-            <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <SectionCard title="Audience" icon={<Users />}>
+            <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Audience plan">
               {(['all', 'free', 'daily', 'pro'] as Plan[]).map(p => (
-                <button key={p} onClick={() => setPlan(p)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
-                    plan === p
-                      ? 'bg-brand-700 text-white dark:bg-brand-500'
-                      : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
-                  )}>
-                  {p === 'all' ? 'All users' : p === 'daily' ? 'Day Pass' : p.charAt(0).toUpperCase() + p.slice(1)}
-                </button>
+                <ChipButton key={p} active={plan === p} onClick={() => setPlan(p)}>
+                  {audienceName(p)}
+                </ChipButton>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer mb-2">
+            <label className="mb-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-2 md:min-h-0">
               <input type="checkbox" checked={onlyConfirmed} onChange={e => setOnlyConfirmed(e.target.checked)}
-                className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer" />
+                className={checkboxClass} />
               Only confirmed emails
             </label>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-stone-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-2 px-3 py-2 text-[13px]">
+              <span className="text-ink-3" aria-live="polite">
                 {audienceLoading
-                  ? <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Counting…</span>
+                  ? <span className="inline-flex items-center gap-1.5"><Spinner className="h-3.5 w-3.5" /> Counting…</span>
                   : audienceCount === null
                     ? 'Audience size unknown'
-                    : <>≈ <strong className="text-stone-900 dark:text-stone-100">{audienceCount.toLocaleString()}</strong> recipient{audienceCount === 1 ? '' : 's'} (before confirmed-only filter)</>}
+                    : <>≈ <strong className="tabular text-ink">{audienceCount.toLocaleString()}</strong> user{audienceCount === 1 ? '' : 's'} before {onlyConfirmed ? 'the confirmed-only filter, ' : ''}opt-outs and undeliverable addresses</>}
               </span>
-              <button onClick={refreshAudience}
-                className="text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-1">
-                <RefreshCw className="w-3 h-3" /> Refresh
-              </button>
+              <Button variant="ghost" size="sm" onClick={refreshAudience} className="h-11 md:h-8">
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
+              </Button>
             </div>
-          </div>
+            <p className="mt-2 text-[13px] text-ink-3">One broadcast reaches at most {MAX_RECIPIENTS} recipients.</p>
+          </SectionCard>
 
-          <div className="card p-4 flex flex-col gap-2">
-            <button onClick={handleTest} disabled={sendingTest || sendingReal || !adminEmail}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-brand-600 dark:border-brand-500 text-brand-700 dark:text-brand-400 text-sm font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-60 transition-colors">
-              {sendingTest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-              Send test to {adminEmail || 'me'}
-            </button>
-            <button onClick={handleSend} disabled={sendingTest || sendingReal}
-              className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold hover:bg-brand-600 disabled:opacity-60 transition-colors">
-              {sendingReal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              Send broadcast
-            </button>
+          <SectionCard title="Send">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="secondary" onClick={handleTest} disabled={sendingTest || sendingReal || !adminEmail}
+                loading={sendingTest} className="min-w-0 sm:flex-1">
+                {!sendingTest && <Mail className="h-4 w-4" aria-hidden="true" />}
+                <span className="truncate">Send test to {adminEmail || 'me'}</span>
+              </Button>
+              <Button onClick={handleSend} disabled={sendingTest || sendingReal} loading={sendingReal} className="sm:flex-1">
+                {!sendingReal && <Send className="h-4 w-4" aria-hidden="true" />}
+                Send broadcast
+              </Button>
+            </div>
             {lastResult && (
-              <div className={cn(
-                'mt-2 p-3 rounded-md text-xs flex items-start gap-2',
-                lastResult.failed > 0
-                  ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300'
-                  : 'bg-brand-50 dark:bg-brand-900/20 text-brand-800 dark:text-brand-300',
-              )}>
-                {lastResult.failed > 0 ? <AlertTriangle className="w-3.5 h-3.5 mt-0.5" /> : <CheckCircle className="w-3.5 h-3.5 mt-0.5" />}
-                <span>
+              <InlineAlert
+                tone={lastResult.failed > 0 || lastResult.capped ? 'warning' : 'success'}
+                icon={lastResult.failed > 0 || lastResult.capped ? <AlertTriangle /> : <CheckCircle />}
+                className="mt-4"
+              >
+                <p>
                   Sent <strong>{lastResult.sent}</strong> of <strong>{lastResult.audience}</strong>
                   {lastResult.failed > 0 && <>, <strong>{lastResult.failed}</strong> failed</>}.
-                </span>
-              </div>
+                </p>
+                {lastResult.capped && (
+                  <p className="mt-1">Capped at {MAX_RECIPIENTS}: the rest of the audience was not sent this email.</p>
+                )}
+                {lastResult.optedOut > 0 && (
+                  <p className="mt-1">
+                    <strong className="tabular">{lastResult.optedOut}</strong> opted out of marketing emails and {lastResult.optedOut === 1 ? 'was' : 'were'} skipped.
+                  </p>
+                )}
+              </InlineAlert>
             )}
-          </div>
+          </SectionCard>
         </div>
 
         {/* Preview column */}
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-300">
-            <Eye className="w-4 h-4 text-stone-400" /> Preview
-          </div>
-          <div className="card overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-stone-100 dark:border-night-700 bg-stone-50 dark:bg-night-850">
-              <p className="text-[10px] uppercase tracking-wider text-stone-400">Subject</p>
-              <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{subject || '— empty —'}</p>
+        <div className="min-w-0">
+          <SectionCard title="Preview" icon={<Eye />} className="lg:sticky lg:top-20" bodyClassName="p-0">
+            <div className="border-b border-line bg-surface-2 px-4 py-2.5 sm:px-5">
+              <p className="text-xs font-medium text-ink-4">Subject</p>
+              <p className="truncate text-sm font-semibold text-ink">{subject || '— empty —'}</p>
             </div>
+            {/* The preview is an email canvas: always white, like a mail client. */}
             <iframe
               title="broadcast preview"
               srcDoc={`<!doctype html><html><body style="font-family:system-ui,-apple-system,sans-serif;padding:24px;color:#1c1917;background:#fff;line-height:1.6;">${body || '<p style="color:#94a3b8">Preview will render here as you type.</p>'}</body></html>`}
               sandbox=""
-              className="w-full bg-white"
+              className="block w-full rounded-b-lg bg-white"
               style={{ minHeight: 500, border: 'none' }}
             />
-          </div>
+          </SectionCard>
         </div>
       </div>
 
-      <p className="text-xs text-stone-400 text-center mt-6">
-        <Link href="/admin" className="hover:underline">← Back to admin overview</Link>
+      <p className="mt-6 text-center">
+        <Link href="/admin" className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-3 transition-colors hover:text-ink md:h-8">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to admin overview
+        </Link>
       </p>
-    </div>
+    </Container>
   );
 }

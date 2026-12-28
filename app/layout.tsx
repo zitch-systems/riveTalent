@@ -14,6 +14,7 @@ import { Header }         from '@/components/layout/Header';
 import { Footer }         from '@/components/layout/Footer';
 import { BottomNav }      from '@/components/layout/BottomNav';
 import { MainShell }      from '@/components/layout/MainShell';
+import { RouteProgress }  from '@/components/layout/RouteProgress';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { ModalRoot }      from '@/components/ui/Modal';
 import { PWAInstall }     from '@/components/ui/PWAInstall';
@@ -88,7 +89,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={fontJakarta.variable}>
+    // data-scroll-behavior: smooth scrolling is for links within a page. Without
+    // it Next.js also glides every new page up from where the last one was left.
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={fontJakarta.variable}>
       <head>
         {/* Canonical is set per-page via `alternates.canonical` in each
             page's Metadata. A hard-coded site-wide <link rel="canonical">
@@ -192,11 +195,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg focus:font-semibold">
               Skip to content
             </a>
+            <RouteProgress />
             <Header />
-            {/* app-main (globals.css) reserves the fixed Header height +
-                safe-area-top above and the BottomNav footprint + safe-area-
-                bottom below, so children never sit under the notch or the
-                home indicator. Replaces the old flat pt-[68px] pb-[68px]. */}
+            {/* app-main (globals.css) reserves the fixed Header height and the
+                safe area above it, so children never sit under the notch. The
+                Footer clears the BottomNav and the home indicator below. */}
             <MainShell>
               {children}
             </MainShell>

@@ -58,7 +58,7 @@ export default function Cv() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.screenX, paddingTop: spacing[2] }}>
-        <IconButton onPress={() => router.back()}>
+        <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
           <ArrowLeft size={18} color={colors.fg1} />
         </IconButton>
         <Txt variant="h2">My CV</Txt>

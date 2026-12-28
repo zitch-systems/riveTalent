@@ -5,10 +5,36 @@ import Link from 'next/link';
 import {
   ArrowLeft, Shield, Zap, User, Mail, Calendar, CreditCard,
   Briefcase, RefreshCw, Trash2, KeyRound, Save, AlertTriangle,
-  Ban, CheckCircle as Unsuspend, RotateCw, Megaphone,
+  Ban, CheckCircle as Unsuspend, RotateCw, Megaphone, UserX,
 } from 'lucide-react';
 import { useUIStore } from '@/lib/store';
-import { cn, formatRelativeDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { Badge, Container, EmptyState, Skeleton } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { Field, Input, Select } from '@/components/ui/Field';
+import { ApplicationsArt } from '@/components/brand/Illustrations';
+import { LoadError, SectionCard, dateTimeOr, planName, relativeOr, validDate } from '../../_components/admin-ui';
+import { confirmDialog } from '../../_components/confirm';
+
+const ROLE_LABEL: Record<string, string> = { user: 'User', agent: 'Agent (referral partner)', admin: 'Admin' };
+
+const PLAN_TONE: Record<string, 'neutral' | 'primary' | 'success' | 'solid'> = { free: 'neutral', daily: 'primary', pro: 'success', admin: 'solid' };
+
+function appStatusTone(status: string): 'primary' | 'warning' | 'success' | 'danger' | 'neutral' {
+  const s = status.toLowerCase();
+  if (s.startsWith('interview')) return 'warning';
+  if (s === 'offer' || s === 'hired' || s === 'accepted') return 'success';
+  if (s === 'rejected' || s === 'declined' || s === 'withdrawn') return 'danger';
+  if (s === 'applied' || s === 'submitted') return 'primary';
+  return 'neutral';
+}
+
+function subStatusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
+  if (status === 'active') return 'success';
+  if (status === 'past_due') return 'warning';
+  if (status === 'expired') return 'danger';
+  return 'neutral';
+}
 
 interface Profile {
   id: string; name: string | null; email: string;
@@ -40,6 +66,10 @@ export default function AdminUserDetailPage() {
   const { toast } = useUIStore();
 
   const [loading, setLoading] = useState(true);
+  // Set when the request itself failed (network / 5xx), as opposed to a
+  // genuinely missing user, so the page doesn't claim "User not found".
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -62,10 +92,20 @@ export default function AdminUserDetailPage() {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch(`/api/admin/users/${id}`);
+      setLoading(true);
+      setLoadError(null);
+      let res: Response;
+      try {
+        res = await fetch(`/api/admin/users/${id}`);
+      } catch {
+        setLoadError('The users service did not answer.');
+        setLoading(false);
+        return;
+      }
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        toast(j.error ?? 'Failed to load user', 'error');
+        if (res.status !== 404) setLoadError(j.error ?? `The users service answered ${res.status}.`);
+        else toast(j.error ?? 'Failed to load user', 'error');
         setLoading(false);
         return;
       }
@@ -82,7 +122,7 @@ export default function AdminUserDetailPage() {
     if (id) load();
     // toast is a stable Zustand setter — included to satisfy
     // exhaustive-deps without changing re-run behaviour.
-  }, [id, toast]);
+  }, [id, toast, reloadKey]);
 
   async function handleSave() {
     if (!profile) return;
@@ -96,6 +136,28 @@ export default function AdminUserDetailPage() {
       patch.commission_rate = rateNum;
     }
     if (Object.keys(patch).length === 0) { toast('Nothing to save', 'info'); return; }
+
+    // Plan and role changes alter access (and role=admin grants the whole
+    // console), so they are confirmed before anything is sent.
+    if (patch.plan !== undefined || patch.role !== undefined) {
+      const ok = await confirmDialog({
+        title: `Save access changes for ${profile.email}?`,
+        description: 'These take effect immediately. Changing the plan here does not charge or refund anyone through Paystack.',
+        details: (
+          <ul className="space-y-1.5 rounded-md border border-line bg-surface-2 px-4 py-3">
+            {patch.plan !== undefined && (
+              <li><span className="font-semibold text-ink">Plan:</span> {planName(profile.plan)} → {planName(String(patch.plan))}</li>
+            )}
+            {patch.role !== undefined && (
+              <li><span className="font-semibold text-ink">Role:</span> {ROLE_LABEL[profile.role] ?? profile.role} → {ROLE_LABEL[String(patch.role)] ?? patch.role}</li>
+            )}
+          </ul>
+        ),
+        confirmLabel: 'Save changes',
+        tone: patch.role === 'admin' ? 'danger' : 'warning',
+      });
+      if (ok === null) return;
+    }
 
     setSaving(true);
     const res = await fetch(`/api/admin/users/${id}`, {
@@ -123,6 +185,19 @@ export default function AdminUserDetailPage() {
 
   async function handleSuspend(nextSuspended: boolean) {
     if (!profile) return;
+    const ok = await confirmDialog(nextSuspended ? {
+      title: `Suspend ${profile.email}?`,
+      description: 'They can still sign in, but every action that changes data is blocked until you unsuspend them.',
+      details: suspendReason.trim() ? <p><span className="font-semibold text-ink">Reason:</span> {suspendReason.trim()}</p> : undefined,
+      confirmLabel: 'Suspend account',
+      tone: 'warning',
+    } : {
+      title: `Unsuspend ${profile.email}?`,
+      description: 'They regain full access straight away.',
+      confirmLabel: 'Unsuspend',
+      tone: 'primary',
+    });
+    if (ok === null) return;
     setSuspending(true);
     const body: any = { suspended: nextSuspended };
     if (nextSuspended && suspendReason.trim()) body.suspended_reason = suspendReason.trim();
@@ -146,7 +221,15 @@ export default function AdminUserDetailPage() {
 
   async function handleRestore(plan: 'daily' | 'pro' | 'pro_annual') {
     if (!profile) return;
-    if (!confirm(`Restore "${plan}" for ${profile.email}? This sets profile.plan, plan_expires_at, and the subscriptions row to a fresh ${plan === 'daily' ? '24-hour' : plan === 'pro_annual' ? '1-year' : '30-day'} window.`)) return;
+    const label = plan === 'daily' ? 'Day Pass' : plan === 'pro_annual' ? 'Pro Annual' : 'Pro Monthly';
+    const period = plan === 'daily' ? '24-hour' : plan === 'pro_annual' ? '1-year' : '30-day';
+    const ok = await confirmDialog({
+      title: `Restore ${label} for ${profile.email}?`,
+      description: `This sets their plan, plan expiry and subscription record to a fresh ${period} window starting now. No payment is taken. The change is audit-logged.`,
+      confirmLabel: `Restore ${label}`,
+      tone: 'warning',
+    });
+    if (ok === null) return;
     setRestoring(plan);
     const res = await fetch(`/api/admin/users/${id}/restore-subscription`, {
       method: 'POST',
@@ -185,18 +268,41 @@ export default function AdminUserDetailPage() {
   }
 
   if (loading) return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8 animate-pulse space-y-4">
-      <div className="skeleton h-8 w-48 rounded" />
-      <div className="skeleton h-64 rounded-lg" />
-    </div>
+    <Container size="wide" className="space-y-6 py-6 sm:py-8" aria-busy="true">
+      <Skeleton className="h-5 w-32" />
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-14 w-14 rounded-full" />
+        <div className="space-y-2"><Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-40" /></div>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Skeleton className="h-80 rounded-lg lg:col-span-2" />
+        <Skeleton className="h-56 rounded-lg" />
+      </div>
+    </Container>
+  );
+  if (!profile && loadError) return (
+    <Container size="wide" className="py-10 sm:py-16">
+      <LoadError title="Couldn’t load this user" onRetry={() => setReloadKey(k => k + 1)}>
+        {loadError} This doesn’t mean the account is gone.
+      </LoadError>
+      <Link href="/admin/users" className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'mt-4' })}>
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
+      </Link>
+    </Container>
   );
   if (!profile) return (
-    <div className="max-w-[1000px] mx-auto px-5 py-20 text-center">
-      <p className="text-stone-400 mb-4">User not found.</p>
-      <Link href="/admin/users" className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">
-        ← Back to users
-      </Link>
-    </div>
+    <Container size="wide" className="py-10 sm:py-16">
+      <EmptyState
+        art={<span className="grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-ink-3"><UserX className="h-6 w-6" aria-hidden="true" /></span>}
+        title="User not found."
+        description="The account may have been deleted, or the link is wrong."
+        actions={
+          <Link href="/admin/users" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
+          </Link>
+        }
+      />
+    </Container>
   );
 
   const dirty = name !== (profile.name ?? '') || plan !== profile.plan || role !== profile.role
@@ -204,296 +310,277 @@ export default function AdminUserDetailPage() {
   const referralBase = typeof window !== 'undefined' ? window.location.origin : '';
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
+    <Container size="wide" className="py-6 sm:py-8">
       <Link href="/admin/users"
-        className="flex items-center gap-2 text-sm text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition-colors mb-4 w-fit">
-        <ArrowLeft className="w-4 h-4" /> Back to users
+        className="mb-4 inline-flex h-11 items-center gap-2 rounded-md text-[13px] font-medium text-ink-3 transition-colors hover:text-ink md:h-8">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
       </Link>
 
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8 flex-wrap">
-        <div className="w-14 h-14 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center text-xl font-black text-brand-700">
+      <header className="mb-6 flex flex-wrap items-center gap-4">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-primary-soft text-xl font-extrabold text-primary-soft-ink" aria-hidden="true">
           {(profile.name?.[0] ?? profile.email[0]).toUpperCase()}
-        </div>
-        <div className="min-w-0">
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight truncate">
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[30px]">
             {profile.name || profile.email.split('@')[0]}
           </h1>
-          <p className="text-sm text-stone-400 truncate flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5" /> {profile.email}
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-ink-3">
+            <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{profile.email}</span>
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span className={cn(
-            'badge',
-            profile.plan === 'admin' ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-400' :
-            profile.plan === 'pro'   ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' :
-            profile.plan === 'daily' ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' :
-                                       'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
-          )}>
-            {profile.plan === 'admin' ? <Shield className="w-3 h-3" /> :
-             profile.plan !== 'free' ? <Zap className="w-3 h-3" /> :
-             <User className="w-3 h-3" />}
-            {profile.plan}
-          </span>
+        <div className="flex items-center gap-2">
+          {profile.suspended && <Badge tone="warning">Suspended</Badge>}
+          <Badge tone={PLAN_TONE[profile.plan] ?? 'neutral'}>
+            {profile.plan === 'admin' ? <Shield className="h-3 w-3" aria-hidden="true" /> :
+             profile.plan !== 'free' ? <Zap className="h-3 w-3" aria-hidden="true" /> :
+             <User className="h-3 w-3" aria-hidden="true" />}
+            {planName(profile.plan)}
+          </Badge>
         </div>
-      </div>
+      </header>
 
-      {/* Profile + admin controls */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div className="md:col-span-2 card p-6 space-y-4">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2">Profile</h2>
-
-          <Field label="Name">
-            <input value={name} onChange={e => setName(e.target.value)}
-              className="input text-sm" placeholder="No name set" />
-          </Field>
-
-          <Field label="Email">
-            <input value={profile.email} disabled
-              className="input text-sm opacity-60 cursor-not-allowed" />
-            <p className="text-[10px] text-stone-400 mt-1">Email changes must be done via Supabase auth.</p>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Plan">
-              <select value={plan} onChange={e => setPlan(e.target.value)} className="input text-sm">
-                <option value="free">Free</option>
-                <option value="daily">Day Pass</option>
-                <option value="pro">Pro</option>
-                <option value="admin">Admin (legacy)</option>
-              </select>
-            </Field>
-            <Field label="Role">
-              <select value={role} onChange={e => setRole(e.target.value)} className="input text-sm">
-                <option value="user">User</option>
-                <option value="agent">Agent (referral partner)</option>
-                <option value="admin">Admin</option>
-              </select>
-            </Field>
-          </div>
-
-          {/* Agent referral controls — shown when this user is (being made) an
-              agent. The commission rate is the % cut they earn on every
-              subscription their referrals pay for. */}
-          {role === 'agent' && (
-            <div className="rounded-lg border border-brand-200 dark:border-brand-900/40 bg-brand-50/50 dark:bg-brand-900/10 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400">
-                <Megaphone className="w-4 h-4" />
-                <h3 className="font-bold text-sm">Agent / referral partner</h3>
-              </div>
-              <Field label="Commission rate (%)">
-                <input
-                  type="number" min={0} max={100} step="0.5"
-                  value={commissionRate}
-                  onChange={e => setCommissionRate(e.target.value)}
-                  className="input text-sm" placeholder="0"
-                />
-                <p className="text-[10px] text-stone-400 mt-1">
-                  Percentage of each referred subscription payment paid to this agent. Starts at 0 until you set it.
-                </p>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {/* Profile + admin controls */}
+          <SectionCard title="Profile">
+            <div className="space-y-4">
+              <Field id="user-name" label="Name">
+                <Input id="user-name" value={name} onChange={e => setName(e.target.value)} placeholder="No name set" />
               </Field>
-              {profile.referral_code ? (
-                <div>
-                  <p className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Referral link</p>
-                  <code className="block text-xs break-all bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-md px-2.5 py-2 text-stone-700 dark:text-stone-300">
-                    {referralBase}/r/{profile.referral_code}
-                  </code>
-                </div>
-              ) : (
-                <p className="text-[11px] text-stone-400">
-                  A referral link is generated automatically when you save this user as an agent.
-                </p>
-              )}
-            </div>
-          )}
 
-          <div className="flex items-center gap-2 pt-2">
-            <button onClick={handleSave} disabled={!dirty || saving}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors">
-              {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Save changes
-            </button>
-            <button onClick={handleReset} disabled={resetting}
-              className="flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-sm font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
-              {resetting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-              Send password reset
-            </button>
-          </div>
-        </div>
+              <Field id="user-email" label="Email" hint="Email changes must be done via Supabase auth.">
+                <Input id="user-email" value={profile.email} disabled aria-describedby="user-email-hint" />
+              </Field>
 
-        {/* Meta sidebar */}
-        <div className="card p-5 space-y-3 text-sm">
-          <h2 className="font-bold text-stone-900 dark:text-stone-100 mb-2">Account</h2>
-          <Meta icon={<Calendar className="w-3.5 h-3.5" />} label="Joined" value={formatRelativeDate(profile.created_at)} />
-          <Meta icon={<RefreshCw className="w-3.5 h-3.5" />} label="Updated" value={profile.updated_at ? formatRelativeDate(profile.updated_at) : '—'} />
-          <Meta icon={<User className="w-3.5 h-3.5" />} label="Profile completion" value={`${profile.profile_completion ?? 0}%`} />
-          {profile.paystack_customer_code && (
-            <Meta icon={<CreditCard className="w-3.5 h-3.5" />} label="Paystack customer" value={profile.paystack_customer_code} />
-          )}
-        </div>
-      </div>
-
-      {/* Subscription */}
-      <div className="card p-6 mb-6">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
-          <CreditCard className="w-4 h-4 text-brand-600" /> Subscription
-        </h2>
-        {subscription ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
-            <Meta label="Plan"           value={subscription.plan} />
-            <Meta label="Billing"        value={subscription.billing} />
-            <Meta label="Status"         value={subscription.status} />
-            <Meta label="Price"          value={subscription.price ? `${subscription.currency ?? '₦'}${subscription.price.toLocaleString()}` : '—'} />
-            <Meta label="Period start"   value={subscription.current_period_start ? new Date(subscription.current_period_start).toLocaleDateString() : '—'} />
-            <Meta label="Period end"     value={subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString() : '—'} />
-          </div>
-        ) : (
-          <p className="text-sm text-stone-400 mb-4">No subscription on record.</p>
-        )}
-
-        {/* Restore controls — use when a user's plan got wiped by the legacy
-            auto-downgrade bug or a failed webhook. Sets profile + subscription
-            row to a fresh window so they have everything a fresh purchase would. */}
-        {profile.role !== 'admin' && (
-          <div className="border-t border-stone-100 dark:border-night-700 pt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2 flex items-center gap-1.5">
-              <RotateCw className="w-3 h-3" /> Restore subscription
-            </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-              Use after a webhook failure or to comp a user. Audit-logged.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => handleRestore('daily')} disabled={restoring !== null}
-                className="flex items-center gap-2 px-3 py-1.5 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 text-xs font-semibold rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/10 disabled:opacity-50 transition-colors">
-                {restoring === 'daily' ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
-                Day Pass (24h)
-              </button>
-              <button onClick={() => handleRestore('pro')} disabled={restoring !== null}
-                className="flex items-center gap-2 px-3 py-1.5 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/10 disabled:opacity-50 transition-colors">
-                {restoring === 'pro' ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
-                Pro Monthly (30d)
-              </button>
-              <button onClick={() => handleRestore('pro_annual')} disabled={restoring !== null}
-                className="flex items-center gap-2 px-3 py-1.5 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/10 disabled:opacity-50 transition-colors">
-                {restoring === 'pro_annual' ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
-                Pro Annual (1yr)
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Applications */}
-      <div className="card p-6 mb-6">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
-          <Briefcase className="w-4 h-4 text-brand-600" /> Recent applications ({applications.length})
-        </h2>
-        {applications.length === 0 ? (
-          <p className="text-sm text-stone-400">No applications yet.</p>
-        ) : (
-          <div className="divide-y divide-stone-100 dark:divide-night-700">
-            {applications.map(app => (
-              <div key={app.id} className="flex items-center gap-3 py-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{app.job_title}</p>
-                  <p className="text-xs text-stone-400">{app.company} · {formatRelativeDate(app.applied_at)}</p>
-                </div>
-                <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-[10px]">
-                  {app.status}
-                </span>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="user-plan" label="Plan">
+                  <Select id="user-plan" value={plan} onChange={e => setPlan(e.target.value)}>
+                    <option value="free">Free</option>
+                    <option value="daily">Day Pass</option>
+                    <option value="pro">Pro</option>
+                    <option value="admin">Admin (legacy)</option>
+                  </Select>
+                </Field>
+                <Field id="user-role" label="Role">
+                  <Select id="user-role" value={role} onChange={e => setRole(e.target.value)}>
+                    <option value="user">User</option>
+                    <option value="agent">Agent (referral partner)</option>
+                    <option value="admin">Admin</option>
+                  </Select>
+                </Field>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
 
-      {/* Suspension */}
-      <div className={cn(
-        'card p-6 mb-6',
-        profile.suspended && 'border-amber-200 dark:border-amber-900 bg-amber-50/30 dark:bg-amber-900/5'
-      )}>
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2 flex items-center gap-2">
-          <Ban className={cn('w-4 h-4', profile.suspended ? 'text-amber-600' : 'text-stone-400')} />
-          Account status
-          {profile.suspended && (
-            <span className="badge bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 ml-2">
-              Suspended
-            </span>
-          )}
-        </h2>
-        {profile.suspended ? (
-          <>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-              Suspended {profile.suspended_at ? formatRelativeDate(profile.suspended_at) : ''}
-              {profile.suspended_reason && (
-                <> — <span className="italic">&ldquo;{profile.suspended_reason}&rdquo;</span></>
+              {/* Agent referral controls — shown when this user is (being made) an
+                  agent. The commission rate is the % cut they earn on every
+                  subscription their referrals pay for. */}
+              {role === 'agent' && (
+                <div className="space-y-4 rounded-md border border-primary/20 bg-primary-soft/60 p-4">
+                  <div className="flex items-center gap-2 text-primary-soft-ink">
+                    <Megaphone className="h-4 w-4" aria-hidden="true" />
+                    <h3 className="text-sm font-bold">Agent / referral partner</h3>
+                  </div>
+                  <Field id="user-commission" label="Commission rate (%)"
+                    hint="Percentage of each referred subscription payment paid to this agent. Starts at 0 until you set it.">
+                    <Input
+                      id="user-commission"
+                      type="number" min={0} max={100} step="0.5"
+                      value={commissionRate}
+                      onChange={e => setCommissionRate(e.target.value)}
+                      placeholder="0" aria-describedby="user-commission-hint"
+                      className="tabular sm:max-w-[12rem]"
+                    />
+                  </Field>
+                  {profile.referral_code ? (
+                    <div>
+                      <p className="mb-1.5 text-[13px] font-semibold text-ink-2">Referral link</p>
+                      <code className="block break-all rounded-md border border-line bg-surface px-3 py-2 font-mono text-xs text-ink-2">
+                        {referralBase}/r/{profile.referral_code}
+                      </code>
+                    </div>
+                  ) : (
+                    <p className="text-[13px] text-ink-3">
+                      A referral link is generated automatically when you save this user as an agent.
+                    </p>
+                  )}
+                </div>
               )}
-            </p>
-            <button onClick={() => handleSuspend(false)} disabled={suspending}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-bold rounded-lg hover:bg-brand-700 disabled:opacity-50 transition-colors">
-              {suspending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Unsuspend className="w-3.5 h-3.5" />}
-              Unsuspend
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-              Suspended users can still log in but the API treats them as logged-out for any state-changing action.
-            </p>
-            <input value={suspendReason} onChange={e => setSuspendReason(e.target.value)}
-              placeholder="Optional reason (shown in audit log)" maxLength={500}
-              className="input text-sm mb-3" />
-            <button onClick={() => handleSuspend(true)} disabled={suspending}
-              className="flex items-center gap-2 px-4 py-2 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-sm font-semibold rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/10 disabled:opacity-50 transition-colors">
-              {suspending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />}
-              Suspend account
-            </button>
-          </>
-        )}
-      </div>
 
-      {/* Danger zone */}
-      <div className="card p-6 border-red-200 dark:border-red-900 bg-red-50/30 dark:bg-red-900/5">
-        <h2 className="font-bold text-sm text-red-700 dark:text-red-400 mb-2 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4" /> Danger zone
-        </h2>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-          Deleting wipes the user from <code>auth.users</code> and cascades through profiles,
-          applications, saved jobs, and subscriptions. Cannot be undone.
-        </p>
-        <div className="flex items-center gap-2 flex-wrap">
-          <input value={confirmDelete} onChange={e => setConfirmDelete(e.target.value)}
-            placeholder={`Type "${profile.email}" to confirm`}
-            className="input text-sm flex-1 min-w-[260px]" />
-          <button onClick={handleDelete}
-            disabled={deleting || confirmDelete !== profile.email}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            {deleting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            Delete user
-          </button>
+              <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center">
+                <Button onClick={handleSave} disabled={!dirty || saving} loading={saving} className="w-full sm:w-auto">
+                  {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
+                  Save changes
+                </Button>
+                <Button variant="secondary" onClick={handleReset} disabled={resetting} loading={resetting} className="w-full sm:w-auto">
+                  {!resetting && <KeyRound className="h-4 w-4" aria-hidden="true" />}
+                  Send password reset
+                </Button>
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* Subscription */}
+          <SectionCard title="Subscription" icon={<CreditCard />} iconTone="primary">
+            {subscription ? (
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+                <Meta label="Plan"           value={subscription.plan} capitalize />
+                <Meta label="Billing"        value={subscription.billing} capitalize />
+                <Meta label="Status"         value={<Badge tone={subStatusTone(subscription.status)} size="sm" className="capitalize">{subscription.status}</Badge>} />
+                <Meta label="Price"          value={subscription.price ? `${subscription.currency ?? '₦'}${subscription.price.toLocaleString()}` : '—'} />
+                <Meta label="Period start"   value={validDate(subscription.current_period_start)?.toLocaleDateString() ?? '—'} />
+                <Meta label="Period end"     value={validDate(subscription.current_period_end)?.toLocaleDateString() ?? '—'} />
+              </dl>
+            ) : (
+              <p className="text-sm text-ink-3">No subscription on record.</p>
+            )}
+
+            {/* Restore controls — use when a user's plan got wiped by the legacy
+                auto-downgrade bug or a failed webhook. Sets profile + subscription
+                row to a fresh window so they have everything a fresh purchase would. */}
+            {profile.role !== 'admin' && (
+              <div className="mt-5 border-t border-line pt-4">
+                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                  <RotateCw className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" /> Restore subscription
+                </p>
+                <p className="mb-3 mt-0.5 text-[13px] text-ink-3">
+                  Use after a webhook failure or to comp a user. Audit-logged.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => handleRestore('daily')} disabled={restoring !== null}
+                    loading={restoring === 'daily'} className="h-11 md:h-9">
+                    {restoring !== 'daily' && <Zap className="h-4 w-4 text-primary-ink" aria-hidden="true" />}
+                    Day Pass (24h)
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleRestore('pro')} disabled={restoring !== null}
+                    loading={restoring === 'pro'} className="h-11 md:h-9">
+                    {restoring !== 'pro' && <Zap className="h-4 w-4 text-success-ink" aria-hidden="true" />}
+                    Pro Monthly (30d)
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleRestore('pro_annual')} disabled={restoring !== null}
+                    loading={restoring === 'pro_annual'} className="h-11 md:h-9">
+                    {restoring !== 'pro_annual' && <Zap className="h-4 w-4 text-success-ink" aria-hidden="true" />}
+                    Pro Annual (1yr)
+                  </Button>
+                </div>
+              </div>
+            )}
+          </SectionCard>
+
+          {/* Applications */}
+          <SectionCard title={`Recent applications (${applications.length})`} icon={<Briefcase />} iconTone="primary"
+            bodyClassName={applications.length === 0 ? undefined : 'p-0'}>
+            {applications.length === 0 ? (
+              <EmptyState compact art={<ApplicationsArt className="h-20" />} title="No applications yet."
+                description="Jobs this user applies to will be listed here." />
+            ) : (
+              <ul className="divide-y divide-line">
+                {applications.map(app => (
+                  <li key={app.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{app.job_title}</p>
+                      <p className="truncate text-xs text-ink-4">{app.company} · {relativeOr(app.applied_at, 'date unknown')}</p>
+                    </div>
+                    <Badge tone={appStatusTone(app.status)} size="sm" className="capitalize">
+                      {app.status}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          {/* Meta sidebar */}
+          <SectionCard title="Account">
+            <dl className="space-y-4">
+              <Meta icon={<Calendar className="h-3.5 w-3.5" />} label="Joined" value={<span title={dateTimeOr(profile.created_at)}>{relativeOr(profile.created_at, '—')}</span>} />
+              <Meta icon={<RefreshCw className="h-3.5 w-3.5" />} label="Updated" value={relativeOr(profile.updated_at, '—')} />
+              <Meta icon={<User className="h-3.5 w-3.5" />} label="Profile completion" value={typeof profile.profile_completion === 'number' ? `${profile.profile_completion}%` : '—'} />
+              {profile.paystack_customer_code && (
+                <Meta icon={<CreditCard className="h-3.5 w-3.5" />} label="Paystack customer" value={profile.paystack_customer_code} mono />
+              )}
+            </dl>
+          </SectionCard>
+
+          {/* Suspension */}
+          <SectionCard
+            title={
+              <span className="flex items-center gap-2">
+                Account status
+                {profile.suspended && <Badge tone="warning" size="sm">Suspended</Badge>}
+              </span>
+            }
+            icon={<Ban />}
+            iconTone={profile.suspended ? 'warning' : 'neutral'}
+            className={cn(profile.suspended && 'border-warning/40')}
+          >
+            {profile.suspended ? (
+              <>
+                <p className="mb-4 text-[13px] text-ink-3">
+                  Suspended {relativeOr(profile.suspended_at, '')}
+                  {profile.suspended_reason && (
+                    <> — <span className="italic">&ldquo;{profile.suspended_reason}&rdquo;</span></>
+                  )}
+                </p>
+                <Button onClick={() => handleSuspend(false)} disabled={suspending} loading={suspending} className="w-full sm:w-auto">
+                  {!suspending && <Unsuspend className="h-4 w-4" aria-hidden="true" />}
+                  Unsuspend
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="mb-4 text-[13px] text-ink-3">
+                  Suspended users can still log in but the API treats them as logged-out for any state-changing action.
+                </p>
+                <Field id="user-suspend-reason" label="Reason" optional>
+                  <Input id="user-suspend-reason" value={suspendReason} onChange={e => setSuspendReason(e.target.value)}
+                    placeholder="Optional reason (shown in audit log)" maxLength={500} />
+                </Field>
+                <Button variant="secondary" onClick={() => handleSuspend(true)} disabled={suspending} loading={suspending}
+                  className="mt-4 w-full sm:w-auto">
+                  {!suspending && <Ban className="h-4 w-4 text-warning-ink" aria-hidden="true" />}
+                  Suspend account
+                </Button>
+              </>
+            )}
+          </SectionCard>
+
+          {/* Danger zone */}
+          <SectionCard
+            title={<span className="text-danger-ink">Danger zone</span>}
+            icon={<AlertTriangle />}
+            iconTone="danger"
+            className="border-danger/30"
+          >
+            <p className="mb-4 text-[13px] text-ink-3">
+              Deleting wipes the user from <code className="font-mono text-[12px]">auth.users</code> and cascades through profiles,
+              applications, saved jobs, and subscriptions. Cannot be undone.
+            </p>
+            <Field id="user-confirm-delete" label="Type the user’s email to confirm">
+              <Input id="user-confirm-delete" value={confirmDelete} onChange={e => setConfirmDelete(e.target.value)}
+                placeholder={`Type "${profile.email}" to confirm`} />
+            </Field>
+            <Button variant="danger" onClick={handleDelete}
+              disabled={deleting || confirmDelete !== profile.email} loading={deleting}
+              className="mt-4 w-full">
+              {!deleting && <Trash2 className="h-4 w-4" aria-hidden="true" />}
+              Delete user
+            </Button>
+          </SectionCard>
         </div>
       </div>
-    </div>
+    </Container>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Meta({ icon, label, value, mono, capitalize }: { icon?: React.ReactNode; label: string; value: React.ReactNode; mono?: boolean; capitalize?: boolean }) {
   return (
-    <label className="block">
-      <span className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Meta({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5 mb-0.5">
-        {icon}{label}
-      </p>
-      <p className="text-sm text-stone-800 dark:text-stone-200 truncate">{value}</p>
+    <div className="min-w-0">
+      <dt className="mb-1 flex items-center gap-1.5 text-xs font-medium text-ink-3">
+        {icon && <span className="text-ink-4" aria-hidden="true">{icon}</span>}{label}
+      </dt>
+      <dd className={cn('truncate text-sm font-medium text-ink', capitalize && 'capitalize', mono && 'font-mono text-[13px]')}>{value}</dd>
     </div>
   );
 }

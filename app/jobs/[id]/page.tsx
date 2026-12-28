@@ -18,21 +18,32 @@
 // sat in the tab title, view-source, and the structured data for everyone.
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { MapPin, Clock, ArrowLeft, Flag, ChevronRight, Check, Lock } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AlertTriangle, ChevronRight, Lock } from 'lucide-react';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { getJobDetailRow, getExpiredJobMeta, getRequesterPlanCached } from '@/lib/jobs/job-detail';
 import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
-import { cn, formatRelativeDate, formatSalary, CATEGORY_META } from '@/lib/utils';
+import { cn, capitalize, formatRelativeDate, formatSalary, CATEGORY_META } from '@/lib/utils';
 import { normalizeJobDescription, jobDescriptionToHtml } from '@/lib/job-description';
 import { skillSlug } from '@/lib/seo-slices';
+import { getSourceTrust, describeSourceTrust } from '@/lib/source-trust';
 import { JobActionsCard } from '@/components/jobs/JobActionsCard';
+import { BackToJobsLink } from '@/components/jobs/BackToJobsLink';
 import { SourceTrustBadge } from '@/components/jobs/SourceTrustBadge';
 import { CompanyLogo } from '@/components/jobs/CompanyLogo';
+import { JobDescription, InlineMarkdown } from '@/components/jobs/JobDescription';
+import { PlacePhoto, PlaceTime } from '@/components/jobs/PlaceClock';
+import { jobPhoto } from '@/components/jobs/slice-photos';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
+import { StatusScreen } from '@/components/system/StatusScreen';
+import { Container } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { companySlug } from '@/lib/company-slug';
-import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
+import { hiringLocationDisclosure, statedLocation } from '@/lib/jobs/location-disclosure';
 import type { Job } from '@/lib/types';
+import { renderTime } from '@/lib/render-time';
 
 // NOTE: this route renders dynamically (the plan check reads cookies), so a
 // page-level `revalidate` export has no effect here. The 5-minute caching
@@ -160,70 +171,25 @@ function inferApplicantLocations(location: string | undefined): Array<{ '@type':
   return hits.length > 0 ? hits : null;
 }
 
-// Render a scraped job description as structured blocks. ATS feeds give us
-// plaintext (sometimes HTML — normalizeJobDescription handles that) with
-// line breaks; we infer paragraphs / bullet lists / section headers from
-// punctuation patterns so the preview reads cleanly without requiring a
-// markdown parser dep.
-function renderJobDescription(raw: string): React.ReactNode {
-  const lines = normalizeJobDescription(raw).split('\n').map(l => l.trimEnd());
-  const blocks: React.ReactNode[] = [];
-  let bulletBuf: string[] = [];
-  let paraBuf: string[] = [];
+// The description itself renders through components/jobs/JobDescription: a
+// small, dependency-free markdown reader that emits React elements only (no
+// HTML strings) and links only http(s)/mailto targets.
 
-  const flushBullets = () => {
-    if (bulletBuf.length === 0) return;
-    blocks.push(
-      <ul key={`u-${blocks.length}`} className="list-disc pl-5 mb-4 space-y-1.5 text-stone-600 dark:text-stone-300">
-        {bulletBuf.map((b, i) => <li key={i}>{b}</li>)}
-      </ul>
-    );
-    bulletBuf = [];
-  };
-  const flushPara = () => {
-    if (paraBuf.length === 0) return;
-    const text = paraBuf.join(' ').trim();
-    if (text) {
-      blocks.push(
-        <p key={`p-${blocks.length}`} className="mb-4 text-stone-600 dark:text-stone-300 leading-relaxed">{text}</p>
-      );
-    }
-    paraBuf = [];
-  };
+/* ── Presentation helpers (no data logic) ───────────────────────────────── */
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      flushBullets();
-      flushPara();
-      continue;
-    }
-    const bulletMatch = line.match(/^[-*•·●]\s+(.+)$/) || line.match(/^\d+[.)]\s+(.+)$/);
-    if (bulletMatch) {
-      flushPara();
-      bulletBuf.push(bulletMatch[1]);
-      continue;
-    }
-    const isHeading = line.length <= 60 && (
-      /[:：]$/.test(line) ||
-      (line === line.toUpperCase() && /[A-Z]/.test(line) && line.split(' ').length <= 6)
-    );
-    if (isHeading) {
-      flushBullets();
-      flushPara();
-      blocks.push(
-        <h3 key={`h-${blocks.length}`} className="font-bold text-base text-stone-900 dark:text-stone-100 mt-5 mb-2">
-          {line.replace(/[:：]$/, '')}
-        </h3>
-      );
-      continue;
-    }
-    flushBullets();
-    paraBuf.push(line);
-  }
-  flushBullets();
-  flushPara();
-  return <>{blocks}</>;
+const sectionTitle = 'text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl';
+const textLink = 'font-semibold text-primary-ink underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+function Fact({ label, children, sub, muted = false }: { label: string; children: ReactNode; sub?: ReactNode; muted?: boolean }) {
+  return (
+    <div className="min-w-0 border-b border-line py-3 pr-4 lg:py-4">
+      <dt className="text-sm text-ink-3">{label}</dt>
+      <dd className={cn('mt-0.5 break-words text-md font-bold leading-snug tracking-[-0.015em]', muted ? 'font-medium text-ink-3' : 'text-ink')}>
+        {children}
+        {sub && <span className="mt-0.5 block text-sm font-medium tracking-normal text-ink-3">{sub}</span>}
+      </dd>
+    </div>
+  );
 }
 
 // Noindex "position closed" view for a job that existed but is no longer
@@ -237,30 +203,22 @@ function renderJobDescription(raw: string): React.ReactNode {
 function ExpiredJobView({ title, company, showCompany }: { title: string; company: string; showCompany: boolean }) {
   const safeTitle = showCompany ? title : scrubCompanyIdentity(title, company);
   return (
-    <div className="deep-ocean">
-      <div className="max-w-[680px] mx-auto px-5 py-20 text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-night-850 text-stone-500 dark:text-stone-400 text-xs font-bold uppercase tracking-wider mb-5">
-          Position Closed
-        </div>
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-stone-900 dark:text-stone-100 tracking-tight mb-3">
-          {safeTitle}
-          {showCompany && company && <> at {company}</>} is no longer accepting applications
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 leading-relaxed mb-8">
-          This role has been filled or has expired. Thousands of fresh remote jobs are live right now — keep your search moving.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link href="/jobs" className="px-6 py-3 bg-brand-700 text-white font-bold rounded-xl hover:bg-brand-600 transition-colors text-sm">
-            Browse live remote jobs
-          </Link>
+    <StatusScreen
+      photo={officeWalk}
+      photoClassName="object-[24%_50%]"
+      title={<>{safeTitle}{showCompany && company && <> at {company}</>} is no longer accepting applications</>}
+      description="This role has been filled or has expired. Other remote roles are live right now, so keep your search moving."
+      actions={
+        <>
+          <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse live remote jobs</Link>
           {showCompany && company && (
-            <Link href={`/companies/${companySlug(company)}`} className="px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-200 font-bold rounded-xl hover:border-brand-600 dark:hover:border-brand-500 transition-colors text-sm">
+            <Link href={`/companies/${companySlug(company)}`} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               More roles at {company}
             </Link>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }
 
@@ -395,8 +353,35 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     };
   }
 
+  // Presentation-only derived labels (no data changes).
+  const workplaceLabel = job.workplaceType === 'remote' ? 'Remote'
+    : job.workplaceType === 'hybrid' ? 'Hybrid'
+    : job.workplaceType === 'onsite' ? 'On-site'
+    : job.remote ? 'Remote' : 'Not stated';
+  const arrangementExtras = job.relocationSupported && job.visaSponsorship ? 'Relocation and visa support'
+    : job.relocationSupported ? 'Relocation support'
+    : job.visaSponsorship ? 'Visa sponsorship'
+    : undefined;
+  const trustMeta = describeSourceTrust(getSourceTrust(job.source));
+  const hasDescription = !!job.description && job.description.trim().length > 40;
+
+  // The place the listing names and its local time, or else the kind of work.
+  // Shown once per screen size: behind the title on phones, above the Apply
+  // panel from lg. Same `sizes`, so a browser only ever fetches one file.
+  const photo = jobPhoto(job.category, job.location);
+  const renderedAt = renderTime();
+  const scene = (eager: boolean) => (
+    <PlacePhoto
+      photo={photo}
+      timeZone={photo.clock?.timeZone}
+      renderedAt={renderedAt}
+      {...(eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
+      sizes="(min-width: 1024px) 360px, 100vw"
+    />
+  );
+
   return (
-    <div className="deep-ocean">
+    <div>
       {showCompany && (
         <script
           type="application/ld+json"
@@ -416,167 +401,181 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         ]}
       />
 
-      {/* Dark photo hero band — Deep Ocean. Breadcrumb + logo tile + title +
-          meta chips. The apply/save/share CTAs stay in the JobActionsCard
-          client island (aside) so the paywall gating is preserved exactly. */}
-      <section className="photoband" style={{ '--pb-img': 'url(/redesign/ig-focused-desk.jpg)' } as React.CSSProperties}>
-        <div className="wrap">
-          <div className="crumb">
-            <Link href="/">Home</Link>
-            <ChevronRight aria-hidden />
-            <Link href="/jobs">Jobs</Link>
-            <ChevronRight aria-hidden />
-            <span>{job.title}</span>
-          </div>
-          <div className="flex items-start gap-4">
-            <CompanyLogo src={showCompany ? job.logo : undefined} company={showCompany ? job.company : 'Company'} size={64} className="rounded-xl bg-white text-2xl" />
-            <div className="flex-1 min-w-0">
-              <h1>{job.title}</h1>
-              {/* Server-decided employer mask: entitled requesters get the
-                  real name in plain text; everyone else gets the placeholder
-                  label (job.company already holds it — see fetchJob) behind
-                  the same lock + blur treatment JobCard uses. No client
-                  island needed — this page renders per-request. */}
-              <p className="text-sm font-semibold mt-1 text-white/80">
+      <Container className="pb-12 sm:pb-20">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 xl:gap-x-20">
+          {/* Title and employer (or the server-decided mask). Apply, save and
+              share stay in the JobActionsCard client island, so the paywall
+              gating is unchanged. */}
+          <header className="relative isolate -mx-5 flex min-h-[236px] flex-col justify-end text-white sm:-mx-6 sm:min-h-[300px] lg:mx-0 lg:min-h-0 lg:text-ink">
+            <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden bg-navy lg:hidden">
+              {scene(true)}
+            </div>
+            <div className="bg-shade px-5 pb-5 pt-24 sm:px-6 sm:pb-7 lg:bg-none lg:px-0 lg:pb-8 lg:pt-10">
+              <nav aria-label="Breadcrumb">
+                <ol className="flex min-w-0 items-center gap-1.5 text-sm text-white/85 lg:text-ink-3">
+                  <li className="shrink-0">
+                    <Link href="/" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Home</Link>
+                  </li>
+                  <li aria-hidden="true" className="shrink-0"><ChevronRight className="h-3.5 w-3.5" /></li>
+                  <li className="shrink-0">
+                    <Link href="/jobs" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Jobs</Link>
+                  </li>
+                  {/* The title is right below, so phones leave out the last crumb. */}
+                  <li aria-hidden="true" className="hidden shrink-0 sm:block"><ChevronRight className="h-3.5 w-3.5" /></li>
+                  <li className="hidden min-w-0 truncate font-semibold sm:block" aria-current="page">{job.title}</li>
+                </ol>
+              </nav>
+              <h1 className={cn('mt-2 text-balance break-words font-extrabold lg:mt-5', job.title.length > 56 ? 'text-display-3 lg:text-3xl' : 'text-display-2')}>{job.title}</h1>
+              {/* Entitled requesters (Pro and admin) get the real name in plain
+                  text; everyone else an explicit "Employer name with Pro"
+                  (job.company already holds the placeholder label, see fetchJob). */}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-white/90 lg:mt-3 lg:text-md lg:text-ink-3">
                 {showCompany ? (
-                  <span>{job.company}</span>
+                  <span className="flex min-w-0 items-center gap-2.5 font-semibold text-white lg:text-ink">
+                    <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
+                    {job.company}
+                  </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5" aria-hidden>
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="blur-[4px] select-none pointer-events-none">{job.company}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Employer name with Pro
                   </span>
                 )}
-                <span className="mx-2 opacity-50">·</span>
-                <span>{job.location}{job.remote ? ' · Remote' : ''}</span>
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <span className="metachip"><MapPin className="w-3.5 h-3.5" />{job.location}</span>
-                {job.timezone && <span className="metachip"><Clock className="w-3.5 h-3.5" />{job.timezone}</span>}
-                <span className="metachip capitalize">{job.type}</span>
-                {job.level && <span className="metachip capitalize">{job.level}</span>}
-                {job.workplaceType && job.workplaceType !== 'unknown' && <span className="metachip capitalize">{job.workplaceType}</span>}
-                {job.relocationSupported && <span className="metachip">Relocation support</span>}
-                {job.visaSponsorship && <span className="metachip">Visa sponsorship</span>}
-                <span className="metachip">{catMeta.label}</span>
-                {job.featured && <span className="metachip job-flag">Featured</span>}
-                <span className="metachip">{formatRelativeDate(job.posted)}</span>
+                {photo.clock && <span className="tabular lg:hidden"><PlaceTime {...photo.clock} /></span>}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </header>
 
-      <div className="wrap">
-        <div className="detail-grid">
-          {/* Main content (server-rendered) */}
-          <main className="do-prose">
-            <Link href="/jobs" className="inline-flex items-center gap-2 text-sm text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 mb-6 transition-colors no-underline">
-              <ArrowLeft className="w-4 h-4" /> Back to Jobs
-            </Link>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:border-t lg:border-line">
+            <Fact label="Pay" muted={salary === 'Salary not listed'}>{salary}</Fact>
+            <Fact label="Location" sub={job.timezone}>{statedLocation(job.location) ?? 'Not stated'}</Fact>
+            <Fact label="Arrangement" sub={arrangementExtras}>{workplaceLabel}</Fact>
+            <Fact label="Job type">{capitalize(job.type)}</Fact>
+            <Fact label="Level">{job.level ? capitalize(job.level) : 'Not stated'}</Fact>
+            <Fact label="Posted">{formatRelativeDate(job.posted)}</Fact>
+          </dl>
 
-            <section aria-label="Hiring location" className="rounded-xl border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850 p-4 sm:p-5 mb-7">
-              <h2 className="!mt-0 !mb-2 text-base">{locationInfo.label}</h2>
-              <p className="text-sm text-stone-600 dark:text-stone-300 !mb-0 break-words">{locationInfo.detail}</p>
+          {/* Actions come before the description in reading order; from lg they
+              sit in the right column and stay in view. */}
+          <aside aria-label="Apply and save" className="pt-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-10 lg:self-start lg:pt-0">
+            <div className="relative hidden h-[170px] overflow-hidden rounded-t-xl bg-navy lg:block">
+              {scene(false)}
+              {photo.clock && (
+                <p className="tabular absolute inset-x-0 bottom-0 bg-shade-tile px-6 pb-3.5 pt-12 text-md font-semibold text-white">
+                  <PlaceTime {...photo.clock} />
+                </p>
+              )}
+            </div>
+            {/* Apply / save / share / admin / CV helper — all interactive, one
+                client island. Paywall gating + apply behaviour preserved. */}
+            <JobActionsCard job={job} />
+          </aside>
+
+          <div className="min-w-0 pt-7 lg:col-start-1 lg:pt-9">
+            {/* A tinted note only when the eligible countries are unknown. */}
+            <section aria-labelledby="hiring-location" className={cn(locationInfo.uncertain && 'rounded-lg bg-warning-soft p-4 text-warning-ink sm:p-5')}>
+              <h2 id="hiring-location" className={cn('flex items-center gap-2 text-md font-bold tracking-[-0.015em]', !locationInfo.uncertain && 'text-ink')}>
+                {locationInfo.uncertain && <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />}
+                {locationInfo.label}
+              </h2>
+              <p className={cn('mt-1 max-w-[62ch] break-words text-base leading-relaxed', !locationInfo.uncertain && 'text-ink-3')}>{locationInfo.detail}</p>
             </section>
 
-            <div className="mb-6 pb-5 border-b border-stone-100 dark:border-night-700">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-0.5">Salary</p>
-              <p className={cn('font-display font-extrabold text-xl', salary === 'Salary not listed' ? 'text-stone-500 dark:text-stone-400' : 'text-brand-700 dark:text-brand-400')}>{salary}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-2 mb-6">
-              {job.isNew && <span className="badge bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400">New</span>}
-              <span className={cn('badge', catMeta.color)}>{catMeta.label}</span>
-              <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 capitalize">{job.type}</span>
-              {job.level && <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 capitalize">{job.level}</span>}
-              <SourceTrustBadge source={job.source} />
-            </div>
-
-            <h2>About the role</h2>
-            {job.description && job.description.trim().length > 40 ? (
-              renderJobDescription(job.description)
-            ) : (
-              <div className="rounded-lg border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850 p-4 text-sm text-stone-500 dark:text-stone-400">
-                <p>
-                  Full description is on the company&rsquo;s site. Click <strong>Apply Now</strong> on the right to view and apply.
+            <section aria-labelledby="about-role" className="mt-9 sm:mt-12">
+              <h2 id="about-role" className={sectionTitle}>About the role</h2>
+              {hasDescription ? (
+                <JobDescription text={job.description} className="mt-4" />
+              ) : (
+                <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-ink-3">
+                  Full description is on the company&rsquo;s site. Use the <strong className="text-ink">apply button</strong> to view the listing and apply.
                 </p>
-              </div>
-            )}
+              )}
+            </section>
 
             {job.requirements && job.requirements.length > 0 && (
-              <>
-                <h2>Requirements</h2>
-                <ul>
+              <section aria-labelledby="requirements" className="mt-9 sm:mt-12">
+                <h2 id="requirements" className={sectionTitle}>Requirements</h2>
+                <ul className="mt-3 divide-y divide-line border-t border-line">
                   {job.requirements.map((r, i) => (
-                    <li key={i}>
-                      <Check className="w-[19px] h-[19px]" />
-                      {r}
-                    </li>
+                    <li key={i} className="break-words py-3 text-base leading-relaxed text-ink-2"><InlineMarkdown text={r} /></li>
                   ))}
                 </ul>
-              </>
+              </section>
             )}
 
             {job.skills && job.skills.length > 0 && (
-              <>
-                <h2>Skills</h2>
+              <section aria-labelledby="skills" className="mt-9 sm:mt-12">
+                <h2 id="skills" className={sectionTitle}>Skills</h2>
                 {/* Plain anchors that feed PageRank into the /jobs/skill/[slug]
                     landing pages when the skill is in our SEO catalogue; unknown
                     skills fall back to /jobs?q=. */}
-                <div className="tagrow">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {job.skills.map(s => {
                     const slug = skillSlug(s);
                     const href = slug ? `/jobs/skill/${slug}` : `/jobs?q=${encodeURIComponent(s)}`;
                     return (
-                      <Link key={s} href={href} className="skill no-underline">{s}</Link>
+                      <Link
+                        key={s}
+                        href={href}
+                        className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-2 transition-colors duration-150 hover:border-primary/50 hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {s}
+                      </Link>
                     );
                   })}
                 </div>
-              </>
+              </section>
             )}
 
             {job.benefits && job.benefits.length > 0 && (
-              <>
-                <h2>Benefits</h2>
-                <div className="flex flex-wrap gap-2">
+              <section aria-labelledby="benefits" className="mt-9 sm:mt-12">
+                <h2 id="benefits" className={sectionTitle}>Benefits</h2>
+                <ul className="mt-3 divide-y divide-line border-t border-line">
                   {job.benefits.map((b, i) => (
-                    <span key={i} className="px-3 py-1.5 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-semibold">
-                      ✓ {b}
-                    </span>
+                    <li key={i} className="break-words py-3 text-base leading-relaxed text-ink-2"><InlineMarkdown text={b} /></li>
                   ))}
-                </div>
-              </>
+                </ul>
+              </section>
             )}
-          </main>
 
-          {/* Sidebar */}
-          <aside>
-            {/* Apply / save / share / admin / CV helper — all interactive, one
-                client island. Paywall gating + apply behaviour preserved. */}
-            <JobActionsCard job={job} />
+            <div className="mt-10 grid gap-x-12 gap-y-7 border-t border-line pt-7 sm:mt-14 sm:grid-cols-2">
+              <section aria-labelledby="job-source">
+                <h2 id="job-source" className="text-md font-bold tracking-[-0.015em] text-ink">Where this listing came from</h2>
+                <div className="mt-2.5"><SourceTrustBadge source={job.source} /></div>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-3">{trustMeta.tooltip}</p>
+              </section>
 
-            {/* "Report this job" — user-driven trust signal. Pre-filling the
-                subject + body with the job id keeps the friction near zero. */}
-            <div className="aside-card">
-              <h4 className="flex items-center gap-1.5">
-                <Flag className="w-3.5 h-3.5" /> See something off?
-              </h4>
-              <p className="co-blurb">
-                Spam, scam, fake employer, broken apply link — let us know and we&rsquo;ll review within 24h.
-              </p>
-              {/* Masked viewers' report emails identify the job by ID/URL
-                  only — putting the employer in the subject would leak it. */}
-              <a
-                href={`mailto:hello@remotejobs44.com?subject=${encodeURIComponent(`Report job: ${job.title}${showCompany ? ` at ${job.company}` : ''}`)}&body=${encodeURIComponent(`Job ID: ${job.id}\nURL: ${baseUrl}/jobs/${job.id}\n\nWhat's wrong with this listing?\n`)}`}
-                className="btn btn-ghost btn-sm mt-3 no-underline"
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                <Flag className="w-3 h-3" /> Report this listing
-              </a>
+              {/* "Report this job" — user-driven trust signal. Pre-filling the
+                  subject + body with the job id keeps the friction near zero. */}
+              <section aria-labelledby="report-job">
+                <h2 id="report-job" className="text-md font-bold tracking-[-0.015em] text-ink">See something off?</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-3">
+                  Spam, a scam, a fake employer or a broken apply link: let us know and we&rsquo;ll review it within 24 hours.
+                </p>
+                {/* Masked viewers' report emails identify the job by ID/URL
+                    only — putting the employer in the subject would leak it. */}
+                <a
+                  href={`mailto:hello@remotejobs44.com?subject=${encodeURIComponent(`Report job: ${job.title}${showCompany ? ` at ${job.company}` : ''}`)}&body=${encodeURIComponent(`Job ID: ${job.id}\nURL: ${baseUrl}/jobs/${job.id}\n\nWhat's wrong with this listing?\n`)}`}
+                  className={cn(textLink, 'inline-flex min-h-11 items-center text-base')}
+                >
+                  Report this listing
+                </a>
+              </section>
             </div>
-          </aside>
+
+            <nav aria-label="Keep exploring" className="mt-6 flex flex-col gap-3 sm:mt-10 sm:flex-row">
+              {job.category && job.category !== 'other' && (
+                <Link href={`/jobs?category=${encodeURIComponent(job.category)}`} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                  More {catMeta.label} roles
+                </Link>
+              )}
+              {/* Returns to the listing the visitor came from (same search,
+                  filters and page) when there is one; /jobs otherwise. */}
+              <BackToJobsLink className={buttonVariants({ variant: 'ghost', size: 'lg' })}>Back to jobs</BackToJobsLink>
+            </nav>
+          </div>
         </div>
-      </div>
+      </Container>
     </div>
   );
 }

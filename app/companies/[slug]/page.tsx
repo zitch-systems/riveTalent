@@ -10,13 +10,17 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Briefcase, ExternalLink, MapPin } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { companySlug } from '@/lib/company-slug';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { formatRelativeDate, formatSalary } from '@/lib/utils';
+import { Container } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { BackLink } from '@/components/marketing/MarketingHero';
+import { ProGate } from '@/components/marketing/ProGate';
 
 const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-dynamic';
@@ -117,11 +121,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const plan = await getRequesterPlan(await createServerSupabaseClient());
   if (!canSeeCompanyName(plan)) {
     return (
-      <div className="max-w-[680px] mx-auto px-5 py-20 text-center">
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 mb-3">Employer profile</h1>
-        <p className="text-stone-500 dark:text-stone-400 mb-7">Employer names and company profiles are available with Pro monthly and annual plans.</p>
-        <Link href="/pricing" className="btn btn-primary">View Pro plans</Link>
-      </div>
+      <ProGate title="Employer profile">
+        Employer names and company profiles are available with Pro monthly and annual plans.
+      </ProGate>
     );
   }
   const found = await findCompany((await params).slug);
@@ -156,7 +158,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   };
 
   return (
-    <div className="max-w-[900px] mx-auto px-5 py-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, '\\u003c') }}
@@ -173,71 +175,62 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         ]}
       />
 
-      <Link href="/companies" className="text-sm text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors mb-6 inline-block">
-        ← All companies
-      </Link>
-
-      <div className="flex items-center gap-4 mb-8">
-        <div className="w-16 h-16 shrink-0 rounded-2xl bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center text-2xl font-black">
-          {name[0]?.toUpperCase() ?? '?'}
+      <Container className="max-w-[960px] pb-14 pt-5 sm:pb-24 sm:pt-10">
+        <BackLink href="/companies" className="-ml-0.5">All companies</BackLink>
+        <div className="mt-4 flex items-center gap-4 sm:mt-6 sm:gap-6">
+          <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-navy text-[28px] font-extrabold text-white sm:h-20 sm:w-20 sm:text-[34px] dark:bg-surface-3">
+            {name[0]?.toUpperCase() ?? '?'}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-display-2 font-extrabold text-ink [overflow-wrap:anywhere]">{name}</h1>
+            <p className="tabular mt-1 text-md text-ink-3 sm:mt-2">{total} open {total === 1 ? 'role' : 'roles'}</p>
+          </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-            {name}
-          </h1>
-          <p className="text-stone-500 dark:text-stone-400 text-sm mt-1 inline-flex items-center gap-1.5">
-            <Briefcase className="w-3.5 h-3.5" /> {total} open remote {total === 1 ? 'role' : 'roles'}
-          </p>
-        </div>
-      </div>
 
-      {/* Job list */}
-      <div className="card divide-y divide-stone-100 dark:divide-night-700">
-        {jobs.map(j => {
-          const salary = formatSalary(j.salary_min ?? undefined, j.salary_max ?? undefined, j.currency ?? 'USD');
-          return (
-            <Link key={j.id} href={`/jobs/${j.id}`}
-              className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">{j.title}</p>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 inline-flex items-center gap-2 flex-wrap">
-                  {j.location && (
-                    <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{j.location}</span>
-                  )}
-                  {j.posted_at && <span>· {formatRelativeDate(j.posted_at)}</span>}
-                </p>
-              </div>
-              {salary && (
-                <span className="hidden md:inline font-bold text-xs text-brand-700 dark:text-brand-400 shrink-0">
-                  {salary}
-                </span>
-              )}
-              <ExternalLink className="w-4 h-4 text-stone-300 shrink-0" />
+        {/* Job list */}
+        <ul className="mt-8 divide-y divide-line border-y border-line sm:mt-12">
+          {jobs.map(j => {
+            const salary = formatSalary(j.salary_min ?? undefined, j.salary_max ?? undefined, j.currency ?? 'USD');
+            const place = statedLocation(j.location);
+            return (
+              <li key={j.id}>
+                <Link href={`/jobs/${j.id}`}
+                  className="group flex flex-col gap-x-8 gap-y-1 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-baseline sm:justify-between sm:py-5">
+                  <div className="min-w-0">
+                    <h2 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</h2>
+                    {(place || j.posted_at) && (
+                      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
+                        {place && <span className="min-w-0">{place}</span>}
+                        {j.posted_at && <span className="text-ink-4">{formatRelativeDate(j.posted_at)}</span>}
+                      </p>
+                    )}
+                  </div>
+                  {salary && <p className="tabular shrink-0 text-base font-semibold text-ink-2">{salary}</p>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Footer nav back into the SEO surface */}
+        <nav aria-labelledby="explore-more" className="mt-11 sm:mt-14">
+          <h2 id="explore-more" className="text-xl font-extrabold tracking-[-0.025em] text-ink">Explore more</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/companies" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+              All companies
             </Link>
-          );
-        })}
-      </div>
-
-      {/* Footer nav back into the SEO surface */}
-      <div className="mt-10 pt-8 border-t border-stone-200 dark:border-night-700">
-        <h2 className="font-display font-bold text-sm uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-4">
-          Explore more
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/companies" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
-            All companies
-          </Link>
-          <Link href="/jobs/category/engineering" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
-            Remote Engineering Jobs
-          </Link>
-          <Link href="/jobs/category/design" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
-            Remote Design Jobs
-          </Link>
-          <Link href="/jobs" className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors">
-            Browse all jobs →
-          </Link>
-        </div>
-      </div>
-    </div>
+            <Link href="/jobs/category/engineering" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+              Remote Engineering Jobs
+            </Link>
+            <Link href="/jobs/category/design" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+              Remote Design Jobs
+            </Link>
+            <Link href="/jobs" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+              Browse all jobs
+            </Link>
+          </div>
+        </nav>
+      </Container>
+    </>
   );
 }

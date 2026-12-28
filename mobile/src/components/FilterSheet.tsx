@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, MapPin } from 'lucide-react-native';
 import { Button, Txt } from './ui';
 import { DATE_OPTIONS, EXPERIENCE_LEVELS, TYPE_OPTIONS, WORKPLACE_OPTIONS, type ExperienceLevel, type WorkplaceFilter } from '@/lib/filters';
-import { fonts, radii, spacing, useTheme } from '@/theme';
+import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
 
 // Labels mirror TYPE_OPTIONS in lib/filters (values are the lowercase DB types).
 export type JobType = 'Any' | 'Full-time' | 'Contract' | 'Part-time' | 'Internship' | 'Entry-level';
@@ -58,59 +58,90 @@ export function FilterSheet({
   workplace?: WorkplaceFilter;
   setWorkplace?: (value: WorkplaceFilter) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
   const OptionRow = ({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) => (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      // One choice per group, so each row is announced as a radio option.
+      accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected, selected }}
       style={({ pressed }) => [
         {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingVertical: 13,
+          minHeight: 46,
+          paddingVertical: 11,
           paddingHorizontal: spacing[4],
-          borderRadius: radii.field,
-          backgroundColor: selected ? colors.infoBg : 'transparent',
+          borderRadius: radii.md,
+          backgroundColor: selected ? colors.primarySoft : 'transparent',
         },
-        pressed && { backgroundColor: colors.bgSection },
+        pressed && !selected && { backgroundColor: colors.bgSection },
       ]}
     >
-      <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: selected ? colors.infoText : colors.fg1 }}>{label}</Txt>
-      {selected ? <Check size={18} color={colors.infoText} /> : null}
+      <Txt
+        style={{
+          fontFamily: selected ? fonts.displaySemibold : fonts.bodyMedium,
+          fontSize: 15,
+          lineHeight: 20,
+          color: selected ? colors.primarySoftInk : colors.fg1,
+        }}
+      >
+        {label}
+      </Txt>
+      {selected ? <Check size={18} color={colors.primarySoftInk} strokeWidth={2.5} /> : null}
     </Pressable>
   );
 
   const Heading = ({ children, first }: { children: string; first?: boolean }) => (
-    <Txt variant="eyebrow" color={colors.fg4} style={first ? undefined : { marginTop: spacing[3] }}>
+    <Txt
+      variant="eyebrow"
+      color={colors.fg3}
+      accessibilityRole="header"
+      style={{ marginTop: first ? spacing[1] : spacing[4], marginBottom: 2, paddingHorizontal: spacing[1] }}
+    >
       {children}
     </Txt>
   );
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.overlay }} onPress={onClose} />
+      <Pressable
+        style={{ flex: 1, backgroundColor: colors.overlay }}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close filters"
+      />
       <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          maxHeight: '85%',
-          backgroundColor: colors.bgCard,
-          borderTopLeftRadius: radii.xl,
-          borderTopRightRadius: radii.xl,
-          paddingHorizontal: spacing[5],
-          paddingTop: spacing[3],
-          paddingBottom: Math.max(spacing[5], insets.bottom + spacing[3]),
-        }}
+        accessibilityViewIsModal
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            maxHeight: '85%',
+            backgroundColor: colors.bgCard,
+            borderTopLeftRadius: radii.xl,
+            borderTopRightRadius: radii.xl,
+            borderWidth: isDark ? 1 : 0,
+            borderBottomWidth: 0,
+            borderColor: colors.border1,
+            paddingHorizontal: spacing[5],
+            paddingTop: spacing[3],
+            paddingBottom: Math.max(spacing[5], insets.bottom + spacing[3]),
+          },
+          shadows.float,
+        ]}
       >
-        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 999, backgroundColor: colors.border2, marginBottom: spacing[3] }} />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], paddingBottom: spacing[2] }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 999, backgroundColor: colors.border2, marginBottom: spacing[4] }} />
+        <Txt variant="h2" style={{ marginBottom: spacing[2], paddingHorizontal: spacing[1] }}>
+          Filter and sort
+        </Txt>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 4, paddingBottom: spacing[2] }}>
           <Heading first>Job type</Heading>
           {TYPE_OPTIONS.map((t) => (
             <OptionRow key={t.label} label={t.label} selected={type === t.label} onPress={() => setType(t.label as JobType)} />
@@ -143,22 +174,23 @@ export function FilterSheet({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: spacing[3],
-                  height: 46,
-                  paddingHorizontal: spacing[4],
-                  borderRadius: radii.field,
-                  backgroundColor: colors.bgSection,
+                  height: 48,
+                  paddingHorizontal: 14,
+                  borderRadius: radii.md,
+                  backgroundColor: isDark ? colors.bgSection : colors.bgCard,
                   borderWidth: 1.5,
                   borderColor: colors.border2,
                 }}
               >
                 <MapPin size={16} color={colors.fg4} />
                 <TextInput
+                  accessibilityLabel="Location"
                   value={location ?? ''}
                   onChangeText={setLocation}
                   placeholder="City or country, e.g. London, Lagos, Remote"
                   placeholderTextColor={colors.fg4}
                   autoCapitalize="words"
-                  style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13.5, color: colors.fg1, paddingVertical: 0 }}
+                  style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, paddingVertical: 0 }}
                 />
               </View>
             </>
@@ -179,17 +211,19 @@ export function FilterSheet({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingVertical: 10,
+                minHeight: 48,
+                paddingVertical: 8,
                 paddingHorizontal: spacing[4],
                 marginTop: spacing[2],
               }}
             >
-              <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.fg1 }}>Remote only</Txt>
+              <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.fg1 }}>Remote only</Txt>
               <Switch
                 value={Boolean(remoteOnly)}
                 onValueChange={setRemoteOnly}
-                trackColor={{ false: colors.border2, true: colors.brand }}
+                trackColor={{ false: colors.border2, true: colors.primary }}
                 thumbColor="#fff"
+                accessibilityLabel="Remote only"
               />
             </View>
           ) : null}
@@ -200,15 +234,28 @@ export function FilterSheet({
           ))}
         </ScrollView>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing[3],
+            marginTop: spacing[3],
+            paddingTop: spacing[3],
+            borderTopWidth: 1,
+            borderTopColor: colors.border1,
+          }}
+        >
           {onReset ? (
             <Pressable
               onPress={onReset}
               accessibilityRole="button"
               accessibilityLabel="Reset filters"
-              style={({ pressed }) => [{ paddingVertical: 12, paddingHorizontal: spacing[2] }, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [
+                { height: 48, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radii.md },
+                pressed && { backgroundColor: colors.bgSection },
+              ]}
             >
-              <Txt style={{ fontFamily: fonts.displayBold, fontSize: 14, color: colors.fg2 }}>Reset</Txt>
+              <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: colors.fg2 }}>Reset</Txt>
             </Pressable>
           ) : null}
           <View style={{ flex: 1 }}>

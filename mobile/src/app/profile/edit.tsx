@@ -157,12 +157,13 @@ export default function EditProfile() {
             <TextInput
               value={bio}
               onChangeText={setBio}
+              accessibilityLabel="About you"
               placeholder="A short professional bio — who you are and what you do."
               placeholderTextColor={colors.fg4}
               multiline
               maxLength={600}
               textAlignVertical="top"
-              style={{ minHeight: 90, fontFamily: fonts.body, fontSize: 13, color: colors.fg1, lineHeight: 20 }}
+              style={{ minHeight: 90, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, lineHeight: 22 }}
             />
           </Card>
         </View>
@@ -187,7 +188,7 @@ export default function EditProfile() {
                   Role {i + 1}
                 </Txt>
                 <Pressable onPress={() => removeExp(i)} accessibilityRole="button" accessibilityLabel={`Remove role ${i + 1}`} hitSlop={8}>
-                  <Trash2 size={16} color={colors.danger} />
+                  <Trash2 size={16} color={colors.dangerText} />
                 </Pressable>
               </View>
               <Field placeholder="Title (e.g. Senior Frontend Engineer)" value={e.title} onChangeText={(t) => updateExp(i, { title: t })} />

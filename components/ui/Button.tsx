@@ -22,7 +22,7 @@ export const buttonVariants = cva(
         secondary: 'border border-line-strong bg-surface text-ink shadow-xs hover:border-ink-5 hover:bg-surface-2',
         soft: 'bg-primary-soft text-primary-soft-ink hover:bg-brand-100 dark:hover:bg-night-600',
         ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-        danger: 'bg-danger text-white hover:bg-red-700',
+        danger: 'bg-danger text-white hover:bg-danger-hover',
         link: 'h-auto px-0 text-primary-ink underline-offset-4 hover:underline active:translate-y-0',
         // For navy or photographic backgrounds, whatever the theme.
         light: 'bg-white text-navy hover:bg-mist',

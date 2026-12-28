@@ -45,7 +45,7 @@ function Row({
         ]}
       >
         {icon}
-        <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: danger ? colors.danger : colors.fg1 }}>{label}</Txt>
+        <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: danger ? colors.dangerText : colors.fg1 }}>{label}</Txt>
         {loading ? <ActivityIndicator color={colors.fg4} /> : !danger ? <ChevronRight size={18} color={colors.fg5} /> : null}
       </Pressable>
       {!last ? <Divider style={{ marginLeft: 52 }} /> : null}
@@ -161,7 +161,7 @@ export default function Settings() {
         <View>
           <SectionLabel>Danger zone</SectionLabel>
           <Card style={{ paddingVertical: 2 }}>
-            <Row icon={<Trash2 size={18} color={colors.danger} />} label="Delete account" danger loading={deleting} onPress={confirmDelete} last />
+            <Row icon={<Trash2 size={18} color={colors.dangerText} />} label="Delete account" danger loading={deleting} onPress={confirmDelete} last />
           </Card>
         </View>
 

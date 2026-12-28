@@ -13,6 +13,22 @@ test.describe('320px mobile audit', () => {
     }
   });
 
+  // The page can clip a too-wide hero (overflow-x hidden) without growing the
+  // document, so the scrollWidth check above would not notice. Measure the
+  // hero's own boxes instead.
+  test('landing hero heading and search fit inside 320px', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const heading = page.getByRole('heading', { level: 1 });
+    const search = page.locator('#hero-search');
+    await expect(heading).toBeVisible();
+    await expect(search).toBeVisible();
+    const width = await page.evaluate(() => window.innerWidth);
+    for (const [name, locator] of [['h1', heading], ['#hero-search', search]] as const) {
+      const right = await locator.evaluate((element) => element.getBoundingClientRect().right);
+      expect(right, `${name} right edge`).toBeLessThanOrEqual(width);
+    }
+  });
+
   test('jobs mobile filters use full-width rows and 44px targets', async ({ page }) => {
     await page.goto('/jobs', { waitUntil: 'domcontentloaded' });
 

@@ -22,6 +22,17 @@ export const HIDDEN_COMPANY_LABEL = 'Hidden Company';
 const PROSE_REPLACEMENT = 'the company';
 
 /**
+ * Text before a match that puts it at the start of the text, of a line
+ * (optionally after a markdown list/heading/quote marker or an opening block
+ * tag), or of a sentence. There the replacement is capitalised.
+ */
+const SENTENCE_START = /(?:^|\n[ \t]*(?:[-*+>#]+[ \t]+|\d+[.)][ \t]+)?|<(?:p|li|h[1-6]|div|br)\b[^>]*>\s*|[.!?]['"\u2019\u201d)\]]*\s+)$/i;
+
+function proseReplacement(whole: string, offset: number): string {
+  return SENTENCE_START.test(whole.slice(0, offset)) ? 'The company' : PROSE_REPLACEMENT;
+}
+
+/**
  * Strips mentions of the employer's name from free-text fields (title,
  * description, requirements, benefits). A masked header over a description
  * that opens with "About Acme, Inc: …" is no mask at all.
@@ -52,7 +63,8 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
       .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)');
     const lead = /^\w/.test(variant) ? '\\b' : '';
     const tail = /\w$/.test(variant) ? '\\b' : '';
-    out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), PROSE_REPLACEMENT);
+    out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (_match: string, offset: number, whole: string) =>
+      proseReplacement(whole, offset));
   }
   return out;
 }

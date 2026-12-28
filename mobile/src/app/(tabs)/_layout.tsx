@@ -1,7 +1,8 @@
 // src/app/(tabs)/_layout.tsx — bottom tab bar:
 // Home · Search · Applied · Saved · Profile (five evenly-spaced tabs).
 // Order + labels follow CLAUDE.md §4; the Applied tab carries a count badge
-// when the user has applications.
+// when the user has applications. Styled like the web bottom nav: the active
+// tab's icon sits in a soft primary pill and its label turns primary.
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,9 +11,9 @@ import { Bookmark, ClipboardList, House, Search, User } from 'lucide-react-nativ
 import { useAuth } from '@/lib/auth';
 import { usePushNotifications } from '@/lib/push';
 import { useAppStore } from '@/store/app';
-import { fonts, useTheme } from '@/theme';
+import { fonts, fontSizes, palette, radii, useTheme } from '@/theme';
 
-const ICONS: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
+const ICONS: Record<string, React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>> = {
   index: House,
   jobs: Search,
   applications: ClipboardList,
@@ -34,14 +35,15 @@ function TabBar({ state, navigation }: TabBarProps) {
   const appliedCount = useAppStore((s) => Object.keys(s.applied).length);
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
         backgroundColor: colors.tabBar,
         borderTopWidth: 1,
         borderTopColor: colors.border1,
-        paddingTop: 8,
-        paddingBottom: Math.max(10, insets.bottom),
-        paddingHorizontal: 6,
+        paddingTop: 4,
+        paddingBottom: Math.max(6, insets.bottom),
+        paddingHorizontal: 4,
       }}
     >
       {state.routes
@@ -50,7 +52,7 @@ function TabBar({ state, navigation }: TabBarProps) {
           const idx = state.routes.findIndex((r) => r.key === route.key);
           const focused = state.index === idx;
           const Icon = ICONS[route.name];
-          const tint = focused ? colors.brand : colors.fg4;
+          const tint = focused ? colors.primaryInk : colors.fg3;
           const badge = route.name === 'applications' && appliedCount > 0 ? appliedCount : 0;
           return (
             <Pressable
@@ -59,32 +61,43 @@ function TabBar({ state, navigation }: TabBarProps) {
               accessibilityRole="tab"
               accessibilityLabel={badge ? `${LABELS[route.name]}, ${badge} applications` : LABELS[route.name]}
               accessibilityState={{ selected: focused }}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 48 }}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 56, paddingTop: 4 }}
             >
-              <View>
-                <Icon size={22} color={tint} />
+              <View
+                style={{
+                  width: 56,
+                  height: 28,
+                  borderRadius: radii.pill,
+                  backgroundColor: focused ? colors.primarySoft : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon size={21} color={tint} strokeWidth={focused ? 2.2 : 1.9} />
                 {badge ? (
                   <View
                     style={{
                       position: 'absolute',
-                      top: -6,
-                      right: -10,
-                      minWidth: 16,
-                      height: 16,
+                      top: -3,
+                      right: 6,
+                      minWidth: 20,
+                      height: 20,
                       paddingHorizontal: 4,
                       borderRadius: 999,
-                      backgroundColor: colors.accent,
+                      backgroundColor: colors.primary,
                       alignItems: 'center',
                       justifyContent: 'center',
                       borderWidth: 2,
                       borderColor: colors.tabBar,
                     }}
                   >
-                    <Text style={{ fontFamily: fonts.displayExtrabold, fontSize: 9, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>
+                    <Text style={{ fontFamily: fonts.displayBold, fontSize: 12, lineHeight: 15, color: palette.white }}>{badge > 9 ? '9+' : badge}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text style={{ fontFamily: fonts.displayMedium, fontSize: 11, color: tint }}>{LABELS[route.name]}</Text>
+              <Text style={{ fontFamily: focused ? fonts.displaySemibold : fonts.displayMedium, fontSize: fontSizes.xs, lineHeight: 16, color: tint }}>
+                {LABELS[route.name]}
+              </Text>
             </Pressable>
           );
         })}

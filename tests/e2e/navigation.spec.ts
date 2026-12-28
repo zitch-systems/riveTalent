@@ -8,7 +8,7 @@ test.describe('Navigation & Layout', () => {
 
   test('logo links to homepage', async ({ page, baseURL }) => {
     await page.goto('/jobs');
-    const logo = page.locator('header').getByRole('link', { name: /RemoteJobs44/i }).first();
+    const logo = page.locator('header').getByRole('link', { name: /RiveTalent AI/i }).first();
     if (await logo.isVisible()) {
       await logo.click();
       // Match the base URL the test is running against, not just production
@@ -18,7 +18,7 @@ test.describe('Navigation & Layout', () => {
 
   test('jobs nav link works', async ({ page }) => {
     await page.goto('/');
-    const jobsLink = page.locator('header').getByRole('link', { name: /^jobs$/i });
+    const jobsLink = page.locator('header').getByRole('link', { name: /^(find )?jobs$/i }).first();
     if (await jobsLink.isVisible()) {
       await jobsLink.click();
       await expect(page).toHaveURL(/\/jobs/);

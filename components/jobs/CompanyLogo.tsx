@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CompanyLogoProps {
@@ -9,24 +10,36 @@ interface CompanyLogoProps {
   company: string;
   size: number;
   className?: string;
+  /** Hide from assistive tech when the company name is already shown next to it. */
+  decorative?: boolean;
 }
 
-/** Render an externally hosted company mark without routing it through Next's image proxy. */
-export function CompanyLogo({ src, company, size, className }: CompanyLogoProps) {
+/**
+ * Render an externally hosted company mark without routing it through Next's
+ * image proxy. With no usable logo (none supplied, not https, failed to load,
+ * or the employer is masked) it shows a neutral tile with a building icon
+ * rather than initials, so nothing about the employer is implied.
+ */
+export function CompanyLogo({ src, company, size, className, decorative = false }: CompanyLogoProps) {
   const [failed, setFailed] = useState(false);
   const imageUrl = typeof src === 'string' && /^https:\/\//i.test(src) ? src : undefined;
-  const initials = company.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
+  const showImage = !!imageUrl && !failed;
+  const iconSize = Math.round(Math.min(28, Math.max(16, size * 0.42)));
 
   return (
     <div
-      className={cn('shrink-0 rounded-lg bg-stone-100 dark:bg-night-900 border border-stone-200 dark:border-night-700 flex items-center justify-center overflow-hidden text-brand-700 dark:text-brand-400 font-black', className)}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `${company} logo` })}
+      className={cn(
+        'grid shrink-0 place-items-center overflow-hidden rounded-[12px] ring-1 ring-inset ring-line',
+        showImage ? 'bg-white p-[12%]' : 'bg-surface-2 text-ink-4',
+        className,
+      )}
       style={{ width: size, height: size }}
-      aria-label={`${company} logo`}
     >
-      {imageUrl && !failed ? (
-        <Image src={imageUrl} alt={`${company} logo`} width={size} height={size} unoptimized className="w-full h-full object-contain" onError={() => setFailed(true)} />
+      {showImage ? (
+        <Image src={imageUrl} alt={`${company} logo`} width={size} height={size} unoptimized className="h-full w-full object-contain" onError={() => setFailed(true)} />
       ) : (
-        <span aria-hidden="true" className="text-[0.9em]">{initials}</span>
+        <Building2 aria-hidden="true" strokeWidth={1.8} style={{ width: iconSize, height: iconSize }} />
       )}
     </div>
   );

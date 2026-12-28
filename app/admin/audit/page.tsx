@@ -16,8 +16,13 @@
 // row — copy-pasting it into a ticket is the dominant workflow.
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, ShieldCheck } from 'lucide-react';
-import { cn, formatRelativeDate } from '@/lib/utils';
+import { ChevronDown, RotateCcw, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Badge, Container, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { Field, controlClass } from '@/components/ui/Field';
+import { SearchArt } from '@/components/brand/Illustrations';
+import { ChipButton, LoadError, Pager, SearchInput, TableCard, ToolbarSelect, dateTimeOr, relativeOr } from '../_components/admin-ui';
 
 interface Row {
   id:           string;
@@ -62,6 +67,9 @@ export default function AdminAuditPage() {
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  // Bumped by Retry to re-run the fetch with the same filters.
+  const [reloadKey, setReloadKey] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const [action,     setAction]     = useState('');
@@ -94,21 +102,23 @@ export default function AdminAuditPage() {
     let cancelled = false;
     (async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await fetch(`/api/admin/audit?${qs}`, { cache: 'no-store' });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error ?? `The audit service answered ${res.status}.`);
         if (cancelled) return;
         setRows(Array.isArray(data.rows) ? data.rows : []);
         setTotal(Number(data.total ?? 0));
-        setPages(Number(data.pages ?? 1));
-      } catch {
-        if (!cancelled) { setRows([]); setTotal(0); setPages(1); }
+        setPages(Math.max(1, Number(data.pages ?? 1) || 1));
+      } catch (err: any) {
+        if (!cancelled) { setRows([]); setTotal(0); setPages(1); setError(err?.message ?? 'Could not load the audit log.'); }
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [qs]);
+  }, [qs, reloadKey]);
 
   // Resetting any filter snaps back to page 1 so the user doesn't end
   // up on a phantom page-5 of a 1-page filter result.
@@ -121,187 +131,183 @@ export default function AdminAuditPage() {
   const anyFilter = !!(action || adminEmail || targetType || targetId || since);
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-8">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-brand-700 dark:text-brand-400" />
-          </div>
-          <div>
-            <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Audit Log</h1>
-            <p className="text-sm text-stone-400 mt-0.5">
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Audit log"
+        description={error
+          ? 'Action counts are unavailable until the log loads.'
+          : (
+            <span className="tabular">
               {total.toLocaleString()} actions {anyFilter ? 'matching filter' : 'recorded'} ·
               page {page} of {pages}
-            </p>
-          </div>
-        </div>
-        {anyFilter && (
-          <button onClick={resetFilters}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-stone-500 dark:text-stone-400 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            <RotateCcw className="w-3.5 h-3.5" /> Clear filters
-          </button>
-        )}
-      </div>
+            </span>
+          )}
+        actions={anyFilter ? (
+          <Button variant="secondary" size="sm" onClick={resetFilters} className="h-11 sm:h-9">
+            <RotateCcw className="h-4 w-4" aria-hidden="true" /> Clear filters
+          </Button>
+        ) : undefined}
+      />
 
       {/* Filter grid */}
-      <div className="card p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Action</label>
-          <select value={action} onChange={e => setAction(e.target.value)}
-            className="input text-sm w-full">
+      <div className="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4">
+        <Field id="audit-action" label="Action">
+          <ToolbarSelect id="audit-action" value={action} onChange={e => setAction(e.target.value)} className="w-full">
             <option value="">All actions</option>
             {ACTION_OPTIONS.map(a => <option key={a} value={a}>{a}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Admin email</label>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-md">
-            <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-            <input value={adminEmail} onChange={e => setAdminEmail(e.target.value)}
-              placeholder="substring…"
-              className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400" />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Target type</label>
-          <select value={targetType} onChange={e => setTargetType(e.target.value)}
-            className="input text-sm w-full">
+          </ToolbarSelect>
+        </Field>
+        <Field id="audit-admin-email" label="Admin email">
+          <SearchInput id="audit-admin-email" value={adminEmail} onChange={e => setAdminEmail(e.target.value)}
+            placeholder="substring…" wrapperClassName="w-full" />
+        </Field>
+        <Field id="audit-target-type" label="Target type">
+          <ToolbarSelect id="audit-target-type" value={targetType} onChange={e => setTargetType(e.target.value)} className="w-full">
             <option value="">Any target</option>
             {TARGET_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Target id</label>
-          <input value={targetId} onChange={e => setTargetId(e.target.value)}
+          </ToolbarSelect>
+        </Field>
+        <Field id="audit-target-id" label="Target id">
+          <input id="audit-target-id" value={targetId} onChange={e => setTargetId(e.target.value)}
             placeholder="exact id…"
-            className="input text-sm w-full" />
-        </div>
+            className={cn(controlClass, 'h-11 px-3.5 md:h-10 md:text-sm')} />
+        </Field>
       </div>
 
       {/* Since chips */}
-      <div className="flex items-center gap-2 mb-5 flex-wrap">
-        <span className="text-xs text-stone-400">Since:</span>
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Time range">
+        <span className="text-[13px] font-medium text-ink-3">Since:</span>
         {SINCE_CHIPS.map(c => {
           const isActive = activeSinceChip === c.hours;
           return (
-            <button key={c.label}
+            <ChipButton key={c.label} active={isActive}
               onClick={() => {
                 if (isActive) {
                   setSince(''); setActiveSinceChip(null);
                 } else {
                   setSince(isoSince(c.hours)); setActiveSinceChip(c.hours);
                 }
-              }}
-              className={cn('px-2.5 py-1 rounded-full text-xs font-bold transition-colors',
-                isActive
-                  ? 'bg-brand-700 text-white dark:bg-brand-500'
-                  : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
-              )}>
+              }}>
               {c.label}
-            </button>
+            </ChipButton>
           );
         })}
         {since && (
-          <button onClick={() => { setSince(''); setActiveSinceChip(null); }}
-            className="text-xs text-stone-400 hover:text-stone-600 underline">
-            clear
-          </button>
+          <Button variant="ghost" size="sm" onClick={() => { setSince(''); setActiveSinceChip(null); }} className="h-11 md:h-9">
+            Clear
+          </Button>
         )}
       </div>
 
       {/* Rows */}
-      <div className="card overflow-hidden">
+      <TableCard
+        footer={pages > 1 ? (
+          <Pager
+            summary={`Page ${page} of ${pages}`}
+            onPrev={() => setPage(p => Math.max(1, p - 1))}
+            onNext={() => setPage(p => Math.min(pages, p + 1))}
+            prevDisabled={page === 1 || loading}
+            nextDisabled={page === pages || loading}
+          />
+        ) : undefined}
+      >
         {loading ? (
-          <div className="p-8 animate-pulse space-y-3">
-            {[1,2,3,4,5].map(i => <div key={i} className="skeleton h-12 rounded" />)}
+          <div className="space-y-3 p-4" aria-busy="true">
+            {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-12" />)}
+          </div>
+        ) : error ? (
+          <div className="p-4">
+            <LoadError title="Couldn’t load the audit log" onRetry={() => setReloadKey(k => k + 1)}>
+              {error} The list is empty because the request failed, not because nothing was recorded.
+            </LoadError>
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-12 text-center text-sm text-stone-400">
-            No audit actions match these filters.
-          </div>
+          <EmptyState compact className="py-10"
+            art={<SearchArt className="h-20" />}
+            title="No audit actions match these filters."
+            actions={anyFilter ? <Button size="sm" variant="secondary" onClick={resetFilters}>Clear filters</Button> : undefined}
+          />
         ) : (
-          <div className="divide-y divide-stone-100 dark:divide-night-700">
-            <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400">
+          <div className="text-[13px]">
+            <div className="hidden grid-cols-12 gap-3 border-b border-line bg-surface-2 px-4 py-2.5 text-xs font-semibold text-ink-3 md:grid" aria-hidden="true">
               <div className="col-span-3">When</div>
               <div className="col-span-3">Admin</div>
               <div className="col-span-3">Action</div>
               <div className="col-span-3">Target</div>
             </div>
-            {rows.map(r => {
-              const isOpen = expanded === r.id;
-              // Only act on click when there's metadata to expand. The
-              // chevron in the right column gets hidden too so the
-              // row reads correctly as "no further detail" instead of
-              // a broken click target.
-              const hasMetadata = !!(r.metadata && Object.keys(r.metadata).length > 0);
-              return (
-                <div key={r.id}
-                  className={cn(
-                    'px-4 py-3 transition-colors',
-                    hasMetadata
-                      ? 'hover:bg-stone-50 dark:hover:bg-night-850 cursor-pointer'
-                      : 'cursor-default',
-                  )}
-                  onClick={hasMetadata ? () => setExpanded(isOpen ? null : r.id) : undefined}>
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                    <div className="md:col-span-3 text-xs text-stone-500">
-                      <div className="text-stone-700 dark:text-stone-300 font-semibold">
-                        {formatRelativeDate(r.created_at)}
-                      </div>
-                      <div className="text-[10px] text-stone-400 mt-0.5">
-                        {new Date(r.created_at).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="md:col-span-3 text-xs text-stone-600 dark:text-stone-300 truncate">
-                      {r.admin_email ?? <em className="text-stone-400">no email</em>}
-                    </div>
-                    <div className="md:col-span-3 text-xs">
-                      <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">{r.action}</span>
-                    </div>
-                    <div className="md:col-span-3 text-xs text-stone-500 flex items-center gap-1 min-w-0">
-                      {r.target_type ? (
-                        <>
-                          <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-[10px] font-semibold uppercase">{r.target_type}</span>
-                          <span className="truncate">{r.target_id ?? '—'}</span>
-                        </>
-                      ) : <em className="text-stone-400">no target</em>}
-                      {hasMetadata && (
-                        <ChevronDown className={cn('w-3.5 h-3.5 ml-auto shrink-0 text-stone-400 transition-transform', isOpen && 'rotate-180')} />
+            <ul className="divide-y divide-line">
+              {rows.map(r => {
+                const isOpen = expanded === r.id;
+                // Only act on click when there's metadata to expand. The
+                // chevron in the right column gets hidden too so the
+                // row reads correctly as "no further detail" instead of
+                // a broken click target.
+                const hasMetadata = !!(r.metadata && Object.keys(r.metadata).length > 0);
+                return (
+                  <li key={r.id} className={cn('transition-colors', isOpen && 'bg-surface-2/60')}>
+                    {/* The toggle sits on this summary only, so clicking or
+                        drag-selecting the metadata below (to copy it) never
+                        collapses the row. */}
+                    <div
+                      className={cn(
+                        'grid grid-cols-1 items-start gap-1.5 px-4 py-3 transition-colors md:grid-cols-12 md:gap-3',
+                        hasMetadata
+                          ? 'cursor-pointer hover:bg-surface-2 focus-visible:outline-offset-[-2px]'
+                          : 'cursor-default',
                       )}
+                      role={hasMetadata ? 'button' : undefined}
+                      tabIndex={hasMetadata ? 0 : undefined}
+                      aria-expanded={hasMetadata ? isOpen : undefined}
+                      aria-controls={hasMetadata && isOpen ? `audit-meta-${r.id}` : undefined}
+                      onClick={hasMetadata ? () => setExpanded(isOpen ? null : r.id) : undefined}
+                      onKeyDown={hasMetadata ? e => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(isOpen ? null : r.id); }
+                      } : undefined}
+                    >
+                      <div className="md:col-span-3">
+                        <div className="font-semibold text-ink">
+                          {relativeOr(r.created_at, 'Unknown time')}
+                        </div>
+                        <div className="mt-0.5 text-xs text-ink-4">
+                          {dateTimeOr(r.created_at)}
+                        </div>
+                      </div>
+                      <div className="truncate text-ink-2 md:col-span-3">
+                        {r.admin_email ?? <em className="text-ink-4">no email</em>}
+                      </div>
+                      <div className="md:col-span-3">
+                        <span className="break-all font-mono text-[12px] font-semibold text-ink">{r.action}</span>
+                      </div>
+                      <div className="flex min-w-0 items-center gap-1.5 text-ink-3 md:col-span-3">
+                        {r.target_type ? (
+                          <>
+                            <Badge tone="neutral" size="sm">{r.target_type}</Badge>
+                            <span className="truncate font-mono text-[12px]">{r.target_id ?? '—'}</span>
+                          </>
+                        ) : <em className="text-ink-4">no target</em>}
+                        {hasMetadata && (
+                          <ChevronDown className={cn('ml-auto h-4 w-4 shrink-0 text-ink-4 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} aria-hidden="true" />
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  {isOpen && r.metadata && Object.keys(r.metadata).length > 0 && (
-                    <pre className="mt-3 p-3 rounded bg-stone-50 dark:bg-night-950 text-[11px] text-stone-700 dark:text-stone-300 overflow-x-auto max-h-60 whitespace-pre-wrap break-words">
+                    {isOpen && r.metadata && Object.keys(r.metadata).length > 0 && (
+                      <pre id={`audit-meta-${r.id}`} className="mx-4 mb-3 max-h-60 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-line bg-canvas p-3 font-mono text-[12px] text-ink-2">
 {JSON.stringify(r.metadata, null, 2)}
-                    </pre>
-                  )}
-                </div>
-              );
-            })}
+                      </pre>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
-      </div>
+      </TableCard>
 
-      {/* Pagination */}
-      {pages > 1 && (
-        <div className="flex items-center justify-between mt-5 gap-3">
-          <p className="text-xs text-stone-400">Page {page} of {pages}</p>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-              <ChevronLeft className="w-3.5 h-3.5" /> Prev
-            </button>
-            <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-              Next <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <p className="text-xs text-stone-400 text-center mt-6">
-        <Link href="/admin" className="hover:underline">← Back to admin overview</Link>
+      <p className="mt-6 text-center">
+        <Link href="/admin" className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-3 transition-colors hover:text-ink md:h-8">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to admin overview
+        </Link>
       </p>
-    </div>
+    </Container>
   );
 }

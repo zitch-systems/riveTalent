@@ -74,7 +74,7 @@ export default function Preferences() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.screenX, paddingTop: spacing[2] }}>
-        <IconButton onPress={() => router.back()}>
+        <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
           <ArrowLeft size={18} color={colors.fg1} />
         </IconButton>
         <Txt variant="h2">Job preferences</Txt>
@@ -103,7 +103,7 @@ export default function Preferences() {
               Skills
             </Txt>
             <Txt variant="meta" color={colors.fg3}>
-              Used to rank how well each job matches you.
+              Roles that use these skills move up your Home feed.
             </Txt>
             <Field
               placeholder="Add a skill and press enter"
@@ -113,24 +113,30 @@ export default function Preferences() {
               returnKeyType="done"
               autoCapitalize="none"
               trailing={
-                <Pressable hitSlop={8} onPress={addSkill}>
-                  <Plus size={18} color={colors.brand} />
+                // 18pt icon + 13pt slop on each side = 44pt.
+                <Pressable hitSlop={13} onPress={addSkill} accessibilityRole="button" accessibilityLabel="Add skill">
+                  <Plus size={18} color={colors.primaryInk} />
                 </Pressable>
               }
             />
             {skills.length > 0 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {skills.map((s) => (
+                  // Tapping a chip removes the skill, so it says so: 36pt tall
+                  // plus 4pt slop above and below.
                   <Pressable
                     key={s}
                     onPress={() => setSkills((prev) => prev.filter((x) => x !== s))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove skill ${s}`}
+                    hitSlop={{ top: 4, bottom: 4 }}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
+                      minHeight: 36,
                       paddingLeft: 12,
-                      paddingRight: 8,
-                      paddingVertical: 7,
+                      paddingRight: 10,
                       borderRadius: radii.pill,
                       backgroundColor: colors.infoBg,
                     }}

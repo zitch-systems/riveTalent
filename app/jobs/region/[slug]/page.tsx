@@ -6,6 +6,7 @@ import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { SliceListing } from '@/components/jobs/SliceListing';
+import { slicePhoto } from '@/components/jobs/slice-photos';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -93,6 +94,7 @@ export default async function RegionPage({ params }: { params: Promise<{ slug: s
       ]}
       faqs={buildSliceFaqs('region', region.label)}
       relatedLinks={relatedLinks}
+      photo={slicePhoto('region', region.slug)}
     />
   );
 }

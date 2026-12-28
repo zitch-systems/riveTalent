@@ -1,12 +1,37 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Briefcase, Users, TrendingUp, DollarSign, Rss, PlusCircle, RefreshCw, ArrowRight, Zap, Search, Activity, CheckCircle, AlertCircle, Shield, Globe, Trash2, Star, Eye, Smartphone } from 'lucide-react';
-import { formatRelativeDate, formatNumber, CATEGORY_META } from '@/lib/utils';
+import {
+  Briefcase, Users, TrendingUp, Banknote, Rss, PlusCircle, RefreshCw, ArrowRight, Zap, Activity,
+  CheckCircle2, AlertCircle, Shield, Globe, Trash2, Star, Eye, Smartphone, Wallet, ChevronRight,
+  Database, HelpCircle,
+} from 'lucide-react';
+import { formatNumber, CATEGORY_META } from '@/lib/utils';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import type { Job } from '@/lib/types';
+import { Badge, Container, EmptyState, IconBadge, InlineAlert, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
+import {
+  DataTable, LoadError, SectionCard, StatTile, SearchInput, TableCard, Td, Th, THead, TableMessageRow,
+  relativeOr, rowActionClass, rowDangerClass, rowClass,
+} from './_components/admin-ui';
+import { confirmDialog } from './_components/confirm';
+
+// Result of one health probe. 'unknown' means the probe could not tell (for
+// example the database check when the stats route itself was unreachable);
+// it is never shown as healthy.
+type Check = 'checking' | 'ok' | 'failed' | 'unknown';
+
+const CHECK_META: Record<Check, { label: string; tone: 'success' | 'danger' | 'neutral' }> = {
+  checking: { label: 'Checking…', tone: 'neutral' },
+  ok:       { label: 'OK',        tone: 'success' },
+  failed:   { label: 'Failed',    tone: 'danger'  },
+  unknown:  { label: 'Unknown',   tone: 'neutral' },
+};
 
 interface Stats {
   jobs:    number;
@@ -23,6 +48,15 @@ interface Stats {
   android: number;
 }
 
+// The sync/reconcile handlers report with a leading status glyph; show that
+// as an alert tone and keep the message text itself.
+function describeResult(msg: string): { tone: 'danger' | 'warning' | 'success' | 'primary'; text: string } {
+  if (msg.startsWith('❌')) return { tone: 'danger', text: msg.replace(/^❌\s*/u, '') };
+  if (msg.startsWith('⚠')) return { tone: 'warning', text: msg.replace(/^⚠\uFE0F?\s*/u, '') };
+  if (msg.startsWith('✅')) return { tone: 'success', text: msg.replace(/^✅\s*/u, '') };
+  return { tone: 'primary', text: msg };
+}
+
 export default function AdminPage() {
   const { toast } = useUIStore();
   const [stats,   setStats]   = useState<Stats | null>(null);
@@ -33,52 +67,87 @@ export default function AdminPage() {
   const [jobSearch, setJobSearch] = useState('');
   const [recentJobs, setRecentJobs] = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
-  const [health, setHealth] = useState<{ db: boolean; api: boolean; paystack: boolean } | null>(null);
+  const [jobsError, setJobsError] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  // Each probe reports what it actually saw; nothing starts out green.
+  const [health, setHealth] = useState<{ db: Check; statsApi: Check; jobsApi: Check }>({
+    db: 'checking', statsApi: 'checking', jobsApi: 'checking',
+  });
+  const paystackKeySet = !!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
+
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    setStatsError(null);
+    setHealth(h => ({ ...h, db: 'checking', statsApi: 'checking' }));
+    // The v16 column-level revoke on jobs means the browser-side
+    // supabase-js client (anon / authenticated role) gets 401 for any
+    // SELECT on jobs. /api/admin/stats runs the same queries under
+    // service_role and returns everything the dashboard needs in one
+    // round-trip. requireAdmin() inside the route also honors the
+    // suspended-admin kill-switch.
+    let reached = false;
+    try {
+      const res  = await fetch('/api/admin/stats', { cache: 'no-store' });
+      reached = true;
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && typeof data?.totalJobs !== 'number') {
+        setHealth(h => ({ ...h, statsApi: 'failed', db: 'unknown' }));
+        throw new Error('The stats service sent an unexpected response.');
+      }
+      if (!res.ok) {
+        // 503 = the route ran but its database queries failed. Any other
+        // status (401/403/500) says nothing reliable about the database.
+        setHealth(h => ({ ...h, statsApi: 'failed', db: res.status === 503 ? 'failed' : 'unknown' }));
+        throw new Error(data?.error ?? `Admin stats failed (${res.status})`);
+      }
+      setStats({
+        jobs:       Number(data.totalJobs   ?? 0),
+        users:      Number(data.activeUsers ?? 0),
+        pro:        Number(data.pro         ?? 0),
+        daily:      Number(data.daily       ?? 0),
+        mrr:        Number(data.mrr         ?? 0),
+        newToday:   Number(data.newToday    ?? 0),
+        signups30d: Array.isArray(data.signups30d) ? data.signups30d : Array(30).fill(0),
+        mobile:     Number(data.mobileUsers  ?? 0),
+        ios:        Number(data.iosUsers     ?? 0),
+        android:    Number(data.androidUsers ?? 0),
+      });
+      setHealth(h => ({ ...h, statsApi: 'ok', db: 'ok' }));
+    } catch (err: any) {
+      setStats(null);
+      if (!reached) setHealth(h => ({ ...h, statsApi: 'failed', db: 'unknown' }));
+      setStatsError(err?.message ?? 'Admin statistics are unavailable.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Recent jobs panel — real DB rows only. Fetches /api/jobs directly rather
+  // than jobsApi.getJobs, which falls back to demo fixtures on failure: a
+  // failed request must read as an error here, not as a list of fake jobs.
+  const loadRecentJobs = useCallback(async () => {
+    setJobsLoading(true);
+    setJobsError(false);
+    setHealth(h => ({ ...h, jobsApi: 'checking' }));
+    try {
+      const res = await fetch('/api/jobs?sort=newest&page=1&perPage=8');
+      if (!res.ok) throw new Error('load_failed');
+      const data = await res.json();
+      setRecentJobs(Array.isArray(data.jobs) ? data.jobs : []);
+      setHealth(h => ({ ...h, jobsApi: 'ok' }));
+    } catch {
+      setRecentJobs([]);
+      setJobsError(true);
+      setHealth(h => ({ ...h, jobsApi: 'failed' }));
+    } finally {
+      setJobsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function load() {
-      // The v16 column-level revoke on jobs means the browser-side
-      // supabase-js client (anon / authenticated role) gets 401 for any
-      // SELECT on jobs. /api/admin/stats runs the same queries under
-      // service_role and returns everything the dashboard needs in one
-      // round-trip. requireAdmin() inside the route also honors the
-      // suspended-admin kill-switch.
-      try {
-        const res  = await fetch('/api/admin/stats', { cache: 'no-store' });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? `Admin stats failed (${res.status})`);
-        setStats({
-          jobs:       Number(data.totalJobs   ?? 0),
-          users:      Number(data.activeUsers ?? 0),
-          pro:        Number(data.pro         ?? 0),
-          daily:      Number(data.daily       ?? 0),
-          mrr:        Number(data.mrr         ?? 0),
-          newToday:   Number(data.newToday    ?? 0),
-          signups30d: Array.isArray(data.signups30d) ? data.signups30d : Array(30).fill(0),
-          mobile:     Number(data.mobileUsers  ?? 0),
-          ios:        Number(data.iosUsers     ?? 0),
-          android:    Number(data.androidUsers ?? 0),
-        });
-        setHealth({
-          db:       res.ok,
-          api:      true,
-          paystack: !!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
-        });
-      } catch (err: any) {
-        setStats(null);
-        setHealth({ db: false, api: false, paystack: !!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY });
-        toast(err?.message ?? 'Admin statistics are unavailable.', 'error');
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-
-    // Recent jobs panel — show real DB rows, not the dev fixtures.
-    jobsApi.getJobs({ perPage: 8, sort: 'newest' })
-      .then(r => { setRecentJobs(r.jobs); setJobsLoading(false); })
-      .catch(() => setJobsLoading(false));
-  }, []);
+    loadStats();
+    loadRecentJobs();
+  }, [loadStats, loadRecentJobs]);
 
   async function handleSync() {
     setSyncing(true);
@@ -105,8 +174,11 @@ export default function AdminPage() {
       }
     } catch (err: any) {
       setSyncResult(`❌ Sync failed. ${err?.message ?? 'Check console.'}`);
+    } finally {
+      // In finally so the early return on a failed response can't leave the
+      // button stuck on "Syncing…".
+      setSyncing(false);
     }
-    setSyncing(false);
   }
 
   // Sweep recent successful Paystack charges and credit any "paid but not
@@ -125,16 +197,23 @@ export default function AdminPage() {
       setSyncResult(`✅ Reconcile done — credited ${data.credited ?? 0} of ${data.checked ?? 0} checked · ${alreadyOk} already OK${data.errors ? ` · ${data.errors} errors` : ''}.`);
     } catch (err: any) {
       setSyncResult(`❌ Reconcile failed. ${err?.message ?? 'Check console.'}`);
+    } finally {
+      setReconciling(false);
     }
-    setReconciling(false);
   }
 
   const filteredJobs = recentJobs.filter(j =>
     !jobSearch || j.title.toLowerCase().includes(jobSearch.toLowerCase()) || j.company.toLowerCase().includes(jobSearch.toLowerCase())
   );
 
-  async function handleDeleteJob(id: string) {
-    if (!confirm('Delete this job?')) return;
+  async function handleDeleteJob(job: Job) {
+    const id = job.id;
+    const ok = await confirmDialog({
+      title: 'Delete this job?',
+      description: <>“{job.title}” at {job.company} is removed from the site. This can’t be undone.</>,
+      confirmLabel: 'Delete job',
+    });
+    if (ok === null) return;
     try {
       await jobsApi.deleteJob(id);
       setRecentJobs(prev => prev.filter(j => j.id !== id));
@@ -154,218 +233,273 @@ export default function AdminPage() {
   }
 
   const cards = stats ? [
-    { label: 'Total Jobs',    value: formatNumber(stats.jobs),    sub: `+${stats.newToday} today`, icon: <Briefcase className="w-5 h-5" />,  color: 'brand', href: '/admin/jobs' },
-    { label: 'Total Users',   value: formatNumber(stats.users),   sub: 'registered accounts', icon: <Users className="w-5 h-5" />,      color: 'blue',  href: '/admin/users' },
-    { label: 'Mobile Users',  value: formatNumber(stats.mobile),  sub: `${stats.ios} iOS · ${stats.android} Android`, icon: <Smartphone className="w-5 h-5" />, color: 'blue', href: '/admin/users' },
-    { label: 'Paid Users',    value: formatNumber(stats.pro + stats.daily), sub: `${stats.pro} pro · ${stats.daily} day`, icon: <TrendingUp className="w-5 h-5" />, color: 'amber', href: '/admin/subscriptions' },
-    { label: 'Est. MRR (₦)', value: `₦${formatNumber(stats.mrr)}`, sub: 'monthly recurring', icon: <DollarSign className="w-5 h-5" />, color: 'green', href: '/admin/analytics' },
+    { label: 'Total jobs',   value: formatNumber(stats.jobs),    sub: `+${stats.newToday} today`, icon: <Briefcase />,  tone: 'primary' as const, href: '/admin/jobs' },
+    { label: 'Total users',  value: formatNumber(stats.users),   sub: 'registered accounts', icon: <Users />,      tone: 'primary' as const, href: '/admin/users' },
+    { label: 'Mobile users', value: formatNumber(stats.mobile),  sub: `${stats.ios} iOS · ${stats.android} Android`, icon: <Smartphone />, tone: 'neutral' as const, href: '/admin/users' },
+    { label: 'Paid users',   value: formatNumber(stats.pro + stats.daily), sub: `${stats.pro} pro · ${stats.daily} day`, icon: <TrendingUp />, tone: 'success' as const, href: '/admin/subscriptions' },
+    { label: 'Est. MRR (₦)', value: `₦${formatNumber(stats.mrr)}`, sub: 'monthly recurring', icon: <Wallet />, tone: 'success' as const, href: '/admin/analytics' },
   ] : [];
 
-  const colorMap: Record<string, string> = {
-    brand: 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400',
-    blue:  'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400',
-    amber: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
-    green: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
-  };
+  const result = syncResult ? describeResult(syncResult) : null;
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
-      <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Admin Overview</h1>
-          <p className="text-sm text-stone-400 mt-1">Live data from your Supabase database</p>
-        </div>
-        {/* Mobile: 2-col grid of full-width tap targets (Post Job spans the row);
-            sm+: inline row. Keeps the actions thumb-friendly on a phone instead
-            of wrapping mid-label. */}
-        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-          <button onClick={handleSync} disabled={syncing}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
-            <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
-            <span className="truncate">{syncing ? 'Syncing…' : 'Sync Jobs'}</span>
-          </button>
-          <button onClick={handleReconcile} disabled={reconciling}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 rounded-lg text-sm font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
-            <DollarSign className={`w-4 h-4 shrink-0 ${reconciling ? 'animate-pulse' : ''}`} />
-            <span className="truncate">{reconciling ? 'Reconciling…' : 'Reconcile'}</span>
-          </button>
-          <Link href="/admin/jobs/new"
-            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-brand-700 dark:bg-brand-500 text-white rounded-lg text-sm font-bold hover:bg-brand-600 transition-colors">
-            <PlusCircle className="w-4 h-4 shrink-0" /> Post Job
-          </Link>
-        </div>
-      </div>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Overview"
+        description="Live data from your Supabase database."
+        actions={
+          // Mobile: 2-col grid of full-width tap targets (Post job spans the
+          // row); sm+: inline row.
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Button variant="secondary" size="sm" onClick={handleSync} disabled={syncing} className="h-11 sm:h-9">
+              <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} aria-hidden="true" />
+              <span className="truncate">{syncing ? 'Syncing…' : 'Sync jobs'}</span>
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleReconcile} disabled={reconciling} className="h-11 sm:h-9">
+              <Banknote className={cn('h-4 w-4', reconciling && 'animate-pulse')} aria-hidden="true" />
+              <span className="truncate">{reconciling ? 'Reconciling…' : 'Reconcile'}</span>
+            </Button>
+            <Link href="/admin/jobs/new" className={buttonVariants({ size: 'sm', className: 'col-span-2 h-11 sm:col-span-1 sm:h-9' })}>
+              <PlusCircle className="h-4 w-4" aria-hidden="true" /> Post job
+            </Link>
+          </div>
+        }
+      />
 
-      {syncResult && (
-        <div className="mb-5 px-4 py-3 rounded-lg bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 text-sm text-stone-700 dark:text-stone-300">
-          {syncResult}
-        </div>
+      {result && (
+        <InlineAlert tone={result.tone} className="mb-6"
+          icon={result.tone === 'success' ? <CheckCircle2 /> : <AlertCircle />}>
+          {result.text}
+        </InlineAlert>
       )}
 
       {/* Stats */}
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8 animate-pulse">
-          {[1,2,3,4].map(i => <div key={i} className="skeleton h-28 rounded-lg" />)}
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5" aria-busy="true">
+          {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className={cn('h-[112px] rounded-lg', i === 5 && 'col-span-2 lg:col-span-1')} />)}
         </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8">
+      ) : stats ? (
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           {cards.map(c => (
             // 5 cards in a 2-col mobile grid leaves the last one orphaned — let
             // the MRR card span the full width so the row reads as intentional.
-            <Link key={c.label} href={c.href} className={cn('card p-4 sm:p-5 hover:border-brand-600 dark:hover:border-brand-500 transition-colors group', c.label.includes('MRR') && 'col-span-2 sm:col-span-1')}>
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${colorMap[c.color]}`}>{c.icon}</div>
-              <p className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100">{c.value}</p>
-              <p className="text-xs text-stone-400 mt-0.5 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">{c.sub}</p>
-              <p className="text-xs font-semibold text-brand-700 dark:text-brand-400 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">{c.label} →</p>
-            </Link>
+            <StatTile key={c.label} label={c.label} value={c.value} hint={c.sub} icon={c.icon} tone={c.tone} href={c.href}
+              className={cn(c.label.includes('MRR') && 'col-span-2 lg:col-span-1')} />
           ))}
         </div>
+      ) : (
+        <LoadError className="mb-6" title="Statistics are unavailable" onRetry={loadStats} retrying={loading}>
+          {statsError ?? 'The stats service did not answer.'} No figures are shown rather than zeros that could be mistaken for real numbers.
+        </LoadError>
       )}
 
-      {/* Quick actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {[
-          { title: 'Add Job Sources',   desc: 'Add RSS feeds or ATS URLs to auto-import jobs',     href: '/admin/sources',        icon: <Rss className="w-5 h-5" /> },
-          { title: 'Bulk Company Import', desc: 'Paste 500 career page URLs and detect ATS',       href: '/admin/company-import', icon: <Zap className="w-5 h-5" /> },
-          { title: 'Manage Users',      desc: 'View users, upgrade plans, search accounts',         href: '/admin/users',          icon: <Users className="w-5 h-5" /> },
-        ].map(a => (
-          <Link key={a.href} href={a.href} className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-            <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center mb-3">{a.icon}</div>
-            <p className="font-bold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">{a.title}</p>
-            <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">{a.desc}</p>
-          </Link>
-        ))}
-      </div>
-
-      {/* 30-day signup sparkline */}
-      {stats && stats.signups30d.some(n => n > 0) && (
-        <div className="card p-5 mb-8">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-brand-600" /> Signups — last 30 days
-            </h2>
-            <p className="text-xs text-stone-400">
-              {stats.signups30d.reduce((a, b) => a + b, 0)} total ·
-              last 7d: {stats.signups30d.slice(-7).reduce((a, b) => a + b, 0)}
-            </p>
-          </div>
-          <Sparkline values={stats.signups30d} />
-        </div>
-      )}
-
-      {/* System Health */}
-      {health && (
-        <div className="card p-5 mb-8">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2"><Activity className="w-4 h-4 text-brand-600" /> System Health</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              { label: 'Database', ok: health.db, icon: <Globe className="w-4 h-4" /> },
-              { label: 'API Routes', ok: health.api, icon: <Zap className="w-4 h-4" /> },
-              { label: 'Paystack configured', ok: health.paystack, icon: <Shield className="w-4 h-4" /> },
-            ].map(item => (
-              <div key={item.label} className={cn('flex items-center gap-2 p-3 rounded-lg border text-sm font-semibold',
-                item.ok
-                  ? 'border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-900/10 text-green-700 dark:text-green-400'
-                  : 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400'
-              )}>
-                {item.ok ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                <span>{item.label}</span>
-                <span className="ml-auto text-xs font-normal">{item.ok ? 'OK' : 'Error'}</span>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {/* 30-day signup sparkline */}
+          {stats && stats.signups30d.some(n => n > 0) && (
+            <SectionCard
+              title="Signups, last 30 days"
+              icon={<TrendingUp />}
+              iconTone="primary"
+              actions={
+                <p className="text-[13px] text-ink-3 tabular">
+                  <span className="font-semibold text-ink">{stats.signups30d.reduce((a, b) => a + b, 0)}</span> total
+                  <span className="mx-1.5 text-ink-5" aria-hidden="true">·</span>
+                  last 7d: <span className="font-semibold text-ink">{stats.signups30d.slice(-7).reduce((a, b) => a + b, 0)}</span>
+                </p>
+              }
+            >
+              <Sparkline values={stats.signups30d} />
+              <div className="mt-2 flex justify-between text-xs text-ink-4">
+                <span>30 days ago</span>
+                <span>Today</span>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </SectionCard>
+          )}
 
-      {/* Recent jobs with search + bulk actions */}
-      <div className="card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-night-700 gap-3 flex-wrap">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 shrink-0">Recent Jobs</h2>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            {/* Inline job search — grows to fill the row on mobile instead of a
-                fixed 144px box that left the field barely tappable. */}
-            <div className="flex items-center gap-2 px-2.5 py-1.5 bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 rounded-lg text-sm flex-1 sm:flex-none min-w-0">
-              <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-              <input value={jobSearch} onChange={e => setJobSearch(e.target.value)} placeholder="Filter jobs…"
-                className="bg-transparent border-none outline-none text-sm w-full sm:w-36 min-w-0 placeholder:text-stone-400 text-stone-700 dark:text-stone-300" />
-            </div>
-            <Link href="/admin/jobs" className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline flex items-center gap-1 shrink-0">
-              Manage all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-        </div>
-        {/* Table header */}
-        <div className="hidden sm:grid grid-cols-12 gap-2 px-5 py-2 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400">
-          <div className="col-span-6">Job</div>
-          <div className="col-span-2">Category</div>
-          <div className="col-span-2">Posted</div>
-          <div className="col-span-2">Actions</div>
-        </div>
-        {jobsLoading && (
-          <div className="px-5 py-8">
-            <div className="animate-pulse space-y-3">
-              {[1,2,3].map(i => <div key={i} className="skeleton h-12 rounded" />)}
-            </div>
-          </div>
-        )}
-        {!jobsLoading && filteredJobs.slice(0, 8).map(job => {
-          const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
-          return (
-            <div key={job.id} className="flex sm:grid sm:grid-cols-12 gap-2 items-center px-5 py-3 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors border-b border-stone-50 dark:border-night-850 last:border-0">
-              <div className="flex items-center gap-3 min-w-0 sm:col-span-6 flex-1">
-                <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">{job.logo}</div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{job.title}</p>
-                    {job.featured && <Star className="w-3 h-3 text-amber-500 shrink-0" />}
-                  </div>
-                  <p className="text-xs text-stone-400">{job.company}</p>
+          {/* Recent jobs with search + row actions */}
+          <TableCard
+            toolbar={
+              <>
+                <h2 className="mr-auto text-[15px] font-bold tracking-[-0.01em] text-ink">Recent jobs</h2>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <SearchInput value={jobSearch} onChange={e => setJobSearch(e.target.value)} placeholder="Filter jobs…"
+                    aria-label="Filter recent jobs" wrapperClassName="flex-1 sm:w-56 sm:flex-none" />
+                  <Link href="/admin/jobs" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-11 shrink-0 md:h-9' })}>
+                    Manage all <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
                 </div>
-              </div>
-              <div className="hidden sm:block sm:col-span-2">
-                <span className={cn('badge text-[10px]', cat.color)}>{cat.icon} {cat.label}</span>
-              </div>
-              <div className="hidden sm:block sm:col-span-2 text-xs text-stone-400">{formatRelativeDate(job.posted)}</div>
-              <div className="flex items-center gap-1.5 sm:col-span-2 shrink-0">
-                <Link href={`/jobs/${job.id}`} target="_blank"
-                  className="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-night-850 transition-colors">
-                  <Eye className="w-3.5 h-3.5" />
-                </Link>
-                <button onClick={() => handleToggleFeatured(job)}
-                  className={cn('p-1.5 rounded-md transition-colors', job.featured ? 'text-amber-500' : 'text-stone-400 hover:text-amber-500')}>
-                  <Star className="w-3.5 h-3.5" />
-                </button>
-                <button onClick={() => handleDeleteJob(job.id)}
-                  className="p-1.5 rounded-md text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-        {!jobsLoading && filteredJobs.length === 0 && (
-          <div className="px-5 py-8 text-center text-sm text-stone-400">
-            {recentJobs.length === 0 ? 'No jobs in the database yet — run a sync.' : 'No jobs match your search.'}
-          </div>
-        )}
+              </>
+            }
+          >
+            <DataTable caption="Most recently posted jobs">
+              <THead>
+                <tr>
+                  <Th>Job</Th>
+                  <Th className="hidden sm:table-cell">Category</Th>
+                  <Th className="hidden sm:table-cell">Posted</Th>
+                  <Th className="text-right"><span className="sr-only">Actions</span></Th>
+                </tr>
+              </THead>
+              <tbody>
+                {jobsLoading && [1, 2, 3].map(i => (
+                  <tr key={i} className={rowClass}>
+                    <Td colSpan={4}><Skeleton className="h-9" /></Td>
+                  </tr>
+                ))}
+                {!jobsLoading && filteredJobs.slice(0, 8).map(job => {
+                  const cat = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
+                  return (
+                    <tr key={job.id} className={rowClass}>
+                      <Td className="max-w-0 w-full">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <CompanyLogo src={job.logo} company={job.company} size={32} />
+                          <div className="min-w-0">
+                            <div className="flex items-start gap-1.5 sm:items-center">
+                              <p className="line-clamp-2 font-semibold text-ink sm:line-clamp-1">{job.title}</p>
+                              {job.featured && (
+                                <>
+                                  <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-warning-ink text-warning-ink sm:mt-0" aria-hidden="true" />
+                                  <span className="sr-only">Featured</span>
+                                </>
+                              )}
+                            </div>
+                            <p className="truncate text-xs text-ink-4">{job.company}</p>
+                          </div>
+                        </div>
+                      </Td>
+                      <Td className="hidden sm:table-cell"><Badge size="sm">{cat.label}</Badge></Td>
+                      <Td className="hidden whitespace-nowrap text-ink-3 sm:table-cell">{relativeOr(job.posted, '—')}</Td>
+                      <Td className="py-2">
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Link href={`/jobs/${job.id}`} target="_blank" className={rowActionClass}
+                            aria-label={`View “${job.title}” (opens in new tab)`} title="View">
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                          <button onClick={() => handleToggleFeatured(job)}
+                            aria-label={`${job.featured ? 'Unfeature' : 'Feature'} “${job.title}”`} aria-pressed={!!job.featured}
+                            title={job.featured ? 'Unfeature' : 'Feature'}
+                            className={cn(rowActionClass, job.featured && 'text-warning-ink')}>
+                            <Star className={cn('h-4 w-4', job.featured && 'fill-warning-ink text-warning-ink')} aria-hidden="true" />
+                          </button>
+                          <button onClick={() => handleDeleteJob(job)} className={rowDangerClass}
+                            aria-label={`Delete “${job.title}”`} title="Delete">
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+                {!jobsLoading && jobsError && (
+                  <TableMessageRow colSpan={4}>
+                    <LoadError className="my-2" title="Couldn’t load recent jobs" onRetry={loadRecentJobs}>
+                      The jobs API did not answer, so this list is empty for now. It does not mean there are no jobs.
+                    </LoadError>
+                  </TableMessageRow>
+                )}
+                {!jobsLoading && !jobsError && filteredJobs.length === 0 && (
+                  <TableMessageRow colSpan={4}>
+                    <EmptyState compact
+                      art={<SearchArt className="h-20" />}
+                      title={recentJobs.length === 0 ? 'No jobs in the database yet' : 'No jobs match your search'}
+                      description={recentJobs.length === 0 ? 'Run a sync to pull jobs from your sources.' : 'Try a different title or company.'}
+                      actions={recentJobs.length === 0
+                        ? <Button size="sm" onClick={handleSync} disabled={syncing}><RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} aria-hidden="true" /> {syncing ? 'Syncing…' : 'Sync jobs'}</Button>
+                        : <Button size="sm" variant="secondary" onClick={() => setJobSearch('')}>Clear filter</Button>}
+                    />
+                  </TableMessageRow>
+                )}
+              </tbody>
+            </DataTable>
+          </TableCard>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          {/* Quick actions */}
+          <SectionCard title="Quick actions" bodyClassName="p-2">
+            <ul>
+              {[
+                { title: 'Add job sources',      desc: 'Add RSS feeds or ATS URLs to auto-import jobs', href: '/admin/sources',        icon: <Rss /> },
+                { title: 'Bulk company import',  desc: 'Paste 500 career page URLs and detect ATS',     href: '/admin/company-import', icon: <Zap /> },
+                { title: 'Manage users',         desc: 'View users, upgrade plans, search accounts',   href: '/admin/users',          icon: <Users /> },
+              ].map(a => (
+                <li key={a.href}>
+                  <Link href={a.href} className="group flex items-center gap-3 rounded-md p-3 transition-colors hover:bg-surface-2">
+                    <IconBadge tone="primary" size="sm">{a.icon}</IconBadge>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-ink">{a.title}</span>
+                      <span className="block text-[13px] text-ink-3">{a.desc}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-ink-3 motion-reduce:transition-none" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+
+          {/* System health — each row shows what its probe actually saw. */}
+          <SectionCard title="System health" icon={<Activity />} iconTone="primary" bodyClassName="p-0"
+            description="Checked when this page loads.">
+            <ul>
+              {([
+                { label: 'Database',       state: health.db,       icon: <Database className="h-4 w-4" />,
+                  why: { ok: 'Stats queries succeeded.', failed: 'The stats route reported failed database queries.', unknown: 'Not checked: the stats route did not answer.', checking: 'Checking…' } },
+                { label: 'Admin stats API', state: health.statsApi, icon: <Zap className="h-4 w-4" />,
+                  why: { ok: 'Answered normally.', failed: 'Request failed or returned an error.', unknown: 'Not checked.', checking: 'Checking…' } },
+                { label: 'Jobs API',       state: health.jobsApi,  icon: <Globe className="h-4 w-4" />,
+                  why: { ok: 'Answered normally.', failed: 'Request failed or returned an error.', unknown: 'Not checked.', checking: 'Checking…' } },
+              ] as { label: string; state: Check; icon: React.ReactNode; why: Record<Check, string> }[]).map(item => {
+                const meta = CHECK_META[item.state];
+                return (
+                  <li key={item.label} className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
+                    <span className="text-ink-4" aria-hidden="true">{item.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-ink-2">{item.label}</span>
+                      <span className="block text-[13px] text-ink-3">{item.why[item.state]}</span>
+                    </span>
+                    <Badge tone={meta.tone} size="sm">
+                      {item.state === 'ok' ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        : item.state === 'failed' ? <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                        : <HelpCircle className="h-3 w-3" aria-hidden="true" />}
+                      {meta.label}
+                    </Badge>
+                  </li>
+                );
+              })}
+              <li className="flex items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
+                <span className="text-ink-4" aria-hidden="true"><Shield className="h-4 w-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-ink-2">Paystack public key</span>
+                  <span className="block text-[13px] text-ink-3">Build setting only; payments themselves are not tested here.</span>
+                </span>
+                <Badge tone={paystackKeySet ? 'success' : 'warning'} size="sm">
+                  {paystackKeySet ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertCircle className="h-3 w-3" aria-hidden="true" />}
+                  {paystackKeySet ? 'Set' : 'Not set'}
+                </Badge>
+              </li>
+            </ul>
+          </SectionCard>
+        </div>
       </div>
-    </div>
+    </Container>
   );
 }
 
 // Tiny dependency-free sparkline. Renders one bar per value, scaled to the
 // max value in the series. A flat zero series renders as a faint baseline.
-function Sparkline({ values, height = 56 }: { values: number[]; height?: number }) {
+function Sparkline({ values, height = 72 }: { values: number[]; height?: number }) {
   const max = Math.max(1, ...values);
   return (
-    <div className="flex items-end gap-1" style={{ height }}>
+    <div className="flex items-end gap-[3px]" style={{ height }} role="img"
+      aria-label={`Daily signups over the last ${values.length} days, peak ${max}`}>
       {values.map((v, i) => {
         const pct = (v / max) * 100;
         return (
           <div
             key={i}
             title={`Day ${i + 1}: ${v}`}
-            className="flex-1 rounded-t-sm bg-brand-500/80 dark:bg-brand-400/80 transition-all hover:bg-brand-600 dark:hover:bg-brand-300"
+            className="flex-1 rounded-t-[3px] bg-primary/75 transition-colors hover:bg-primary"
             style={{ height: `${Math.max(pct, 2)}%`, minWidth: 4 }}
           />
         );

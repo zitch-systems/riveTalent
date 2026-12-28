@@ -2,27 +2,46 @@
 // components/member/MemberShell.tsx
 //
 // The signed-in chrome: a sticky top bar (brand · global search · theme
-// toggle · notification bell · user) and a left sidebar nav. Wraps every
+// toggle · notification bell · account) and a left sidebar nav. Wraps every
 // route under app/(member)/. Mirrors components/layout/Header for theme +
 // sign-out behaviour so the two shells stay consistent.
+//
+// Widths: ≥901px vertical sidebar; 768–900px the sidebar becomes a
+// horizontal rail under the top bar; <768px it is hidden and the shared
+// BottomNav is the navigation (see app/member.css).
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTheme } from 'next-themes';
 import {
-  LayoutGrid, Search, Bookmark, ClipboardList, FileText, FileSignature,
-  Video, BarChart3, User, Bell, LogOut, Sun, Moon,
+  LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useJobsStore } from '@/lib/store';
-import { getUnreadCount, ALERTS_CHANGED_EVENT } from '@/lib/member/alerts';
+import { cn } from '@/lib/utils';
+import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
+import { Logo, LogoMark } from '@/components/brand/Logo';
+import { AIBadge, Badge } from '@/components/ui/primitives';
+import { CAREER_TOOLS } from '@/components/layout/nav-config';
 
 type NavItem = {
   href: string;
   label: string;
-  icon: typeof LayoutGrid;
+  icon: LucideIcon;
   badge?: number;
+  /** Model-backed tools only (Interview Prep): shows the AI chip. */
+  ai?: boolean;
 };
+
+// Sidebar order for the career tools: the original four, then Interview Prep.
+// Labels, icons and the AI flag come from the shared nav config so the
+// sidebar, header menus and the phone Tools sheet always agree.
+const TOOL_ORDER = ['/cv', '/cover-letters', '/interview', '/match', '/interview-prep'];
+const TOOLS: NavItem[] = TOOL_ORDER
+  .map(href => CAREER_TOOLS.find(t => t.href === href))
+  .filter((t): t is (typeof CAREER_TOOLS)[number] => !!t)
+  .map(({ href, label, icon, ai }) => ({ href, label, icon, ai }));
 
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/);
@@ -30,37 +49,21 @@ function getInitials(name: string) {
   return name.slice(0, 2).toUpperCase();
 }
 
-/** Brand glyph — the squiggle + orange dot, matching the design files. */
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 120 120" fill="none" style={{ width: 30, height: 30 }} aria-hidden="true"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
-  );
-}
-
 export function MemberShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const { user } = useAuthStore();
+  const { user, hydrated } = useAuthStore();
   const { applications, savedJobIds } = useJobsStore();
 
   const [mounted, setMounted] = useState(false);
-  const [unread, setUnread] = useState(0);
   const [query, setQuery] = useState('');
 
   useEffect(() => { setMounted(true); }, []);
 
-  // Keep the bell / sidebar badge in sync with the Alerts page's read state.
-  useEffect(() => {
-    const sync = () => setUnread(getUnreadCount());
-    sync();
-    window.addEventListener(ALERTS_CHANGED_EVENT, sync);
-    window.addEventListener('focus', sync);
-    return () => {
-      window.removeEventListener(ALERTS_CHANGED_EVENT, sync);
-      window.removeEventListener('focus', sync);
-    };
-  }, []);
+  // No unread count on the bell or the Alerts item: there is no real
+  // notification feed yet, so a number there would be invented. Add one back
+  // when a feed lands.
 
   async function handleLogout() {
     useAuthStore.getState().setUser(null);
@@ -81,48 +84,51 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
     router.push(q ? `/jobs?q=${encodeURIComponent(q)}` : '/jobs');
   }
 
-  const appsCount = applications.length;
+  // Count unique ids: stores written before addApplication was idempotent
+  // can hold duplicate rows.
+  const appsCount = new Set(applications.map((a) => a.id)).size;
   const savedCount = savedJobIds.length;
 
   const menu: NavItem[] = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
-    { href: '/jobs', label: 'Browse Jobs', icon: Search },
-    { href: '/saved', label: 'Saved Jobs', icon: Bookmark, badge: savedCount || undefined },
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/jobs', label: 'Browse jobs', icon: Search },
+    { href: '/saved', label: 'Saved jobs', icon: Bookmark, badge: savedCount || undefined },
     { href: '/applications', label: 'Applications', icon: ClipboardList, badge: appsCount || undefined },
-  ];
-  const tools: NavItem[] = [
-    { href: '/cv', label: 'CV Builder', icon: FileText },
-    { href: '/cover-letters', label: 'Cover Letters', icon: FileSignature },
-    { href: '/interview', label: 'AI Interview', icon: Video },
-    { href: '/match', label: 'Job Match', icon: BarChart3 },
   ];
   // Settings merged into /profile (the /settings route redirects there),
   // so Profile is the single account/settings entry.
   const account: NavItem[] = [
-    { href: '/profile', label: 'Profile & Settings', icon: User },
-    { href: '/alerts', label: 'Alerts', icon: Bell, badge: unread || undefined },
+    { href: '/profile', label: 'Profile & settings', icon: User },
+    { href: '/alerts', label: 'Alerts', icon: Bell },
   ];
 
   const isActive = (href: string) =>
     pathname === href || (href !== '/jobs' && pathname.startsWith(href + '/'));
 
   const renderNav = (items: NavItem[]) =>
-    items.map(({ href, label, icon: Icon, badge }) => (
-      <Link key={href} href={href} className={`nav-item${isActive(href) ? ' active' : ''}`} aria-current={isActive(href) ? 'page' : undefined}>
-        <Icon />
+    items.map(({ href, label, icon: Icon, badge, ai }) => (
+      <Link key={href} href={href} className={cn('nav-item', isActive(href) && 'active')} aria-current={isActive(href) ? 'page' : undefined}>
+        <Icon aria-hidden="true" />
         <span>{label}</span>
+        {ai && <AIBadge size="sm" className="nav-ai" />}
         {badge != null && <span className="nbadge">{badge}</span>}
       </Link>
     ));
 
   const displayName = user?.name || user?.email || 'Member';
+  const planLabel = user?.plan === 'daily' ? 'Day Pass' :
+                    user?.plan === 'pro'   ? 'Pro' :
+                    user?.plan === 'admin' ? 'Admin' : 'Free';
+  const isDark = mounted && theme === 'dark';
 
   return (
     <div className="member-shell">
       <header className="member-topbar">
-        <Link href="/dashboard" className="member-brand">
-          <BrandMark />
-          <b className="member-brand-wordmark">RiveTalent <span>AI</span></b>
+        <Link href="/dashboard" className="member-brand" aria-label="RiveTalent AI dashboard">
+          {/* Full lockup above 380px; the mark alone below that, where the
+              lockup and the three icons can't share a row. */}
+          <Logo title="" className="member-brand-wordmark h-5 sm:h-[22px] max-[380px]:hidden" />
+          <LogoMark title="" className="hidden h-6 max-[380px]:block" />
         </Link>
 
         <form className="member-topsearch" onSubmit={onSearch} role="search">
@@ -139,22 +145,31 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
         </form>
 
         <div className="member-topright">
-          {mounted && (
-            <button
-              type="button"
-              className="tb-ico"
-              aria-label="Toggle dark mode"
-              aria-pressed={theme === 'dark'}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-              {theme === 'dark' ? <Sun /> : <Moon />}
-            </button>
-          )}
-          <Link href="/alerts" className="tb-ico" aria-label={`Alerts${unread ? `, ${unread} unread` : ''}`}>
-            <Bell />
-            {mounted && unread > 0 && <span className="tb-badge">{unread}</span>}
+          {/* Rendered from the first paint so the bar doesn't shift; the icon
+              and pressed state wait for mount (the theme is unknown on the
+              server). */}
+          <button
+            type="button"
+            className="tb-ico"
+            aria-label="Toggle dark mode"
+            aria-pressed={mounted ? theme === 'dark' : undefined}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            {mounted ? (isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />) : <span className="h-[19px] w-[19px]" />}
+          </button>
+          <Link href="/alerts" className="tb-ico" aria-label="Alerts" aria-current={isActive('/alerts') ? 'page' : undefined}>
+            <Bell aria-hidden="true" />
           </Link>
-          <span className="tb-name">{user?.name || 'Member'}</span>
+
+          <span className="tb-sep" aria-hidden="true" />
+          <div className="tb-account">
+            <span className="tb-name">{user?.name || 'Member'}</span>
+            {/* Plan only once the session is confirmed, so a previous
+                login's persisted plan can't flash here. */}
+            {hydrated && user && (
+              <Badge tone={user.plan === 'free' ? 'neutral' : 'primary'} size="sm">{planLabel}</Badge>
+            )}
+          </div>
           {user?.avatar ? (
             <Link href="/profile" className="member-avatar-link" aria-label="Your profile">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -162,7 +177,9 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
             </Link>
           ) : (
             <Link href="/profile" className="tb-avatar-fallback" aria-label="Your profile">
-              {getInitials(displayName)}
+              <span className="tb-avatar-initials bg-navy text-white dark:bg-brand-600" aria-hidden="true">
+                {getInitials(displayName)}
+              </span>
             </Link>
           )}
         </div>
@@ -170,16 +187,36 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
 
       <div className="member-body">
         <nav className="member-sidebar" aria-label="Member navigation">
-          <div className="nav-label">Menu</div>
+          <div className="nav-label">Job search</div>
           {renderNav(menu)}
-          <div className="nav-label">Tools</div>
-          {renderNav(tools)}
+          <div className="nav-label">Career tools</div>
+          {renderNav(TOOLS)}
           <div className="nav-label">Account</div>
           {renderNav(account)}
+
+          {/* Free members: what a plan unlocks, with prices from the billing
+              config. Shown once the session is confirmed so a stale
+              persisted plan can't flash it for a paying member. */}
+          {hydrated && user?.plan === 'free' && (
+            <div className="member-upgrade">
+              <div className="member-upgrade-head">
+                <span className="member-upgrade-ic" aria-hidden="true"><Zap /></span>
+                <p className="member-upgrade-title">Unlock apply links</p>
+              </div>
+              <p className="member-upgrade-text">
+                Day Pass ({PLAN_PRICE.dayPass}): apply links and contact emails for{' '}
+                {DAY_PASS_APPLICATIONS} applications. Pro adds employer names and job alerts.
+              </p>
+              <Link href="/pricing" className="member-upgrade-cta">
+                See plans
+              </Link>
+            </div>
+          )}
+
           <div className="member-sidebar-footer">
             <button type="button" className="nav-item" onClick={handleLogout}>
-              <LogOut />
-              <span>Sign out</span>
+              <LogOut aria-hidden="true" />
+              <span>Log out</span>
             </button>
           </div>
         </nav>

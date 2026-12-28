@@ -13,13 +13,13 @@ import { canApply, freeTrialBlockedMessage } from '@/lib/entitlements';
 import { evaluateFreeTrial } from '@/lib/free-trial';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAppStore } from '@/store/app';
-import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
+import { fonts, lightColors, radii, shadows, spacing, useTheme } from '@/theme';
 import { Pill, Txt } from './ui';
 import { CompanyLogo } from './CompanyLogo';
 import { JobDetailBody } from './JobDetailBody';
 
 export function FeedMasterDetail() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
@@ -44,9 +44,11 @@ export function FeedMasterDetail() {
       <View style={{ width: 352, borderRightWidth: 1, borderRightColor: colors.border1, backgroundColor: colors.bgCard }}>
         <View style={{ padding: spacing[5], gap: spacing[3] }}>
           <View>
-            <Txt variant="screenTitle">Top matches</Txt>
+            <Txt variant="screenTitle" accessibilityRole="header">
+              Top matches
+            </Txt>
             <Txt variant="meta" color={colors.fg3} style={{ marginTop: 2 }}>
-              {jobs.length} verified remote roles for you
+              {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} to explore
             </Txt>
           </View>
 
@@ -56,21 +58,22 @@ export function FeedMasterDetail() {
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing[3],
-              height: 44,
-              paddingHorizontal: spacing[4],
-              borderRadius: radii.field,
+              height: 48,
+              paddingHorizontal: 14,
+              borderRadius: radii.md,
               borderWidth: 1.5,
               borderColor: colors.border2,
-              backgroundColor: colors.bgApp,
+              backgroundColor: isDark ? colors.bgSection : colors.bgApp,
             }}
           >
             <Search size={16} color={colors.fg4} />
             <TextInput
               value={query}
               onChangeText={setQuery}
+              accessibilityLabel="Search roles"
               placeholder="Search roles…"
               placeholderTextColor={colors.fg4}
-              style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1, paddingVertical: 0 }}
+              style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, paddingVertical: 0 }}
             />
           </View>
         </View>
@@ -106,19 +109,21 @@ function TabletJobRow({ job, selected, onPress }: { job: Job; selected: boolean;
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
       style={({ pressed }) => [
         {
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing[3],
           padding: spacing[3],
-          borderRadius: radii.field,
-          borderWidth: 1.5,
-          borderColor: selected ? colors.brand : colors.border1,
-          backgroundColor: selected ? colors.infoBg : colors.bgCard,
+          borderRadius: radii.row,
+          borderWidth: 1,
+          borderColor: selected ? colors.primary : colors.border1,
+          backgroundColor: selected ? colors.primarySoft : colors.bgCard,
         },
-        selected ? shadows.field : undefined,
-        pressed && !selected && { backgroundColor: colors.bgApp },
+        selected ? shadows.xs : undefined,
+        pressed && !selected && { backgroundColor: colors.bgSection },
       ]}
     >
       <CompanyLogo job={job} size={36} />
@@ -197,27 +202,31 @@ function DetailPane({ job }: { job: Job }) {
           <View style={{ flexDirection: 'row', gap: spacing[3] }}>
             <Pressable
               onPress={() => toggleSaved(job.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: saved }}
               style={({ pressed }) => [
                 {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: spacing[2],
-                  height: 46,
+                  height: 48,
                   paddingHorizontal: spacing[5],
-                  borderRadius: radii.row,
-                  borderWidth: 1.5,
+                  borderRadius: radii.md,
+                  borderWidth: 1,
                   borderColor: colors.border2,
-                  backgroundColor: colors.bgCard,
+                  backgroundColor: pressed ? colors.bgSection : colors.bgCard,
                 },
-                pressed && { transform: [{ scale: 0.98 }] },
+                shadows.xs,
               ]}
             >
-              <Bookmark size={18} color={saved ? colors.accent : colors.fg3} fill={saved ? colors.accent : 'transparent'} />
-              <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13, color: colors.fg2 }}>{saved ? 'Saved' : 'Save'}</Txt>
+              <Bookmark size={18} color={saved ? colors.primary : colors.fg3} fill={saved ? colors.primary : 'transparent'} />
+              <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: colors.fg1 }}>{saved ? 'Saved' : 'Save'}</Txt>
             </Pressable>
             <Pressable
               onPress={onApply}
               disabled={applied || gateLoading}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: applied || gateLoading, busy: gateLoading }}
               style={({ pressed }) => [
                 {
                   flex: 1,
@@ -225,17 +234,18 @@ function DetailPane({ job }: { job: Job }) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: spacing[2],
-                  height: 46,
-                  borderRadius: radii.row,
-                  backgroundColor: applied ? colors.success : colors.accent,
-                  opacity: gateLoading && !applied ? 0.6 : 1,
+                  height: 48,
+                  borderRadius: radii.md,
+                  // Darker green fill keeps the white label above 4.5:1.
+                  backgroundColor: applied ? lightColors.successText : colors.primary,
+                  opacity: gateLoading && !applied ? 0.55 : 1,
                 },
-                applied ? undefined : shadows.accent,
-                pressed && { transform: [{ scale: 0.98 }] },
+                applied ? undefined : shadows.xs,
+                pressed && { opacity: 0.9 },
               ]}
             >
               {applied ? <Check size={17} color="#fff" /> : <Zap size={17} color="#fff" fill="#fff" />}
-              <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13, color: '#fff' }}>
+              <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: '#fff' }}>
                 {applied ? 'Applied' : gateLoading ? 'Checking…' : 'Apply now'}
               </Txt>
             </Pressable>

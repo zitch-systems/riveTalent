@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { payCompact, payLabel, toPublicLandingJob, workplaceLabel } from '@/components/home/deep-ocean/helpers';
+import { onePerEmployer, payCompact, payLabel, toPublicLandingJob, workplaceLabel } from '@/components/home/deep-ocean/helpers';
+import { pickRoles } from '@/components/home/landing/fresh-roles';
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -41,5 +42,37 @@ describe('anonymous homepage jobs', () => {
   it('keeps salary as the compact primary label when disclosed', () => {
     const job = toPublicLandingJob(row({ salary_min: 100000, salary_max: 140000 }));
     expect(payCompact(job)).toMatch(/^\$100/);
+  });
+});
+
+describe('the landing row of roles', () => {
+  const job = (id: string, location: string, more: Record<string, unknown> = {}) => toPublicLandingJob(row({ id, title: id, company: `Employer ${id}`, location, ...more }));
+  const ids = (roles: ReturnType<typeof pickRoles>) => roles.map(r => r.job.id);
+
+  it('keeps one role per employer and never drops rows without one', () => {
+    const rows = [{ id: 1, company: 'Acme' }, { id: 2, company: ' acme ' }, { id: 3, company: null }, { id: 4, company: '' }, { id: 5, company: 'Bolt' }];
+    expect(onePerEmployer(rows).map(r => r.id)).toEqual([1, 3, 4, 5]);
+  });
+
+  it('leads with featured, then worldwide, then named places with a new picture each', () => {
+    const roles = pickRoles([
+      job('blank', 'Unknown'), job('us', 'Remote, US'), job('us-again', 'US - Remote'), job('world', 'Worldwide'),
+      job('uk', 'Remote UK'), job('paid', 'Remote', { featured: true }), job('world-again', 'Anywhere'), job('world-third', 'Worldwide'),
+    ], 5);
+    expect(ids(roles)).toEqual(['paid', 'world', 'world-again', 'us', 'uk']);
+  });
+
+  it('fills the row from the rest, and says so when a listing names no place', () => {
+    const roles = pickRoles([job('blank', 'Unknown'), job('us', 'Remote, US'), job('us-again', 'US - Remote')]);
+    expect(ids(roles)).toEqual(['us', 'blank', 'us-again']);
+    expect(roles.map(r => r.place)).toEqual(['Remote, US', 'Hiring countries not stated', 'US - Remote']);
+  });
+
+  it('shows the globe only for worldwide roles, and a clock only for one named place', () => {
+    const [world, us, two] = pickRoles([job('world', 'Worldwide'), job('us', 'Remote, US'), job('two', 'Berlin, Germany; London, United Kingdom')]);
+    expect(world.photo.src).toBe('/images/scenes/earth.jpg');
+    expect(world.photo.clock).toBeUndefined();
+    expect(us.photo.clock?.place).toBe('New York');
+    expect(two.photo.clock).toBeUndefined();
   });
 });

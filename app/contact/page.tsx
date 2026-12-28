@@ -2,7 +2,11 @@
 // Was 'use client' over the whole tree even though the static parts
 // (heading, description, email-us-directly link) don't need it.
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import meetingRoom from '@/public/images/scenes/meeting-room.jpg';
 import { ContactForm } from '@/components/contact/ContactForm';
+import { Container } from '@/components/ui/primitives';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
 
 const URL = 'https://www.rivetalent.com/contact';
 
@@ -20,24 +24,35 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="max-w-[620px] mx-auto px-5 py-16">
-      <div className="mb-8">
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 mb-3">
-          Contact Us
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400">
-          Have a question, feedback, or need help? We&rsquo;d love to hear from you. We typically respond within 24–48 hours.
-        </p>
-      </div>
+    <>
+      <MarketingHero
+        title="Contact us"
+        lead="Have a question, feedback, or need help? We typically respond within 24–48 hours."
+        image={meetingRoom}
+        imageClassName="object-[42%_70%] lg:object-[50%_58%]"
+      />
 
-      <ContactForm />
+      <Container className="pb-16 pt-6 sm:pb-24 sm:pt-12">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
+          <div className="min-w-0">
+            <ContactForm />
+          </div>
 
-      <div className="mt-6 flex flex-col sm:flex-row gap-4 text-sm text-stone-400 dark:text-stone-500">
-        <span>Or email us directly:</span>
-        <a href="mailto:hello@remotejobs44.com" className="text-brand-700 dark:text-brand-400 hover:underline font-medium">
-          hello@remotejobs44.com
-        </a>
-      </div>
-    </div>
+          <aside className="divide-y divide-line lg:pt-2" aria-label="Other ways to reach us">
+            <div className="pb-6">
+              <h2 className="text-md font-bold tracking-[-0.015em] text-ink">Email us directly</h2>
+              <a href="mailto:hello@remotejobs44.com" className="mt-1 inline-flex min-h-11 items-center break-all text-base font-semibold text-primary-ink underline-offset-4 hover:underline">
+                hello@remotejobs44.com
+              </a>
+            </div>
+            <div className="pt-6">
+              <h2 className="text-md font-bold tracking-[-0.015em] text-ink">Looking for a quick answer?</h2>
+              <p className="mt-1.5 text-base leading-relaxed text-ink-3">Pricing, payments and the career tools are covered in the FAQ.</p>
+              <Link href="/faq" className="mt-1 inline-flex min-h-11 items-center text-base font-semibold text-primary-ink underline-offset-4 hover:underline">Read the FAQ</Link>
+            </div>
+          </aside>
+        </div>
+      </Container>
+    </>
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { buttonVariants } from '@/components/ui/Button';
 import { LegalDoc, type LegalSection } from '@/components/legal/LegalDoc';
+import { cn } from '@/lib/utils';
 
 // Public, no-login page that tells people how to delete their account and what
 // that removes. Google Play requires such a link in the Data safety form for any
@@ -28,15 +30,9 @@ const SECTIONS: LegalSection[] = [
       <>
         <ol>
           <li>Open the RiveTalent AI app and sign in.</li>
-          <li>
-            Go to the <strong>Profile</strong> tab and tap <strong>Settings</strong>.
-          </li>
-          <li>
-            Under <strong>Danger zone</strong>, tap <strong>Delete account</strong>.
-          </li>
-          <li>
-            When asked &ldquo;Delete account?&rdquo;, tap <strong>Delete</strong>.
-          </li>
+          <li>Go to the <strong>Profile</strong> tab and tap <strong>Settings</strong>.</li>
+          <li>Under <strong>Danger zone</strong>, tap <strong>Delete account</strong>.</li>
+          <li>When asked &ldquo;Delete account?&rdquo;, tap <strong>Delete</strong>.</li>
         </ol>
         <p>Your account is deleted straight away and you are signed out.</p>
       </>
@@ -48,19 +44,27 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <ol>
-          <li>
-            Sign in at <a href="https://www.rivetalent.com/login">remotejobs44.com</a>.
-          </li>
+          <li>Sign in at <a href="https://www.rivetalent.com/login">rivetalent.com</a>.</li>
           <li>
             Open your <strong>Profile</strong> and choose <strong>Delete account</strong>, or go
             straight to <a href="/profile/billing#danger">Billing &amp; subscription &rarr; Delete account</a>{' '}
             (you will be asked to sign in first).
           </li>
-          <li>
-            Type <strong>DELETE</strong> to confirm, then choose <strong>Permanently delete</strong>.
-          </li>
+          <li>Type <strong>DELETE</strong> to confirm, then choose <strong>Permanently delete</strong>.</li>
         </ol>
         <p>Your account is deleted straight away and you are signed out.</p>
+        {/* This only navigates (sign-in first, then the type-DELETE
+            confirmation on /profile/billing#danger), so it is an outlined
+            link, not the filled danger button of the real delete action. */}
+        <div className="not-prose mt-6">
+          <a
+            href="/profile/billing#danger"
+            className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full text-danger-ink hover:border-danger/40 hover:bg-danger-soft sm:w-auto')}
+          >
+            Go to Delete account
+          </a>
+          <p className="mt-2 text-sm text-ink-3">You confirm before anything is deleted.</p>
+        </div>
       </>
     ),
   },
@@ -84,19 +88,15 @@ const SECTIONS: LegalSection[] = [
         <p>Deleting your account permanently removes:</p>
         <ul>
           <li>your sign-in details (email address and password);</li>
-          <li>
-            your profile — name, headline, bio, links, work experience, skills and job preferences;
-          </li>
-          <li>
-            the CV you uploaded and the text we extracted from it, and your profile photos;
-          </li>
+          <li>your profile — name, headline, bio, links, work experience, skills and job preferences;</li>
+          <li>the CV you uploaded and the text we extracted from it, and your profile photos;</li>
           <li>your saved jobs, tracked applications and the notes you added to them;</li>
           <li>your job alerts and in-app notifications;</li>
           <li>the push-notification registrations for your devices;</li>
           <li>the referral records you created; and</li>
           <li>your plan and subscription record.</li>
         </ul>
-        <p>This cannot be undone.</p>
+        <p><strong>This cannot be undone.</strong></p>
       </>
     ),
   },
@@ -106,17 +106,20 @@ const SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li>
-          <strong>Payment records.</strong> We keep a record of each payment — its reference, the plan,
+          <strong>Payment records.</strong>{' '}
+          We keep a record of each payment — its reference, the plan,
           the amount, the currency and the date — for accounting and to resolve disputes. After you
           delete your account that record is no longer linked to you. Our payment processor, Paystack,
           keeps its own records under its own policy.
         </li>
         <li>
-          <strong>Backups.</strong> Copies of our database that our infrastructure provider holds for
+          <strong>Backups.</strong>{' '}
+          Copies of our database that our infrastructure provider holds for
           disaster recovery are not edited; they expire on the provider&rsquo;s normal schedule.
         </li>
         <li>
-          <strong>Referrals made by others.</strong> If someone referred you, their own referral record
+          <strong>Referrals made by others.</strong>{' '}
+          If someone referred you, their own referral record
           stays, but it no longer points to you.
         </li>
       </ul>

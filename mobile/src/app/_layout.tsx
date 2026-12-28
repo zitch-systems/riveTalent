@@ -20,6 +20,7 @@ import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-googl
 import { AuthProvider } from '@/lib/auth';
 import { initSentry, withSentry } from '@/lib/sentry';
 import { Toaster } from '@/components/Toaster';
+import { darkColors, palette, radii } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 initSentry();
@@ -78,19 +79,20 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={eb.root}>
       <View style={eb.card}>
-        <Text style={eb.badge}>!</Text>
-        <Text style={eb.title}>Something went wrong</Text>
+        <Text style={eb.badge} accessibilityElementsHidden importantForAccessibility="no">!</Text>
+        <Text style={eb.title} accessibilityRole="header">Something went wrong</Text>
         <Text style={eb.sub}>
           The app hit an unexpected error. Try again — and if it keeps happening, reset local data to clear a stale session.
         </Text>
         <ScrollView style={eb.box} contentContainerStyle={{ padding: 12 }}>
           <Text style={eb.mono}>{error?.message || 'Unknown error'}</Text>
         </ScrollView>
-        <Pressable style={[eb.btn, eb.btnPrimary]} onPress={() => retry()}>
+        <Pressable style={[eb.btn, eb.btnPrimary]} onPress={() => retry()} accessibilityRole="button">
           <Text style={eb.btnPrimaryText}>Try again</Text>
         </Pressable>
         <Pressable
           style={eb.btn}
+          accessibilityRole="button"
           onPress={async () => {
             try {
               await AsyncStorage.clear();
@@ -107,16 +109,17 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+// Static token values only (no theme hook: this renders above the providers).
 const eb = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0a1628', alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: 80 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: '#111c35', borderRadius: 18, borderWidth: 1, borderColor: '#1e2d4a', padding: 22, gap: 12 },
-  badge: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#2563eb', color: '#fff', textAlign: 'center', lineHeight: 36, fontSize: 22, fontWeight: '800' },
-  title: { color: '#e2e8f4', fontSize: 21, fontWeight: '800' },
-  sub: { color: '#94a3b8', fontSize: 14, lineHeight: 20 },
-  box: { maxHeight: 160, backgroundColor: '#0a1628', borderRadius: 12, borderWidth: 1, borderColor: '#1e2d4a' },
-  mono: { color: '#fca5a5', fontSize: 12.5, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  btn: { height: 50, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1e3a5f' },
-  btnPrimary: { backgroundColor: '#2563eb', borderColor: '#2563eb' },
-  btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  btnText: { color: '#cbd5e1', fontSize: 15, fontWeight: '600' },
+  root: { flex: 1, backgroundColor: darkColors.bgApp, alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: 80 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: darkColors.bgCard, borderRadius: radii.xl, borderWidth: 1, borderColor: darkColors.border1, padding: 24, gap: 12 },
+  badge: { width: 40, height: 40, borderRadius: radii.logo, backgroundColor: darkColors.dangerBg, color: darkColors.dangerText, textAlign: 'center', lineHeight: 40, fontSize: 22, fontWeight: '800', overflow: 'hidden' },
+  title: { color: darkColors.fg1, fontSize: 21, fontWeight: '800' },
+  sub: { color: darkColors.fg2, fontSize: 15, lineHeight: 22 },
+  box: { maxHeight: 160, backgroundColor: darkColors.bgApp, borderRadius: radii.row, borderWidth: 1, borderColor: darkColors.border1 },
+  mono: { color: darkColors.dangerText, fontSize: 12.5, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  btn: { height: 48, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: darkColors.border2 },
+  btnPrimary: { backgroundColor: palette.brand600, borderColor: palette.brand600 },
+  btnPrimaryText: { color: palette.white, fontSize: 15, fontWeight: '700' },
+  btnText: { color: darkColors.fg1, fontSize: 15, fontWeight: '600' },
 });

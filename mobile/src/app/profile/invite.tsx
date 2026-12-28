@@ -22,17 +22,21 @@ export default function Invite() {
   // Only a code that exists server-side is ever shared (lib/referrals).
   const code = state.code;
   const link = code ? referralLink(code) : null;
+  // Shared with people outside the app, so it claims nothing we can't back:
+  // listings aren't employer-verified (job.verified is source provenance),
+  // salaries are in whatever currency the listing states, and the friend who
+  // signs up gets no reward of their own.
   const share = () => {
     if (!link) return;
     Share.share({
-      message: `I'm using RiveTalent AI to find verified remote jobs that pay in ₦ or $. Sign up with my link and we both get a perk: ${link}`,
+      message: `I'm using RiveTalent AI to find remote jobs. Sign up with my invite link: ${link}`,
     }).catch(() => {});
   };
 
   const Step = ({ n, title, desc }: { n: number; title: string; desc: string }) => (
     <View style={{ flexDirection: 'row', gap: spacing[3], alignItems: 'flex-start' }}>
       <View style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: colors.infoBg, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt style={{ fontFamily: fonts.displayBold, fontSize: 12, color: colors.brand }}>{n}</Txt>
+        <Txt style={{ fontFamily: fonts.displayBold, fontSize: 12, color: colors.primaryInk }}>{n}</Txt>
       </View>
       <View style={{ flex: 1 }}>
         <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.fg1 }}>{title}</Txt>
@@ -64,7 +68,7 @@ export default function Invite() {
           {/* hero — code + share */}
           <Card style={{ padding: spacing[5], gap: spacing[4], alignItems: 'center' }}>
             <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.infoBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Gift size={24} color={colors.brand} />
+              <Gift size={24} color={colors.primaryInk} />
             </View>
             <View style={{ alignItems: 'center', gap: 5 }}>
               <Txt variant="h2" center>
@@ -120,7 +124,7 @@ export default function Invite() {
               <Txt variant="h3" color={colors.fg1}>
                 Your invites
               </Txt>
-              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 15, color: reached ? colors.success : colors.brand }}>
+              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 15, color: reached ? colors.successText : colors.primaryInk }}>
                 {state.count}/{goal}
               </Txt>
             </View>
@@ -141,7 +145,7 @@ export default function Invite() {
             </Txt>
             <Step n={1} title="Share your code" desc="Send your link to friends looking for remote work." />
             <Step n={2} title="They sign up" desc="Your code is applied automatically when they join." />
-            <Step n={3} title="You both win" desc={`Reach ${goal} sign-ups and get a month of Pro, free.`} />
+            <Step n={3} title="You earn Pro" desc={`Reach ${goal} sign-ups and get a month of Pro, free.`} />
           </Card>
 
           <Txt variant="meta" color={colors.fg4} style={{ paddingHorizontal: spacing[2] }}>

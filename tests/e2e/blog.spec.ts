@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Blog', () => {
   test('blog index loads', async ({ page }) => {
     await page.goto('/blog');
-    await expect(page).toHaveTitle(/blog|remote work|RemoteJobs44/i);
+    await expect(page).toHaveTitle(/blog|remote work|RiveTalent AI/i);
   });
 
   test('blog posts are listed', async ({ page }) => {

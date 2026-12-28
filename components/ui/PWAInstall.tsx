@@ -1,9 +1,15 @@
 'use client';
 // components/ui/PWAInstall.tsx
 // PWA install prompt — shown ONLY on the landing page (pathname === '/')
+// Phones get a card just above the BottomNav (the same offset the toasts
+// use); from 768px it is a floating card, bottom right. It layers above the
+// page chrome but below sheets, modals and toasts.
+// The site has no service worker, so never promise offline use here.
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { X, ArrowDownToLine } from 'lucide-react';
+import { X, ArrowDownToLine, Check, Share, SquarePlus } from 'lucide-react';
+import { AppIcon } from '@/components/brand/Logo';
+import { Button } from '@/components/ui/Button';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -76,65 +82,74 @@ export function PWAInstall() {
   if (pathname !== '/' || !show || installed) return null;
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:w-[22rem] z-[600] animate-slide-up">
-      <div className="bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-2xl shadow-2xl overflow-hidden">
+    <section
+      aria-label="Install RiveTalent AI"
+      className="fixed inset-x-4 bottom-[calc(var(--app-bottomnav-h)_+_max(8px,var(--safe-bottom))_+_12px)] z-[70] animate-slide-up motion-reduce:animate-none md:inset-x-auto md:bottom-6 md:right-6 md:w-[23rem]"
+    >
+      <div className="rounded-lg border border-line bg-surface p-5 text-ink shadow-float">
 
         {/* Header */}
-        <div className="flex items-center gap-3 p-4 border-b border-stone-100 dark:border-night-700">
-          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0 shadow-md">
-            <svg viewBox="0 0 120 120" className="w-6 h-6" fill="none" aria-hidden="true"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">Install RiveTalent AI</p>
-            <p className="text-xs text-stone-400 dark:text-stone-500">
+        <div className="flex items-start gap-3.5">
+          <AppIcon className="h-12 w-12 shadow-raised" />
+          <div className="min-w-0 flex-1 pt-0.5">
+            <p className="text-[15px] font-bold leading-snug tracking-[-0.01em] text-ink">Install RiveTalent AI</p>
+            <p className="mt-0.5 text-[13px] text-ink-3">
               {platform === 'ios'     ? 'Add to Home Screen'   :
                platform === 'android' ? 'Add to your Android'  :
                                         'Install desktop app'}
             </p>
           </div>
           <button
+            type="button"
             onClick={dismiss}
-            className="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-night-700 transition-colors shrink-0"
+            className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-4 transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Dismiss install banner"
           >
-            <X className="w-4 h-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-4">
+        <div className="mt-4">
           {isIOS ? (
-            <ol className="space-y-2.5">
-              <p className="text-xs text-stone-500 dark:text-stone-400 mb-2">To install on iPhone / iPad:</p>
-              {[
-                <>Tap the <strong>Share</strong> icon in Safari <span className="opacity-60">(box with ↑)</span></>,
-                <>Scroll down and tap <strong>Add to Home Screen</strong></>,
-                <>Tap <strong>Add</strong> — you&apos;re done!</>,
-              ].map((step, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs text-stone-600 dark:text-stone-300">
-                  <span className="w-5 h-5 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center text-[10px] font-bold shrink-0 mt-px">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
+            <>
+              <p className="text-[13px] font-medium text-ink-3">To install on iPhone / iPad:</p>
+              <ol className="mt-3 space-y-2.5 rounded-md bg-surface-2 p-3.5">
+                {[
+                  <>Tap the <strong className="font-semibold text-ink">Share</strong> icon <Share className="mx-0.5 inline h-4 w-4 -translate-y-px text-primary-ink" aria-hidden="true" /> in Safari</>,
+                  <>Scroll down and tap <strong className="font-semibold text-ink">Add to Home Screen</strong> <SquarePlus className="mx-0.5 inline h-4 w-4 -translate-y-px text-primary-ink" aria-hidden="true" /></>,
+                  <>Tap <strong className="font-semibold text-ink">Add</strong>, and you&apos;re done</>,
+                ].map((step, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-ink-2">
+                    <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-ink tabular" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
           ) : (
             <>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-                Instant access · Works offline · No browser chrome.
-              </p>
-              <button
-                onClick={handleInstall}
-                className="w-full flex items-center justify-center gap-2 py-2.5 bg-brand-600 dark:bg-brand-500 text-white font-bold text-sm rounded-xl hover:bg-brand-700 active:scale-95 transition-all"
-              >
-                <ArrowDownToLine className="w-4 h-4" />
-                Install App
-              </button>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-3">
+                {['Instant access', 'Opens in its own window'].map(f => (
+                  <li key={f} className="inline-flex items-center gap-1.5">
+                    <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 grid grid-cols-[auto_1fr] gap-2.5">
+                <Button variant="ghost" onClick={dismiss}>Not now</Button>
+                <Button onClick={handleInstall}>
+                  <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
+                  Install app
+                </Button>
+              </div>
             </>
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

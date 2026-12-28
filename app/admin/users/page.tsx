@@ -1,9 +1,17 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Search, Shield, Zap, User, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, X, AlertTriangle, Loader2 } from 'lucide-react';
-import { cn, formatRelativeDate } from '@/lib/utils';
+import { Shield, Zap, User, ArrowUpDown, ChevronRight, X, AlertTriangle, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useUIStore } from '@/lib/store';
+import { Badge, Container, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button, Spinner } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
+import {
+  ChipButton, Count, DataTable, LoadError, Pager, SearchInput, TableCard, TableMessageRow, Td, Th, THead, ToolbarSelect,
+  checkboxClass, planName, relativeOr, rowClass,
+} from '../_components/admin-ui';
+import { confirmDialog } from '../_components/confirm';
 
 interface Profile {
   id: string; name: string | null; email: string;
@@ -22,6 +30,7 @@ export default function AdminUsersPage() {
   const [total,   setTotal]   = useState(0);
   const [planTotals, setPlanTotals] = useState({ free: 0, daily: 0, pro: 0, admin: 0 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [q,      setQ]      = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
@@ -62,17 +71,45 @@ export default function AdminUsersPage() {
   async function runBulk(action: 'suspend' | 'unsuspend' | 'set_plan' | 'delete', extra?: { plan?: string; reason?: string }) {
     if (selectedCount === 0) return;
     const ids = Array.from(selected);
-    // Confirm destructive paths in the UI; the server also guards
-    // against the calling admin's own id.
+    const n = `${ids.length} user${ids.length === 1 ? '' : 's'}`;
+    // Every bulk change is confirmed in an in-app dialog first; the server
+    // also guards against the calling admin's own id.
     if (action === 'delete') {
-      if (!confirm(`Permanently delete ${ids.length} user account${ids.length === 1 ? '' : 's'}?\n\nThis cascades through profiles, applications, saved_jobs, subscriptions — and can't be undone.`)) return;
+      const ok = await confirmDialog({
+        title: `Permanently delete ${n}?`,
+        description: 'This removes the accounts and cascades through profiles, applications, saved jobs and subscriptions. It can’t be undone.',
+        confirmLabel: `Delete ${n}`,
+        requireText: 'DELETE',
+      });
+      if (ok === null) return;
+    }
+    if (action === 'unsuspend') {
+      const ok = await confirmDialog({
+        title: `Unsuspend ${n}?`,
+        description: 'They regain full access straight away.',
+        confirmLabel: 'Unsuspend',
+        tone: 'primary',
+      });
+      if (ok === null) return;
+    }
+    if (action === 'set_plan' && extra?.plan) {
+      const ok = await confirmDialog({
+        title: `Change the plan for ${n} to ${planName(extra.plan)}?`,
+        description: 'This changes what they can access immediately. It does not charge or refund anyone through Paystack, and admin accounts are skipped.',
+        confirmLabel: 'Change plan',
+        tone: 'warning',
+      });
+      if (ok === null) return;
     }
     if (action === 'suspend' && !extra?.reason) {
-      // prompt() returns null when the user clicks Cancel and '' when
-      // they hit OK with an empty box. Distinguish: null = "I changed
-      // my mind, don't run the suspend at all"; '' = "no reason
-      // needed, proceed with empty reason".
-      const reason = prompt('Optional suspension reason (visible to other admins in the audit log):');
+      // null = cancelled, don't suspend; '' = confirmed with no reason.
+      const reason = await confirmDialog({
+        title: `Suspend ${n}?`,
+        description: 'Suspended users can still sign in, but every action that changes data is blocked until you unsuspend them.',
+        confirmLabel: 'Suspend',
+        tone: 'warning',
+        input: { label: 'Reason', optional: true, placeholder: 'Visible to other admins in the audit log', maxLength: 500 },
+      });
       if (reason === null) return;
       extra = { reason };
     }
@@ -117,6 +154,7 @@ export default function AdminUsersPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       // Server-side list (service_role behind requireAdmin) so the page works
       // for ANY admin — including hardcoded-email admins whose profiles.role
@@ -127,14 +165,14 @@ export default function AdminUsersPage() {
       });
       if (debouncedQ) params.set('q', debouncedQ);
       const res  = await fetch(`/api/admin/users?${params.toString()}`, { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok) {
-        setUsers((data.users ?? []) as Profile[]);
-        setTotal(data.total ?? 0);
-        if (data.planTotals) setPlanTotals(data.planTotals);
-      }
-    } catch {
-      /* keep previous state on a transient failure */
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error ?? `The users service answered ${res.status}.`);
+      setUsers((data.users ?? []) as Profile[]);
+      setTotal(data.total ?? 0);
+      if (data.planTotals) setPlanTotals(data.planTotals);
+    } catch (err: any) {
+      // Keep the previous rows, but say the refresh failed.
+      setLoadError(err?.message ?? 'Could not load users.');
     } finally {
       setLoading(false);
     }
@@ -145,209 +183,225 @@ export default function AdminUsersPage() {
   // Plan totals (filter-chip counts) come back with the list response from
   // /api/admin/users and are applied in load() above.
 
-  const planColor = (p: string) => ({
-    free:  'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
-    daily: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
-    pro:   'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',
-    admin: 'bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-400',
-  }[p] ?? 'bg-stone-100 text-stone-600');
+  const planTone = (p: string) => ({
+    free:  'neutral',
+    daily: 'primary',
+    pro:   'success',
+    admin: 'solid',
+  } as const)[p as 'free' | 'daily' | 'pro' | 'admin'] ?? 'neutral';
+  // Display-only: plan + suspension badges (shown in the Plan column, or under
+  // the name on small screens where that column is hidden).
+  const planBadges = (user: Profile) => (
+    <>
+      <Badge tone={planTone(user.plan)} size="sm">
+        {user.plan === 'admin' ? <Shield className="h-3 w-3" aria-hidden="true" /> :
+         user.plan !== 'free' ? <Zap className="h-3 w-3" aria-hidden="true" /> :
+         <User className="h-3 w-3" aria-hidden="true" />}
+        {planName(user.plan)}
+      </Badge>
+      {user.suspended && (
+        <Badge tone="warning" size="sm">Suspended</Badge>
+      )}
+    </>
+  );
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-8">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Users</h1>
-          <p className="text-sm text-stone-400 mt-1">
-            {total.toLocaleString()} total · showing {users.length} on page {page} of {totalPages}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg w-64">
-          <Search className="w-4 h-4 text-stone-400 shrink-0" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or email…"
-            className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400" />
-        </div>
-      </div>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Users"
+        description={loadError && users.length === 0
+          ? 'User counts are unavailable until the list loads.'
+          : <span className="tabular">{total.toLocaleString()} total · showing {users.length} on page {page} of {totalPages}</span>}
+      />
 
-      {/* Filter chips — clickable to filter, with live counts */}
-      <div className="flex gap-2 mb-5 flex-wrap">
-        {([
-          { id: 'all',   label: 'All',      count: planTotals.free + planTotals.daily + planTotals.pro + planTotals.admin },
-          { id: 'free',  label: 'Free',     count: planTotals.free  },
-          { id: 'daily', label: 'Day Pass', count: planTotals.daily },
-          { id: 'pro',   label: 'Pro',      count: planTotals.pro   },
-          { id: 'admin', label: 'Admin',    count: planTotals.admin },
-        ] as const).map(chip => (
-          <button key={chip.id} onClick={() => setPlan(chip.id as PlanFilter)}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
-              plan === chip.id
-                ? 'bg-brand-700 text-white dark:bg-brand-500'
-                : 'bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-night-700'
-            )}>
-            {chip.label}
-            <span className={cn('ml-1.5 px-1.5 py-0.5 rounded-full text-[10px]',
-              plan === chip.id ? 'bg-white/20' : 'bg-stone-200 dark:bg-stone-700'
-            )}>{chip.count}</span>
-          </button>
-        ))}
-
-        <div className="ml-auto flex items-center gap-2">
-          <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
-          <select value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)}
-            className="text-xs border border-stone-200 dark:border-night-700 rounded-md px-2 py-1.5 bg-white dark:bg-night-900 text-stone-700 dark:text-stone-300 cursor-pointer">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="name">Name A→Z</option>
-            <option value="plan">Plan</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Bulk action toolbar — appears whenever ≥1 row is checked */}
-      {selectedCount > 0 && (
-        <div className="card p-3 mb-5 flex flex-wrap items-center gap-3 border-brand-200 dark:border-brand-900/40 bg-brand-50/40 dark:bg-brand-900/10">
-          <div className="flex items-center gap-2 text-sm font-semibold text-brand-800 dark:text-brand-300">
-            <span className="px-2 py-0.5 rounded-full bg-brand-700 text-white text-xs">{selectedCount}</span>
-            selected
-          </div>
-          <button onClick={clearSelection}
-            className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 flex items-center gap-1">
-            <X className="w-3.5 h-3.5" /> Clear
-          </button>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button onClick={() => runBulk('suspend')} disabled={bulkAction !== 'idle'}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-60 transition-colors">
-              {bulkAction === 'suspending' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-              Suspend
-            </button>
-            <button onClick={() => runBulk('unsuspend')} disabled={bulkAction !== 'idle'}
-              className="px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-60 transition-colors flex items-center gap-1.5">
-              {bulkAction === 'unsuspending' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Unsuspend
-            </button>
-            <div className="flex items-center gap-1">
-              <select id="bulk-plan"
-                className="text-xs border border-stone-200 dark:border-night-700 rounded-md px-2 py-1.5 bg-white dark:bg-night-900 text-stone-700 dark:text-stone-300"
-                disabled={bulkAction !== 'idle'}
-                onChange={e => { if (e.target.value) { runBulk('set_plan', { plan: e.target.value }); e.target.value = ''; } }}
-                defaultValue="">
-                <option value="" disabled>Set plan…</option>
-                <option value="free">Free</option>
-                <option value="daily">Day Pass</option>
-                <option value="pro">Pro</option>
-              </select>
-              {bulkAction === 'setting_plan' && <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-400" />}
-            </div>
-            <button onClick={() => runBulk('delete')} disabled={bulkAction !== 'idle'}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-60 transition-colors">
-              {bulkAction === 'deleting' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-              Delete
-            </button>
-          </div>
-        </div>
+      {loadError && (
+        <LoadError className="mb-4" title="Couldn’t load users" onRetry={load} retrying={loading}>
+          {loadError}{users.length > 0 ? ' Showing the last list that loaded.' : ''}
+        </LoadError>
       )}
 
-      <div className="card overflow-x-auto">
-        {loading ? (
-          <div className="p-8 animate-pulse space-y-3">
-            {[1,2,3,4].map(i => <div key={i} className="skeleton h-12 rounded" />)}
-          </div>
-        ) : users.length === 0 ? (
-          <div className="p-12 text-center text-sm text-stone-400">
-            No users match these filters.
-          </div>
-        ) : (
-          <div className="divide-y divide-stone-100 dark:divide-night-700">
-            <div className="grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 bg-stone-50 dark:bg-night-850 text-xs font-bold uppercase tracking-wider text-stone-400 items-center">
-              <div className="col-span-1 flex items-center">
-                <input
-                  type="checkbox"
-                  aria-label="Select all on this page"
-                  checked={allOnPageSelected}
-                  onChange={togglePageAll}
-                  className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer"
-                />
+      <TableCard
+        toolbar={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or email…"
+                aria-label="Search users by name or email" wrapperClassName="w-full sm:max-w-sm sm:flex-1" />
+              <div className="flex items-center gap-2 sm:ml-auto">
+                <ArrowUpDown className="h-4 w-4 text-ink-4" aria-hidden="true" />
+                <ToolbarSelect value={sortBy} onChange={e => setSortBy(e.target.value as SortBy)} aria-label="Sort users">
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="name">Name A→Z</option>
+                  <option value="plan">Plan</option>
+                </ToolbarSelect>
               </div>
-              <div className="col-span-4">User</div>
-              <div className="col-span-2">Plan</div>
-              <div className="col-span-3">Joined</div>
-              <div className="col-span-2 text-right">Actions</div>
             </div>
-            {users.map(user => (
-              <div key={user.id}
-                className={cn(
-                  'grid grid-cols-12 min-w-[720px] gap-3 px-5 py-3 items-center transition-colors',
-                  selected.has(user.id)
-                    ? 'bg-brand-50/40 dark:bg-brand-900/10'
-                    : 'hover:bg-stone-50 dark:hover:bg-night-850'
-                )}>
-                <div className="col-span-1 flex items-center">
+
+            {/* Filter chips — clickable to filter, with live counts */}
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filter by plan">
+              {([
+                { id: 'all',   label: 'All',      count: planTotals.free + planTotals.daily + planTotals.pro + planTotals.admin },
+                { id: 'free',  label: 'Free',     count: planTotals.free  },
+                { id: 'daily', label: 'Day Pass', count: planTotals.daily },
+                { id: 'pro',   label: 'Pro',      count: planTotals.pro   },
+                { id: 'admin', label: 'Admin',    count: planTotals.admin },
+              ] as const).map(chip => (
+                <ChipButton key={chip.id} onClick={() => setPlan(chip.id as PlanFilter)} active={plan === chip.id}>
+                  {chip.label}
+                  <Count active={plan === chip.id}>{chip.count}</Count>
+                </ChipButton>
+              ))}
+            </div>
+
+            {/* Bulk action toolbar — appears whenever ≥1 row is checked */}
+            {selectedCount > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/25 bg-primary-soft px-3 py-2">
+                <span className="flex items-center gap-2 text-[13px] font-semibold text-primary-soft-ink">
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-xs text-white tabular">{selectedCount}</span>
+                  selected
+                </span>
+                <Button variant="ghost" size="sm" onClick={clearSelection} className="h-11 px-2.5 md:h-9">
+                  <X className="h-4 w-4" aria-hidden="true" /> Clear
+                </Button>
+                <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+                  <Button variant="secondary" size="sm" onClick={() => runBulk('suspend')} disabled={bulkAction !== 'idle'}
+                    loading={bulkAction === 'suspending'} className="h-11 md:h-9">
+                    {bulkAction !== 'suspending' && <AlertTriangle className="h-4 w-4 text-warning-ink" aria-hidden="true" />}
+                    Suspend
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => runBulk('unsuspend')} disabled={bulkAction !== 'idle'}
+                    loading={bulkAction === 'unsuspending'} className="h-11 md:h-9">
+                    Unsuspend
+                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <ToolbarSelect id="bulk-plan"
+                      aria-label="Set plan for selected users"
+                      disabled={bulkAction !== 'idle'}
+                      onChange={e => { if (e.target.value) { runBulk('set_plan', { plan: e.target.value }); e.target.value = ''; } }}
+                      defaultValue="" className="md:h-9">
+                      <option value="" disabled>Set plan…</option>
+                      <option value="free">Free</option>
+                      <option value="daily">Day Pass</option>
+                      <option value="pro">Pro</option>
+                    </ToolbarSelect>
+                    {bulkAction === 'setting_plan' && <Spinner className="text-ink-4" />}
+                  </div>
+                  <Button variant="danger" size="sm" onClick={() => runBulk('delete')} disabled={bulkAction !== 'idle'}
+                    loading={bulkAction === 'deleting'} className="h-11 md:h-9">
+                    {bulkAction !== 'deleting' && <Trash2 className="h-4 w-4" aria-hidden="true" />}
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        }
+        footer={totalPages > 1 ? (
+          <Pager
+            summary={<>Page {page} of {totalPages}</>}
+            onPrev={() => setPage(p => Math.max(1, p - 1))} prevDisabled={page === 1 || loading}
+            onNext={() => setPage(p => Math.min(totalPages, p + 1))} nextDisabled={page === totalPages || loading}
+          />
+        ) : undefined}
+      >
+        <DataTable caption="Users">
+          <THead>
+            <tr>
+              <Th className="w-12 pr-0">
+                <label className="-m-3 grid h-11 w-11 cursor-pointer place-items-center md:m-0 md:h-auto md:w-auto md:place-items-start">
                   <input
                     type="checkbox"
-                    aria-label={`Select ${user.email}`}
-                    checked={selected.has(user.id)}
-                    onChange={() => toggleRow(user.id)}
-                    className="w-4 h-4 rounded border-stone-300 dark:border-night-700 text-brand-700 focus:ring-brand-600 cursor-pointer"
+                    aria-label="Select all on this page"
+                    checked={allOnPageSelected}
+                    onChange={togglePageAll}
+                    className={checkboxClass}
                   />
-                </div>
-                <Link href={`/admin/users/${user.id}`}
-                  className="col-span-4 flex items-center gap-3 min-w-0 group">
-                  <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">
-                    {(user.name?.[0] ?? user.email?.[0] ?? '?').toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">
-                      {user.name || '—'}
-                    </p>
-                    <p className="text-xs text-stone-400 truncate">{user.email}</p>
-                  </div>
-                </Link>
-                <div className="col-span-2 flex flex-wrap items-center gap-1">
-                  <span className={cn('badge', planColor(user.plan))}>
-                    {user.plan === 'admin' ? <Shield className="w-3 h-3" /> :
-                     user.plan !== 'free' ? <Zap className="w-3 h-3" /> :
-                     <User className="w-3 h-3" />}
-                    {user.plan}
-                  </span>
-                  {user.suspended && (
-                    <span className="badge bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[10px]">
-                      suspended
-                    </span>
-                  )}
-                </div>
-                <div className="col-span-3 text-xs text-stone-400">
-                  {user.created_at ? formatRelativeDate(user.created_at) : '—'}
-                </div>
-                <div className="col-span-2 flex justify-end">
-                  <Link href={`/admin/users/${user.id}`}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
-                    View <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-5 gap-3">
-          <p className="text-xs text-stone-400">Page {page} of {totalPages}</p>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-              <ChevronLeft className="w-3.5 h-3.5" /> Prev
-            </button>
-            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages || loading}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-stone-200 dark:border-night-700 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-              Next <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+                </label>
+              </Th>
+              <Th>User</Th>
+              <Th className="hidden sm:table-cell">Plan</Th>
+              <Th className="hidden sm:table-cell">Joined</Th>
+              <Th className="text-right"><span className="sr-only">Actions</span></Th>
+            </tr>
+          </THead>
+          <tbody>
+            {loading ? (
+              [1, 2, 3, 4, 5].map(i => (
+                <tr key={i} className={rowClass}>
+                  <Td colSpan={5}><Skeleton className="h-10" /></Td>
+                </tr>
+              ))
+            ) : users.length === 0 && loadError ? (
+              <TableMessageRow colSpan={5}>
+                <p className="py-6 text-center text-sm text-ink-3">No users to show because the list failed to load.</p>
+              </TableMessageRow>
+            ) : users.length === 0 ? (
+              <TableMessageRow colSpan={5}>
+                <EmptyState compact
+                  art={<SearchArt className="h-20" />}
+                  title="No users match these filters"
+                  description="Try another name or email, or switch the plan filter back to All."
+                  actions={(q || plan !== 'all')
+                    ? <Button size="sm" variant="secondary" onClick={() => { setQ(''); setPlan('all'); }}>Show all users</Button>
+                    : undefined}
+                />
+              </TableMessageRow>
+            ) : (
+              users.map(user => (
+                <tr key={user.id}
+                  className={cn(rowClass, selected.has(user.id) && 'bg-primary-soft/60 hover:bg-primary-soft')}>
+                  <Td className="w-12 pr-0">
+                    <label className="-m-3 grid h-11 w-11 cursor-pointer place-items-center md:m-0 md:h-auto md:w-auto md:place-items-start">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${user.email}`}
+                        checked={selected.has(user.id)}
+                        onChange={() => toggleRow(user.id)}
+                        className={checkboxClass}
+                      />
+                    </label>
+                  </Td>
+                  <Td className="w-full max-w-0">
+                    <Link href={`/admin/users/${user.id}`} className="group flex min-w-0 items-center gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-ink" aria-hidden="true">
+                        {(user.name?.[0] ?? user.email?.[0] ?? '?').toUpperCase()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-ink group-hover:text-primary-ink">
+                          {user.name || '—'}
+                        </span>
+                        <span className="block truncate text-xs text-ink-4">
+                          {user.email}
+                          <span className="sm:hidden"> · {relativeOr(user.created_at, '—')}</span>
+                        </span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-1 sm:hidden">
+                          {planBadges(user)}
+                        </span>
+                      </span>
+                    </Link>
+                  </Td>
+                  <Td className="hidden sm:table-cell">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {planBadges(user)}
+                    </div>
+                  </Td>
+                  <Td className="hidden whitespace-nowrap text-ink-3 sm:table-cell">
+                    {relativeOr(user.created_at, '—')}
+                  </Td>
+                  <Td className="py-2 text-right">
+                    <Link href={`/admin/users/${user.id}`} aria-label={`View ${user.email}`}
+                      className="inline-flex h-11 items-center gap-1 rounded-md px-2.5 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-soft md:h-8">
+                      <span className="hidden sm:inline">View</span> <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </DataTable>
+      </TableCard>
+    </Container>
   );
 }

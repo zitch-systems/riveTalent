@@ -1,5 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image, { type StaticImageData } from 'next/image';
+import lagosLagoon from '@/public/images/scenes/lagos-lagoon.jpg';
+import windowDesk from '@/public/images/scenes/window-desk.jpg';
+import homeStudy from '@/public/images/scenes/home-study-wide.jpg';
+import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
+import { formatPostDate } from '@/components/marketing/BlogPostShell';
 
 export const metadata: Metadata = {
   title: 'Blog — Remote Work & Job Search Guides for African Professionals',
@@ -28,6 +37,9 @@ const POSTS = [
   {
     slug: 'remote-job-interview-tips',
     title: '12 Remote Job Interview Tips That Actually Work',
+    // The article has six tips, so the card says so. `title` still feeds the
+    // Blog JSON-LD headline and changes with the post's metadata.
+    cardTitle: '6 Remote Job Interview Tips That Actually Work',
     excerpt: 'Video interviews are different from in-person ones. Here\'s how to prepare your setup, answer common remote-specific questions, and stand out.',
     date: '2026-01-10',
     readTime: '6 min read',
@@ -60,45 +72,101 @@ const BLOG_JSONLD = {
   })),
 };
 
+// Decorative cover photos (stock, see public/images/CREDITS.md). They
+// illustrate the topic only and are never presented as members.
+const COVERS: Record<string, StaticImageData> = {
+  'how-to-find-remote-jobs-in-nigeria': lagosLagoon,
+  'remote-job-interview-tips': windowDesk,
+  'best-remote-jobs-for-beginners': homeStudy,
+};
+
 export default function BlogPage() {
+  const [featured, ...rest] = POSTS;
   return (
-    <div className="max-w-[800px] mx-auto px-5 py-14">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BLOG_JSONLD).replace(/</g, '\\u003c') }}
       />
-      <div className="mb-12">
-        <h1 className="font-display font-extrabold text-4xl text-stone-900 dark:text-stone-100 tracking-tight mb-3">
-          Remote Work Blog
-        </h1>
-        <p className="text-stone-400 dark:text-stone-500 text-lg">
-          Tips, guides, and resources for landing your remote career.
-        </p>
-      </div>
 
-      <div className="space-y-8">
-        {POSTS.map(post => (
-          <article key={post.slug} className="card p-6 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold">
-                {post.category}
-              </span>
-              <span className="text-xs text-stone-400 dark:text-stone-500">{post.date}</span>
-              <span className="text-xs text-stone-400 dark:text-stone-500">· {post.readTime}</span>
-            </div>
-            <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">
-              <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-            </h2>
-            <p className="text-stone-500 dark:text-stone-400 leading-relaxed mb-4 text-sm">
-              {post.excerpt}
-            </p>
-            <Link href={`/blog/${post.slug}`}
-              className="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline">
-              Read article →
-            </Link>
-          </article>
-        ))}
+      <MarketingHero title="Remote work blog" lead="Tips, guides, and resources for landing your remote career." />
+
+      <MarketingSection className="pt-0 sm:pt-0">
+        {featured && <FeaturedPost post={featured} />}
+        <ul className="mt-9 grid gap-9 sm:mt-14 sm:grid-cols-2 sm:gap-x-8">
+          {rest.map(post => (
+            <li key={post.slug}><PostRow post={post} /></li>
+          ))}
+        </ul>
+      </MarketingSection>
+
+      <MarketingCta
+        title="Ready to start applying?"
+        description={`Create a free account to save roles, use the career tools and make ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days.`}
+      />
+    </>
+  );
+}
+
+type Post = typeof POSTS[number];
+
+function PostMeta({ post, className }: { post: Post; className?: string }) {
+  return (
+    <p className={className}>
+      <span className="font-semibold">{post.category}</span>
+      <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+      <span>{post.readTime}</span>
+    </p>
+  );
+}
+
+// The newest post: its cover with the title on it. Edge to edge on phones.
+function FeaturedPost({ post }: { post: Post }) {
+  return (
+    <article className="group relative isolate -mx-5 flex min-h-[400px] flex-col justify-end overflow-hidden bg-navy text-white sm:mx-0 sm:min-h-[460px] sm:rounded-xl">
+      <Image
+        src={COVERS[post.slug]}
+        alt=""
+        placeholder="blur"
+        fill
+        loading="eager"
+        fetchPriority="high"
+        sizes="(min-width: 1200px) 1136px, (min-width: 640px) 94vw, 170vw"
+        className="-z-10 object-cover object-[52%_center] transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+      />
+      <div className="bg-shade p-5 pt-24 sm:p-9 sm:pt-24">
+        <PostMeta post={post} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90" />
+        <h2 className="mt-2 max-w-[22ch] text-balance text-display-2 font-extrabold">
+          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">
+            {post.cardTitle ?? post.title}
+          </Link>
+        </h2>
+        <p className="mt-3 max-w-[62ch] text-pretty text-base leading-relaxed text-white/85 sm:text-md">{post.excerpt}</p>
       </div>
-    </div>
+    </article>
+  );
+}
+
+function PostRow({ post }: { post: Post }) {
+  return (
+    <article className="group relative">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-surface-3">
+        <Image
+          src={COVERS[post.slug]}
+          alt=""
+          placeholder="blur"
+          fill
+          sizes="(min-width: 1200px) 552px, (min-width: 640px) 46vw, 92vw"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+        />
+      </div>
+      <PostMeta post={post} className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-4" />
+      <h2 className="mt-1.5 text-balance text-xl font-extrabold leading-snug tracking-[-0.025em] text-ink transition-colors group-hover:text-primary-ink">
+        <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-canvas">
+          {post.cardTitle ?? post.title}
+        </Link>
+      </h2>
+      <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-ink-3">{post.excerpt}</p>
+    </article>
   );
 }

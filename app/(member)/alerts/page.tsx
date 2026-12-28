@@ -1,128 +1,70 @@
 'use client';
-// app/(member)/alerts/page.tsx — Alerts / notification centre
-// Grouped by day, filterable by kind, with mark-all-read. Read state is
-// shared with the top-bar bell + sidebar badge via lib/member/alerts.ts
-// (localStorage + a change event). Swap SEED_ALERTS for a real feed later.
-import { useEffect, useMemo, useState } from 'react';
+// app/(member)/alerts/page.tsx — Alerts
+//
+// Two parts:
+//   * Job alert emails (JobAlertManager): real data from /api/alerts, the
+//     feed the daily cron emails from.
+//   * Notifications: there is no backend notification feed yet, so the
+//     panel says in-app notifications aren't available and points to where real
+//     status lives (Applications). The old sample entries were invented
+//     events and have been removed. Wire a real `/api/notifications` feed in
+//     here when it exists.
 import Link from 'next/link';
-import { Search, Video, CheckCircle2, BarChart3, FileText, Bell } from 'lucide-react';
-import {
-  SEED_ALERTS, getReadIds, setReadIds, isUnread,
-  type MemberAlert, type AlertIcon,
-} from '@/lib/member/alerts';
+import { Inbox, ClipboardList, Briefcase } from 'lucide-react';
 import { useMemberGate } from '@/lib/member/use-member-gate';
+import { cn } from '@/lib/utils';
 import { MemberLoading } from '@/components/member/MemberLoading';
 import { JobAlertManager } from '@/components/member/JobAlertManager';
-
-type Tab = 'all' | 'jobs' | 'apps' | 'system';
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'jobs', label: 'Job Alerts' },
-  { key: 'apps', label: 'Applications' },
-  { key: 'system', label: 'System' },
-];
-
-const ICONS: Record<AlertIcon, typeof Search> = {
-  search: Search, video: Video, check: CheckCircle2, chart: BarChart3, file: FileText,
-};
-
-function inTab(a: MemberAlert, tab: Tab) {
-  if (tab === 'all') return true;
-  if (tab === 'jobs') return a.kind === 'job';
-  if (tab === 'apps') return a.kind === 'application';
-  return a.kind === 'system';
-}
+import { MemberPage, MemberPanel } from '@/components/member/ui';
+import { EmptyState, PageHeader } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { AlertsArt } from '@/components/brand/Illustrations';
 
 export default function AlertsPage() {
   const { ready } = useMemberGate();
-  const [tab, setTab] = useState<Tab>('all');
-  const [readIds, setRead] = useState<string[]>([]);
-
-  useEffect(() => { setRead(getReadIds()); }, []);
-
-  const unreadByTab = useMemo(() => {
-    const count = (t: Tab) => SEED_ALERTS.filter((a) => inTab(a, t) && isUnread(a, readIds)).length;
-    return { all: count('all'), jobs: count('jobs'), apps: count('apps'), system: count('system') } as Record<Tab, number>;
-  }, [readIds]);
 
   if (!ready) return <MemberLoading />;
 
-  const visible = SEED_ALERTS.filter((a) => inTab(a, tab));
-  const groups = Array.from(new Set(visible.map((a) => a.group)));
-
-  function markAllRead() {
-    setReadIds(SEED_ALERTS.map((a) => a.id));
-    setRead(SEED_ALERTS.map((a) => a.id));
-  }
-  function markOne(id: string) {
-    const next = Array.from(new Set([...readIds, id]));
-    setReadIds(next);
-    setRead(next);
-  }
-
   return (
-    <div className="tool">
-      <div className="tool-topbar">
-        <h1>Alerts</h1>
-        <button className="btn btn-ghost btn-sm" onClick={markAllRead} disabled={unreadByTab.all === 0}>
-          Mark all as read
-        </button>
-      </div>
+    <MemberPage>
+      <PageHeader
+        title="Alerts"
+        description="Choose the roles we email you about."
+        actions={
+          <Link href="/jobs" className={buttonVariants({ variant: 'secondary' })}>
+            <Briefcase className="h-4 w-4" aria-hidden="true" /> Browse jobs
+          </Link>
+        }
+      />
 
-      <JobAlertManager />
+      {/* One column up to xl; from xl the notifications sit in a side column.
+          The email-alert settings stay first in reading order. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8">
+        <div className="min-w-0">
+          <JobAlertManager />
+        </div>
 
-      <div className="al-tabs" role="tablist" aria-label="Alert filters">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            className={`al-tab${tab === key ? ' on' : ''}`}
-            onClick={() => setTab(key)}
-          >
-            {label}
-            {unreadByTab[key] > 0 && <span className="tc">{unreadByTab[key]}</span>}
-          </button>
-        ))}
+        <MemberPanel
+          title="Notifications"
+          description="In-app notifications aren’t available yet."
+          icon={<Inbox />}
+          iconTone="neutral"
+          headingId="alerts-notifications-title"
+          bodyClassName="p-0 sm:p-0"
+        >
+          <EmptyState
+            compact
+            art={<AlertsArt className="h-24 w-auto" />}
+            title="No notifications here yet"
+            description="There are no notifications for you yet. Your job alert emails go to your inbox, and every application you send is tracked on your Applications page."
+            actions={
+              <Link href="/applications" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
+                <ClipboardList className="h-4 w-4" aria-hidden="true" /> View applications
+              </Link>
+            }
+          />
+        </MemberPanel>
       </div>
-
-      <div className="al-list">
-        {visible.length === 0 && <div className="al-empty">No alerts in this category.</div>}
-        {groups.map((group) => (
-          <div key={group}>
-            <div className="al-group-label">{group}</div>
-            {visible.filter((a) => a.group === group).map((a) => {
-              const unread = isUnread(a, readIds);
-              const Icon = ICONS[a.icon];
-              return (
-                <div
-                  key={a.id}
-                  className={`al-card${unread ? ' unread' : ''}`}
-                  onClick={() => unread && markOne(a.id)}
-                  style={{ cursor: unread ? 'pointer' : 'default' }}
-                >
-                  <div className="al-ic" style={{ background: a.iconBg, color: a.iconColor }}>
-                    <Icon />
-                  </div>
-                  <div className="al-text">
-                    <div className="al-title">{a.title}</div>
-                    <div className="al-desc">{a.desc}</div>
-                    <div className="al-meta">
-                      <span className="al-time">{a.time}</span>
-                      {a.actionLabel && a.actionHref && (
-                        <Link className="al-action" href={a.actionHref} onClick={(e) => e.stopPropagation()}>
-                          {a.actionLabel}
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                  {unread && <div className="unread-dot" />}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
+    </MemberPage>
   );
 }

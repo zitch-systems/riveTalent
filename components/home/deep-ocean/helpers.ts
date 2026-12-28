@@ -35,6 +35,18 @@ function publicTitle(title: string, company: string): string {
   return scrubbed.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), 'the company');
 }
 
+/** Keeps each employer's first row, so one company's batch cannot fill a list. */
+export function onePerEmployer<T extends { company?: string | null }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter(({ company }) => {
+    const key = company?.trim().toLowerCase();
+    if (!key) return true;
+    const first = !seen.has(key);
+    seen.add(key);
+    return first;
+  });
+}
+
 /** Convert a trusted DB row to the anonymous homepage payload. */
 export function toPublicLandingJob(j: any): LandingJob {
   const realCompany = j.company ?? '';

@@ -1,32 +1,52 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { StatusJobSearch, StatusScreen } from '@/components/system/StatusScreen';
+import emptyDesk from '@/public/images/scenes/sea-desk.jpg';
 
 export const metadata: Metadata = { title: '404 – Page Not Found' };
 
+// Public pages people most often need after a dead link.
+const HELPFUL_LINKS = [
+  { href: '/jobs',      label: 'All jobs',         desc: 'Remote, on-site and relocation roles' },
+  { href: '/cv',        label: 'Career tools',     desc: 'CV builder, cover letters and interview prep' },
+  { href: '/resources', label: 'Career resources', desc: 'Guides on CVs, interviews and more' },
+  { href: '/faq',       label: 'Help and FAQ',     desc: 'Answers about plans and tools' },
+  { href: '/',          label: 'Home',             desc: 'Start again from the front page' },
+];
+
+// Server-rendered with no client JS: the search is a plain GET form to /jobs.
 export default function NotFound() {
   return (
-    <div className="min-h-[70dvh] flex items-center justify-center px-5">
-      <div className="text-center max-w-md">
-        <div className="font-display font-extrabold text-[120px] leading-none text-brand-100 dark:text-brand-900 select-none">
-          404
-        </div>
-        <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 mt-4 mb-3">
-          Page not found
-        </h1>
-        <p className="text-stone-400 dark:text-stone-500 mb-8 leading-relaxed">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </p>
-        <div className="flex gap-3 justify-center flex-wrap">
-          <Link href="/"
-            className="px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-xl hover:bg-brand-600 transition-colors">
-            Go Home
-          </Link>
-          <Link href="/jobs"
-            className="px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-xl hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            Browse Jobs
-          </Link>
-        </div>
-      </div>
-    </div>
+    <StatusScreen
+      photo={emptyDesk}
+      photoClassName="object-[44%_50%]"
+      title="We can’t find that page"
+      description="The link may be broken, or the page may have moved. Search for a role, or pick up from one of the links below."
+    >
+      <StatusJobSearch id="not-found-search" className="mt-6" />
+
+      <nav aria-label="Helpful links" className="mt-9">
+        <ul className="divide-y divide-line border-y border-line">
+          {HELPFUL_LINKS.map(({ href, label, desc }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="group flex flex-wrap items-baseline gap-x-4 gap-y-0.5 rounded-sm py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="text-md font-bold tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink sm:w-40">{label}</span>
+                <span className="w-full text-sm text-ink-3 sm:w-auto">{desc}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <p className="mt-6 text-sm leading-relaxed text-ink-3">
+        Did a link on our site bring you here?{' '}
+        <Link href="/contact" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
+          Report the broken link
+        </Link>
+      </p>
+    </StatusScreen>
   );
 }

@@ -92,6 +92,9 @@ module.exports = {
         line: {
           DEFAULT: v('--rt-line'),
           strong: v('--rt-line-strong'),
+          // Form-control borders (Input, Select, Textarea): 3:1 against the
+          // field fill in both themes. Cards and dividers keep line/line-strong.
+          control: v('--rt-line-control'),
         },
         ink: {
           DEFAULT: v('--rt-ink'),
@@ -124,21 +127,20 @@ module.exports = {
         },
         danger: {
           DEFAULT: v('--rt-danger'),
+          hover: v('--rt-danger-hover'),
           ink: v('--rt-danger-ink'),
           soft: v('--rt-danger-soft'),
         },
       },
       fontFamily: {
-        // Plus Jakarta Sans for everything: display at 700-800 with tight
+        // Plus Jakarta Sans for everything: headings at 700-800 with tight
         // tracking, UI and body at 400-600.
-        display: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
-        body: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
         sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
-        '2xs': ['10px', { lineHeight: '1.4' }],
-        xs: ['11px', { lineHeight: '1.5' }],
+        // xs is the floor: nothing readable renders below 12px.
+        xs: ['12px', { lineHeight: '1.5' }],
         sm: ['13px', { lineHeight: '1.55' }],
         base: ['15px', { lineHeight: '1.6' }],
         md: ['17px', { lineHeight: '1.6' }],
@@ -152,6 +154,9 @@ module.exports = {
         // Fluid display scale: clamp(min, rem anchor + vw slope, max). The
         // rem anchor keeps headings responsive to browser zoom (WCAG 1.4.4).
         // Min sizes target a 360px phone, max sizes a ~1280px desktop.
+        // Landing headline only: two short sentences, one per line. 11.7vw is
+        // as large as "Find work there." can go on one line from 320px up.
+        hero: ['clamp(1.85rem, 11.7vw, 4.5rem)', { lineHeight: '1', letterSpacing: '-0.045em' }],
         'display-1': ['clamp(2.25rem, 1.3rem + 4.4vw, 4.25rem)', { lineHeight: '1.02', letterSpacing: '-0.035em' }],
         'display-2': ['clamp(1.875rem, 1.25rem + 2.9vw, 3.25rem)', { lineHeight: '1.06', letterSpacing: '-0.03em' }],
         'display-3': ['clamp(1.5rem, 1.18rem + 1.6vw, 2.25rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],
@@ -172,11 +177,20 @@ module.exports = {
         card: '0 1px 2px rgba(15,30,56,0.05), 0 1px 3px rgba(15,30,56,0.06)',
         raised: '0 8px 24px -10px rgba(15,30,56,0.18), 0 2px 6px -2px rgba(15,30,56,0.06)',
         float: '0 24px 64px -20px rgba(15,30,56,0.30), 0 8px 20px -8px rgba(15,30,56,0.12)',
-        glow: '0 10px 30px -10px rgba(37,99,235,0.55)',
         'sm-brand': '0 1px 3px rgba(15,30,56,0.07)',
         'md-brand': '0 6px 18px -8px rgba(15,30,56,0.16)',
         'lg-brand': '0 14px 36px -14px rgba(15,30,56,0.22)',
         'xl-brand': '0 24px 64px -20px rgba(15,30,56,0.30)',
+      },
+      backgroundImage: {
+        // The shade behind text on a photo. It goes on the element that holds
+        // the text, with the top padding it fades out over (pt-24, or pt-12 on
+        // tiles), so it always reaches as high as the text does.
+        shade: 'linear-gradient(to top, rgb(10 20 40 / 0.88), rgb(10 20 40 / 0.68) calc(100% - 6rem), rgb(10 20 40 / 0.4) calc(100% - 3.5rem), rgb(10 20 40 / 0.13) calc(100% - 1.5rem), rgb(10 20 40 / 0))',
+        'shade-tile': 'linear-gradient(to top, rgb(7 14 28 / 0.9), rgb(7 14 28 / 0.68) calc(100% - 3rem), rgb(7 14 28 / 0.4) calc(100% - 1.75rem), rgb(7 14 28 / 0.13) calc(100% - 0.75rem), rgb(7 14 28 / 0))',
+        // Desktop headers, where the text is on the left. The stops are set
+        // from the edge of the 1200px page column, so they follow it.
+        'shade-side': 'linear-gradient(to right, rgb(10 20 40 / 0.92), rgb(10 20 40 / 0.76) calc(max(0px, 50% - 600px) + 520px), rgb(10 20 40 / 0.54) calc(max(0px, 50% - 600px) + 840px), rgb(10 20 40 / 0) calc(max(0px, 50% - 600px) + 1160px))',
       },
       transitionTimingFunction: {
         out: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -189,8 +203,6 @@ module.exports = {
         'toast-in': 'toastIn 0.3s cubic-bezier(0.16,1,0.3,1) both',
         shimmer: 'shimmer 1.5s ease infinite',
         'spin-slow': 'spin 2s linear infinite',
-        marquee: 'marquee 40s linear infinite',
-        'float-soft': 'floatSoft 7s ease-in-out infinite',
       },
       keyframes: {
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
@@ -198,8 +210,6 @@ module.exports = {
         modalIn: { from: { transform: 'scale(0.97) translateY(8px)', opacity: '0' }, to: { transform: 'scale(1) translateY(0)', opacity: '1' } },
         toastIn: { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
         shimmer: { '0%': { backgroundPosition: '200% 0' }, '100%': { backgroundPosition: '-200% 0' } },
-        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
-        floatSoft: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
       },
       screens: { xs: '480px' },
     },

@@ -1,17 +1,17 @@
 // src/app/profile/interview-prep.tsx — AI interview prep (ai-interview-prep fn).
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AlertTriangle, ArrowLeft, MessageSquare } from 'lucide-react-native';
-import { Button, Card, IconButton, Txt } from '@/components/ui';
+import { Button, Card, Chip, IconButton, Txt } from '@/components/ui';
 import { BrandLoader } from '@/components/BrandLoader';
 import { PaywallCard } from '@/components/PaywallCard';
 import { prepInterview, type InterviewPrep, type InterviewQuestion } from '@/lib/ai';
 import { useProfile } from '@/lib/profile';
 import { canUseAI } from '@/lib/entitlements';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { fonts, radii, spacing, useTheme } from '@/theme';
+import { fonts, spacing, useTheme } from '@/theme';
 
 const LEVELS = ['Junior', 'Mid', 'Senior', 'Lead'];
 
@@ -47,7 +47,7 @@ export default function InterviewPrepScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.screenX, paddingTop: spacing[2] }}>
-        <IconButton onPress={() => router.back()}>
+        <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
           <ArrowLeft size={18} color={colors.fg1} />
         </IconButton>
         <Txt variant="h2">AI interview prep</Txt>
@@ -56,8 +56,8 @@ export default function InterviewPrepScreen() {
       {gated ? (
         <View style={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[6] }}>
           <PaywallCard
-            title="AI interview prep is a Pro feature"
-            subtitle="Upgrade to generate tailored behavioural, technical and remote questions — with model answers and red flags."
+            title="AI interview prep needs a Day Pass or Pro"
+            subtitle="Generate tailored behavioural, technical and remote questions, with a tip for each and red flags to avoid."
           />
         </View>
       ) : (
@@ -74,9 +74,10 @@ export default function InterviewPrepScreen() {
               <TextInput
                 value={role}
                 onChangeText={setRole}
+                accessibilityLabel="Role"
                 placeholder="e.g. Backend Engineer"
                 placeholderTextColor={colors.fg4}
-                style={{ fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1 }}
+                style={{ fontFamily: fonts.body, fontSize: 15, color: colors.fg1 }}
               />
             </Card>
           </View>
@@ -85,28 +86,12 @@ export default function InterviewPrepScreen() {
             <Txt variant="label" color={colors.fg2}>
               Level
             </Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-              {LEVELS.map((l) => {
-                const active = level === l;
-                return (
-                  <Pressable
-                    key={l}
-                    onPress={() => setLevel(l)}
-                    style={{
-                      height: 34,
-                      paddingHorizontal: spacing[4],
-                      borderRadius: radii.field,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: active ? colors.fg1 : colors.bgCard,
-                      borderWidth: 1.5,
-                      borderColor: active ? colors.fg1 : colors.border2,
-                    }}
-                  >
-                    <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13, color: active ? '#fff' : colors.fg2 }}>{l}</Txt>
-                  </Pressable>
-                );
-              })}
+            {/* The shared Chip: the inverse pair keeps the selected label
+                readable in both themes, and it reports its selected state. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], rowGap: 0 }}>
+              {LEVELS.map((l) => (
+                <Chip key={l} label={l} active={level === l} onPress={() => setLevel(l)} />
+              ))}
             </View>
           </View>
 

@@ -1,12 +1,26 @@
 'use client';
-// app/interview-prep/page.tsx — AI-powered interview prep tool.
-import { useState } from 'react';
+// app/(member)/interview-prep/page.tsx — AI-powered interview prep tool.
+// Calls /api/ai/interview-prep (a real AI feature), so this is the one
+// career tool that carries the AI label. Rate-limit and upgrade messages come
+// back from the API as `error` and are shown as toasts, unchanged. Any other
+// failure (no JSON, a gateway timeout, no network) gets a plain retry message.
+// Layout: the form on the left (sticky on wide screens), the prep pack on the
+// right, with empty and loading states; stacked on smaller screens.
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Brain, Sparkles, AlertCircle, CheckCircle, MessageCircle, Shield, LogIn } from 'lucide-react';
+import {
+  Brain, Briefcase, Globe2, MessagesSquare, CheckCircle2, AlertTriangle, ChevronDown, LogIn, Search, Timer, Info,
+} from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import { MemberLoading } from '@/components/member/MemberLoading';
+import { PageHeader, AIBadge, Card, EmptyState, IconBadge, InlineAlert, Skeleton } from '@/components/ui/primitives';
+import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
+import { Field, Input, Select } from '@/components/ui/Field';
+import { InterviewArt } from '@/components/brand/Illustrations';
+import { cn } from '@/lib/utils';
+import { ToolPage, ToolPanel } from '../cv/_components/tool-ui';
 
 interface PrepQ {
   q: string;
@@ -24,13 +38,41 @@ interface Prep {
   red_flags_to_avoid: string[];
 }
 
+type Level = 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
+
+/**
+ * The model's JSON can omit or mistype any field. Coerce it into a Prep with
+ * every list present, so a missing array renders as an empty section
+ * instead of crashing the page.
+ */
+function normalisePrep(raw: unknown): Prep {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  const strings = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+  const questions = (v: unknown): PrepQ[] => (Array.isArray(v) ? v : [])
+    .map((q) => {
+      const x = (q && typeof q === 'object' ? q : { q }) as Record<string, unknown>;
+      return { q: str(x.q), what_it_tests: str(x.what_it_tests), structure: str(x.structure), common_mistake: str(x.common_mistake) };
+    })
+    .filter((q) => q.q);
+  return {
+    role: str(o.role),
+    level: str(o.level),
+    behavioral_questions: questions(o.behavioral_questions),
+    technical_or_role_questions: questions(o.technical_or_role_questions),
+    remote_specific_questions: questions(o.remote_specific_questions),
+    questions_to_ask_them: strings(o.questions_to_ask_them),
+    red_flags_to_avoid: strings(o.red_flags_to_avoid),
+  };
+}
+
 export default function InterviewPrepPage() {
   const router = useRouter();
   const { ready } = useMemberGate();
   const { isLoggedIn } = useAuthStore();
   const { toast } = useUIStore();
   const [role, setRole]   = useState('');
-  const [level, setLevel] = useState<'entry'|'mid'|'senior'|'lead'|'executive'>('mid');
+  const [level, setLevel] = useState<Level>('mid');
   const [focus, setFocus] = useState('');
   const [loading, setLoading] = useState(false);
   const [prep, setPrep] = useState<Prep | null>(null);
@@ -39,17 +81,22 @@ export default function InterviewPrepPage() {
     if (!isLoggedIn()) { router.push('/login?next=/interview-prep'); return; }
     if (role.trim().length < 3) { toast('Enter a role (e.g. "Frontend Engineer")', 'error'); return; }
     setLoading(true); setPrep(null);
+    let message = 'The prep service did not respond. Try again in a minute.';
     try {
       const r = await fetch('/api/ai/interview-prep', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: role.trim(), level, focus: focus.trim() }),
       });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Failed');
-      setPrep(j.prep);
-    } catch (err: any) {
-      toast(err.message ?? 'Generation failed', 'error');
+      // A gateway timeout or proxy error can send an HTML page, not JSON.
+      const j = (await r.json().catch(() => null)) as { prep?: unknown; error?: unknown } | null;
+      if (!r.ok || !j) {
+        if (typeof j?.error === 'string' && j.error) message = j.error;
+        throw new Error(message);
+      }
+      setPrep(normalisePrep(j.prep));
+    } catch {
+      toast(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -58,114 +105,260 @@ export default function InterviewPrepPage() {
   if (!ready) return <MemberLoading />;
 
   return (
-    <div className="max-w-[860px] mx-auto px-5 py-10">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <Sparkles className="w-3.5 h-3.5" /> AI Interview Prep
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          Prepare for your next remote interview
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-2 max-w-xl mx-auto">
-          Get role-specific questions, model answer structures, and the mistakes to avoid — generated in seconds.
-        </p>
-      </div>
+    <ToolPage>
+      <PageHeader
+        eyebrow={<AIBadge size="sm" />}
+        title="Interview Prep"
+        description="Prepare for your next remote interview with role-specific questions, answer outlines and the mistakes to avoid, generated by AI in seconds."
+      />
 
-      <div className="card p-6 mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <div className="sm:col-span-2">
-            <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">Job role</label>
-            <input type="text" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Senior Backend Engineer" className="input" maxLength={120} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:gap-8">
+        <ToolPanel
+          icon={<Briefcase />}
+          title="Your interview"
+          description="Tell us the role you are preparing for."
+          className="xl:sticky xl:top-20"
+        >
+          <div className="space-y-4">
+            <Field id="ip-role" label="Job role">
+              <Input
+                id="ip-role"
+                type="text"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                placeholder="e.g. Senior Backend Engineer"
+                maxLength={120}
+              />
+            </Field>
+            <Field id="ip-level" label="Level">
+              <Select id="ip-level" value={level} onChange={(e) => setLevel(e.target.value as Level)}>
+                <option value="entry">Entry</option>
+                <option value="mid">Mid</option>
+                <option value="senior">Senior</option>
+                <option value="lead">Lead</option>
+                <option value="executive">Executive</option>
+              </Select>
+            </Field>
+            <Field id="ip-focus" label="Focus areas" optional hint="Topics, industries or skills to weight the questions towards.">
+              <Input
+                id="ip-focus"
+                type="text"
+                value={focus}
+                onChange={(e) => setFocus(e.target.value)}
+                placeholder="e.g. system design, leadership, ecommerce, fintech"
+                maxLength={300}
+                aria-describedby="ip-focus-hint"
+              />
+            </Field>
+
+            <div className="pt-1">
+              <Button
+                onClick={generate}
+                block
+                loading={loading}
+                disabled={role.trim().length < 3}
+                aria-describedby={role.trim().length < 3 ? 'ip-generate-help' : undefined}
+              >
+                {!loading && <Brain className="h-4 w-4" aria-hidden="true" />}
+                {loading ? 'Generating…' : 'Generate interview prep'}
+              </Button>
+              {role.trim().length < 3 && (
+                <p id="ip-generate-help" className="mt-3 text-[13px] text-ink-3">
+                  Enter a job role (at least 3 characters) to generate your prep pack.
+                </p>
+              )}
+              {!isLoggedIn() && (
+                <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-3">
+                  <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> You&apos;ll need to sign in to generate prep.
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">Level</label>
-            <select value={level} onChange={e => setLevel(e.target.value as any)} className="input">
-              <option value="entry">Entry</option>
-              <option value="mid">Mid</option>
-              <option value="senior">Senior</option>
-              <option value="lead">Lead</option>
-              <option value="executive">Executive</option>
-            </select>
-          </div>
-        </div>
-        <div className="mb-4">
-          <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">Focus areas <span className="font-normal text-stone-400">(optional)</span></label>
-          <input type="text" value={focus} onChange={e => setFocus(e.target.value)} placeholder="e.g. system design, leadership, ecommerce, fintech" className="input" maxLength={300} />
-        </div>
-        <button onClick={generate} disabled={loading || role.trim().length < 3}
-          className="flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors">
-          {loading
-            ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            : <Brain className="w-4 h-4" />}
-          {loading ? 'Generating…' : 'Generate Interview Prep'}
-        </button>
-        {!isLoggedIn() && (
-          <p className="mt-3 text-xs text-stone-400 dark:text-stone-500 flex items-center gap-1">
-            <LogIn className="w-3 h-3" /> You&apos;ll need to sign in to generate prep.
+          <p className="mt-5 flex gap-2.5 border-t border-line pt-4 text-[13px] leading-relaxed text-ink-3">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
+            <span>
+              Free accounts get 1 prep pack a day. Day Pass and Pro include 20 a day.{' '}
+              <Link href="/pricing" className="font-semibold text-primary-ink underline-offset-4 hover:underline">See plans</Link>
+            </span>
           </p>
-        )}
-      </div>
+        </ToolPanel>
 
-      {prep && (
-        <div className="space-y-5">
-          <Section icon={<MessageCircle className="w-4 h-4" />} title="Behavioural questions" questions={prep.behavioral_questions} />
-          <Section icon={<Brain className="w-4 h-4" />} title="Technical / role-specific" questions={prep.technical_or_role_questions} />
-          <Section icon={<Sparkles className="w-4 h-4" />} title="Remote-work specific" questions={prep.remote_specific_questions} />
+        <div className="min-w-0" aria-busy={loading || undefined}>
+          <p className="sr-only" role="status">
+            {loading ? 'Generating your prep pack.' : prep && !isEmptyPrep(prep) ? 'Your prep pack is ready.' : ''}
+          </p>
+          {loading ? (
+            <PrepLoading />
+          ) : prep ? (
+            <div className="space-y-5">
+              <div className="rounded-lg border border-line bg-surface-2 px-5 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AIBadge size="sm">Generated by AI</AIBadge>
+                    {(prep.role || prep.level) && (
+                      <span className="text-[13px] font-semibold text-ink-2">
+                        {prep.role}{prep.role && prep.level ? ', ' : ''}<span className="capitalize">{prep.level}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3">
+                    Open a question to see what it tests, an answer outline and the mistake to avoid. Adapt every answer to your own experience.
+                  </p>
+                </div>
+              </div>
 
-          <div className="card p-5">
-            <h2 className="font-bold text-sm flex items-center gap-2 text-stone-900 dark:text-stone-100 mb-3"><CheckCircle className="w-4 h-4 text-brand-600" /> Smart questions to ask them</h2>
-            <ul className="space-y-2">
-              {prep.questions_to_ask_them.map((q, i) => (
-                <li key={i} className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed pl-4 relative">
-                  <span className="absolute left-0 text-brand-600">·</span>{q}
-                </li>
-              ))}
-            </ul>
-          </div>
+              {isEmptyPrep(prep) && (
+                <InlineAlert tone="warning" title="This prep pack came back empty">
+                  Try again, perhaps with a more specific role. Each try counts towards your daily limit.
+                </InlineAlert>
+              )}
 
-          <div className="card p-5 border-amber-200 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-900/10">
-            <h2 className="font-bold text-sm flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-3"><AlertCircle className="w-4 h-4" /> Red flags to avoid</h2>
-            <ul className="space-y-2">
-              {prep.red_flags_to_avoid.map((q, i) => (
-                <li key={i} className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed pl-4 relative">
-                  <span className="absolute left-0 text-amber-600">·</span>{q}
-                </li>
-              ))}
-            </ul>
-          </div>
+              <Section icon={<MessagesSquare />} title="Behavioural questions" questions={prep.behavioral_questions} />
+              <Section icon={<Briefcase />} title="Technical / role-specific" questions={prep.technical_or_role_questions} />
+              <Section icon={<Globe2 />} title="Remote-work specific" questions={prep.remote_specific_questions} />
 
-          <div className="text-center pt-4">
-            <Link href="/jobs" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-              <Shield className="w-4 h-4" /> Browse jobs that match
-            </Link>
-          </div>
+              {prep.questions_to_ask_them.length > 0 && (
+                <Card as="section" padding="none" aria-labelledby="ip-ask-title">
+                  <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
+                    <IconBadge tone="success" size="sm"><CheckCircle2 /></IconBadge>
+                    <h2 id="ip-ask-title" className="text-[15px] font-bold tracking-[-0.01em] text-ink">Smart questions to ask them</h2>
+                  </div>
+                  <ul className="space-y-3 px-5 py-5 sm:px-6">
+                    {prep.questions_to_ask_them.map((q, i) => (
+                      <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+                        <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              {prep.red_flags_to_avoid.length > 0 && (
+                <section aria-labelledby="ip-flags-title" className="rounded-lg border border-warning/30 bg-warning-soft">
+                  <div className="flex items-center gap-3 border-b border-warning/20 px-5 py-4 sm:px-6">
+                    <IconBadge tone="warning" size="sm"><AlertTriangle /></IconBadge>
+                    <h2 id="ip-flags-title" className="text-[15px] font-bold tracking-[-0.01em] text-warning-ink">Red flags to avoid</h2>
+                  </div>
+                  <ul className="space-y-3 px-5 py-5 sm:px-6">
+                    {prep.red_flags_to_avoid.map((q, i) => (
+                      <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+                        <span className="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+                <h2 className="text-[15px] font-bold tracking-[-0.01em] text-ink">Next steps</h2>
+                <p className="mt-0.5 text-[13px] text-ink-3">Practise your answers against the clock, then find roles to put them to work.</p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <Link href="/interview" className={buttonVariants({ variant: 'secondary' })}>
+                    <Timer className="h-4 w-4" aria-hidden="true" /> Practise a mock interview
+                  </Link>
+                  <Link href="/jobs" className={buttonVariants({ variant: 'soft' })}>
+                    <Search className="h-4 w-4" aria-hidden="true" /> Browse jobs that match
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Card padding="none">
+              <EmptyState
+                art={<InterviewArt spark />}
+                title="Your prep pack will appear here"
+                description="Add a role and level, then generate. You get behavioural, role-specific and remote-work questions, smart questions to ask and red flags to avoid."
+              />
+            </Card>
+          )}
         </div>
-      )}
+      </div>
+    </ToolPage>
+  );
+}
+
+/** True when the model returned no usable questions or lists at all. */
+function isEmptyPrep(p: Prep): boolean {
+  return [p.behavioral_questions, p.technical_or_role_questions, p.remote_specific_questions, p.questions_to_ask_them, p.red_flags_to_avoid]
+    .every((list) => list.length === 0);
+}
+
+/** Placeholder while the prep pack is generated. */
+function PrepLoading() {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2 px-5 py-4 text-sm font-medium text-ink-2">
+        <Spinner className="text-primary" />
+        Generating your prep pack. This can take a few seconds.
+      </div>
+      {[0, 1].map((n) => (
+        <Card key={n} padding="none" aria-hidden="true">
+          <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
+            <Skeleton className="h-8 w-8 rounded-md" />
+            <Skeleton className="h-4 w-48" />
+          </div>
+          <div className="space-y-4 px-5 py-5 sm:px-6">
+            <Skeleton className="h-4 w-11/12" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-9/12" />
+          </div>
+        </Card>
+      ))}
     </div>
   );
 }
 
-function Section({ icon, title, questions }: { icon: React.ReactNode; title: string; questions: PrepQ[] }) {
+function Section({ icon, title, questions }: { icon: ReactNode; title: string; questions: PrepQ[] }) {
+  if (!questions.length) return null;
   return (
-    <div className="card overflow-hidden">
-      <div className="px-5 py-3 border-b border-stone-100 dark:border-night-700 bg-stone-50 dark:bg-night-900 flex items-center gap-2">
-        <span className="text-brand-600">{icon}</span>
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100">{title}</h2>
+    <Card as="section" padding="none" className="overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
+        <IconBadge tone="primary" size="sm">{icon}</IconBadge>
+        <h2 className="text-[15px] font-bold tracking-[-0.01em] text-ink">{title}</h2>
       </div>
-      <div className="divide-y divide-stone-100 dark:divide-night-700">
+      <div className="divide-y divide-line">
         {questions.map((q, i) => (
           <details key={i} className="group">
-            <summary className="px-5 py-3 cursor-pointer text-sm font-semibold text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              {q.q}
+            <summary
+              className={cn(
+                'flex min-h-[56px] cursor-pointer list-none items-start gap-3 px-5 py-4 transition-colors duration-150 hover:bg-surface-2 sm:px-6',
+                '[&::-webkit-details-marker]:hidden focus-visible:outline-offset-[-2px]',
+              )}
+            >
+              <span className="mt-px inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-ink tabular">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-ink">{q.q}</span>
+              <ChevronDown
+                className="mt-0.5 h-5 w-5 shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
             </summary>
-            <div className="px-5 pb-4 space-y-2 text-xs">
-              <p><span className="font-bold text-stone-500 uppercase tracking-wider">What it tests:</span> <span className="text-stone-600 dark:text-stone-300">{q.what_it_tests}</span></p>
-              <p><span className="font-bold text-brand-700 uppercase tracking-wider">Answer structure:</span> <span className="text-stone-600 dark:text-stone-300">{q.structure}</span></p>
-              <p><span className="font-bold text-amber-700 uppercase tracking-wider">Common mistake:</span> <span className="text-stone-600 dark:text-stone-300">{q.common_mistake}</span></p>
-            </div>
+            <dl className="space-y-3 px-5 pb-5 pl-14 text-sm sm:px-6 sm:pl-[60px]">
+              {q.what_it_tests && (
+                <div>
+                  <dt className="text-sm font-bold text-ink-3">What it tests</dt>
+                  <dd className="mt-1 leading-relaxed text-ink-2">{q.what_it_tests}</dd>
+                </div>
+              )}
+              {q.structure && (
+                <div>
+                  <dt className="text-sm font-bold text-primary-ink">Answer structure</dt>
+                  <dd className="mt-1 leading-relaxed text-ink-2">{q.structure}</dd>
+                </div>
+              )}
+              {q.common_mistake && (
+                <div>
+                  <dt className="text-sm font-bold text-warning-ink">Common mistake</dt>
+                  <dd className="mt-1 leading-relaxed text-ink-2">{q.common_mistake}</dd>
+                </div>
+              )}
+            </dl>
           </details>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

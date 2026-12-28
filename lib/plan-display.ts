@@ -19,3 +19,9 @@ export const PLAN_PRICE = {
 
 /** Applications allowed per Day Pass; enforced in app/api/applications/route.ts. */
 export const DAY_PASS_APPLICATIONS = 10;
+
+/** Pro Annual against twelve months of Pro Monthly, e.g. "₦5,989". */
+export const ANNUAL_SAVING = formatNaira(PLAN_AMOUNTS_KOBO.pro * 12 - PLAN_AMOUNTS_KOBO.pro_annual);
+
+/** Pro Annual's price per month, rounded to the naira, e.g. "₦2,500". */
+export const ANNUAL_PER_MONTH = formatNaira(Math.round(PLAN_AMOUNTS_KOBO.pro_annual / 1200) * 100);

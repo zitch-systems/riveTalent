@@ -1,72 +1,100 @@
-// src/components/BrandLoader.tsx — branded loading animation.
-// The RiveTalent AI logo mark (blue gradient tile + white chart-line + orange
-// dot) gently pulses inside a spinning brand-blue arc. Used wherever items are
-// loading. All animation is transform-based (useNativeDriver) so it's smooth.
+// src/components/BrandLoader.tsx — branded loading state.
+// The Match Link mark sits inside a thin track while a blue arc orbits it and
+// the two rings take turns (a gentle alternating pulse), the same motion as
+// the web BrandLoader. With "reduce motion" on, the arc and the pulse stay
+// still and the static mark remains. Animations use the native driver.
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { palette, useTheme } from '@/theme';
+import Svg, { Circle } from 'react-native-svg';
+import { fonts, palette, useTheme } from '@/theme';
+import { MarkRing, MARK_ASPECT } from './BrandMark';
+import { useReduceMotion } from './motion';
 import { Txt } from './ui';
 
+// The web's ease-standard curve, cubic-bezier(0.2, 0, 0, 1).
+const EASE_STANDARD = Easing.bezier(0.2, 0, 0, 1);
+
 export function BrandLoader({ size = 60, label }: { size?: number; label?: string }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const reduceMotion = useReduceMotion();
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const a = Animated.loop(
-      Animated.timing(spin, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true }),
+    // null = not read yet; true = the user turned motion off.
+    if (reduceMotion !== false) {
+      spin.setValue(0);
+      pulse.setValue(0);
+      return;
+    }
+    const orbit = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true }),
     );
-    const b = Animated.loop(
+    const turns = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 800, easing: EASE_STANDARD, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 800, easing: EASE_STANDARD, useNativeDriver: true }),
       ]),
     );
-    a.start();
-    b.start();
+    orbit.start();
+    turns.start();
     return () => {
-      a.stop();
-      b.stop();
+      orbit.stop();
+      turns.stop();
     };
-  }, [spin, pulse]);
+  }, [reduceMotion, spin, pulse]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  // Ring A fades while ring B returns, then they swap.
+  const opacityA = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.38] });
+  const opacityB = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.38, 1] });
+  const still = reduceMotion !== false;
 
-  const ring = size;
-  const tile = Math.round(size * 0.6);
-  const r = (ring - 3) / 2;
-  const circ = 2 * Math.PI * r;
+  const markWidth = size * 0.56;
+  const markHeight = markWidth / MARK_ASPECT;
 
   return (
-    <View style={{ alignItems: 'center', gap: 14 }}>
-      <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
-        {/* spinning brand arc */}
-        <Animated.View style={{ position: 'absolute', transform: [{ rotate }] }}>
-          <Svg width={ring} height={ring}>
-            <Circle cx={ring / 2} cy={ring / 2} r={r} stroke={colors.border1} strokeWidth={3} fill="none" />
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label ?? 'Loading'}
+      accessibilityState={{ busy: true }}
+      style={{ alignItems: 'center', gap: 16 }}
+    >
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        {/* Track (fixed) */}
+        <Svg width={size} height={size} viewBox="0 0 64 64" style={{ position: 'absolute' }}>
+          <Circle cx={32} cy={32} r={30} fill="none" stroke={colors.border1} strokeWidth={2} />
+        </Svg>
+        {/* Orbiting blue arc */}
+        <Animated.View style={{ position: 'absolute', width: size, height: size, transform: [{ rotate }] }}>
+          <Svg width={size} height={size} viewBox="0 0 64 64">
             <Circle
-              cx={ring / 2}
-              cy={ring / 2}
-              r={r}
-              stroke={palette.brand600}
-              strokeWidth={3}
-              strokeLinecap="round"
+              cx={32}
+              cy={32}
+              r={30}
               fill="none"
-              strokeDasharray={`${circ * 0.3} ${circ}`}
+              stroke={palette.brand600}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeDasharray="44 200"
             />
           </Svg>
         </Animated.View>
 
-        {/* pulsing logo tile */}
-        <Animated.View style={{ width: tile, height: tile, transform: [{ scale }] }}>
-          <Svg width={tile} height={tile} viewBox="0 0 120 120"><Rect width={120} height={120} rx={25} fill="#0F1E38" /><Path d="M55 79 A21 21 0 1 1 65 68" stroke="#fff" strokeWidth={9} fill="none" /><Path d="M66 41 A21 21 0 1 1 57 52" stroke="#2563EB" strokeWidth={9} fill="none" /></Svg>
-        </Animated.View>
+        {/* The mark, split into its two rings so each can pulse on its own. */}
+        <View style={{ width: markWidth, height: markHeight }}>
+          <Animated.View style={{ position: 'absolute', top: 0, left: 0, opacity: still ? 1 : opacityA }}>
+            <MarkRing side="left" width={markWidth} color={isDark ? palette.white : palette.navy} />
+          </Animated.View>
+          <Animated.View style={{ position: 'absolute', top: 0, left: 0, opacity: still ? 1 : opacityB }}>
+            <MarkRing side="right" width={markWidth} color={palette.brand600} />
+          </Animated.View>
+        </View>
       </View>
 
       {label ? (
-        <Txt variant="meta" color={colors.fg3}>
+        <Txt variant="meta" color={colors.fg3} style={{ fontFamily: fonts.bodyMedium, fontSize: 14 }}>
           {label}
         </Txt>
       ) : null}

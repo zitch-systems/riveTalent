@@ -12,12 +12,21 @@ Code is the source of truth: tokens live in `app/globals.css` and
 2. **Honest by design.** Show only what the data supports. No invented
    statistics, no stock photos presented as members, no "AI" label on features
    that do not call a model (see section 12).
-3. **One calm system.** Navy and blue carry the brand; cyan marks AI; colour
-   is otherwise reserved for status. Surfaces are quiet so content stands out.
-4. **Accessible by default.** WCAG 2.2 AA contrast, visible focus, 44px touch
+3. **Real places.** Remote work happens somewhere. Pages open on a real
+   photo of a city, a workplace or a view, in the light that place has now.
+   The photos carry the colour, so everything around them stays quiet.
+4. **One calm system.** Navy and blue carry the brand; cyan marks AI; colour
+   is otherwise reserved for status.
+5. **Accessible by default.** WCAG 2.2 AA contrast, visible focus, 44px touch
    targets, reduced-motion support, semantic HTML first.
-5. **Built for every screen.** Mobile is designed, not shrunk. Dark mode is a
-   first-class theme, not an inversion.
+6. **Phone first.** Most visitors are on a phone, so each page is composed at
+   390px and then widened. Dark mode is a first-class theme, not an inversion.
+
+What we leave out, because it makes a page look like a template: small labels
+above headings, all-caps labels, one coloured word in a headline, facts strung
+together with middle dots, arrows at the end of links and buttons, rows of
+identical white cards, gradient washes and glows, and sections that fade in on
+scroll.
 
 ## 2. Brand
 
@@ -61,33 +70,32 @@ semantic token is an `R G B` CSS variable, so Tailwind opacity modifiers work
 | `surface-2` | #F1F5FA | #14223B | Insets, table heads, input fills |
 | `surface-3` | #E8EEF6 | #192A46 | Hover and pressed states |
 | `line` | #E2E8F0 | #1E3150 | Hairlines, card borders |
-| `line-strong` | #CBD5E1 | #2A4066 | Input borders, dividers that must be seen |
+| `line-strong` | #CBD5E1 | #2A4066 | Dividers that must be seen, secondary buttons, disabled field borders |
+| `line-control` | #7D8AA0 | #66758C | Form-control borders (`Input`, `Select`, `Textarea`): 3:1 against the field fill in both themes (3.5:1 on white, 3.4:1 on the dark fill `surface-2`). Hover deepens to `ink-4`; focus turns the border `primary` and adds a 3px `primary/35` ring (the jobs and hero search boxes use the same ring). Cards keep `line`. |
 | `ink` | #0F1E38 | #EEF2F7 | Headings, primary text |
 | `ink-2` | #435064 | #B6C2D4 | Body text |
 | `ink-3` | #5B687C | #94A2B8 | Secondary text, descriptions |
-| `ink-4` | #6E7B90 | #8090A7 | Meta text, placeholders (large or non-essential text only in light mode) |
-| `ink-5` | #9AA6B8 | #5D6B82 | Disabled text, decorative icons only |
+| `ink-4` | #5F6C84 | #8090A7 | Meta text, inactive nav, table heads (AA: 5.3:1 on surface, 5.0:1 on canvas, 4.8:1 on surface-2) |
+| `ink-5` | #9AA6B8 | #5D6B82 | Disabled text, input placeholders (fields always carry a visible label), decorative icons and separators. Never for readable text. |
 | `primary` | #2563EB | #2563EB | Primary actions, selected states |
-| `primary-hover` | #1D4ED8 | #3B82F6 | Hover for primary fills |
+| `primary-hover` | #1D4ED8 | #1D4ED8 | Hover for primary fills (darkens in both themes so white text stays 6.7:1) |
 | `primary-ink` | #1D4ED8 | #7DB2FF | Links and active nav text |
 | `primary-soft` / `-soft-ink` | #EFF6FF / #1E40AF | #13254A / #93C5FD | Tinted chips, selected rows |
 | `ai` | #06B6D4 | #06B6D4 | AI sparks and graphics (not text) |
 | `ai-ink` / `ai-soft` | #0E7490 / #ECFEFF | #67E8F9 / #092838 | AI labels |
 | `success` (`-ink`, `-soft`) | #16A34A | | Positive status |
 | `warning` (`-ink`, `-soft`) | #F59E0B | | Needs attention |
-| `danger` (`-ink`, `-soft`) | #DC2626 | | Errors, destructive actions |
+| `danger` (`-hover`, `-ink`, `-soft`) | #DC2626 (hover #B91C1C) | | Errors, destructive actions; white text on the hover tone stays 6.5:1 |
 
 ### Brand palettes (fixed in both themes)
 
 - `navy` #0F1E38 (`navy-deep` #070E1C): brand surfaces such as the footer,
   CTA bands and the app icon.
 - `brand-50…950`: the blue scale (600 = #2563EB). Prefer `primary` in UI.
-- `mist` #EFF6FF: soft brand wash for hero backgrounds.
+- `mist` #EFF6FF: soft brand tint (hover on white buttons, badges).
 - `accent` (cyan #06B6D4, `accent-light` #67E8F9, `accent-dark` #0E7490):
   the AI accent. Replaces the old orange, which is retired.
 - `night-950…600`: navy surfaces for dark-mode bands.
-- `bg-ai-gradient` / `text-ai-gradient`: blue → cyan, for one hero word or one
-  AI moment per screen at most.
 
 ### Rules
 
@@ -99,21 +107,30 @@ semantic token is an `R G B` CSS variable, so Tailwind opacity modifiers work
 
 ## 4. Typography
 
-Plus Jakarta Sans for everything (`font-sans`, `font-display`, `font-body` all
-resolve to it), loaded with `next/font` as `--font-jakarta`.
+Plus Jakarta Sans for everything (`font-sans`, the default), loaded with
+`next/font` as `--font-jakarta`.
 
 | Role | Class | Size / weight |
 | --- | --- | --- |
-| Display 1 (landing H1) | `text-display-1 font-extrabold` | fluid 40–72px, tight tracking |
-| Display 2 (section titles) | `text-display-2 font-extrabold` | fluid 32–52px |
-| Display 3 | `text-display-3 font-bold` | fluid 26–36px |
+| Landing headline | `text-hero font-extrabold` | fluid 30–72px, one short sentence per line |
+| Display 1 (hub pages, closing scenes) | `text-display-1 font-extrabold` | fluid 36–68px, tight tracking |
+| Display 2 (landing sections, articles, jobs) | `text-display-2 font-extrabold` | fluid 30–52px |
+| Display 3 | `text-display-3 font-bold` | fluid 24–36px |
+| Section heading (content pages) | `text-xl sm:text-2xl font-extrabold tracking-[-0.025em]` | 24/30px |
+| Item title (list rows, steps) | `text-md font-bold tracking-[-0.015em]` | 17px |
 | Page title (app) | via `<PageHeader>` | 26/30px extrabold |
-| Card title | `text-lg font-bold tracking-[-0.015em]` | 18px |
+| Card title | `text-lg font-bold tracking-[-0.015em]` | 20px |
 | Lead | `text-fluid-lead text-ink-3` | fluid 17–20px |
 | Body | `text-[15px]` or `text-base`, `leading-relaxed` | 15–16px |
 | Meta | `text-[13px] text-ink-4` | 13px |
-| Eyebrow | `<Eyebrow>` | 12px bold, uppercase, 0.14em tracking |
+| Small | `text-xs` | 12px, line height 1.5 |
 
+- Labels are sentence case and sit beside the thing they describe. A heading
+  never gets a small label above it; `MarketingHero` takes a `label` only for
+  an article's category, which the title does not carry.
+- **12px is the floor** for anything a person reads, badges and captions
+  included. `text-xs` is 12px and is the smallest step in the scale; do not
+  reach for `text-[9px]`–`text-[11px]`.
 - Headings use negative tracking (built into the display sizes) and
   `text-wrap: balance` (global).
 - Numbers that change or align use `tabular` (tabular-nums).
@@ -124,8 +141,14 @@ resolve to it), loaded with `next/font` as `--font-jakarta`.
 - 4px base grid; Tailwind spacing scale only.
 - `<Container>`: `narrow` (768px, articles and forms), `default` (1200px),
   `wide` (1360px, dashboards and admin tables). Gutters 20/24/32px.
-- Marketing sections: `py-20 sm:py-28`, alternating `canvas` and `surface`
-  backgrounds (`dark:bg-night-900` for the alternate band).
+- Marketing sections: `<MarketingSection>` (`py-16 sm:py-24`), alternating
+  `canvas` and `surface` backgrounds (`dark:bg-night-900` for the alternate
+  band).
+- Lists of similar things are ruled rows on phones and become cards or columns
+  from `md` only where there is something to compare (jobs, plans).
+- Phone chrome: a 68px header and a 72px tab bar, both solid. From `md` the
+  header is frosted (`.glass-nav`), solid again under
+  `prefers-reduced-transparency`.
 - App pages: 24–32px between blocks, 16px inside cards.
 - Breakpoints: `xs` 480, `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
@@ -141,8 +164,8 @@ resolve to it), loaded with `next/font` as `--font-jakarta`.
 | `rounded-full` | | Badges, pills, avatars |
 
 Shadows: `shadow-xs` (inputs), `shadow-card` (resting cards), `shadow-raised`
-(hover, popovers), `shadow-float` (menus, floating UI), `shadow-glow` (rare
-brand emphasis). In dark mode borders do most of the work; shadows are subtle.
+(hover, popovers, the search field) and `shadow-float` (menus, floating UI).
+In dark mode borders do most of the work; shadows are subtle.
 
 ## 7. Iconography
 
@@ -151,41 +174,111 @@ brand emphasis). In dark mode borders do most of the work; shadows are subtle.
   tiles.
 - Icons that carry meaning need a text label or `aria-label`; decorative icons
   get `aria-hidden="true"`.
-- Inside a tinted tile use `<IconBadge tone=…>`.
+- Icons sit next to the text they explain. `<IconBadge>` (an icon in a tinted
+  tile) is for the signed-in app, admin, dialogs and form confirmations;
+  public pages use photos instead.
 - No emoji in product UI.
 
 ## 8. Imagery
 
-- Photography: warm, natural, real working contexts with diverse people,
-  especially African and global remote professionals. Files live in
-  `public/images/` with sources in `public/images/CREDITS.md` (Pexels licence).
+Real photos of real places are the main visual element. They live in
+`public/images/`, and every file has a row in `public/images/CREDITS.md`.
+
+| Folder | What | Used by |
+| --- | --- | --- |
+| `cities/` | One photo per city, by day | Hero rings, country wall, country, city and timezone pages, job pages |
+| `cities/ring/` | Closer day crops of Lagos and London, with open sky behind the clock | Hero rings only |
+| `cities/night/` | The same cities after dark | The same places, when it is night there |
+| `scenes/` | Workplaces, buildings and views; the whole Earth for roles that hire worldwide | Page headers, closing scenes, sign-in, status screens, worldwide jobs |
+| `work/` | One desk or room per job category | Category wall, category pages, job pages |
+
+**Choosing a photo**
+
+- World scenes: skylines, offices, desks with a view, streets, water. No
+  portraits; people appear only small or out of focus.
+- Free for commercial use (Pexels licence). Leave out or paint out company
+  logos, adverts and political posters, and say so in the credits.
+- Name a place only when the photo's own page confirms it. If no confirmed
+  photo exists, use a neutral workplace instead (Port Harcourt does this).
+- **Never** pair a photo of a person with a name, quote, job title, salary or
+  outcome. Testimonials require a real, consenting member. A job may carry a
+  photo of the place it names, or of its kind of work.
+- Do not suggest that a photo is live. The clock is live; the picture is not.
+- UI mock cards are illustrations: say so on the card ("Example listing",
+  "Example match"), so nobody reads a sample figure as a result. Mark one
+  `aria-hidden` as well when it only decorates a photo.
+
+**Day and night**
+
+A photo of a place follows the sun there, not the clock: at 5 pm in December
+London is dark while Lagos, at 6 pm, is still light. `sun.ts` in
+`components/home/landing/` works out the height of the sun from the place and
+the date, and `lightNow()` in `time-fit.ts` turns it into one of three states:
+the day photo, the day photo dimmed for dusk, or the night photo, which takes
+over shortly after sunset. The server picks one with `renderTime()` and the
+browser corrects it, so a phone rarely downloads both. Fifteen of the cities
+have a night photo (`night` in `cities.ts`); the rest stay on the dimmed day
+photo. A place in a new time zone needs a row in `SUN_AT`.
+
+**Text on photos**
+
+- The shade belongs to the text, not to the photo. Put `bg-shade` on the element
+  that holds the copy, with `pt-24` above it, and the shade always reaches as
+  high as the text does, however long the title is. Tiles and captions use
+  `bg-shade-tile` with `pt-12`. Desktop headers with the copy on the left use
+  `bg-shade-side`, which follows the 1200px page column.
+- Never set a shade as a percentage of the photo: a longer title climbs out of
+  it onto a bright sky.
+- Automatic checkers skip text on images, so measure it: 4.5:1 for text, 3:1
+  for large text, from 320px up, and for places at dawn, midday and night.
+- The hero clock is the exception. By day a blue is multiplied into the photo
+  (`.rt-sky`), so sky and cloud turn blue and buildings keep their detail. Each
+  city sets how much it needs (`sky` in `cities.ts`): after changing a photo,
+  raise it until the small am/pm line reaches 4.5:1 on both sides. By night a
+  soft shadow does the same job (`.rt-shade`).
+- On phones the title sits on the photo and longer copy moves below it.
+
+**Technical**
+
 - Always `next/image` with a static import (`placeholder="blur"`), correct
-  `sizes`, and `alt=""` when decorative.
-- **Never** pair stock photography with a name, quote, job title or outcome.
-  Testimonials require a real, consenting member.
-- UI mock cards layered on photos are illustrations: mark them `aria-hidden`
-  and keep their numbers plausible and generic.
+  `sizes`, and `alt=""` when decorative. Only the header's photos load
+  eagerly.
+- Sources are at most 1800px wide and about 300KB; `next/image` serves AVIF or
+  WebP at the size needed.
+- For a light and a dark version of a scene, render both with `dark:hidden` and
+  `hidden dark:block`. Both are lazy, so only the visible one is downloaded.
 
 ## 9. Illustration
 
 `components/brand/Illustrations.tsx` provides ring-motif spot illustrations
-for empty and error states: `SearchArt`, `UnlinkedArt` (errors, 404),
+for empty and error states inside a page: `SearchArt`, `UnlinkedArt`,
 `SavedArt`, `ApplicationsArt`, `DocumentArt`, `InterviewArt`, `AlertsArt`.
 They use theme tokens, so they adapt to dark mode. Use one per state, at
-120–160px wide.
+120–160px wide. Full-page states (404, closed role, crash) use a photo through
+`StatusScreen`.
 
 ## 10. Motion
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
-- Durations: 150ms (colour), 200ms (hover lift, menus), 300–500ms (section
-  reveals). Nothing loops except loaders and the logo marquee.
+- Durations: 150ms (colour), 200ms (hover lift, menus). Nothing loops except
+  loaders.
+- One moment per page at most. On the landing page the two rings slide
+  together once on load, and slide again when a visitor changes a city, because
+  the overlap is the information. Sections do not animate in on scroll.
 - Hover lift on interactive cards: `-translate-y-0.5` plus `shadow-raised`.
-- Scroll reveals: `rt-reveal` (CSS scroll-driven, progressive enhancement).
 - Reduced motion: global rules shorten all animation; add
   `motion-reduce:animate-none` / `motion-reduce:hover:translate-y-0` on any
   bespoke motion.
 - Loading: `<BrandLoader>` (two rings pulsing in turn) for page-level waits,
   `<Skeleton>` for content placeholders, `<Spinner>` inside buttons.
+- Where a loading screen may go: only beside pages built on request (`/jobs`,
+  a job, `/companies`, the admin area). A `loading.tsx` covers its whole folder,
+  and on a page built ahead React paints it first and holds the finished page
+  back for at least 300 ms. `app/loading-screens.test.ts` keeps the list. For
+  taps that beat the prefetch, `RouteProgress` draws a thin line along the top.
+- The first frame should already be right: the rings carry their photo's base
+  colour, and a few inline lines in `TimeRings` set both clocks before the
+  page's code arrives.
 
 ## 11. Components
 
@@ -198,18 +291,30 @@ where noted.
 | `Button` / `buttonVariants` | `variant`: primary, navy, secondary, soft, ghost, danger, link, light, outline-light. `size`: sm (36), md (44), lg (48), xl (56), icon, icon-sm. `block`, `loading` | Use `buttonVariants()` on `<Link>`. One primary action per view. Client component. |
 | `Container` | `size`: narrow, default, wide; `as` | Page width and gutters |
 | `Card` / `cardVariants` | `variant`: default, flat, raised, inset, interactive. `padding`: none, sm, md, lg | `interactive` for clickable cards |
-| `Badge` | `tone`: neutral, primary, ai, success, warning, danger, solid, outline. `size`: sm, md | Short labels only |
+| `Badge` | `tone`: neutral, primary, ai, success, warning, danger, solid, outline. `size`: sm (20px tall), md (24px tall) | Short labels only; both sizes use 12px text |
 | `AIBadge`, `AISpark` | | Only for features that call an AI model |
-| `IconBadge` | `tone`: primary, ai, success, warning, danger, neutral, navy. `size` | Icon in a tinted tile |
-| `Eyebrow` | `tone`: primary, ai, light | Section kicker |
-| `SectionHeading` | `eyebrow`, `title`, `description`, `align` | Marketing sections |
-| `PageHeader` | `title`, `description`, `actions`, `eyebrow` | Top of every app page |
+| `IconBadge` | `tone`: primary, ai, success, warning, danger, neutral, navy. `size` | Icon in a tinted tile (see section 7) |
+| `PageHeader` | `title`, `description`, `actions`, `eyebrow` | Top of every app page. `eyebrow` is a slot for a badge or back link, not a label |
 | `Stat` | `label`, `value`, `hint`, `icon`, `tone` | Dashboard metrics |
 | `MatchRing` | `value` 0–100, `size`, `label` | Fit scores; colour by band, value always printed |
 | `Skeleton` | | Loading placeholders |
 | `EmptyState` | `art`, `icon`, `title`, `description`, `actions`, `compact` | Every list needs one |
 | `InlineAlert` | `tone`, `title`, `icon` | Form and page messages |
-| `Field`, `Label`, `Input`, `Textarea`, `Select` | `Field`: `id`, `label`, `hint`, `error`, `optional` | 44px controls; errors use `role="alert"` |
+| `Field`, `Label`, `Input`, `Textarea`, `Select` | `Field`: `id`, `label`, `hint`, `error`, `optional` | 44px controls with `line-control` borders; errors use `role="alert"` |
+| `toast()` (`useUIStore`) | `message`, `type`: success, error, info, warning. `duration` in ms (default 4000; 0 keeps it until dismissed) | Errors are announced assertively (`role="alert"`) and stay at least 10s; the rest are polite (`role="status"`) and stay at least 6s. Hovering or focusing the stack holds every toast until 2s after the pointer and focus leave. |
+| `searchPill`, `searchPillInput`, `searchPillButton` (`ui/search-pill`) | class strings | The one search field: landing hero, jobs page, not-found pages |
+| `MarketingHero` | `title`, `lead`, `image`, `imageClassName`, `size`, `narrow`, `back`, `label`, `actions` | Page opener. With `image` it is a full-bleed scene; without, a plain heading |
+| `MarketingSection` | `tone`: canvas, surface. `size` | Section band |
+| `MarketingCta` | `title`, `description`, `actions`, `scene`: rooftop, lagos | Closing scene, with a day and a night photo |
+| `ChipRow` | `label`, `items` | In-page links: one swipeable row on phones, wraps from `sm` |
+| `Byline`, `ArticleToc`, `BlogPostShell` | | Articles and guides |
+| `RangeBar` | `low`, `high`, `max` | Pay ranges. Decorative: the figures are always printed beside it |
+| `ProGate` | `title`, `children` | Locked page for Pro-only sections |
+| `SliceListing`, `PhotoIndex` (`components/jobs`) | | Job listing pages (country, city, skill…) and their index pages |
+| `PlacePhoto`, `PlaceTime` (`jobs/PlaceClock`) | `photo`, `timeZone`, `renderedAt` | A place in its current light, and the time there. Client components |
+| `slicePhoto()`, `jobPhoto()` (`jobs/slice-photos`) | | The photo for a listing page or a job. A job shows a place only when its location names exactly one |
+| `StatusScreen`, `StatusJobSearch` (`components/system`) | `photo`, `photoClassName`, `title`, `titleId`, `description`, `actions` | Full-page 404, closed role and error states. `titleId` makes the h1 focusable for error boundaries; `StatusJobSearch` is a no-JS GET search to `/jobs?q=` |
+| `AuthScreen`, `BackToLogin` (`components/auth`) | `photo`: river, lagoon. `title`, `lead` | Sign-in, sign-up and password screens |
 | `Logo`, `LogoMark`, `AppIcon` | `tone`, `title` | See section 2 |
 | `BrandLoader`, `BrandLoaderScreen` | `size`, `label` | `role="status"` built in |
 
@@ -222,33 +327,79 @@ consistent; prefer the React components in new code.
 - Plain, direct, warm. Speak to one person ("you"). Sentence case everywhere.
 - Name things the same way every time: "Find jobs", "Career tools",
   "Job Match", "CV Builder", "Cover Letters", "AI Interview",
-  "Interview prep", "Day Pass", "Pro".
+  "Interview Prep", "CV review", "Day Pass", "Pro". Tool names are product
+  names, so they keep their capitals inside sentence-case copy.
 - Buttons say what happens ("Create free account", "Unlock apply link"), not
   "Submit" or "Click here".
-- **AI honesty rule.** As of this redesign, only Interview prep
+- **AI honesty rule.** On the web, only Interview Prep
   (`/api/ai/interview-prep`) and CV review (`/api/ai/cv-review`) call an AI
   model. Job Match, the CV score, the cover-letter generator and the mock
-  interview score run locally. Describe what they do; label only the
-  model-backed features with `AIBadge`. Update this list when that changes.
+  interview score run in the browser. In the mobile app, CV review,
+  interview prep and the cover letter call model-backed Supabase edge
+  functions, so those three rows may carry the AI label there. Describe what
+  each tool does; label only model-backed features with `AIBadge`. Update
+  this list when that changes.
+- **Daily AI limits.** Both AI routes allow 1 use a day on a free account
+  and 20 a day on a Day Pass or Pro. Quote those numbers, not "Pro only".
 - **Numbers.** Show live counts from the database, or no number. Never
-  hard-code audience size, success rates or employer endorsements.
+  hard-code audience size, success rates or employer endorsements. Call a
+  count "remote" only when it filters on remote: `fetchRemoteTotal()` gives
+  the same number `/jobs` opens on.
 - **Employer identity** on public pages follows the paywall rules already in
-  the code ("Hidden Company"); do not reveal it in design mocks either.
+  the code. A masked employer reads "Employer name with Pro", so the row says
+  how to see it; do not reveal names in design mocks either.
 - Prices come from `lib/paystack/plans.ts`; never type a price into a
   component.
 
 ## 13. Patterns
 
+- **Page anatomy (public):** a photo scene with the title on it, plain sections
+  divided by space and rules, and a closing scene with one primary action.
+- **Landing hero (signature):** the logo's two rings as windows on two cities:
+  where you live and where the team works. Each shows that city's photo and
+  clock, and the more of a 9-to-5 the two share, the deeper the rings link.
+  This is the one bold element; keep the rest of the page quiet, and do not
+  link two rings anywhere else.
+- **Landing role cards:** where the job is comes first. One small blue ring
+  shows the place the listing names, beside its location and local time; a
+  role that hires worldwide shows the Earth. Then title, pay when published,
+  type and age, employer line. `pickRoles()` chooses the six: featured,
+  worldwide, then roles that name a place, one picture each.
+- **Locations** are printed as the listing writes them, but never "Unknown":
+  `statedLocation()` turns placeholders into "Location not stated".
+- **Listing pages:** about a place, the header shows that place and its local
+  time; about a kind of work, it shows a workplace.
+- **Job rows:** ruled rows on phones, cards from `md`. Order: status and age,
+  title, employer line, location, pay, then save and apply.
+- **Job page:** the title sits on the photo on phones; from `lg` the photo caps
+  the apply panel. Key facts are a ruled grid, not tiles.
+- **Closing scenes:** `CtaBand` on the landing page and `MarketingCta`
+  elsewhere. Below `xl` the copy sits on the photo's sky colour and the photo
+  fades in underneath, so copy of any length stays readable.
+- **Plans:** one panel split into plans in price order, with Pro on navy.
+  They stack in the same panel on phones.
+- **Sign-in screens:** on phones the form is a sheet over the photo's lower
+  edge; from `md` the photo is a window beside it.
 - **Page anatomy (app):** `PageHeader` → primary content → secondary panels.
   Actions sit top right on desktop and stack under the title on mobile.
 - **Forms:** one column, labels above fields, hint text under the label,
   errors under the field in `danger-ink` with `role="alert"`, primary button
   at the end, full width on mobile.
-- **Empty states:** illustration, one-line title, one sentence of help, one
-  primary action.
+- **Empty states (app):** illustration, one-line title, one sentence of help,
+  one primary action.
 - **Errors:** say what happened and what to do next; offer retry and a way
-  home. Never show raw error codes as the headline.
-- **Loading:** skeletons that match the final layout; avoid layout shift.
+  home. Never show raw error codes as the headline. Error boundaries
+  (`app/error.tsx`, `app/global-error.tsx`) wire "Try again" to Next's
+  `retry()`, which re-fetches before re-rendering (`reset()` only
+  re-renders), and move focus to the h1 on mount.
+- **Not found:** lead with a job search (`StatusJobSearch`), then ways to
+  browse and a way home. A job id with no record shows "This role is no
+  longer available" with search and category links; a closed role we still
+  know about keeps its "position closed" view.
+- **Toasts:** short confirmations and errors only; anything a person must
+  act on belongs on the page. See `toast()` in section 11 for timing.
+- **Loading:** skeletons use the page's own grid, including the photo band, so
+  nothing moves when the content arrives.
 - **Tables (admin):** `surface` card, `surface-2` header row, 13–14px text,
   numeric columns right-aligned and `tabular`, row hover `surface-2`, sticky
   header when the table scrolls.
@@ -257,7 +408,8 @@ consistent; prefer the React components in new code.
 
 ## 14. Accessibility checklist
 
-- Text contrast 4.5:1 (3:1 for 18px+ or bold 14px+); UI boundaries 3:1.
+- Text contrast 4.5:1 (3:1 for 18px+ or bold 14px+); UI boundaries 3:1
+  (form controls use `line-control`). Readable text is 12px or larger.
 - Focus: global `:focus-visible` ring; never remove outlines without a
   replacement.
 - Touch targets at least 44 × 44px on mobile.
@@ -270,8 +422,9 @@ consistent; prefer the React components in new code.
 
 `class` strategy via `next-themes` (default light). Semantic tokens switch
 automatically, so most components need no `dark:` classes. Use `dark:` only
-for brand bands (`dark:bg-night-900`) or imagery. Check every screen in both
-themes.
+for brand bands (`dark:bg-night-900`) or imagery. Closing scenes switch to an
+evening photo; city photos follow the clock, not the theme. Check every screen
+in both themes.
 
 ## 16. Mobile app (Expo)
 

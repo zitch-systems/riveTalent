@@ -11,10 +11,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Megaphone, LogOut } from 'lucide-react';
+import { Megaphone, LogOut, ArrowLeft } from 'lucide-react';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { resolveRole } from '@/lib/auth/redirect';
 import { useAuthStore } from '@/lib/store';
+import { Container, IconBadge } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { BrandLoader } from '@/components/ui/BrandLoader';
 
 export default function AgentLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -83,39 +86,37 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
 
   if (!ready) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-canvas dark:bg-night-900">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full animate-spin"
-            style={{ border: '3px solid #bfdbfe', borderTopColor: '#2563eb' }} />
-          <p className="text-sm text-slate-400">Verifying access…</p>
-        </div>
+      <div className="grid min-h-[70dvh] place-items-center bg-canvas px-6">
+        <BrandLoader label="Verifying access…" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-canvas dark:bg-night-900">
-      <div className="border-b border-slate-200 dark:border-night-700 bg-white dark:bg-night-950">
-        <div className="max-w-[1100px] mx-auto px-5 h-16 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#2563eb' }}>
-            <Megaphone className="w-5 h-5 text-white" />
-          </div>
+    <div className="min-h-dvh bg-canvas">
+      {/* Portal bar: sits under the site header and names the context. */}
+      <div className="border-b border-line bg-surface">
+        <Container className="flex h-16 items-center gap-3">
+          <IconBadge tone="primary" size="md">
+            <Megaphone />
+          </IconBadge>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider" style={{ color: '#2563eb' }}>Agent Portal</p>
-            <p className="text-xs text-slate-400 truncate">{agentName}</p>
+            <p className="text-sm font-bold text-ink">Agent portal</p>
+            <p className="truncate text-[13px] text-ink-3">{agentName}</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
-            <Link href="/" className="px-3 py-2 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg hover:bg-slate-50 dark:hover:bg-night-850 transition-colors">
-              ← Back to site
+            <Link href="/" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-11 px-3 md:h-9' })}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Back to site</span>
             </Link>
-            <button onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors">
-              <LogOut className="w-3.5 h-3.5" /> Log out
+            <button type="button" onClick={handleLogout}
+              className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-11 px-3 text-danger-ink hover:bg-danger-soft hover:text-danger-ink md:h-9' })}>
+              <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
             </button>
           </div>
-        </div>
+        </Container>
       </div>
-      <main className="max-w-[1100px] mx-auto px-5 py-8">{children}</main>
+      <Container className="py-6 sm:py-8">{children}</Container>
     </div>
   );
 }

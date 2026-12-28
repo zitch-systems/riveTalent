@@ -11,10 +11,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookmarkCheck, ArrowRight, Briefcase } from 'lucide-react';
+import { Briefcase, Info, RotateCw } from 'lucide-react';
 import { useJobsStore } from '@/lib/store';
 import { JobCard } from '@/components/jobs/JobCard';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { SavedArt, SearchArt, UnlinkedArt } from '@/components/brand/Illustrations';
+import { MemberPage } from '@/components/member/ui';
 import type { Job } from '@/lib/types';
 
 // /api/jobs?ids= caps the IN list at 10, so fetch in chunks and merge.
@@ -85,87 +89,96 @@ function SavedContent() {
   const unavailable = loadError ? 0 : savedJobIds.length - visible.length;
 
   if (!checked) return (
-    <div className="max-w-[1200px] mx-auto px-5 py-8 animate-pulse">
-      <div className="skeleton h-8 w-48 rounded mb-6" />
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {[1, 2, 3].map(i => <div key={i} className="skeleton h-48 rounded-xl" />)}
+    <MemberPage>
+      <div role="status" aria-label="Loading your saved jobs">
+        <div className="flex items-end justify-between gap-4 pb-6">
+          <div>
+            <Skeleton className="h-8 w-44" />
+            <Skeleton className="mt-3 h-4 w-28" />
+          </div>
+          <Skeleton className="h-11 w-36 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-40 rounded-xl md:h-56" />)}
+        </div>
       </div>
-    </div>
+    </MemberPage>
+  );
+
+  const browseJobs = (
+    <Link href="/jobs" className={buttonVariants({ variant: 'primary' })}>
+      Browse jobs
+    </Link>
   );
 
   return (
-    <div className="max-w-[1200px] mx-auto px-5 py-8">
+    <MemberPage>
       <VerifyEmailBanner />
-      <div className="flex items-center justify-between mb-6 sm:mb-8 flex-wrap gap-3">
-        <div>
-          <h1 className="font-display font-extrabold text-xl sm:text-2xl text-stone-900 dark:text-stone-100 tracking-tight flex items-center gap-2">
-            <BookmarkCheck className="w-6 h-6 text-amber-500" /> Saved Jobs
-          </h1>
-          <p className="text-sm text-stone-400 dark:text-stone-500 mt-1">
-            {savedJobIds.length} {savedJobIds.length === 1 ? 'job' : 'jobs'} saved
-          </p>
-        </div>
-        <Link href="/jobs"
-          className="flex items-center gap-2 px-4 py-2 shrink-0 whitespace-nowrap bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-          <Briefcase className="w-4 h-4" /> Browse Jobs
-        </Link>
-      </div>
+      <PageHeader
+        title="Saved jobs"
+        description={`${savedJobIds.length} ${savedJobIds.length === 1 ? 'job' : 'jobs'} saved`}
+        actions={
+          <Link href="/jobs" className={buttonVariants({ variant: 'secondary' })}>
+            <Briefcase className="h-4 w-4" aria-hidden="true" /> Browse jobs
+          </Link>
+        }
+      />
 
       {savedJobIds.length === 0 ? (
         // True empty state — nothing saved.
-        <div className="card p-16 text-center">
-          <BookmarkCheck className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
-          <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">No saved jobs yet</h2>
-          <p className="text-stone-400 dark:text-stone-500 mb-6 max-w-sm mx-auto">
-            Tap the bookmark on any job to save it here for later.
-          </p>
-          <Link href="/jobs"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Browse Jobs <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+        <Card padding="none">
+          <EmptyState
+            headingLevel="h2"
+            art={<SavedArt />}
+            title="No saved jobs yet"
+            description="Tap the bookmark on any job to save it here for later."
+            actions={browseJobs}
+          />
+        </Card>
       ) : visible.length === 0 ? (
         loadError ? (
           // Has saved ids, but the detail fetch failed — offer a retry, do
           // NOT claim the jobs were removed.
-          <div className="card p-16 text-center">
-            <div className="text-5xl mb-3">⚠️</div>
-            <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Couldn&rsquo;t load your saved jobs</h2>
-            <p className="text-stone-400 dark:text-stone-500 mb-6 max-w-sm mx-auto">
-              We hit a hiccup talking to the server — your saves are safe. Refresh to try again.
-            </p>
-            <button onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-              Try again
-            </button>
-          </div>
+          <Card padding="none">
+            <EmptyState
+              headingLevel="h2"
+              art={<UnlinkedArt />}
+              title="Couldn’t load your saved jobs"
+              description="We hit a hiccup talking to the server — your saves are safe. Refresh to try again."
+              actions={
+                <Button onClick={() => window.location.reload()}>
+                  <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
+                </Button>
+              }
+            />
+          </Card>
         ) : (
           // Has saved ids, fetch succeeded, but none are still active.
-          <div className="card p-16 text-center">
-            <BookmarkCheck className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
-            <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Your saved jobs are no longer available</h2>
-            <p className="text-stone-400 dark:text-stone-500 mb-6 max-w-sm mx-auto">
-              The {savedJobIds.length === 1 ? 'job you saved has' : `${savedJobIds.length} jobs you saved have`} expired or been removed. Browse the latest openings below.
-            </p>
-            <Link href="/jobs"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-              Browse Jobs <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+          <Card padding="none">
+            <EmptyState
+              headingLevel="h2"
+              art={<SearchArt />}
+              title="Your saved jobs are no longer available"
+              description={`The ${savedJobIds.length === 1 ? 'job you saved has' : `${savedJobIds.length} jobs you saved have`} expired or been removed. Browse the latest openings below.`}
+              actions={browseJobs}
+            />
+          </Card>
         )
       ) : (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <section aria-labelledby="saved-list-title">
+          <h2 id="saved-list-title" className="sr-only">Your saved jobs</h2>
+          <div className="border-y border-line max-md:divide-y max-md:divide-line md:grid md:grid-cols-2 md:gap-4 md:border-0 xl:grid-cols-3">
             {visible.map(job => <JobCard key={job.id} job={job} />)}
           </div>
           {unavailable > 0 && (
-            <p className="text-xs text-stone-400 dark:text-stone-500 mt-6 text-center">
+            <p className="mt-6 flex items-center justify-center gap-2 text-center text-[13px] text-ink-3">
+              <Info className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
               {unavailable} saved {unavailable === 1 ? 'job is' : 'jobs are'} no longer available and {unavailable === 1 ? 'was' : 'were'} hidden.
             </p>
           )}
-        </>
+        </section>
       )}
-    </div>
+    </MemberPage>
   );
 }
 

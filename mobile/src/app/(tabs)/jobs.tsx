@@ -4,8 +4,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BookmarkPlus, Search, SlidersHorizontal, X } from 'lucide-react-native';
-import { Card, Chip, Txt } from '@/components/ui';
+import { BookmarkPlus, Search, SearchX, SlidersHorizontal, TriangleAlert, X } from 'lucide-react-native';
+import { Card, Chip, EmptyState, TextButton, Txt } from '@/components/ui';
 import { JobCard } from '@/components/JobCard';
 import { JobListSkeleton } from '@/components/JobCardSkeleton';
 import { SearchSuggestions } from '@/components/SearchSuggestions';
@@ -15,7 +15,7 @@ import { activeFilterCount, CATEGORY_OPTIONS, DATE_OPTIONS, TYPE_OPTIONS, type E
 import { isEmptySearch, sameCriteria, searchLabel, type SearchCriteria } from '@/lib/saved-search';
 import { useSearchHistory } from '@/store/search';
 import { useSavedSearches } from '@/store/saved-searches';
-import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
+import { fonts, palette, radii, shadows, spacing, touch, useTheme } from '@/theme';
 import type { Job } from '@/lib/types';
 
 // Stable identities for the feed FlatList (see JobCard memoisation note).
@@ -131,9 +131,10 @@ export default function Jobs() {
 
       {/* search + filter */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
-        <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], height: 48, paddingHorizontal: spacing[4] }}>
+        <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], height: 48, paddingHorizontal: 14, borderRadius: radii.md }}>
           <Search size={18} color={colors.fg4} />
           <TextInput
+            accessibilityLabel="Search remote jobs"
             value={query}
             onChangeText={setQuery}
             placeholder="Search remote jobs…"
@@ -146,7 +147,7 @@ export default function Jobs() {
               addSearch(query);
               setSearchFocused(false);
             }}
-            style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.fg1, paddingVertical: 0 }}
+            style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.fg1, paddingVertical: 0 }}
           />
         </Card>
         <Pressable
@@ -154,30 +155,32 @@ export default function Jobs() {
           accessibilityRole="button"
           accessibilityLabel={fCount > 0 ? `Filter and sort, ${fCount} active` : 'Filter and sort'}
           style={({ pressed }) => [
-            { width: 48, height: 48, borderRadius: radii.field, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
-            shadows.primary,
-            pressed && { transform: [{ scale: 0.96 }] },
+            { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+            shadows.xs,
+            pressed && { backgroundColor: palette.brand700 },
           ]}
         >
-          <SlidersHorizontal size={18} color="#fff" />
+          <SlidersHorizontal size={18} color={palette.white} />
           {fCount > 0 ? (
             <View
               style={{
                 position: 'absolute',
                 top: -5,
                 right: -5,
-                minWidth: 18,
-                height: 18,
+                minWidth: 20,
+                height: 20,
                 paddingHorizontal: 4,
                 borderRadius: 999,
-                backgroundColor: colors.accent,
+                // The inverse pair (navy/white, flipped in dark) so the count
+                // stands apart from the blue button in both themes.
+                backgroundColor: colors.inverse,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 2,
                 borderColor: colors.bgApp,
               }}
             >
-              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 10, color: '#fff' }}>{fCount}</Txt>
+              <Txt style={{ fontFamily: fonts.displayBold, fontSize: 12, lineHeight: 15, color: colors.onInverse }}>{fCount}</Txt>
             </View>
           ) : null}
         </Pressable>
@@ -195,19 +198,25 @@ export default function Jobs() {
       ) : null}
 
       {/* category chips (multi-select; "All" clears the selection) */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], rowGap: 0 }}>
         {CATEGORY_LABELS.map((f) => {
           const active = f === 'All' ? categories.length === 0 : categories.includes(f);
           return <Chip key={f} label={f} active={active} onPress={() => (f === 'All' ? setCategories([]) : toggleCategory(f))} />;
         })}
       </View>
 
-      {/* saved searches */}
+      {/* saved searches. Each control is a 44pt-tall pressable that draws a
+          36pt pill inside it, so the whole touch target is part of the layout
+          (Android delivers no touches to hitSlop outside a parent's bounds).
+          The -4pt top margin keeps the visual gap above the row as it was;
+          there is none at the bottom, where it would push the lower 4pt of
+          each target outside the header (this row is its last child). */}
       {savedSearches.length > 0 || canSave ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          style={{ marginTop: -4 }}
           contentContainerStyle={{ gap: spacing[2], paddingRight: spacing[2] }}
         >
           {canSave ? (
@@ -215,48 +224,93 @@ export default function Jobs() {
               onPress={() => addSavedSearch(criteria)}
               accessibilityRole="button"
               accessibilityLabel="Save this search"
-              style={({ pressed }) => [
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  height: 32,
-                  paddingHorizontal: spacing[3],
-                  borderRadius: radii.field,
-                  backgroundColor: colors.infoBg,
-                  borderWidth: 1.5,
-                  borderColor: colors.infoBorder,
-                },
-                pressed && { transform: [{ scale: 0.97 }] },
-              ]}
+              style={{ height: touch.min, justifyContent: 'center' }}
             >
-              <BookmarkPlus size={14} color={colors.brand} />
-              <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.brand }}>Save search</Txt>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      height: 36,
+                      paddingHorizontal: spacing[3],
+                      borderRadius: radii.pill,
+                      backgroundColor: colors.primarySoft,
+                      borderWidth: 1,
+                      borderColor: colors.infoBorder,
+                    },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <BookmarkPlus size={14} color={colors.primaryInk} />
+                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.primaryInk }}>Save search</Txt>
+                </View>
+              )}
             </Pressable>
           ) : null}
           {savedSearches.map((s) => (
-            <View
-              key={s.id}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                height: 32,
-                paddingLeft: spacing[3],
-                paddingRight: 6,
-                borderRadius: radii.field,
-                backgroundColor: colors.bgCard,
-                borderWidth: 1.5,
-                borderColor: colors.border2,
-              }}
-            >
-              <Pressable onPress={() => applySaved(s)} accessibilityRole="button" accessibilityLabel={`Apply saved search: ${searchLabel(s)}`} hitSlop={6}>
-                <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.fg2 }} numberOfLines={1}>
-                  {searchLabel(s)}
-                </Txt>
+            // Two sibling buttons share one pill. The pill is drawn behind
+            // them; apply and remove each fill the full 44pt height, and
+            // remove is a 44pt square with a 32pt pressed circle.
+            <View key={s.id} style={{ flexDirection: 'row', alignItems: 'stretch', height: touch.min }}>
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  bottom: 4,
+                  left: 0,
+                  right: 0,
+                  borderRadius: radii.pill,
+                  backgroundColor: colors.bgCard,
+                  borderWidth: 1,
+                  borderColor: colors.border2,
+                }}
+              />
+              <Pressable
+                onPress={() => applySaved(s)}
+                accessibilityRole="button"
+                accessibilityLabel={`Apply saved search: ${searchLabel(s)}`}
+                style={{ justifyContent: 'center' }}
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      {
+                        height: 34,
+                        justifyContent: 'center',
+                        marginLeft: 1,
+                        paddingLeft: spacing[3] - 1,
+                        paddingRight: spacing[1],
+                        borderTopLeftRadius: radii.pill,
+                        borderBottomLeftRadius: radii.pill,
+                      },
+                      pressed && { backgroundColor: colors.bgSection },
+                    ]}
+                  >
+                    <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.fg2 }} numberOfLines={1}>
+                      {searchLabel(s)}
+                    </Txt>
+                  </View>
+                )}
               </Pressable>
-              <Pressable onPress={() => removeSavedSearch(s.id)} accessibilityRole="button" accessibilityLabel={`Remove saved search: ${searchLabel(s)}`} hitSlop={6} style={{ padding: 2 }}>
-                <X size={12} color={colors.fg4} />
+              <Pressable
+                onPress={() => removeSavedSearch(s.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove saved search: ${searchLabel(s)}`}
+                style={{ width: touch.min, alignItems: 'center', justifyContent: 'center' }}
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+                      pressed && { backgroundColor: colors.bgSection },
+                    ]}
+                  >
+                    <X size={12} color={colors.fg4} />
+                  </View>
+                )}
               </Pressable>
             </View>
           ))}
@@ -278,36 +332,26 @@ export default function Jobs() {
         contentContainerStyle={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[1], paddingBottom: spacing[10], gap: spacing[4] }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.brand} />}
+        refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         onEndReachedThreshold={0.4}
         onEndReached={feed.loadMore}
         ListEmptyComponent={
           feed.loading ? (
             <JobListSkeleton />
           ) : feed.error ? (
-            <View style={{ alignItems: 'center', paddingVertical: spacing[10], gap: spacing[3] }}>
-              <Txt center color={colors.fg3}>
-                Couldn&apos;t load jobs.
-              </Txt>
-              <Pressable onPress={feed.refresh}>
-                <Txt style={{ fontFamily: fonts.displayBold, color: colors.brand }}>Retry</Txt>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon={<TriangleAlert size={18} color={colors.warnText} />}
+              title="Couldn't load jobs"
+              description="Check your connection, then try again."
+              action={<TextButton label="Retry" onPress={feed.refresh} />}
+            />
           ) : (
-            <View style={{ alignItems: 'center', paddingVertical: spacing[10], gap: spacing[3] }}>
-              <Txt center color={colors.fg4}>
-                No roles match your search.
-              </Txt>
-              <Pressable
-                onPress={resetAll}
-                style={({ pressed }) => [
-                  { paddingHorizontal: spacing[5], paddingVertical: 10, borderRadius: radii.field, borderWidth: 1.5, borderColor: colors.border2 },
-                  pressed && { backgroundColor: colors.bgSection },
-                ]}
-              >
-                <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13, color: colors.brand }}>Reset filters</Txt>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon={<SearchX size={18} color={colors.primaryInk} />}
+              title="No roles match your search"
+              description="Try fewer categories or a broader search, or reset to see every role."
+              action={<TextButton label="Reset filters" onPress={resetAll} />}
+            />
           )
         }
         ListFooterComponent={

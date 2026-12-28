@@ -8,6 +8,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
 import { SliceListing } from '@/components/jobs/SliceListing';
+import { slicePhoto } from '@/components/jobs/slice-photos';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -85,6 +86,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       ]}
       faqs={buildSliceFaqs('category', cat.label)}
       relatedLinks={relatedLinks}
+      photo={slicePhoto('category', cat.slug)}
     />
   );
 }

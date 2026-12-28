@@ -5,8 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Bell, ClipboardList, Info, Sparkles } from 'lucide-react-native';
-import { IconButton, Txt } from '@/components/ui';
+import { ArrowLeft, Bell, BellRing, ClipboardList, Info } from 'lucide-react-native';
+import { EmptyState, IconButton, Txt } from '@/components/ui';
 import { BrandLoader } from '@/components/BrandLoader';
 import { useAppStore } from '@/store/app';
 import { useNotifications } from '@/store/notifications';
@@ -31,8 +31,8 @@ export default function Inbox() {
   }, [userId, load]);
 
   const iconFor = (t: AppNotification['type']) => {
-    if (t === 'job_alert') return <Sparkles size={16} color={colors.brand} />;
-    if (t === 'application') return <ClipboardList size={16} color={colors.success} />;
+    if (t === 'job_alert') return <BellRing size={16} color={colors.primaryInk} />;
+    if (t === 'application') return <ClipboardList size={16} color={colors.successText} />;
     return <Info size={16} color={colors.fg3} />;
   };
 
@@ -51,8 +51,14 @@ export default function Inbox() {
           Notifications
         </Txt>
         {unread > 0 ? (
-          <Pressable onPress={() => markAllRead(userId)} accessibilityRole="button" accessibilityLabel="Mark all read" hitSlop={8}>
-            <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13, color: colors.brand }}>Mark all read</Txt>
+          <Pressable
+            onPress={() => markAllRead(userId)}
+            accessibilityRole="button"
+            accessibilityLabel="Mark all read"
+            hitSlop={6}
+            style={({ pressed }) => [{ minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing[2], borderRadius: radii.md }, pressed && { backgroundColor: colors.bgSection }]}
+          >
+            <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: colors.primaryInk }}>Mark all read</Txt>
           </Pressable>
         ) : null}
       </View>
@@ -65,20 +71,15 @@ export default function Inbox() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[4], paddingBottom: spacing[10], gap: spacing[2] }}
-          refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load(userId)} tintColor={colors.brand} />}
+          refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load(userId)} tintColor={colors.primary} colors={[colors.primary]} />}
         >
           {items.length === 0 ? (
-            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[16], gap: spacing[3] }}>
-              <View style={{ width: 60, height: 60, borderRadius: radii.lg, backgroundColor: colors.bgSection, alignItems: 'center', justifyContent: 'center' }}>
-                <Bell size={26} color={colors.fg4} />
-              </View>
-              <Txt variant="h3" color={colors.fg1}>
-                No notifications yet
-              </Txt>
-              <Txt center color={colors.fg3} style={{ maxWidth: 260 }}>
-                Job alerts and application updates will show up here.
-              </Txt>
-            </View>
+            <EmptyState
+              style={{ paddingVertical: spacing[12] }}
+              icon={<Bell size={18} color={colors.primaryInk} />}
+              title="No notifications yet"
+              description="Job alerts and application updates will show up here."
+            />
           ) : (
             items.map((n) => (
               <Pressable
@@ -91,15 +92,15 @@ export default function Inbox() {
                     flexDirection: 'row',
                     gap: spacing[3],
                     padding: spacing[3],
-                    borderRadius: radii.row,
-                    backgroundColor: n.read ? colors.bgCard : colors.infoBg,
-                    borderWidth: 1.5,
+                    borderRadius: radii.lg,
+                    backgroundColor: n.read ? colors.bgCard : colors.primarySoft,
+                    borderWidth: 1,
                     borderColor: n.read ? colors.border1 : colors.infoBorder,
                   },
-                  pressed && { transform: [{ scale: 0.99 }] },
+                  pressed && { opacity: 0.85 },
                 ]}
               >
-                <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.bgSection, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: n.read ? colors.bgSection : colors.bgCard, alignItems: 'center', justifyContent: 'center' }}>
                   {iconFor(n.type)}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -115,7 +116,7 @@ export default function Inbox() {
                     {timeAgo(n.createdAt, now)}
                   </Txt>
                 </View>
-                {!n.read ? <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.accent, marginTop: 4 }} /> : null}
+                {!n.read ? <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: colors.primary, marginTop: 4 }} /> : null}
               </Pressable>
             ))
           )}

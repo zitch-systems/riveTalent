@@ -21,7 +21,7 @@ test.describe('SEO & Technical', () => {
     test(`${name} has title and description meta`, async ({ page }) => {
       await page.goto(path);
       const title = await page.title();
-      expect(title).toContain('RemoteJobs44');
+      expect(title).toContain('RiveTalent AI');
       expect(title.length).toBeGreaterThan(10);
       const desc = await page.locator('meta[name="description"]').getAttribute('content');
       expect(desc?.length ?? 0).toBeGreaterThan(30);
@@ -97,7 +97,7 @@ test.describe('SEO & Technical', () => {
     }
     expect(response?.status()).toBe(200);
     const text = await getBodyText(page);
-    expect(text).toContain('RemoteJobs44');
+    expect(text).toContain('RiveTalent AI');
   });
 
   test('OG image endpoint renders dynamic currency text', async ({ request }) => {

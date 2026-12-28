@@ -6,8 +6,7 @@
 // crawlable hub with descriptive links + an ItemList, so PageRank flows into
 // each vertical and users can browse them.
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Building2, ArrowRight } from 'lucide-react';
+import { PhotoIndex } from '@/components/jobs/PhotoIndex';
 import { INDUSTRIES } from '@/lib/seo-extra';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
@@ -42,7 +41,7 @@ const ITEMLIST_JSONLD = {
 
 export default function IndustryHub() {
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ITEMLIST_JSONLD).replace(/</g, '\\u003c') }}
@@ -55,31 +54,14 @@ export default function IndustryHub() {
         ]}
       />
 
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <Building2 className="w-3.5 h-3.5" /> By Industry
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          Remote Jobs by Industry
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across {INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {INDUSTRIES.map(i => (
-          <Link key={i.slug} href={`/jobs/industry/${i.slug}`} className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-            <h2 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors mb-2">
-              Remote {i.label} Jobs
-            </h2>
-            <p className="text-sm text-stone-500 dark:text-stone-400 line-clamp-2 mb-3">{i.blurb}</p>
-            <span className="inline-flex items-center gap-1 text-xs text-brand-700 dark:text-brand-400 font-bold">
-              Browse {i.label} roles <ArrowRight className="w-3 h-3" />
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
+      <PhotoIndex
+        kind="industry"
+        crumb="Industry"
+        title={<><span className="whitespace-nowrap">Remote Jobs</span> by Industry</>}
+        lead={`Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across ${INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.`}
+        items={INDUSTRIES}
+        nameFor={{ before: 'Remote', after: 'Jobs' }}
+      />
+    </>
   );
 }

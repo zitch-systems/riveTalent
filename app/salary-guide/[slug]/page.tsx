@@ -2,8 +2,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Banknote, TrendingUp } from 'lucide-react';
 import { SALARY_ROLES } from '@/lib/seo-extra';
+import { PLAN_PRICE } from '@/lib/plan-display';
+import { Container } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
+import { RangeBar } from '@/components/marketing/RangeBar';
+import { cn } from '@/lib/utils';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -58,77 +64,90 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
     skills: r.skills.join(', '),
   };
 
+  // Scale for the range bars: every band is drawn against the role's top USD figure.
+  const scaleMax = Math.max(...r.bands.map(b => b.usdHigh));
+  const jobsHref = `/jobs?q=${encodeURIComponent(r.role)}`;
+
   return (
-    <div className="max-w-[860px] mx-auto px-5 py-10">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
-      <Link href="/salary-guide" className="inline-flex items-center gap-2 text-sm text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to salary guide
-      </Link>
+      <MarketingHero
+        narrow
+        size="md"
+        back={{ href: '/salary-guide', label: 'Back to salary guide' }}
+        title={`Remote ${r.role} salary`}
+        lead={r.blurb}
+      >
+        <dl className="mt-7 grid border-y border-line sm:grid-cols-2">
+          <div className="py-5">
+            <dt className="text-sm text-ink-3">US dollars a year, all levels</dt>
+            <dd className="tabular mt-1 text-[30px] font-extrabold leading-tight tracking-[-0.035em] text-ink">{fmtUSD(r.bands[0].usdLow)} – {fmtUSD(r.bands[r.bands.length-1].usdHigh)}</dd>
+          </div>
+          <div className="border-t border-line py-5 sm:border-l sm:border-t-0 sm:pl-8">
+            <dt className="text-sm text-ink-3">Naira a year, all levels</dt>
+            <dd className="tabular mt-1 text-[30px] font-extrabold leading-tight tracking-[-0.035em] text-ink">{fmtNGN(r.bands[0].nairaLow)} – {fmtNGN(r.bands[r.bands.length-1].nairaHigh)}</dd>
+          </div>
+        </dl>
+      </MarketingHero>
 
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-        <TrendingUp className="w-3.5 h-3.5" /> 2026 Salary Benchmark
-      </div>
-      <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-        Remote {r.role} Salary
-      </h1>
-      <p className="text-stone-500 dark:text-stone-400 mt-3 leading-relaxed">{r.blurb}</p>
-
-      {/* Salary table */}
-      <div className="card overflow-hidden mt-6">
-        <table className="w-full text-sm">
-          <thead className="bg-stone-50 dark:bg-night-900 border-b border-stone-100 dark:border-night-700">
-            <tr>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Level</th>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">USD / year</th>
-              <th className="text-left p-4 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">NGN / year</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-night-700">
-            {r.bands.map(b => (
-              <tr key={b.level}>
-                <td className="p-4 font-bold text-stone-900 dark:text-stone-100">{b.level}</td>
-                <td className="p-4 text-stone-700 dark:text-stone-300">{fmtUSD(b.usdLow)} – {fmtUSD(b.usdHigh)}</td>
-                <td className="p-4 text-stone-700 dark:text-stone-300">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</td>
+      <Container size="narrow" className="space-y-11 pb-14 sm:space-y-14 sm:pb-20">
+        <section aria-labelledby="bands-title">
+          <h2 id="bands-title" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Salary bands by level</h2>
+          <table className="mt-3 w-full text-base">
+            <thead>
+              <tr className="border-b border-line-strong text-sm text-ink-3">
+                <th scope="col" className="w-[30%] py-2.5 pr-3 text-left font-medium">Level</th>
+                <th scope="col" className="py-2.5 pr-3 text-left font-medium"><span className="sm:hidden">USD and NGN a year</span><span className="hidden sm:inline">USD a year</span></th>
+                <th scope="col" className="hidden py-2.5 text-right font-medium sm:table-cell">NGN a year</th>
               </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {r.bands.map(b => (
+                <tr key={b.level}>
+                  <th scope="row" className="py-4 pr-3 text-left align-top font-bold text-ink">{b.level}</th>
+                  <td className="py-4 pr-3 align-top sm:pr-8">
+                    <span className="tabular flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-semibold text-ink">{fmtUSD(b.usdLow)} – {fmtUSD(b.usdHigh)}</span>
+                      <span className="text-sm text-ink-3 sm:hidden">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</span>
+                    </span>
+                    <RangeBar low={b.usdLow} high={b.usdHigh} max={scaleMax} className="mt-2.5" />
+                  </td>
+                  <td className="tabular hidden py-4 text-right align-top font-semibold text-ink-2 sm:table-cell">{fmtNGN(b.nairaLow)} – {fmtNGN(b.nairaHigh)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section aria-labelledby="skills-title">
+          <h2 id="skills-title" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Skills employers actually pay for</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {r.skills.map(s => (
+              <li key={s} className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-semibold text-ink-2">{s}</li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </section>
 
-      {/* Skills */}
-      <div className="card p-5 mt-5">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
-          <Banknote className="w-4 h-4 text-brand-600" /> Skills employers actually pay for
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {r.skills.map(s => (
-            <span key={s} className="px-3 py-1.5 rounded-full bg-stone-100 dark:bg-night-850 text-stone-700 dark:text-stone-300 text-xs font-semibold">
-              {s}
-            </span>
-          ))}
-        </div>
-      </div>
+        <section aria-labelledby="ranges-title" className="border-t border-line pt-8">
+          <h2 id="ranges-title" className="text-md font-bold tracking-[-0.015em] text-ink">About these ranges</h2>
+          <p className="mt-2 text-base leading-relaxed text-ink-3">
+            These are indicative ranges for fully-remote roles, not live data from listings. Pay varies with the employer, where they hire and the type of contract, so always check the pay published on each listing. NGN figures convert the USD bands at a reference rate of ₦1,500 to $1. Senior bands assume 5+ years’ experience and fully-remote contracts with US, UK or EU companies.
+          </p>
+        </section>
+      </Container>
 
-      {/* Methodology */}
-      <div className="card p-5 mt-5">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-2">How we calculate these ranges</h2>
-        <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed">
-          USD bands are taken from active fully-remote listings on RemoteJobs44 cross-referenced with public Glassdoor and Levels.fyi data. NGN equivalents use a ~1500 NGN/USD reference rate. Senior bands assume 5+ years experience and fully-remote contracts with US, UK, or EU companies. Local-only roles paid in NGN typically pay 30–60% less.
-        </p>
-      </div>
-
-      {/* CTA */}
-      <div className="card p-6 mt-5 bg-brand-50/40 dark:bg-brand-900/10 border-brand-200 dark:border-brand-800">
-        <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-2">See live {r.role} listings</h2>
-        <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
-          70,000+ remote jobs on RemoteJobs44 — filter by role, level, and country. Day Pass from ₦500.
-        </p>
-        <Link href={`/jobs?q=${encodeURIComponent(r.role)}`}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-          Browse {r.role} jobs
-        </Link>
-      </div>
-    </div>
+      <MarketingCta
+        scene="lagos"
+        title={`See live ${r.role} listings`}
+        description={`Remote jobs on RiveTalent AI — filter by role, level, and country. Day Pass from ${PLAN_PRICE.dayPass}.`}
+        actions={
+          <>
+            <Link href={jobsHref} className={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-[48px] whitespace-normal py-3 text-center')}>Browse {r.role} jobs</Link>
+            <Link href="/salary-guide" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>All salary benchmarks</Link>
+          </>
+        }
+      />
+    </>
   );
 }

@@ -1,8 +1,15 @@
 // app/resources/page.tsx — Career resources hub.
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Sparkles, Brain, FileText, Globe2 } from 'lucide-react';
+import library from '@/public/images/scenes/library.jpg';
 import { ARTICLES } from '@/lib/resources';
+import { buttonVariants } from '@/components/ui/Button';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
+import { ChipRow } from '@/components/marketing/ChipRow';
+import { GUIDE_PHOTOS, resourceCategory } from '@/components/marketing/resourceCategories';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -18,67 +25,74 @@ export const metadata: Metadata = {
   },
 };
 
-const CATEGORY_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
-  'getting-started': { label: 'Getting Started',  icon: <Sparkles className="w-4 h-4" /> },
-  'salary':          { label: 'Salary',           icon: <BookOpen className="w-4 h-4" /> },
-  'tools':           { label: 'Tools',            icon: <BookOpen className="w-4 h-4" /> },
-  'country-guide':   { label: 'Country Guides',   icon: <Globe2 className="w-4 h-4" /> },
-  'interview':       { label: 'Interview',        icon: <Brain className="w-4 h-4" /> },
-  'cv':              { label: 'CV & Cover Letter',icon: <FileText className="w-4 h-4" /> },
-  'remote-life':     { label: 'Remote Life',      icon: <BookOpen className="w-4 h-4" /> },
-  'skills':          { label: 'Skills & Roadmaps',icon: <BookOpen className="w-4 h-4" /> },
-};
-
 export default function ResourcesPage() {
   const grouped: Record<string, typeof ARTICLES> = {};
   for (const a of ARTICLES) {
     (grouped[a.category] ||= []).push(a);
   }
 
-  return (
-    <div className="max-w-[1000px] mx-auto px-5 py-10">
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <BookOpen className="w-3.5 h-3.5" /> Career Resources
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          Remote Work Guides for African Talent
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          {ARTICLES.length} in-depth, no-fluff articles on landing remote work, growing your career, and getting paid in USD from Africa. Updated regularly.
-        </p>
-        <div className="mt-5 flex items-center justify-center gap-3 flex-wrap">
-          <Link href="/interview-prep" className="inline-flex items-center gap-2 px-4 py-2 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            <Brain className="w-4 h-4" /> AI Interview Prep
-          </Link>
-          <Link href="/profile" className="inline-flex items-center gap-2 px-4 py-2 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            <FileText className="w-4 h-4" /> AI CV Review
-          </Link>
-        </div>
-      </div>
+  const categories = Object.keys(grouped);
 
-      {Object.entries(grouped).map(([cat, articles]) => {
-        const meta = CATEGORY_LABELS[cat];
-        return (
-          <section key={cat} className="mb-10">
-            <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-4">
-              <span className="text-brand-600">{meta?.icon}</span> {meta?.label}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {articles.map(a => (
-                <Link key={a.slug} href={`/resources/${a.slug}`} className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-                  <p className="text-xs text-stone-400 dark:text-stone-500 mb-2">{a.readMinutes} min read</p>
-                  <h3 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2 mb-2">{a.title}</h3>
-                  <p className="text-sm text-stone-500 dark:text-stone-400 line-clamp-2 mb-3">{a.description}</p>
-                  <span className="inline-flex items-center gap-1 text-xs text-brand-700 dark:text-brand-400 font-bold">
-                    Read guide <ArrowRight className="w-3 h-3" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-    </div>
+  return (
+    <>
+      <MarketingHero
+        title="Remote work guides for African talent"
+        lead={`${ARTICLES.length} articles on landing remote work, growing your career and getting paid in US dollars from Africa.`}
+        image={library}
+        imageClassName="object-[40%_30%]"
+        actions={
+          <>
+            <Link href="/interview-prep" className={buttonVariants({ size: 'lg' })}>AI Interview Prep</Link>
+            <Link href="/profile" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>AI CV Review</Link>
+          </>
+        }
+      >
+        <ChipRow label="Guide categories" className="mt-8 sm:mt-10" items={categories.map(cat => ({ href: `#${cat}`, label: resourceCategory(cat).label }))} />
+      </MarketingHero>
+
+      <MarketingSection className="pt-4 sm:pt-6">
+        {Object.entries(grouped).map(([cat, articles]) => {
+          const places = articles.filter(a => GUIDE_PHOTOS[a.slug]);
+          const rows = articles.filter(a => !GUIDE_PHOTOS[a.slug]);
+          return (
+            <section key={cat} id={cat} aria-labelledby={`${cat}-title`} className="scroll-mt-20 pt-9 sm:pt-14 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14">
+              <h2 id={`${cat}-title`} className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">{resourceCategory(cat).label}</h2>
+              <div className="mt-2 sm:mt-4 lg:mt-0">
+                {places.length > 0 && (
+                  <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 lg:mt-1 xl:grid-cols-4">
+                    {places.map(a => (
+                      <li key={a.slug}>
+                        <Link href={`/resources/${a.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-md bg-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
+                          <Image src={GUIDE_PHOTOS[a.slug].tile} alt="" fill sizes="(min-width: 1280px) 200px, (min-width: 1024px) 400px, 46vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
+                          <h3 className="absolute inset-x-0 bottom-0 bg-shade-tile p-3 pt-12 text-pretty text-base font-bold leading-snug text-white sm:p-4 sm:pt-12 sm:text-md">{a.title}</h3>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {rows.length > 0 && (
+                  <ul className="divide-y divide-line lg:-mt-5">
+                    {rows.map(a => (
+                      <li key={a.slug}>
+                        <Link href={`/resources/${a.slug}`} className="group grid gap-x-8 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:grid-cols-[minmax(0,1fr)_5rem] sm:py-5">
+                          <h3 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{a.title}</h3>
+                          <p className="tabular mt-1 text-sm text-ink-4 sm:mt-0.5 sm:text-right">{a.readMinutes} min read</p>
+                          <p className="mt-1 hidden max-w-[62ch] text-base leading-relaxed text-ink-3 sm:block">{a.description}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </MarketingSection>
+
+      <MarketingCta
+        title="Turn what you’ve read into applications"
+        description="Browse remote roles for free and use the career tools to tailor every application."
+      />
+    </>
   );
 }

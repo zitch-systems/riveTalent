@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { Container, SectionHeading } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 
 const FAQS = [
@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: 'What do I get with a Day Pass vs Pro?',
-    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Cancel anytime.`,
+    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} for a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Every plan is one payment, with no auto-renew.`,
   },
   {
     q: 'Does remote mean I can apply from any country?',
@@ -28,25 +28,23 @@ const FAQS = [
 
 export function Faq() {
   return (
-    <section className="py-20 sm:py-28">
-      <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+    <section aria-labelledby="faq-title" className="pb-14 sm:pb-24">
+      <Container className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div>
-          <SectionHeading eyebrow="Questions" title="Everything you need to know" />
-          <p className="mt-5 text-[15px] text-ink-3">
-            More answers in the <Link href="/faq" className="font-semibold text-primary-ink underline-offset-4 hover:underline">full FAQ</Link>,
-            or <Link href="/contact" className="font-semibold text-primary-ink underline-offset-4 hover:underline">contact us</Link>.
+          <h2 id="faq-title" className="text-display-2 font-extrabold text-ink">Before you start</h2>
+          <p className="mt-3 text-base leading-relaxed text-ink-3 sm:mt-4">
+            More answers in the <Link href="/faq" className="font-semibold text-primary-ink underline decoration-primary/30 decoration-2 underline-offset-4 hover:decoration-primary">full FAQ</Link>,
+            or <Link href="/contact" className="font-semibold text-primary-ink underline decoration-primary/30 decoration-2 underline-offset-4 hover:decoration-primary">contact us</Link>.
           </p>
         </div>
         <div className="divide-y divide-line border-y border-line">
-          {FAQS.map((f, i) => (
-            <details key={f.q} className="group py-1" open={i === 0}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left text-[17px] font-semibold tracking-[-0.01em] text-ink marker:hidden [&::-webkit-details-marker]:hidden">
+          {FAQS.map(f => (
+            <details key={f.q} className="group">
+              <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-5 py-3.5 text-left text-base font-semibold leading-snug tracking-[-0.01em] text-ink marker:hidden sm:min-h-[72px] sm:text-md [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-ink-3 transition-[transform,background-color,color] duration-200 group-open:rotate-45 group-open:bg-navy group-open:text-white dark:group-open:bg-primary">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <Plus className="h-5 w-5 shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
               </summary>
-              <p className="max-w-2xl pb-6 pr-12 text-[15px] leading-relaxed text-ink-3">{f.a}</p>
+              <p className="max-w-2xl pb-6 pr-8 text-[15px] leading-relaxed text-ink-3">{f.a}</p>
             </details>
           ))}
         </div>

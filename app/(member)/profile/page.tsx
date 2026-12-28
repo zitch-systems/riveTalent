@@ -4,15 +4,21 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import {
-  User, Mail, Save, Zap, Shield, LogOut, Upload, FileText, CheckCircle,
-  Brain, Sparkles, AlertCircle, Settings, CreditCard, Bell, Trash2, Moon, Sun, Lock,
+  User, Mail, Save, Zap, Shield, LogOut, Upload, FileText, FileCheck2, CircleCheck,
+  CircleAlert, Sparkles, Settings, CreditCard, Bell, Trash2, Moon, Sun, Lock,
+  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { documentHasSupabaseAuthCookie } from '@/lib/supabase/cookies';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { resolveRole } from '@/lib/auth/redirect';
 import { resolvePlan } from '@/lib/auth/plan';
+import { cn } from '@/lib/utils';
+import { PLAN_PRICE } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
+import { AIBadge, Badge, Card, IconBadge, MatchRing, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
+import { Field, Input, Textarea } from '@/components/ui/Field';
+import { GroupLabel, MemberPage, MemberPanel, SessionFallback } from '@/components/member/ui';
 
 // Profile page — anti-glitch pattern:
 //   * Initial load uses /api/profile which already enumerates safe columns,
@@ -300,44 +306,15 @@ function ProfileContent() {
     window.location.replace('/');
   }
 
-  if (loading) return (
-    <div className="max-w-[860px] mx-auto px-5 py-10 animate-pulse space-y-4">
-      <div className="skeleton h-8 w-48 rounded" />
-      <div className="skeleton h-32 rounded-lg" />
-      <div className="skeleton h-48 rounded-lg" />
-    </div>
-  );
+  // `!mounted`: the server renders the skeleton (no user yet), so the first
+  // client render must too, or hydration fails and the tree re-renders.
+  if (loading || !mounted) return <ProfileSkeleton />;
   // Defensive fallback: if `user` is null here we hit a transient auth
   // state that loadSession returned from. Render a clear prompt instead
   // of `return null` (which presented as a blank "profile not loading"
-  // page to users).
-  if (!user) {
-    // Cookie still present → not logged out, just a slow session re-read.
-    // Offer Reload instead of the misleading "session expired" prompt.
-    const cookiePresent = typeof document !== 'undefined' && documentHasSupabaseAuthCookie();
-    if (cookiePresent) return (
-      <div className="max-w-[500px] mx-auto px-5 py-20 text-center">
-        <div className="inline-block w-8 h-8 border-2 border-brand-500/30 border-t-brand-600 dark:border-t-brand-400 rounded-full animate-spin mb-5" />
-        <p className="text-stone-500 dark:text-stone-400 mb-6">Verifying your session… If this doesn’t clear in a moment, reload — or sign in again.</p>
-        <div className="flex items-center justify-center gap-3 flex-wrap">
-          <button onClick={() => window.location.reload()} className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Reload
-          </button>
-          <Link href="/login?next=/profile" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            Sign in again
-          </Link>
-        </div>
-      </div>
-    );
-    return (
-      <div className="max-w-[500px] mx-auto px-5 py-20 text-center">
-        <p className="text-stone-500 dark:text-stone-400 mb-6">Your session expired. Please sign in to view your profile.</p>
-        <Link href="/login?next=/profile" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-          Sign in
-        </Link>
-      </div>
-    );
-  }
+  // page to users). SessionFallback offers Reload while a Supabase auth
+  // cookie is still present (a slow session re-read, not a logout).
+  if (!user) return <SessionFallback next="/profile" noun="profile" />;
 
   // Any editable field diverging from its last-saved baseline. Drives the
   // "unsaved changes" hint and the AI-card Save button's enabled state.
@@ -347,327 +324,345 @@ function ProfileContent() {
     cvText !== savedCvText;
 
   const planLabel = user.plan === 'daily' ? 'Day Pass' : user.plan === 'pro' ? 'Pro' : user.plan === 'admin' ? 'Admin' : 'Free';
-  const planColor =
-    user.plan === 'admin' ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400' :
-    user.plan === 'pro'   ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400'    :
-    user.plan === 'daily' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400'        :
-                            'bg-stone-100 dark:bg-stone-800 text-stone-500';
+  const PlanIcon = user.plan === 'admin' ? Shield : user.plan === 'free' ? User : Zap;
+  const isDark = mounted && theme === 'dark';
 
   return (
-    <div className="max-w-[860px] mx-auto px-5 py-8">
+    <MemberPage>
       <VerifyEmailBanner />
-      {/* Page header */}
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">My Profile</h1>
-          <p className="text-xs text-stone-400 mt-1">Manage your account, CV, and preferences.</p>
-        </div>
-        <button onClick={handleLogout}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm text-stone-500 hover:text-red-600 dark:hover:text-red-400 transition-colors">
-          <LogOut className="w-4 h-4" /> Log out
-        </button>
-      </div>
+      <PageHeader
+        title="My profile"
+        description="Manage your account, CV, and preferences."
+        actions={
+          <Button variant="ghost" onClick={handleLogout} className="-ml-3 px-3 sm:ml-0 sm:px-5">
+            <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
+          </Button>
+        }
+      />
 
       {/* Identity card — avatar, plan badge, completion ring */}
-      <div className="card p-6 mb-5">
-        <div className="flex items-start gap-4 flex-wrap">
-          <div className="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center text-2xl font-black text-brand-700 dark:text-brand-400 shrink-0">
-            {(user.name?.[0] ?? user.email[0]).toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-display font-extrabold text-xl text-stone-900 dark:text-stone-100 truncate">
-              {user.name || user.email.split('@')[0]}
-            </p>
-            <p className="text-sm text-stone-500 dark:text-stone-400 truncate flex items-center gap-1.5 mt-0.5">
-              <Mail className="w-3.5 h-3.5" /> {user.email}
-            </p>
-            <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${planColor}`}>
-                {user.plan === 'admin' ? <Shield className="w-3 h-3" /> : user.plan === 'free' ? <User className="w-3 h-3" /> : <Zap className="w-3 h-3" />}
-                {planLabel}
-              </span>
-              {user.plan === 'free' && (
-                <Link href="/pricing" className="text-xs font-bold text-brand-700 dark:text-brand-400 hover:underline">
-                  Upgrade from ₦500 →
-                </Link>
-              )}
-              {user.plan !== 'free' && user.plan !== 'admin' && (
-                <Link href="/profile/billing" className="text-xs font-semibold text-stone-500 dark:text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 hover:underline">
-                  Manage billing →
-                </Link>
-              )}
+      <Card padding="none" className="mb-6">
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <span
+              aria-hidden="true"
+              className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-2xl font-extrabold text-white ring-4 ring-primary/15 dark:bg-brand-600"
+            >
+              {(user.name?.[0] ?? user.email[0]).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xl font-extrabold tracking-[-0.02em] text-ink">
+                {user.name || user.email.split('@')[0]}
+              </p>
+              <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-ink-3">
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{user.email}</span>
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Badge tone={user.plan === 'free' ? 'neutral' : 'primary'} className="gap-1.5">
+                  <PlanIcon className="h-3 w-3" aria-hidden="true" />
+                  {planLabel}
+                </Badge>
+                {user.plan === 'free' && (
+                  <Link href="/pricing" className="group inline-flex min-h-[44px] items-center gap-1 rounded-sm text-[13px] font-semibold text-primary-ink hover:underline sm:min-h-0">
+                    Upgrade from {PLAN_PRICE.dayPass}
+                  </Link>
+                )}
+                {user.plan !== 'free' && user.plan !== 'admin' && (
+                  <Link href="/profile/billing" className="group inline-flex min-h-[44px] items-center gap-1 rounded-sm text-[13px] font-semibold text-ink-3 hover:text-primary-ink hover:underline sm:min-h-0">
+                    Manage billing
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
           {/* Completion meter */}
-          <div className="w-20 text-center shrink-0">
-            <div className="relative inline-block">
-              <svg className="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3"
-                  className="stroke-stone-100 dark:stroke-night-700" />
-                <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3"
-                  strokeDasharray={`${(profileCompletion / 100) * 94.25} 94.25`}
-                  strokeLinecap="round"
-                  className="stroke-brand-600 dark:stroke-brand-400 transition-all duration-500" />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-stone-700 dark:text-stone-200">
-                {profileCompletion}%
-              </span>
-            </div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mt-1">Complete</p>
+          <div className="flex items-center gap-3 border-t border-line pt-4 sm:flex-col sm:gap-1.5 sm:border-0 sm:pt-0 sm:text-center">
+            <MatchRing value={profileCompletion} size={64} label="profile complete" />
+            <p className="text-sm font-bold text-ink-4">Complete</p>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Personal info */}
-      <div className="card p-6 mb-5">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-4 flex items-center gap-2">
-          <User className="w-4 h-4 text-brand-600" /> Personal info
-        </h2>
-        <form onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label htmlFor="profile-name" className="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">Full name</label>
-            <input id="profile-name" value={name} onChange={e => setName(e.target.value)} disabled={saving} className="input disabled:opacity-60" placeholder="Your name" maxLength={120} />
-          </div>
-          <div>
-            <label htmlFor="profile-email" className="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">Email address</label>
-            <input id="profile-email" value={user.email} disabled className="input opacity-60 cursor-not-allowed" />
-            <p className="text-[11px] text-stone-400 mt-1">Email is managed via Supabase auth. Contact support to change it.</p>
-          </div>
-          {/* Enabled whenever the name is valid and we aren't mid-save — the
-              click always produces feedback ("No changes to save" or "Profile
-              saved"), so it never reads as an unresponsive button. It also
-              saves Target Role + Your CV Text below, which is what users
-              expected "Save changes" to do all along. */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <button type="submit" disabled={saving || !name.trim()}
-              className="flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors text-sm">
-              <Save className="w-4 h-4" />
-              {saving ? 'Saving…' : 'Save changes'}
-            </button>
-            {dirty && !saving && (
-              <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold">Unsaved changes</span>
-            )}
-          </div>
-        </form>
-      </div>
-
-      {/* CV */}
-      <div className="card p-6 mb-5">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <div>
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-brand-600" /> Your CV / Resume
-            </h2>
-            <p className="text-xs text-stone-400 mt-0.5">PDF or Word, max 5MB. Used for one-click apply on Pro.</p>
-          </div>
-          {!isPro() && (
-            <Link href="/pricing" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-xs font-bold">
-              <Zap className="w-3 h-3" /> Pro only
-            </Link>
-          )}
-        </div>
-
-        {cvUrl ? (
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-brand-50 dark:bg-brand-900/10 border border-brand-200 dark:border-brand-800 mb-3">
-            <CheckCircle className="w-5 h-5 text-brand-600 dark:text-brand-400 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-brand-700 dark:text-brand-400">CV uploaded</p>
-              <a href={cvUrl} target="_blank" rel="noopener" className="text-xs text-brand-600 dark:text-brand-400 hover:underline truncate block">View your CV →</a>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-stone-50 dark:bg-night-850 border border-stone-200 dark:border-night-700 mb-3">
-            <FileText className="w-5 h-5 text-stone-400 shrink-0" />
-            <p className="text-sm text-stone-400">No CV uploaded yet</p>
-          </div>
-        )}
-
-        <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={handleCvUpload} />
-        {isPro() ? (
-          <button onClick={() => fileRef.current?.click()} disabled={uploading}
-            className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-night-700 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
-            <Upload className="w-4 h-4" />
-            {uploading ? 'Uploading…' : cvUrl ? 'Replace CV' : 'Upload CV'}
-          </button>
-        ) : (
-          // Free tier: instead of a dead, greyed-out button (which read as
-          // "there's no way to upload"), show an explicit locked panel that
-          // says why the option is disabled and links straight to the upgrade.
-          <div className="rounded-lg border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-900/10 p-4">
-            <div className="flex items-start gap-3">
-              <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-amber-800 dark:text-amber-300">
-                  {cvUrl ? 'Replacing your CV file is a Pro feature' : 'Uploading a CV file is a Pro feature'}
-                </p>
-                <p className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-                  Upgrade to upload or replace your CV file (PDF/Word) and unlock one-click auto-apply. Your Target Role, CV text, and AI CV Review below stay free.
-                </p>
-                <Link href="/pricing"
-                  className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold rounded-lg transition-colors">
-                  <Zap className="w-4 h-4" /> Upgrade from ₦500
-                </Link>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {/* Personal info */}
+          <MemberPanel title="Personal info" icon={<User />} headingId="profile-personal-title">
+            <form onSubmit={handleSave} className="space-y-5">
+              <Field id="profile-name" label="Full name">
+                <Input id="profile-name" value={name} onChange={e => setName(e.target.value)} disabled={saving} placeholder="Your name" maxLength={120} />
+              </Field>
+              <Field id="profile-email" label="Email address" hint="To change your email, contact support.">
+                <Input id="profile-email" value={user.email} disabled aria-describedby="profile-email-hint" />
+              </Field>
+              {/* Enabled whenever the name is valid and we aren't mid-save — the
+                  click always produces feedback ("No changes to save" or "Profile
+                  saved"), so it never reads as an unresponsive button. It also
+                  saves Target Role + Your CV Text below, which is what users
+                  expected "Save changes" to do all along. */}
+              <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center">
+                <Button type="submit" disabled={saving || !name.trim()} loading={saving} className="w-full sm:w-auto">
+                  {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
+                  {saving ? 'Saving…' : 'Save changes'}
+                </Button>
+                {dirty && !saving && (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-warning-ink">
+                    <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
+                    Unsaved changes
+                  </span>
+                )}
               </div>
-            </div>
-          </div>
-        )}
-      </div>
+            </form>
+          </MemberPanel>
 
-      {/* AI CV review */}
-      <div className="card p-6 mb-5">
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div>
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <Brain className="w-4 h-4 text-brand-600" /> AI CV Review
-            </h2>
-            <p className="text-xs text-stone-400 mt-0.5">Paste your CV text below for a scored review with rewrite tips.</p>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-[10px] font-bold uppercase tracking-wider">
-            <Sparkles className="w-3 h-3" /> AI
-          </span>
-        </div>
-
-        <div className="space-y-3">
-          <div>
-            <label htmlFor="profile-target-role" className="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">Target role</label>
-            <input id="profile-target-role" type="text" value={targetRole} onChange={e => setTargetRole(e.target.value)} disabled={saving} className="input text-sm disabled:opacity-60" placeholder="e.g. Senior Backend Engineer" maxLength={100} />
-          </div>
-          <div>
-            <label htmlFor="profile-cv-text" className="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">Your CV text</label>
-            <textarea id="profile-cv-text" value={cvText} onChange={e => setCvText(e.target.value)} disabled={saving} rows={6} maxLength={12000}
-              placeholder="Paste your CV / résumé text here (max 12,000 chars)…"
-              className="input text-sm font-mono resize-y disabled:opacity-60" />
-          </div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <button onClick={handleReview} disabled={reviewing || cvText.trim().length < 50}
-              className="flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors">
-              {reviewing ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Brain className="w-4 h-4" />}
-              {reviewing ? 'Reviewing…' : 'Review my CV'}
-            </button>
-            {/* Persist Target Role + Your CV Text (and any name edit above)
-                without needing to scroll back up to "Save changes". */}
-            <button type="button" onClick={saveProfile} disabled={saving || !dirty}
-              className="flex items-center gap-2 px-4 py-2.5 border border-stone-200 dark:border-night-700 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-850 disabled:opacity-50 transition-colors">
-              <Save className="w-4 h-4" />
-              {saving ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-          <p className="text-[11px] text-stone-400">Your Target Role and CV text are saved to your profile and restored when you return.</p>
-        </div>
-
-        {review && (
-          <div className="mt-5 space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-lg bg-brand-50 dark:bg-brand-900/10 border border-brand-200 dark:border-brand-800">
-              <div className="text-3xl font-display font-extrabold text-brand-700 dark:text-brand-400">{review.overall_score ?? '–'}</div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Overall score / 100</p>
-                <p className="text-sm text-stone-700 dark:text-stone-300 mt-0.5">{review.headline_summary}</p>
+          {/* CV */}
+          <MemberPanel
+            title="Your CV / Resume"
+            description="PDF or Word, max 5MB. Keep it on file so it is ready when you apply."
+            icon={<FileText />}
+            headingId="profile-cv-title"
+            actions={!isPro() ? (
+              <Link href="/pricing" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Day Pass or Pro
+              </Link>
+            ) : undefined}
+          >
+            {cvUrl ? (
+              <div className="flex items-center gap-3 rounded-lg border border-success/25 bg-success-soft px-4 py-3">
+                <IconBadge tone="success" size="sm" className="bg-surface"><FileCheck2 /></IconBadge>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-success-ink">CV uploaded</p>
+                  <a href={cvUrl} target="_blank" rel="noopener" className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-sm text-[13px] font-semibold text-primary-ink hover:underline sm:min-h-0">
+                    <span className="truncate">View your CV</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </div>
               </div>
-            </div>
-            {Array.isArray(review.strengths) && review.strengths.length > 0 && (
-              <ReviewList title="Strengths" icon={<CheckCircle className="w-4 h-4 text-brand-600" />} items={review.strengths} />
+            ) : (
+              <div className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong bg-surface-2 px-4 py-3">
+                <IconBadge tone="neutral" size="sm" className="bg-surface"><FileText /></IconBadge>
+                <p className="text-sm text-ink-3">No CV uploaded yet</p>
+              </div>
             )}
-            {Array.isArray(review.gaps) && review.gaps.length > 0 && (
-              <ReviewList title="Gaps" icon={<AlertCircle className="w-4 h-4 text-amber-600" />} items={review.gaps} />
-            )}
-            {Array.isArray(review.ats_keywords_missing) && review.ats_keywords_missing.length > 0 && (
-              <div>
-                <h3 className="font-bold text-xs uppercase tracking-wider text-stone-500 mb-2">ATS keywords missing</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {review.ats_keywords_missing.map((k: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-xs font-medium">{k}</span>
-                  ))}
+
+            <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={handleCvUpload} />
+            {isPro() ? (
+              <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={uploading} loading={uploading} className="mt-4 w-full sm:w-auto">
+                {!uploading && <Upload className="h-4 w-4" aria-hidden="true" />}
+                {uploading ? 'Uploading…' : cvUrl ? 'Replace CV' : 'Upload CV'}
+              </Button>
+            ) : (
+              // Free tier: instead of a dead, greyed-out button (which read as
+              // "there's no way to upload"), show an explicit locked panel that
+              // says why the option is disabled and links straight to the upgrade.
+              <div className="mt-4 rounded-lg border border-primary/20 bg-primary-soft/60 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <IconBadge tone="primary" size="sm" className="bg-surface"><Lock /></IconBadge>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-ink">
+                      {cvUrl ? 'Replacing your CV file needs Day Pass or Pro' : 'Uploading a CV file needs Day Pass or Pro'}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
+                      Upgrade to upload or replace your CV file (PDF or Word). Your target role, CV text and AI CV review below stay free.
+                    </p>
+                    <Link href="/pricing" className={cn(buttonVariants({ variant: 'primary', size: 'sm' }), 'mt-4 max-sm:h-11')}>
+                      <Zap className="h-4 w-4" aria-hidden="true" /> Upgrade from {PLAN_PRICE.dayPass}
+                    </Link>
+                  </div>
                 </div>
               </div>
             )}
-            {Array.isArray(review.rewrite_tips) && review.rewrite_tips.length > 0 && (
-              <div>
-                <h3 className="font-bold text-xs uppercase tracking-wider text-stone-500 mb-2">Rewrite tips</h3>
-                <ul className="space-y-2">
-                  {review.rewrite_tips.map((t: any, i: number) => (
-                    <li key={i} className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed pl-4 relative">
-                      <span className="absolute left-0 text-brand-600">·</span>
-                      <span className="font-semibold text-brand-700 dark:text-brand-400 uppercase text-[10px] tracking-wider mr-1">{t.section}</span>
-                      {t.tip}
-                    </li>
-                  ))}
-                </ul>
+          </MemberPanel>
+
+          {/* CV review: calls /api/ai/cv-review, so it carries the AI label. */}
+          <MemberPanel
+            title={<span className="flex flex-wrap items-center gap-2">CV review <AIBadge size="sm" /></span>}
+            description="Paste your CV text below for a scored review with rewrite tips."
+            icon={<Sparkles />}
+            iconTone="ai"
+            headingId="profile-review-title"
+          >
+            <div className="space-y-5">
+              <Field id="profile-target-role" label="Target role">
+                <Input id="profile-target-role" type="text" value={targetRole} onChange={e => setTargetRole(e.target.value)} disabled={saving} placeholder="e.g. Senior Backend Engineer" maxLength={100} />
+              </Field>
+              <Field id="profile-cv-text" label="Your CV text">
+                <Textarea
+                  id="profile-cv-text"
+                  value={cvText}
+                  onChange={e => setCvText(e.target.value)}
+                  disabled={saving}
+                  rows={6}
+                  maxLength={12000}
+                  placeholder="Paste your CV / résumé text here (max 12,000 chars)…"
+                  className="resize-y font-mono text-[13px]"
+                />
+              </Field>
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button onClick={handleReview} disabled={reviewing || cvText.trim().length < 50} loading={reviewing} className="w-full sm:w-auto">
+                  {!reviewing && <Sparkles className="h-4 w-4" aria-hidden="true" />}
+                  {reviewing ? 'Reviewing…' : 'Review my CV'}
+                </Button>
+                {/* Persist Target Role + Your CV Text (and any name edit above)
+                    without needing to scroll back up to "Save changes". */}
+                <Button variant="secondary" onClick={saveProfile} disabled={saving || !dirty} className="w-full sm:w-auto">
+                  {saving ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                  {saving ? 'Saving…' : 'Save'}
+                </Button>
+              </div>
+              <p className="text-[13px] text-ink-4">Your Target Role and CV text are saved to your profile and restored when you return.</p>
+            </div>
+
+            {review && (
+              <div className="mt-6 space-y-6 border-t border-line pt-6">
+                <div className="flex items-center gap-4 rounded-lg border border-ai/25 bg-ai-soft p-4 sm:p-5">
+                  <div className="tabular text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ai-ink">{review.overall_score ?? '–'}</div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-ai-ink">Overall score / 100</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-2">{review.headline_summary}</p>
+                  </div>
+                </div>
+                {((Array.isArray(review.strengths) && review.strengths.length > 0) || (Array.isArray(review.gaps) && review.gaps.length > 0)) && (
+                  <div className="grid gap-6 sm:grid-cols-2">
+                    {Array.isArray(review.strengths) && review.strengths.length > 0 && (
+                      <ReviewList title="Strengths" icon={<CircleCheck className="h-4 w-4 text-success-ink" aria-hidden="true" />} items={review.strengths} />
+                    )}
+                    {Array.isArray(review.gaps) && review.gaps.length > 0 && (
+                      <ReviewList title="Gaps" icon={<CircleAlert className="h-4 w-4 text-warning-ink" aria-hidden="true" />} items={review.gaps} />
+                    )}
+                  </div>
+                )}
+                {Array.isArray(review.ats_keywords_missing) && review.ats_keywords_missing.length > 0 && (
+                  <div>
+                    <GroupLabel className="mb-2.5">ATS keywords missing</GroupLabel>
+                    <div className="flex flex-wrap gap-1.5">
+                      {review.ats_keywords_missing.map((k: string, i: number) => (
+                        <Badge key={i} tone="outline">{k}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {Array.isArray(review.rewrite_tips) && review.rewrite_tips.length > 0 && (
+                  <div>
+                    <GroupLabel className="mb-2.5">Rewrite tips</GroupLabel>
+                    <ul className="space-y-2">
+                      {review.rewrite_tips.map((t: any, i: number) => (
+                        <li key={i} className="rounded-md bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-ink-2">
+                          <span className="mr-1.5 font-bold text-primary-ink">{t.section}</span>
+                          {t.tip}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-      </div>
+          </MemberPanel>
+        </div>
 
-      {/* Settings — merged from the old /settings page: billing, email
-          preferences, applications, theme, support, and the danger zone all
-          live here now (the /settings route permanently redirects here). */}
-      <div className="card p-6">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-4 flex items-center gap-2">
-          <Settings className="w-4 h-4 text-brand-600" /> Settings
-        </h2>
-        <div className="space-y-2">
-          <SettingsLink
-            href="/profile/billing"
-            icon={<CreditCard className="w-4 h-4" />}
-            title="Billing & subscription"
-            sub="Manage your plan, view receipts, cancel anytime."
-          />
-          <SettingsLink
-            href="/profile/billing#emails"
-            icon={<Bell className="w-4 h-4" />}
-            title="Email preferences"
-            sub="Choose which notifications you receive."
-          />
-          <SettingsLink
-            href="/applications"
-            icon={<FileText className="w-4 h-4" />}
-            title="My applications"
-            sub="Track your applied jobs and statuses."
-          />
-          {/* Theme toggle — same next-themes mechanism as the Header. */}
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="w-full text-left flex items-center gap-3 p-3 rounded-lg border border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
-              {mounted && theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        {/* Settings — merged from the old /settings page: billing, email
+            preferences, applications, theme, support, and the danger zone all
+            live here now (the /settings route permanently redirects here). */}
+        <div className="min-w-0 space-y-6">
+          <MemberPanel title="Settings" icon={<Settings />} headingId="profile-settings-title" bodyClassName="space-y-5 p-3 sm:p-3">
+            <div>
+              <GroupLabel className="px-2 pb-1.5 pt-1">Account</GroupLabel>
+              <SettingsLink
+                href="/profile/billing"
+                icon={<CreditCard />}
+                title="Billing & subscription"
+                sub="Manage your plan, billing emails and cancellation."
+              />
+              <SettingsLink
+                href="/profile/billing#emails"
+                icon={<Bell />}
+                title="Email preferences"
+                sub="Choose which notifications you receive."
+              />
+              <SettingsLink
+                href="/applications"
+                icon={<ClipboardList />}
+                title="My applications"
+                sub="Track your applied jobs and statuses."
+              />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-stone-900 dark:text-stone-100">Theme</p>
-              <p className="text-xs text-stone-400 dark:text-stone-500 truncate">
-                {mounted ? `Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch` : 'Switch between light and dark mode'}
-              </p>
+            <div>
+              <GroupLabel className="px-2 pb-1.5">Appearance</GroupLabel>
+              {/* Theme toggle — same next-themes mechanism as the Header. */}
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-pressed={mounted ? isDark : undefined}
+                className="group flex min-h-[56px] w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-surface-2"
+              >
+                <IconBadge tone="neutral" size="sm">{isDark ? <Moon /> : <Sun />}</IconBadge>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink">Theme</p>
+                  <p className="text-[13px] leading-snug text-ink-3">
+                    {mounted ? `Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch` : 'Switch between light and dark mode'}
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'relative h-6 w-10 shrink-0 rounded-full transition-colors',
+                    isDark ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line-strong',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none',
+                      isDark && 'translate-x-4',
+                    )}
+                  />
+                </span>
+              </button>
             </div>
-            <span className="text-xs text-stone-400">→</span>
-          </button>
-          <SettingsLink
-            href="mailto:hello@remotejobs44.com"
-            icon={<Mail className="w-4 h-4" />}
-            title="Contact support"
-            sub="hello@remotejobs44.com"
-          />
-          <SettingsLink
-            href="/profile/billing#danger"
-            icon={<Trash2 className="w-4 h-4" />}
-            title="Delete account"
-            sub="Permanently remove your account and data."
-            danger
-          />
+            <div>
+              <GroupLabel className="px-2 pb-1.5">Help</GroupLabel>
+              <SettingsLink
+                href="mailto:hello@remotejobs44.com"
+                icon={<LifeBuoy />}
+                title="Contact support"
+                sub="hello@remotejobs44.com"
+              />
+            </div>
+          </MemberPanel>
+
+          <Card as="section" padding="none" aria-labelledby="profile-danger-title" className="border-danger/25">
+            <div className="flex items-start gap-3 border-b border-danger/15 px-5 py-4 sm:px-6">
+              <IconBadge tone="danger" size="sm" className="mt-px"><ShieldAlert /></IconBadge>
+              <div className="min-w-0">
+                <h2 id="profile-danger-title" className="text-[15px] font-bold leading-snug text-danger-ink">Danger zone</h2>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-ink-3">Permanent changes to your account.</p>
+              </div>
+            </div>
+            <div className="p-3">
+              <SettingsLink
+                href="/profile/billing#danger"
+                icon={<Trash2 />}
+                title="Delete account"
+                sub="Permanently remove your account and data. You’ll confirm on the next screen."
+                danger
+              />
+            </div>
+          </Card>
         </div>
       </div>
-    </div>
+    </MemberPage>
   );
 }
 
 function ReviewList({ title, icon, items }: { title: string; icon: React.ReactNode; items: string[] }) {
   return (
     <div>
-      <h3 className="font-bold text-xs uppercase tracking-wider text-stone-500 mb-2 flex items-center gap-1.5">{icon} {title}</h3>
-      <ul className="space-y-1.5">
+      <h3 className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-ink-3">{icon} {title}</h3>
+      <ul className="space-y-2">
         {items.map((s, i) => (
-          <li key={i} className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed pl-4 relative">
-            <span className="absolute left-0 text-brand-600">·</span>{s}
+          <li key={i} className="relative pl-4 text-sm leading-relaxed text-ink-2">
+            <span className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-ink-5" aria-hidden="true" />
+            {s}
           </li>
         ))}
       </ul>
@@ -681,24 +676,45 @@ function SettingsLink({ href, icon, title, sub, danger }: {
   // mailto:/external hrefs get a plain anchor — next/link is for app routes.
   const Tag: any = href.startsWith('/') ? Link : 'a';
   return (
-    <Tag href={href} className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-      danger
-        ? 'border-red-100 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/10'
-        : 'border-stone-100 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-850'
-    }`}>
-      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-        danger
-          ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
-          : 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400'
-      }`}>
-        {icon}
+    <Tag
+      href={href}
+      className={cn(
+        'group flex min-h-[56px] items-center gap-3 rounded-md px-2 py-2.5 transition-colors',
+        danger ? 'hover:bg-danger-soft' : 'hover:bg-surface-2',
+      )}
+    >
+      <IconBadge tone={danger ? 'danger' : 'neutral'} size="sm">{icon}</IconBadge>
+      <div className="min-w-0 flex-1">
+        <p className={cn('text-sm font-semibold', danger ? 'text-danger-ink' : 'text-ink')}>{title}</p>
+        <p className="text-[13px] leading-snug text-ink-3">{sub}</p>
       </div>
-      <div className="flex-1 min-w-0">
-        <p className={`text-sm font-bold ${danger ? 'text-red-700 dark:text-red-400' : 'text-stone-900 dark:text-stone-100'}`}>{title}</p>
-        <p className="text-xs text-stone-400 dark:text-stone-500 truncate">{sub}</p>
-      </div>
-      <span className={`text-xs ${danger ? 'text-red-400' : 'text-stone-400'}`}>→</span>
+      <ChevronRight
+        className={cn('h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none', danger ? 'text-danger-ink/60' : 'text-ink-5')}
+        aria-hidden="true"
+      />
     </Tag>
+  );
+}
+
+/** Mirrors the loaded layout (header, identity card, two columns). */
+function ProfileSkeleton() {
+  return (
+    <MemberPage>
+      <div role="status" aria-label="Loading your profile">
+        <div className="pb-6">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="mt-3 h-4 w-72 max-w-full" />
+        </div>
+        <Skeleton className="mb-6 h-[136px] rounded-lg sm:h-[112px]" />
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-6">
+            <Skeleton className="h-[300px] rounded-lg" />
+            <Skeleton className="h-[220px] rounded-lg" />
+          </div>
+          <Skeleton className="h-[420px] rounded-lg" />
+        </div>
+      </div>
+    </MemberPage>
   );
 }
 

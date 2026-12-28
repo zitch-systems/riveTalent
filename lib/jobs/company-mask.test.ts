@@ -7,14 +7,14 @@ import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, scrubCompanyMentions } from
 describe('scrubCompanyMentions', () => {
   it.each(["Kohl’s retail offerings", 'Kohl&#39;s retail offerings', 'Kohl&rsquo;s retail offerings'])(
     'masks typography and HTML variants: %s', text => {
-      expect(scrubCompanyMentions(text, "Kohl's")).toBe('the company retail offerings');
+      expect(scrubCompanyMentions(text, "Kohl's")).toBe('The company retail offerings');
     });
   it('masks an encoded ampersand', () => {
-    expect(scrubCompanyMentions('Ernst &amp; Young hires', 'Ernst & Young')).toBe('the company hires');
+    expect(scrubCompanyMentions('Ernst &amp; Young hires', 'Ernst & Young')).toBe('The company hires');
   });
   it('replaces a plain mention', () => {
     expect(scrubCompanyMentions('Acme is hiring a senior engineer.', 'Acme'))
-      .toBe('the company is hiring a senior engineer.');
+      .toBe('The company is hiring a senior engineer.');
   });
 
   it('is case-insensitive and replaces every occurrence', () => {
@@ -34,12 +34,26 @@ describe('scrubCompanyMentions', () => {
 
   it('matches a name ending in punctuation (no impossible trailing \\b)', () => {
     expect(scrubCompanyMentions('Acme Inc. builds rockets', 'Acme Inc.'))
-      .toBe('the company builds rockets');
+      .toBe('The company builds rockets');
   });
 
   it('also scrubs the base name when the row carries a legal suffix', () => {
     expect(scrubCompanyMentions('About Acme: Acme Inc. is a lab.', 'Acme Inc.'))
       .toBe('About the company: the company is a lab.');
+  });
+
+  it('capitalises the replacement at the start of a sentence or line', () => {
+    expect(scrubCompanyMentions('We ship. Acme pays well! Acme? Yes. "Acme" is fun.', 'Acme'))
+      .toBe('We ship. The company pays well! The company? Yes. "the company" is fun.');
+    expect(scrubCompanyMentions('Intro\nAcme builds.\n- Acme benefits\n## Acme\n1. Acme ships', 'Acme'))
+      .toBe('Intro\nThe company builds.\n- The company benefits\n## The company\n1. The company ships');
+    expect(scrubCompanyMentions('<p>Acme is hiring at Acme</p><li class="x">Acme</li>', 'Acme'))
+      .toBe('<p>The company is hiring at the company</p><li class="x">The company</li>');
+  });
+
+  it('keeps the lower-case replacement mid-sentence', () => {
+    expect(scrubCompanyMentions('Engineers at Acme, Acme and more', 'Acme'))
+      .toBe('Engineers at the company, the company and more');
   });
 
   it('leaves names shorter than 3 chars alone (too collision-prone)', () => {

@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 import { isMemberRoute } from '@/lib/member-routes';
 import { Logo, LogoMark } from '@/components/brand/Logo';
+import { isHandoffRoute } from './nav-config';
 
 // High-res SVG social icons - crisp at any resolution
 const SOCIAL = [
@@ -84,7 +85,7 @@ const SOCIAL = [
     color: '#FFFC00',
     svg: (
       <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor" aria-hidden="true">
-        <path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.553 4.225.106.705.553.459.705.394.174-.073.394-.074.577-.074.22 0 .48.065.704.197.727.426.656 1.266.186 1.653-.473.386-1.343.46-1.872.578-.528.116-.576.14-.576.303 0 .163.087.391.175.686.436 1.47 1.37 2.643 1.952 3.528.581.886.954 1.63.954 2.323 0 .695-.348 1.276-.9 1.499-.553.224-1.16.134-1.65.058-.495-.078-.91.098-1.192.263-.283.165-.524.281-.783.281-.26 0-.524-.116-.76-.282-.24-.164-.458-.342-.757-.497-.3-.155-.576-.172-.85-.094-.274.078-.574.267-.95.267-.374 0-.718-.186-1.04-.4-.32-.214-.632-.395-.957-.395-.327 0-.64.19-.973.386-.334.196-.686.409-1.07.409-.384 0-.75-.217-1.09-.419-.338-.201-.656-.365-.944-.365-.288 0-.588.173-.9.402-.313.228-.65.409-1.002.409-.352 0-.686-.177-.96-.348-.275-.17-.515-.324-.813-.41-.3-.085-.61-.065-.912.009-.3.073-.594.248-.996.359-.402.111-.773.07-1.21-.017-.437-.087-.906-.275-1.128-.684-.222-.41-.111-.98.122-1.5.234-.52.576-1.006 1.046-1.614.47-.608 1.043-1.39 1.474-2.413.219-.521.384-1.03.38-1.44-.004-.41-.16-.64-.525-.767-.366-.126-.846-.155-1.244-.26C.96 10.99.386 10.68.073 10.143c-.313-.538-.337-1.18.044-1.6.383-.42.96-.487 1.455-.42.495.068.947.246 1.19.276.242.028.38-.095.38-.316V5.18C3.142 2.317 7.205.793 12.206.793zm0 1.516c-4.236 0-7.567 1.292-7.567 3.873v3.7c0 1.003-.695 1.52-1.618 1.288-.923-.232-1.282-.11-1.282.258 0 .369.525.68 1.23.87.706.19 1.6.28 2.145.864.544.583.49 1.553.187 2.578-.33 1.12-.95 2.088-1.571 2.9-.62.812-.893 1.52-.893 1.952 0 .433.23.612.675.655.444.04.884-.113 1.24-.235.356-.12.68-.16 1.002-.16.322 0 .63.04.924.155.294.115.575.29.864.29.288 0 .594-.178.885-.374.292-.196.592-.406.94-.406.348 0 .664.209.978.4.314.19.635.38.985.38.35 0 .682-.186.997-.384.314-.197.63-.396.962-.396.33 0 .636.196.926.382.288.186.57.398.89.398.317 0 .617-.214.908-.396.29-.184.574-.364.9-.364.328 0 .622.18.918.346.296.164.593.33.91.386.317.055.646.03.968-.065.322-.096.618-.254.854-.35.236-.093.43-.14.629-.14.2 0 .41.048.667.196.255.148.44.247.657.288.217.04.457.01.665-.085.207-.096.368-.268.368-.536 0-.267-.158-.636-.484-1.125-.326-.49-.787-1.07-1.212-1.843-.426-.773-.812-1.7-1.025-2.707-.23-1.08-.19-2.062.44-2.597.63-.535 1.55-.617 2.294-.803.742-.186 1.13-.498 1.13-.858 0-.36-.326-.486-1.193-.286-.868.2-1.564-.283-1.564-1.288v-3.7c0-2.58-3.28-3.873-7.567-3.873z"/>
+        <path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/>
       </svg>
     ),
   },
@@ -112,9 +113,9 @@ const FOOTER_LINKS = {
     { label: 'CV Builder',       href: '/cv' },
     { label: 'Cover Letters',    href: '/cover-letters' },
     { label: 'AI Interview',     href: '/interview' },
-    { label: 'Interview prep',   href: '/interview-prep' },
+    { label: 'Interview Prep',   href: '/interview-prep' },
     { label: 'Salary guide',     href: '/salary-guide' },
-    { label: 'Resources',        href: '/resources' },
+    { label: 'Career guides',    href: '/resources' },
   ],
   Explore: [
     { label: 'Companies hiring', href: '/companies' },
@@ -146,14 +147,15 @@ export function Footer() {
   // Signed-in member routes use the MemberShell chrome instead of the
   // marketing footer.
   const pathname = usePathname();
-  // Hidden on member routes AND the /admin portal (chromeless, own sidebar).
-  if (isMemberRoute(pathname) || pathname.startsWith('/admin')) return null;
+  // Hidden on member routes, the /admin portal (chromeless, own sidebar) and
+  // the mobile app's hand-off pages (/mobile/*, noindex).
+  if (isMemberRoute(pathname) || pathname.startsWith('/admin') || isHandoffRoute(pathname)) return null;
   // Rendered on every breakpoint. Under mobile-first indexing Googlebot crawls
   // the mobile viewport, so a footer hidden on mobile starved the
   // programmatic landing pages of their sitewide internal links. Extra bottom
   // padding on mobile clears the fixed BottomNav.
   return (
-    <footer className="relative overflow-hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
+    <footer className="relative overflow-hidden print:hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
       {/* Oversized mark as a quiet watermark */}
       <LogoMark tone="dark" title="" className="pointer-events-none absolute -right-24 -top-10 h-[340px] w-auto opacity-[0.04]" />
 
@@ -166,7 +168,7 @@ export function Footer() {
               <Logo tone="dark" title="" className="h-[26px]" />
             </Link>
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/65">
-              AI-powered job discovery and career tools that connect talent with global opportunities.
+              Remote job discovery and career tools that connect talent with global opportunities.
             </p>
             <a href={`mailto:${SUPPORT_EMAIL}`}
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition-colors hover:text-white">
@@ -175,15 +177,15 @@ export function Footer() {
             </a>
 
             {/* Social icons */}
-            <ul className="mt-6 flex flex-wrap gap-2" aria-label="RiveTalent AI on social media">
+            <ul className="-mx-3 mt-4 flex sm:mx-0 sm:mt-6 sm:flex-wrap sm:gap-2" aria-label="RiveTalent AI on social media">
               {SOCIAL.map(s => (
-                <li key={s.name}>
+                <li key={s.name} className="flex-1 sm:flex-none">
                   <a
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.name}
-                    className="grid h-11 w-11 place-items-center rounded-md border border-white/15 text-white/70 transition-colors duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white [&_svg]:h-[18px] [&_svg]:w-[18px]"
+                    className="grid h-11 place-items-center rounded-md text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white sm:w-11 sm:border sm:border-white/15 sm:hover:border-white/30 [&_svg]:h-5 [&_svg]:w-5 sm:[&_svg]:h-[18px] sm:[&_svg]:w-[18px]"
                   >
                     {s.svg}
                   </a>
@@ -196,10 +198,10 @@ export function Footer() {
           {Object.entries(FOOTER_LINKS).map(([title, links]) => (
             <nav key={title} aria-label={title} className="lg:col-span-2">
               <h2 className="text-[13px] font-bold text-white">{title}</h2>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-2">
                 {links.map(link => (
                   <li key={link.href}>
-                    <Link href={link.href} prefetch={false} className="text-sm text-white/65 transition-colors duration-100 hover:text-white">
+                    <Link href={link.href} prefetch={false} className="block py-2 text-sm text-white/65 transition-colors duration-100 hover:text-white">
                       {link.label}
                     </Link>
                   </li>

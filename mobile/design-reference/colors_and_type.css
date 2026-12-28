@@ -1,4 +1,13 @@
 /* ============================================================
+   ARCHIVED. Do not use these tokens.
+   This is the retired RemoteJobs44 system (orange accent, old type
+   and colour values). The RiveTalent AI app's tokens live in
+   mobile/src/theme/tokens.ts; the design system is
+   docs/RIVETALENT_DESIGN_SYSTEM.md (section 16, Mobile app).
+   Kept for history only; see README.md in this folder.
+   ============================================================ */
+
+/* ============================================================
    RemoteJobs44 Design System — Colors & Type
    Source of truth: zitch-systems/remotejobs44 (Next.js + Tailwind)
    - app/layout.tsx        — font + CSS-var inline definitions

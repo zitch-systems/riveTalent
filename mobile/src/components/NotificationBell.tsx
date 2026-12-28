@@ -8,7 +8,7 @@ import { Bell } from 'lucide-react-native';
 import { Txt } from './ui';
 import { useAppStore } from '@/store/app';
 import { useNotifications } from '@/store/notifications';
-import { fonts, useTheme } from '@/theme';
+import { fonts, palette, radii, useTheme } from '@/theme';
 
 // `hero` renders the bell white-on-navy for the Feed's coloured hero band.
 export function NotificationBell({ hero }: { hero?: boolean } = {}) {
@@ -30,37 +30,37 @@ export function NotificationBell({ hero }: { hero?: boolean } = {}) {
       hitSlop={8}
       style={({ pressed }) => [
         {
-          width: 38,
-          height: 38,
-          borderRadius: 11,
-          backgroundColor: hero ? 'rgba(255,255,255,0.12)' : colors.bgCard,
-          borderWidth: 1.5,
-          borderColor: hero ? 'rgba(255,255,255,0.18)' : colors.border2,
+          width: 40,
+          height: 40,
+          borderRadius: radii.md,
+          backgroundColor: hero ? 'rgba(255,255,255,0.10)' : colors.bgCard,
+          borderWidth: 1,
+          borderColor: hero ? 'rgba(255,255,255,0.16)' : colors.border2,
           alignItems: 'center',
           justifyContent: 'center',
         },
         pressed && { transform: [{ scale: 0.96 }] },
       ]}
     >
-      <Bell size={18} color={hero ? '#ffffff' : colors.fg2} />
+      <Bell size={19} color={hero ? '#ffffff' : colors.fg2} />
       {unread > 0 ? (
         <View
           style={{
             position: 'absolute',
             top: -5,
             right: -5,
-            minWidth: 18,
-            height: 18,
+            minWidth: 20,
+            height: 20,
             paddingHorizontal: 4,
             borderRadius: 999,
-            backgroundColor: colors.accent,
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
             borderWidth: 2,
-            borderColor: hero ? '#0b1a33' : colors.bgApp,
+            borderColor: hero ? palette.navy : colors.bgApp,
           }}
         >
-          <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 10, color: '#fff' }}>{unread > 9 ? '9+' : unread}</Txt>
+          <Txt style={{ fontFamily: fonts.displayBold, fontSize: 12, lineHeight: 15, color: '#fff' }}>{unread > 9 ? '9+' : unread}</Txt>
         </View>
       ) : null}
     </Pressable>

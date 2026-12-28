@@ -1,8 +1,12 @@
 // app/compare/page.tsx — Hub for competitor comparisons.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Scale } from 'lucide-react';
+import glassTowers from '@/public/images/scenes/glass-towers.jpg';
 import { COMPETITORS } from '@/lib/seo-extra';
+import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -16,33 +20,33 @@ export const metadata: Metadata = {
 
 export default function CompareHub() {
   return (
-    <div className="max-w-[900px] mx-auto px-5 py-10">
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <Scale className="w-3.5 h-3.5" /> Comparisons
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          RemoteJobs44 vs Other Job Boards
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          Honest side-by-side comparisons. No marketing fluff — pricing, listings, AI tools, and fit for African remote workers.
-        </p>
-      </div>
+    <>
+      <MarketingHero
+        title="RiveTalent AI vs other job boards"
+        lead="Side-by-side comparisons of plans, career tools and fit for African remote workers. Where we can’t confirm a detail about another board, we point you to its site."
+        image={glassTowers}
+        imageClassName="object-[50%_35%]"
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {COMPETITORS.map(c => (
-          <Link key={c.slug} href={`/compare/${c.slug}`}
-            className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-            <h3 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors mb-2">
-              vs {c.name}
-            </h3>
-            <p className="text-sm text-stone-500 dark:text-stone-400 line-clamp-2 mb-3">{c.oneLiner}</p>
-            <span className="inline-flex items-center gap-1 text-xs text-brand-700 dark:text-brand-400 font-bold">
-              See comparison <ArrowRight className="w-3 h-3" />
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
+      <MarketingSection className="pt-6 sm:pt-10">
+        <ul className="grid sm:grid-cols-2 sm:gap-x-12">
+          {COMPETITORS.map(c => (
+            <li key={c.slug} className="border-t border-line first:border-t-0 sm:first:border-t">
+              <Link href={`/compare/${c.slug}`} className="group block rounded-sm py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:py-7">
+                <h2 className="text-xl font-extrabold tracking-[-0.025em] text-ink transition-colors group-hover:text-primary-ink">
+                  <span className="sr-only">RiveTalent AI </span>vs {c.name}
+                </h2>
+                <p className="mt-1.5 max-w-[52ch] text-pretty text-base leading-relaxed text-ink-3">{c.oneLiner}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </MarketingSection>
+
+      <MarketingCta
+        title="See the difference for yourself"
+        description={`Create a free account to save roles, use the career tools and make ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days.`}
+      />
+    </>
   );
 }

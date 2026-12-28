@@ -2,16 +2,28 @@
 import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Briefcase, BookmarkCheck, FileText, TrendingUp, ArrowRight, Star, Zap } from 'lucide-react';
+import {
+  Bookmark, ChevronRight, ClipboardList, MapPin, UserRound, Zap,
+} from 'lucide-react';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
-import { documentHasSupabaseAuthCookie } from '@/lib/supabase/cookies';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
 import { resolveRole } from '@/lib/auth/redirect';
 import { resolvePlan } from '@/lib/auth/plan';
-import { formatRelativeDate } from '@/lib/utils';
+import { formatRelativeDate, cn } from '@/lib/utils';
+import { statedLocation } from '@/lib/jobs/location-disclosure';
+import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
-import { CompanyMask } from '@/components/jobs/CompanyMask';
+import { CompanyMask, EmployerName } from '@/components/jobs/CompanyMask';
+import { CAREER_TOOLS } from '@/components/layout/nav-config';
+import {
+  AIBadge, Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
+} from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { ApplicationsArt, SavedArt } from '@/components/brand/Illustrations';
+import {
+  CompanyAvatar, MemberPage, MemberPanel, MoreLink, SectionHeader, SessionFallback, StatLink, StatusBadge,
+} from '@/components/member/ui';
 import type { Job, Application } from '@/lib/types';
 
 // Inner component — uses useSearchParams, so must be inside <Suspense>
@@ -212,7 +224,8 @@ function DashboardContent() {
         const list: Application[] = Array.isArray(json.applications) ? json.applications : [];
         const current = useJobsStore.getState();
         const knownIds = new Set(current.applications.map(a => a.id));
-        for (const a of list) {
+        // The server sends newest first; prepend oldest first to keep that order.
+        for (const a of [...list].reverse()) {
           if (!knownIds.has(a.id)) current.addApplication(a);
         }
       } catch {}
@@ -251,7 +264,12 @@ function DashboardContent() {
     if (!subscribed) return;
     const plan = searchParams.get('plan') ?? 'pro';
     const label = plan === 'daily' ? 'Day Pass' : plan === 'pro_annual' ? 'Pro Annual' : 'Pro Monthly';
-    toast(`🎉 Welcome to ${label}! Full access unlocked.`, 'success', 7000);
+    toast(
+      plan === 'daily'
+        ? `Welcome to ${label}! Apply links and contact emails are unlocked.`
+        : `Welcome to ${label}! Full access unlocked.`,
+      'success', 7000,
+    );
 
     const optimisticPlan: 'daily' | 'pro' = plan === 'daily' ? 'daily' : 'pro';
     const { updateUser } = useAuthStore.getState();
@@ -315,227 +333,246 @@ function DashboardContent() {
     sync();
   }, []);
 
-  async function handleLogout() {
-    setUser(null);
-    try {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('sb-') || k.startsWith('supabase') || k.startsWith('rj44')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch {}
-    try { await supabase.auth.signOut(); } catch {}
-    window.location.replace('/');
-  }
-
-  if (loading) {
-    return (
-      <div className="animate-pulse space-y-4">
-        <div className="skeleton h-8 w-48 rounded" />
-        <div className="grid grid-cols-3 gap-4">
-          {[1,2,3].map(i => <div key={i} className="skeleton h-28 rounded-lg" />)}
-        </div>
-        <div className="grid grid-cols-2 gap-6">
-          <div className="skeleton h-64 rounded-lg" />
-          <div className="skeleton h-64 rounded-lg" />
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <DashboardSkeleton />;
 
   // Fallback prompt instead of `return null` so a transient auth state
-  // never presents as a blank "dashboard not loading" page.
-  if (!user) {
-    // Distinguish a real logout from a transient "couldn't re-read the
-    // session" blip: if a Supabase auth cookie is still in the browser, the
-    // user is NOT logged out — getUser just hasn't resolved yet (slow refresh
-    // right after the login redirect). Show a recoverable state with a Reload
-    // action instead of the misleading "session expired" sign-in prompt.
-    const cookiePresent = typeof document !== 'undefined' && documentHasSupabaseAuthCookie();
-    if (cookiePresent) return (
-      <div className="max-w-[500px] mx-auto px-5 py-20 text-center">
-        <div className="inline-block w-8 h-8 border-2 border-brand-500/30 border-t-brand-600 dark:border-t-brand-400 rounded-full animate-spin mb-5" />
-        <p className="text-stone-500 dark:text-stone-400 mb-6">Verifying your session… If this doesn’t clear in a moment, reload — or sign in again.</p>
-        <div className="flex items-center justify-center gap-3 flex-wrap">
-          <button onClick={() => window.location.reload()} className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Reload
-          </button>
-          <Link href="/login?next=/dashboard" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            Sign in again
-          </Link>
-        </div>
-      </div>
-    );
-    return (
-      <div className="max-w-[500px] mx-auto px-5 py-20 text-center">
-        <p className="text-stone-500 dark:text-stone-400 mb-6">Your session expired. Please sign in to view your dashboard.</p>
-        <Link href="/login?next=/dashboard" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white font-bold rounded-lg hover:bg-brand-600 transition-colors">
-          Sign in
-        </Link>
-      </div>
-    );
-  }
+  // never presents as a blank "dashboard not loading" page. SessionFallback
+  // tells a slow session re-read (Supabase auth cookie still present: offer
+  // Reload) apart from a real logout (offer Sign in).
+  if (!user) return <SessionFallback next="/dashboard" noun="dashboard" />;
 
-  const recentApps = applications.slice(0, 3);
+  // Newest first, one row per application, whatever order the store holds
+  // (backfills prepend, and older stores may hold duplicates).
+  const recentApps = [...new Map(applications.map(a => [a.id, a])).values()]
+    .sort((a, b) => (Date.parse(b.appliedAt) || 0) - (Date.parse(a.appliedAt) || 0))
+    .slice(0, 3);
   const planLabel  = user.plan === 'daily' ? 'Day Pass' : user.plan === 'pro' ? 'Pro' : user.plan === 'admin' ? 'Admin' : 'Free';
-  const planColor  = user.plan === 'free'
-    ? 'text-stone-500 bg-stone-100 dark:bg-stone-800'
-    : 'text-brand-700 bg-brand-50 dark:bg-brand-900/30 dark:text-brand-400';
+  const completion = user.profileCompletion ?? 20;
+
+  const planNote =
+    user.plan === 'free'  ? 'Upgrade to apply to any job' :
+    user.plan === 'daily' ? `Apply links and contact emails unlocked for ${DAY_PASS_APPLICATIONS} applications` :
+                            'All features unlocked';
 
   return (
     <>
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-4 mb-8">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">
-            Welcome back, {user.name.split(' ')[0]} 👋
-          </h1>
-          <p className="text-sm text-stone-400 dark:text-stone-500 mt-1 flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${planColor}`}>{planLabel}</span>
-            {user.plan === 'free' ? '· Upgrade to apply to any job' : '· All features unlocked'}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {user.plan === 'free' && (
-            <Link href="/pricing"
-              className="flex items-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 rounded-lg text-sm font-bold hover:bg-amber-100 transition-colors">
-              <Zap className="w-4 h-4" /> Upgrade from ₦500
+      <PageHeader
+        title={`Welcome back, ${user.name.split(' ')[0]}`}
+        description={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Badge tone={user.plan === 'free' ? 'neutral' : 'primary'}>{planLabel}</Badge>
+            <span>{planNote}</span>
+          </span>
+        }
+        // Log out lives in the sidebar footer and the profile header.
+        actions={
+          user.plan === 'free' ? (
+            <Link href="/pricing" className={buttonVariants({ variant: 'primary' })}>
+              <Zap className="h-4 w-4" aria-hidden="true" /> Unlock apply links from {PLAN_PRICE.dayPass}
             </Link>
-          )}
-          <button onClick={handleLogout}
-            className="px-4 py-2 text-sm font-medium border border-stone-200 dark:border-night-700 rounded-lg text-stone-500 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            Log out
-          </button>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        {[
-          { label: 'Saved Jobs',    value: savedJobIds.length,    icon: <BookmarkCheck className="w-5 h-5" />, color: 'amber', href: '/saved' },
-          { label: 'Applications', value: applications.length,    icon: <FileText className="w-5 h-5" />,      color: 'blue',  href: '/applications' },
-          { label: 'Profile',      value: `${user.profileCompletion ?? 20}%`, icon: <TrendingUp className="w-5 h-5" />, color: 'brand', href: '/profile' },
-        ].map(s => (
-          <Link key={s.label} href={s.href}
-            className="card p-4 hover:border-brand-600 dark:hover:border-brand-500 transition-all group">
-            <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 ${
-              s.color === 'amber' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400' :
-              s.color === 'blue'  ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' :
-                                    'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400'
-            }`}>{s.icon}</div>
-            <p className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100">{s.value}</p>
-            <p className="text-xs font-semibold text-stone-400 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors mt-0.5">
-              {s.label} →
+      {/* Stats: live counts from the store, nothing invented. */}
+      <section aria-label="Your activity" className="grid grid-cols-3 gap-3 sm:gap-4">
+        <StatLink href="/saved" label="Saved jobs" shortLabel="Saved" value={savedJobIds.length} hint="View saved jobs" icon={<Bookmark />} />
+        <StatLink href="/applications" label="Applications" shortLabel="Applied" value={new Set(applications.map(a => a.id)).size} hint="Track your progress" icon={<ClipboardList />} />
+        <StatLink href="/profile" label="Profile" value={`${completion}%`} hint={completion < 100 ? 'Finish your profile' : 'Complete'} icon={<UserRound />} />
+      </section>
+
+      <div className="mt-10 space-y-10">
+        <RecommendedJobs />
+
+        {/* Recent applications + saved jobs */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <MemberPanel
+            title="Recent applications"
+            icon={<ClipboardList />}
+            headingId="dash-recent-apps"
+            actions={<MoreLink href="/applications">View all</MoreLink>}
+            bodyClassName="p-0 sm:p-0"
+          >
+            {recentApps.length === 0 ? (
+              <EmptyState
+                compact
+                art={<ApplicationsArt className="h-20" />}
+                title="No applications yet"
+                description="Jobs you apply to are tracked here."
+                actions={
+                  <Link href="/jobs" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
+                    Browse jobs
+                  </Link>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {recentApps.map(app => (
+                  <li key={app.id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                    <CompanyAvatar logo={app.companyLogo} company={app.company} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{app.jobTitle}</p>
+                      <p className="truncate text-[13px] text-ink-3"><EmployerName company={app.company} />, {formatRelativeDate(app.appliedAt)}</p>
+                    </div>
+                    <StatusBadge status={app.status} size="sm" className="shrink-0" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </MemberPanel>
+
+          <MemberPanel
+            title="Saved jobs"
+            icon={<Bookmark />}
+            headingId="dash-saved"
+            actions={<MoreLink href="/saved">View all</MoreLink>}
+            bodyClassName="p-0 sm:p-0"
+          >
+            {savedJobs.length === 0 ? (
+              <EmptyState
+                compact
+                art={<SavedArt className="h-20" />}
+                title="No saved jobs yet"
+                description="Bookmark a role to come back to it later."
+                actions={
+                  <Link href="/jobs" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
+                    Find jobs
+                  </Link>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {savedJobs.map(job => (
+                  <li key={job.id}>
+                    <Link
+                      href={`/jobs/${job.id}`}
+                      className="group flex items-center gap-3 px-5 py-3.5 outline-offset-[-2px] transition-colors hover:bg-surface-2 sm:px-6"
+                    >
+                      <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink group-hover:text-primary-ink">{job.title}</p>
+                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} />{statedLocation(job.location) && `, ${job.location}`}</p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </MemberPanel>
+        </div>
+
+        {/* Career tools: every tool, described by what it does. Only
+            Interview Prep calls an AI model, so only it carries the AI chip. */}
+        <section aria-labelledby="dash-tools">
+          <SectionHeader
+            id="dash-tools"
+            title="Career tools"
+            description="Strengthen every application before you send it."
+            action={
+              completion < 100 ? (
+                <MoreLink href="/profile">Finish your profile ({completion}%)</MoreLink>
+              ) : undefined
+            }
+          />
+          <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            {CAREER_TOOLS.map(({ href, icon: Icon, label, desc, ai }) => (
+              <li key={href} className="min-w-0">
+                {/* Icon beside the text on phones; stacked above it in the grid. */}
+                <Link
+                  href={href}
+                  className={cn(cardVariants({ variant: 'interactive', padding: 'none' }), 'group relative flex h-full items-center gap-3.5 p-4 sm:flex-col sm:items-start sm:gap-4 sm:p-5')}
+                >
+                  <IconBadge tone={ai ? 'ai' : 'primary'}><Icon /></IconBadge>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">
+                      {label}
+                      {ai && <AIBadge size="sm" />}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink-3">{desc}</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none sm:absolute sm:right-4 sm:top-5" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Featured. The employer name comes from /api/jobs, which already
+            masks it for plans that can't see it. */}
+        <section aria-labelledby="dash-featured">
+          <SectionHeader
+            id="dash-featured"
+            title="Featured opportunities"
+            description="Roles our team has highlighted from current listings."
+            action={<MoreLink href="/jobs">Browse jobs</MoreLink>}
+          />
+          {featured.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-line-strong bg-surface px-5 py-4 text-sm text-ink-3">
+              No featured roles right now. New openings are added every day.
             </p>
-          </Link>
-        ))}
-      </div>
-
-      <RecommendedJobs />
-
-      {/* Recent applications + saved jobs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-night-700">
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-stone-400" /> Recent Applications
-            </h2>
-            <Link href="/applications" className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline flex items-center gap-1">
-              View all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          {recentApps.length === 0 ? (
-            <div className="p-8 text-center">
-              <Briefcase className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
-              <p className="text-sm text-stone-400 mb-3">No applications yet</p>
-              <Link href="/jobs" className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline">Browse jobs →</Link>
-            </div>
-          ) : recentApps.map(app => (
-            <div key={app.id} className="flex items-center gap-3 px-5 py-3 border-b border-stone-50 dark:border-night-850 last:border-0 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700 shrink-0">
-                {app.company[0]}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{app.jobTitle}</p>
-                <p className="text-xs text-stone-400">{app.company} · {formatRelativeDate(app.appliedAt)}</p>
-              </div>
-              <span className={`badge ${
-                app.status === 'applied'   ? 'bg-blue-50 text-blue-600' :
-                app.status === 'interview' ? 'bg-amber-50 text-amber-600' :
-                app.status === 'offer'     ? 'bg-orange-50 text-orange-600' :
-                                             'bg-stone-100 text-stone-500'
-              }`}>{app.status}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-night-700">
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <BookmarkCheck className="w-4 h-4 text-amber-500" /> Saved Jobs
-            </h2>
-            <Link href="/saved" className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline flex items-center gap-1">
-              View all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          {savedJobs.length === 0 ? (
-            <div className="p-8 text-center">
-              <BookmarkCheck className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
-              <p className="text-sm text-stone-400 mb-3">No saved jobs yet</p>
-              <Link href="/jobs" className="text-xs text-brand-700 dark:text-brand-400 font-semibold hover:underline">Find jobs →</Link>
-            </div>
-          ) : savedJobs.map(job => (
-            <Link key={job.id} href={`/jobs/${job.id}`}
-              className="flex items-center gap-3 px-5 py-3 border-b border-stone-50 dark:border-night-850 last:border-0 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700">{job.logo}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{job.title}</p>
-                <p className="text-xs text-stone-400"><CompanyMask company={job.company} /> · {job.location}</p>
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 text-stone-300 shrink-0" />
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Featured */}
-      <div className="mt-6">
-        <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
-          <Star className="w-4 h-4 text-amber-500" /> Featured Opportunities
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {featured.map(job => (
-            <Link key={job.id} href={`/jobs/${job.id}`}
-              className="card p-4 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-md bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xs font-black text-brand-700">{job.logo}</div>
-                <p className="text-xs font-bold text-stone-500 truncate">{job.company}</p>
-              </div>
-              <p className="text-sm font-bold text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2">{job.title}</p>
-              <p className="text-xs text-stone-400 mt-1">{job.location}</p>
-            </Link>
-          ))}
-        </div>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {featured.map(job => (
+                <li key={job.id} className="min-w-0">
+                  <Link
+                    href={`/jobs/${job.id}`}
+                    className={cn(cardVariants({ variant: 'interactive', padding: 'none' }), 'group flex h-full flex-col gap-3 p-4 sm:p-5')}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
+                      <p className="min-w-0 truncate text-[13px] font-semibold text-ink-3"><EmployerName company={job.company} /></p>
+                    </div>
+                    <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{job.title}</p>
+                    <p className="mt-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{statedLocation(job.location) ?? 'Location not stated'}</span>
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </>
+  );
+}
+
+/** Mirrors the loaded layout (header, stat tiles, panels) to avoid a jump. */
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading your dashboard">
+      <div className="pb-6">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="mt-3 h-8 w-72 max-w-full" />
+        <Skeleton className="mt-3 h-5 w-56 max-w-full" />
+      </div>
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        {[1, 2, 3].map(i => <Skeleton key={i} className="h-[132px] rounded-lg sm:h-[104px]" />)}
+      </div>
+      <div className="mt-10 space-y-4">
+        <Skeleton className="h-5 w-48" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-[132px] rounded-lg" />)}
+        </div>
+      </div>
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-lg" />
+      </div>
+    </div>
   );
 }
 
 // Outer page wraps everything in Suspense
 export default function DashboardPage() {
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
+    <MemberPage>
       <VerifyEmailBanner />
-      <Suspense fallback={
-        <div className="animate-pulse space-y-4">
-          <div className="skeleton h-8 w-48 rounded" />
-          <div className="grid grid-cols-3 gap-4">
-            {[1,2,3].map(i => <div key={i} className="skeleton h-28 rounded-lg" />)}
-          </div>
-        </div>
-      }>
+      <Suspense fallback={<DashboardSkeleton />}>
         <DashboardContent />
       </Suspense>
-    </div>
+    </MemberPage>
   );
 }

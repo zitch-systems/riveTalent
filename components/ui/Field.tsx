@@ -3,12 +3,15 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type SelectHTMLAttributes, type LabelHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
+// Borders use line-control (3:1 against the field fill in both themes, WCAG
+// 1.4.11). Hover deepens to ink-4, focus turns primary with a clear 3px ring, and
+// a disabled control falls back to the lighter line-strong.
 export const controlClass = [
-  'w-full rounded-md border border-line-strong bg-surface text-[15px] text-ink shadow-xs',
-  'placeholder:text-ink-5 transition-[border-color,box-shadow] duration-150',
-  'hover:border-ink-5 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15',
-  'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-4',
-  'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15',
+  'w-full rounded-md border border-line-control bg-surface text-[15px] text-ink shadow-xs',
+  'placeholder:text-ink-4 transition-[border-color,box-shadow] duration-150',
+  'hover:border-ink-4 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/35',
+  'disabled:cursor-not-allowed disabled:border-line-strong disabled:bg-surface-2 disabled:text-ink-4',
+  'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/30',
   'dark:bg-surface-2',
 ].join(' ');
 

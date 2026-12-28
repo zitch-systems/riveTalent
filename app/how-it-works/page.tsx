@@ -1,7 +1,13 @@
 // app/how-it-works/page.tsx — Explains the platform end-to-end.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Search, Filter, Send, FileText, Brain, CreditCard, ArrowRight } from 'lucide-react';
+import officeWalk from '@/public/images/scenes/office-walk.jpg';
+import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
+import { AIBadge } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { MarketingCta } from '@/components/marketing/MarketingCta';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -13,60 +19,65 @@ export const metadata: Metadata = {
   alternates: { canonical: `${BASE}/how-it-works` },
 };
 
+// `ai` marks the two steps that call an AI model (CV review and interview
+// prep); nothing else on this page is labelled AI.
 const STEPS = [
-  { n: 1, icon: Search,     title: 'Browse for free', body: 'Search 70,000+ remote jobs from 8+ aggregators and direct ATS feeds, refreshed every 6 hours. No signup required to browse.' },
-  { n: 2, icon: Filter,     title: 'Filter aggressively', body: 'Filter by category, role, country, timezone, salary, and posting date. Save searches and bookmark roles to revisit.' },
-  { n: 3, icon: CreditCard, title: 'Unlock apply links', body: 'A ₦500 Day Pass gives 24 hours of full access with 10 applications. Or go Pro for unlimited applications + AI tools.' },
-  { n: 4, icon: Brain,      title: 'AI CV review', body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords, and rewrite tips. Tailor your CV before applying.' },
-  { n: 5, icon: FileText,   title: 'AI interview prep', body: 'Type a role + level, get behavioural and technical questions with answer skeletons. Practice before the call.' },
-  { n: 6, icon: Send,       title: 'Track applications', body: 'Every apply is saved to your tracker. Status updates as you progress through interviews. Never lose track of where you stand.' },
+  { n: 1, title: 'Browse for free', body: 'Search remote jobs from public job feeds and direct company ATS boards, refreshed automatically several times a day. No signup required to browse.' },
+  { n: 2, title: 'Filter aggressively', body: 'Filter by category, level, country, region, timezone, salary and posting date. Save roles to revisit, or turn a search into a job alert on Pro.' },
+  { n: 3, title: 'Unlock apply links', body: `A free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, a ${PLAN_PRICE.dayPass} Day Pass gives 24 hours of apply links with up to ${DAY_PASS_APPLICATIONS} applications, or go Pro for unlimited applications, company names and job alerts.` },
+  { n: 4, title: 'AI CV review', ai: true, body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords and rewrite tips. Free accounts get 1 review a day; Day Pass and Pro get 20.' },
+  { n: 5, title: 'AI interview prep', ai: true, body: 'Type a role and level, get behavioural, technical and remote-specific questions with answer outlines. Free accounts get 1 prep a day; Day Pass and Pro get 20.' },
+  { n: 6, title: 'Track applications', body: 'Every application you make here is saved to your tracker, grouped into active, offers and closed, so you can see where each one stands.' },
 ];
 
 export default function HowItWorks() {
   return (
-    <div className="max-w-[900px] mx-auto px-5 py-10">
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          How it works
-        </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          From browsing to landing a remote job
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          RemoteJobs44 takes you from &ldquo;where do I even start&rdquo; to &ldquo;I got the offer&rdquo; — with honest pricing built for African talent and AI tools that make a real difference.
-        </p>
-      </div>
+    <>
+      <MarketingHero
+        title="From browsing to landing a remote job"
+        lead="Browsing is free, prices are in Naira, and the career tools come with every account."
+        image={officeWalk}
+        imageClassName="object-[26%_center] lg:object-[50%_45%]"
+        actions={
+          <>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/pricing" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>See pricing</Link>
+          </>
+        }
+      />
 
-      <div className="space-y-4">
-        {STEPS.map(({ n, icon: Icon, title, body }) => (
-          <div key={n} className="card p-5 flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0 font-display font-extrabold text-xl">
-              {n}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-1 flex items-center gap-2">
-                <Icon className="w-4 h-4 text-brand-600" /> {title}
-              </h2>
-              <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">{body}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="card p-6 mt-8 bg-brand-50/40 dark:bg-brand-900/10 border-brand-200 dark:border-brand-800 text-center">
-        <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 mb-2">Ready to start?</h2>
-        <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
-          Browse free, then unlock with a ₦500 Day Pass when you find roles worth applying to.
-        </p>
-        <div className="flex gap-3 justify-center flex-wrap">
-          <Link href="/jobs" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Browse jobs <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="/pricing" className="inline-flex items-center gap-2 px-6 py-3 border border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            See pricing
-          </Link>
+      <MarketingSection aria-labelledby="steps-title" className="pt-12 sm:pt-20">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+          <h2 id="steps-title" className="max-w-[14ch] text-balance text-display-2 font-extrabold text-ink lg:sticky lg:top-28 lg:self-start">
+            Six steps, first search to follow-up
+          </h2>
+          <ol className="mt-4 divide-y divide-line sm:mt-8 lg:-mt-8">
+            {STEPS.map(({ n, title, body, ai }) => (
+              <li key={n} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-6 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-6 sm:py-8">
+                <span aria-hidden="true" className="tabular text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em] text-primary sm:text-[50px] sm:leading-[0.85] dark:text-primary-ink">{n}</span>
+                <div>
+                  <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-lg font-bold leading-snug tracking-[-0.015em] text-ink">
+                    <span><span className="sr-only">Step {n}: </span>{title}</span>
+                    {ai && <AIBadge size="sm" />}
+                  </h3>
+                  <p className="mt-2 max-w-[58ch] text-base leading-relaxed text-ink-3">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-      </div>
-    </div>
+      </MarketingSection>
+
+      <MarketingCta
+        title="Ready to start?"
+        description={`Browse free, then unlock with a ${PLAN_PRICE.dayPass} Day Pass when you find roles worth applying to.`}
+        actions={
+          <>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/pricing" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>See pricing</Link>
+          </>
+        }
+      />
+    </>
   );
 }

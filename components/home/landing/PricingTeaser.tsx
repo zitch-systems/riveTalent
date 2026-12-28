@@ -1,98 +1,65 @@
 import Link from 'next/link';
-import { Check, ArrowRight } from 'lucide-react';
 import { PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
-import { Container, SectionHeading, Badge } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 
 // Landing pricing teaser. Prices and limits come from lib/plan-display.ts
-// (billing config + free-trial rules) and features match the server's plan
-// checks (lib/auth/requester-plan.ts), so the page can't drift from billing.
-// CTAs route to /register; plan selection and checkout live on /pricing.
-
-// Feature lists mirror app/pricing/page.tsx (the plan-selection page).
+// (billing config + free-trial rules), so the page can't drift from billing.
+// The full feature lists and checkout live on /pricing.
 const TIERS = [
   {
-    name: 'Free',
-    price: '₦0',
-    per: 'forever',
-    tag: 'Browse everything, apply free in your first week.',
-    features: ['Browse the full remote jobs directory', `${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, 'Search, filters and saved jobs', 'Career tools'],
-    cta: 'Create free account',
-    href: '/register',
+    name: 'Free', price: '₦0', per: 'to browse',
+    body: `Read every listing, save jobs, and send ${FREE_TRIAL_APPLICATIONS}\u00a0free applications in your first ${FREE_TRIAL_DAYS} days.`,
+    cta: 'Create free account', href: '/register',
   },
   {
-    name: 'Day Pass',
-    price: PLAN_PRICE.dayPass,
-    per: '24 hours',
-    tag: 'One focused day of applying.',
-    features: [`Up to ${DAY_PASS_APPLICATIONS} job applications`, 'All apply links and contact emails', 'CV upload and auto-apply', 'No subscription, no auto-renew'],
-    cta: 'Get a Day Pass',
-    href: '/pricing',
+    name: 'Day Pass', price: PLAN_PRICE.dayPass, per: 'for 24 hours',
+    body: `One focused day: up to ${DAY_PASS_APPLICATIONS} applications, with every apply link and contact email.`,
+    cta: 'Get a Day Pass', href: '/pricing',
   },
   {
-    name: 'Pro',
-    price: PLAN_PRICE.pro,
-    per: 'month',
-    tag: 'Everything you need, month after month.',
-    features: ['Unlimited applications', 'See every employer’s name', 'All apply links and contact emails', 'Job alerts and priority support'],
-    cta: 'Go Pro',
-    href: '/pricing',
-    popular: true,
+    name: 'Pro', price: PLAN_PRICE.pro, per: 'for a month',
+    body: 'Unlimited applications, every employer’s name, job alerts and priority support.',
+    cta: 'Go Pro', href: '/pricing', best: true,
   },
 ];
 
 export function PricingTeaser() {
   return (
-    <section id="pricing" className="scroll-mt-24 bg-surface py-20 sm:py-28 dark:bg-night-900">
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 py-14 sm:py-24">
       <Container>
-        <SectionHeading
-          align="center"
-          eyebrow="Simple pricing"
-          title="Search free. Pay only when you’re ready to apply."
-          description={`Browsing is free forever and every new account gets ${FREE_TRIAL_APPLICATIONS} free applications. Pro is also available yearly for ${PLAN_PRICE.proAnnual}.`}
-        />
-
-        <div className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-stretch">
-          {TIERS.map(t => (
-            <div
-              key={t.name}
-              className={cn(
-                'relative flex flex-col rounded-xl border p-7',
-                t.popular
-                  ? 'border-transparent bg-navy text-white shadow-float ring-1 ring-navy dark:bg-night-800 dark:ring-primary/50'
-                  : 'border-line bg-canvas dark:bg-night-850',
-              )}
-            >
-              {t.popular && <Badge tone="primary" className="absolute -top-3 left-7 bg-primary text-white">Most popular</Badge>}
-              <div className={cn('text-base font-bold', t.popular ? 'text-white' : 'text-ink')}>{t.name}</div>
-              <p className={cn('mt-1 text-sm', t.popular ? 'text-white/70' : 'text-ink-3')}>{t.tag}</p>
-              <div className="mt-6 flex items-baseline gap-1.5">
-                <span className={cn('text-[40px] font-extrabold leading-none tracking-[-0.03em]', t.popular ? 'text-white' : 'text-ink')}>{t.price}</span>
-                <span className={cn('text-sm', t.popular ? 'text-white/60' : 'text-ink-4')}>/ {t.per}</span>
-              </div>
-              <ul className="mb-8 mt-7 space-y-3 text-[15px]">
-                {t.features.map(f => (
-                  <li key={f} className={cn('flex items-start gap-2.5', t.popular ? 'text-white/85' : 'text-ink-2')}>
-                    <Check className={cn('mt-0.5 h-4 w-4 shrink-0', t.popular ? 'text-accent-light' : 'text-primary')} aria-hidden="true" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={t.href}
-                className={cn('mt-auto', buttonVariants({ variant: t.popular ? 'primary' : 'secondary', size: 'lg', block: true }))}
-              >
-                {t.cta}
-              </Link>
-            </div>
-          ))}
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-3 lg:items-end">
+          <h2 id="pricing-title" className="max-w-[17ch] text-display-2 font-extrabold text-ink lg:col-span-2">Search free. Pay when you’re ready to apply.</h2>
+          <p className="max-w-[38ch] text-pretty text-base leading-relaxed text-ink-3 sm:text-md lg:pl-8">
+            Every plan is one payment with no auto-renew. Pro is also {PLAN_PRICE.proAnnual} for a year.
+          </p>
         </div>
 
-        <p className="mt-10 text-center">
-          <Link href="/pricing" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary-ink hover:underline">
-            Compare all plans <ArrowRight className="h-4 w-4" />
-          </Link>
+        <ul className="mt-7 overflow-hidden rounded-xl border border-line bg-surface shadow-card sm:mt-12 lg:grid lg:grid-cols-3">
+          {TIERS.map(({ name, price, per, body, cta, href, best }, i) => (
+            <li
+              key={name}
+              className={cn(
+                'flex flex-col p-5 sm:p-8',
+                best ? 'bg-navy text-white dark:bg-primary/25' : i > 0 && 'border-t border-line lg:border-l lg:border-t-0',
+              )}
+            >
+              <div className="flex items-baseline justify-between gap-4 lg:block">
+                <h3 className="text-lg font-bold tracking-[-0.015em]">{name}</h3>
+                <p className="lg:mt-5">
+                  <b className="text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">{price}</b>{' '}
+                  <span className={cn('text-sm', best ? 'text-white/75' : 'text-ink-3')}>{per}</span>
+                </p>
+              </div>
+              <p className={cn('mt-2 text-[15px] leading-relaxed lg:mb-8 lg:mt-4', best ? 'text-white/80' : 'text-ink-3')}>{body}</p>
+              <Link href={href} className={cn('mt-4 lg:mt-auto', buttonVariants({ variant: best ? 'primary' : 'secondary', block: true }))}>{cta}</Link>
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-5 text-center sm:mt-8">
+          <Link href="/pricing" className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-primary-ink underline-offset-4 hover:underline">Compare all plans</Link>
         </p>
       </Container>
     </section>

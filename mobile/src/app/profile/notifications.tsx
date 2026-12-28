@@ -34,7 +34,7 @@ function ToggleRow({
             {desc}
           </Txt>
         </View>
-        <Switch value={value} onValueChange={onValueChange} trackColor={{ true: colors.brand, false: colors.border2 }} thumbColor="#fff" />
+        <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} trackColor={{ true: colors.primary, false: colors.border2 }} thumbColor="#fff" />
       </View>
       {!last ? <Divider style={{ marginLeft: spacing[4] }} /> : null}
     </>
@@ -50,7 +50,7 @@ export default function Notifications() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.screenX, paddingTop: spacing[2] }}>
-        <IconButton onPress={() => router.back()}>
+        <IconButton accessibilityLabel="Go back" onPress={() => router.back()}>
           <ArrowLeft size={18} color={colors.fg1} />
         </IconButton>
         <Txt variant="h2">Notifications</Txt>

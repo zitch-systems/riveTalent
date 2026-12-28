@@ -1,10 +1,18 @@
 // Spot illustrations for empty, error and feature states. One geometric
-// language built from the Match Link rings: surface cards, 2px hairlines, brand
-// blue accents and a single cyan AI spark. They use theme tokens, so they
-// adapt to dark mode on their own. 160x120 artboard, decorative (aria-hidden).
+// language built from the Match Link rings: surface cards, 2px hairlines and
+// brand blue accents. They use theme tokens, so they adapt to dark mode on
+// their own. 160x120 artboard, decorative (aria-hidden).
+//
+// Several can also draw a single cyan spark. Cyan marks AI (design system,
+// sections 1 and 12), so the spark is off by default and only a page whose
+// feature calls an AI model passes spark.
 import { cn } from '@/lib/utils';
 
 type ArtProps = { className?: string };
+type SparkArtProps = ArtProps & {
+  /** Draw the cyan AI spark. Only for features that call an AI model (Interview Prep, CV review, AI Discovery). */
+  spark?: boolean;
+};
 
 function Art({ className, children }: ArtProps & { children: React.ReactNode }) {
   return (
@@ -37,7 +45,7 @@ function MiniRings({ x, y, r = 6 }: { x: number; y: number; r?: number }) {
 }
 
 /** No search results. */
-export function SearchArt({ className }: ArtProps) {
+export function SearchArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <rect x="24" y="30" width="80" height="24" rx="7" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
@@ -51,7 +59,7 @@ export function SearchArt({ className }: ArtProps) {
       <path d="M118 84 133 99" className="stroke-ink" strokeWidth="7" strokeLinecap="round" />
       <circle cx="106" cy="71" r="19" className="fill-surface stroke-ink" strokeWidth="4.5" />
       <MiniRings x={106} y={71} r={6.5} />
-      <Spark x={136} y={34} />
+      {spark && <Spark x={136} y={34} />}
     </Art>
   );
 }
@@ -69,7 +77,7 @@ export function UnlinkedArt({ className }: ArtProps) {
 }
 
 /** Saved jobs. */
-export function SavedArt({ className }: ArtProps) {
+export function SavedArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <rect x="50" y="22" width="66" height="80" rx="11" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
@@ -78,13 +86,13 @@ export function SavedArt({ className }: ArtProps) {
       <rect x="60" y="60" width="44" height="5" rx="2.5" className="fill-line-strong" />
       <rect x="60" y="71" width="32" height="5" rx="2.5" className="fill-line" />
       <rect x="60" y="82" width="38" height="5" rx="2.5" className="fill-line" />
-      <Spark x={126} y={30} />
+      {spark && <Spark x={126} y={30} />}
     </Art>
   );
 }
 
 /** Applications tracker. */
-export function ApplicationsArt({ className }: ArtProps) {
+export function ApplicationsArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <rect x="26" y="34" width="34" height="60" rx="8" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
@@ -96,13 +104,13 @@ export function ApplicationsArt({ className }: ArtProps) {
       <rect x="69" y="50" width="22" height="12" rx="3" className="fill-surface-3" />
       <rect x="106" y="48" width="22" height="12" rx="3" className="fill-success" />
       <path d="M112 54l3 3 6-6" className="stroke-white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <Spark x={130} y={26} />
+      {spark && <Spark x={130} y={26} />}
     </Art>
   );
 }
 
 /** CV and cover-letter tools. */
-export function DocumentArt({ className }: ArtProps) {
+export function DocumentArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <path d="M50 20h44l18 18v62a6 6 0 0 1-6 6H50a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6Z" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
@@ -113,14 +121,18 @@ export function DocumentArt({ className }: ArtProps) {
       <rect x="54" y="64" width="46" height="4" rx="2" className="fill-line-strong" />
       <rect x="54" y="74" width="40" height="4" rx="2" className="fill-line" />
       <rect x="54" y="84" width="44" height="4" rx="2" className="fill-line" />
-      <circle cx="114" cy="88" r="15" className="fill-navy dark:fill-surface-3" />
-      <Spark x={114} y={88} s={0.95} />
+      {spark && (
+        <>
+          <circle cx="114" cy="88" r="15" className="fill-navy dark:fill-surface-3" />
+          <Spark x={114} y={88} s={0.95} />
+        </>
+      )}
     </Art>
   );
 }
 
 /** Interview practice. */
-export function InterviewArt({ className }: ArtProps) {
+export function InterviewArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <path d="M30 34a10 10 0 0 1 10-10h50a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H50l-12 9v-9h0a10 10 0 0 1-8-10Z" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
@@ -129,20 +141,20 @@ export function InterviewArt({ className }: ArtProps) {
       <path d="M130 70a10 10 0 0 0-10-10H72a10 10 0 0 0-10 10v18a10 10 0 0 0 10 10h38l12 8v-8a10 10 0 0 0 8-10Z" className="fill-primary" />
       <rect x="74" y="72" width="38" height="4" rx="2" className="fill-white/90" />
       <rect x="74" y="82" width="24" height="4" rx="2" className="fill-white/60" />
-      <Spark x={132} y={34} />
+      {spark && <Spark x={132} y={34} />}
     </Art>
   );
 }
 
 /** Job alerts and notifications. */
-export function AlertsArt({ className }: ArtProps) {
+export function AlertsArt({ className, spark = false }: SparkArtProps) {
   return (
     <Art className={className}>
       <path d="M80 26c-14 0-24 10-24 24v16l-8 12h64l-8-12V50c0-14-10-24-24-24Z" className="fill-surface stroke-ink" strokeWidth="3" strokeLinejoin="round" />
       <path d="M72 84a8 8 0 0 0 16 0" className="stroke-ink" strokeWidth="3" strokeLinecap="round" />
       <circle cx="100" cy="34" r="9" className="fill-primary" />
       <MiniRings x={80} y={56} r={6} />
-      <Spark x={124} y={56} s={0.9} />
+      {spark && <Spark x={124} y={56} s={0.9} />}
     </Art>
   );
 }

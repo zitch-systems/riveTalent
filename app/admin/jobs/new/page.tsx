@@ -2,15 +2,19 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Plus, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, Star } from 'lucide-react';
 import { jobsApi } from '@/lib/api';
 import { useUIStore } from '@/lib/store';
 import { CATEGORY_META } from '@/lib/utils';
 import type { JobCategory, JobType, JobLevel } from '@/lib/types';
+import { Container, PageHeader } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { Field as FormField, Input, Select, Textarea } from '@/components/ui/Field';
+import { SectionCard, checkboxClass } from '../../_components/admin-ui';
 
 const CATEGORIES = Object.entries(CATEGORY_META)
   .filter(([k]) => k !== 'all')
-  .map(([value, m]) => ({ value, label: `${m.icon} ${m.label}` }));
+  .map(([value, m]) => ({ value, label: m.label }));
 
 const TYPES: { value: JobType; label: string }[] = [
   { value:'full-time',  label:'Full-time' },
@@ -32,14 +36,21 @@ const LEVELS: { value: JobLevel; label: string }[] = [
 // unmounted and remounted the entire subtree (including the <input>) on each
 // character, blurring the focused field after every letter. Hoisting keeps the
 // component type stable across renders so inputs retain focus.
-function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+function Field({ id, label, children, hint, required }: { id: string; label: string; children: React.ReactNode; hint?: string; required?: boolean }) {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">{label}</label>
+    <FormField
+      id={id}
+      hint={hint}
+      label={<>{label}{required && <span className="ml-0.5 text-danger-ink" aria-hidden="true">*</span>}</>}
+    >
       {children}
-      {hint && <p className="text-xs text-stone-500 mt-1">{hint}</p>}
-    </div>
+    </FormField>
   );
+}
+
+// Numbered step marker for each form section (SectionCard wraps it in an IconBadge).
+function Step({ n }: { n: number }) {
+  return <span className="text-xs font-bold tabular">{n}</span>;
 }
 
 export default function NewJobPage() {
@@ -83,7 +94,7 @@ export default function NewJobPage() {
         skills: form.skills ? form.skills.split(',').map(s => s.trim()).filter(Boolean) : [],
         benefits: form.benefits ? form.benefits.split('\n').filter(Boolean) : [],
       });
-      toast('Job posted successfully! ✅', 'success');
+      toast('Job posted successfully', 'success');
       router.push('/admin/jobs');
     } catch (err: any) {
       toast(err.message, 'error');
@@ -93,151 +104,132 @@ export default function NewJobPage() {
   }
 
   return (
-    <div className="max-w-[800px] mx-auto px-5 py-8">
-      <div className="flex items-center gap-3 mb-7">
-        <Link href="/admin/jobs" className="p-2 rounded-lg border border-stone-200 dark:border-night-700 hover:bg-stone-50 dark:hover:bg-night-950 transition-colors">
-          <ArrowLeft className="w-4 h-4 text-stone-500" />
+    <Container size="wide" className="py-6 sm:py-8">
+      <div className="max-w-4xl">
+        <Link href="/admin/jobs"
+          className="mb-4 inline-flex h-11 items-center gap-2 rounded-md text-[13px] font-medium text-ink-3 transition-colors hover:text-ink md:h-8">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to jobs
         </Link>
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Post New Job</h1>
-          <p className="text-sm text-stone-400 mt-0.5">Fill in the details below to publish a job listing</p>
-        </div>
-      </div>
+        <PageHeader title="Post new job" description="Fill in the details below to publish a job listing." />
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic info */}
-        <div className="card p-6">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-5 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xs font-black">1</span>
-            Basic Information
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Job Title *">
-              <input value={form.title} onChange={e => set('title', e.target.value)}
-                className="input" placeholder="e.g. Senior Frontend Engineer" required />
-            </Field>
-            <Field label="Company Name *">
-              <input value={form.company} onChange={e => set('company', e.target.value)}
-                className="input" placeholder="e.g. Stripe" required />
-            </Field>
-            <Field label="Company Logo" hint="Leave blank to use first letter of company name">
-              <input value={form.logo} onChange={e => set('logo', e.target.value)}
-                className="input" placeholder="Letter or emoji e.g. S or 🚀" />
-            </Field>
-            <Field label="Category *">
-              <select value={form.category} onChange={e => set('category', e.target.value)} className="input">
-                {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </Field>
-            <Field label="Job Type">
-              <select value={form.type} onChange={e => set('type', e.target.value)} className="input">
-                {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
-            </Field>
-            <Field label="Level">
-              <select value={form.level} onChange={e => set('level', e.target.value)} className="input">
-                {LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-              </select>
-            </Field>
-          </div>
-        </div>
-
-        {/* Location + Salary */}
-        <div className="card p-6">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-5 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xs font-black">2</span>
-            Location & Compensation
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Field label="Location">
-              <input value={form.location} onChange={e => set('location', e.target.value)} className="input" placeholder="Worldwide" />
-            </Field>
-            <Field label="Timezone">
-              <input value={form.timezone} onChange={e => set('timezone', e.target.value)} className="input" placeholder="Any" />
-            </Field>
-            <Field label="Currency">
-              <select value={form.currency} onChange={e => set('currency', e.target.value)} className="input">
-                {['USD','EUR','GBP','NGN','CAD','AUD'].map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label="Min Salary / year">
-              <input type="number" value={form.salaryMin} onChange={e => set('salaryMin', e.target.value)}
-                className="input" placeholder="60000" />
-            </Field>
-            <Field label="Max Salary / year">
-              <input type="number" value={form.salaryMax} onChange={e => set('salaryMax', e.target.value)}
-                className="input" placeholder="120000" />
-            </Field>
-            <div className="flex items-end">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.featured} onChange={e => set('featured', e.target.checked)}
-                  className="w-4 h-4 rounded border-stone-300 text-brand-700 focus:ring-brand-600" />
-                <span className="text-sm font-semibold text-stone-700 dark:text-stone-300">⭐ Featured job</span>
-              </label>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Basic info */}
+          <SectionCard title="Basic information" icon={<Step n={1} />} iconTone="primary">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field id="job-title" label="Job title" required>
+                <Input id="job-title" value={form.title} onChange={e => set('title', e.target.value)}
+                  placeholder="e.g. Senior Frontend Engineer" required />
+              </Field>
+              <Field id="job-company" label="Company name" required>
+                <Input id="job-company" value={form.company} onChange={e => set('company', e.target.value)}
+                  placeholder="e.g. Stripe" required />
+              </Field>
+              <Field id="job-logo" label="Company logo" hint="Leave blank to use first letter of company name">
+                <Input id="job-logo" value={form.logo} onChange={e => set('logo', e.target.value)}
+                  placeholder="Letter, e.g. S" aria-describedby="job-logo-hint" />
+              </Field>
+              <Field id="job-category" label="Category" required>
+                <Select id="job-category" value={form.category} onChange={e => set('category', e.target.value)}>
+                  {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </Select>
+              </Field>
+              <Field id="job-type" label="Job type">
+                <Select id="job-type" value={form.type} onChange={e => set('type', e.target.value)}>
+                  {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </Select>
+              </Field>
+              <Field id="job-level" label="Level">
+                <Select id="job-level" value={form.level} onChange={e => set('level', e.target.value)}>
+                  {LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                </Select>
+              </Field>
             </div>
-          </div>
-        </div>
+          </SectionCard>
 
-        {/* Content */}
-        <div className="card p-6">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-5 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xs font-black">3</span>
-            Job Content
-          </h2>
-          <div className="space-y-4">
-            <Field label="Job Description *" hint="Markdown supported">
-              <textarea value={form.description} onChange={e => set('description', e.target.value)}
-                className="input min-h-[160px] resize-y font-mono text-xs" required
-                placeholder="Describe the role, team, and what success looks like..." />
-            </Field>
-            <Field label="Requirements" hint="One per line">
-              <textarea value={form.requirements} onChange={e => set('requirements', e.target.value)}
-                className="input min-h-[100px] resize-y"
-                placeholder={"5+ years React experience\nStrong TypeScript skills\nRemote-first mindset"} />
-            </Field>
-            <Field label="Skills" hint="Comma-separated">
-              <input value={form.skills} onChange={e => set('skills', e.target.value)}
-                className="input" placeholder="React, TypeScript, GraphQL, Node.js" />
-            </Field>
-            <Field label="Benefits" hint="One per line">
-              <textarea value={form.benefits} onChange={e => set('benefits', e.target.value)}
-                className="input min-h-[80px] resize-y"
-                placeholder={"Competitive salary\nRemote stipend $1,000/yr\nHealth insurance"} />
-            </Field>
-          </div>
-        </div>
+          {/* Location + Salary */}
+          <SectionCard title="Location and compensation" icon={<Step n={2} />} iconTone="primary">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field id="job-location" label="Location">
+                <Input id="job-location" value={form.location} onChange={e => set('location', e.target.value)} placeholder="Worldwide" />
+              </Field>
+              <Field id="job-timezone" label="Timezone">
+                <Input id="job-timezone" value={form.timezone} onChange={e => set('timezone', e.target.value)} placeholder="Any" />
+              </Field>
+              <Field id="job-currency" label="Currency">
+                <Select id="job-currency" value={form.currency} onChange={e => set('currency', e.target.value)}>
+                  {['USD','EUR','GBP','NGN','CAD','AUD'].map(c => <option key={c} value={c}>{c}</option>)}
+                </Select>
+              </Field>
+              <Field id="job-salary-min" label="Min salary / year">
+                <Input id="job-salary-min" type="number" value={form.salaryMin} onChange={e => set('salaryMin', e.target.value)}
+                  placeholder="60000" className="tabular" />
+              </Field>
+              <Field id="job-salary-max" label="Max salary / year">
+                <Input id="job-salary-max" type="number" value={form.salaryMax} onChange={e => set('salaryMax', e.target.value)}
+                  placeholder="120000" className="tabular" />
+              </Field>
+              <div className="flex items-end">
+                <label className="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border border-line-strong px-3.5 transition-colors hover:bg-surface-2">
+                  <input type="checkbox" checked={form.featured} onChange={e => set('featured', e.target.checked)}
+                    className={checkboxClass} />
+                  <Star className="h-4 w-4 text-warning" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-ink-2">Featured job</span>
+                </label>
+              </div>
+            </div>
+          </SectionCard>
 
-        {/* Apply links */}
-        <div className="card p-6">
-          <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100 mb-5 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xs font-black">4</span>
-            Apply Details <span className="text-xs font-normal text-stone-400">(visible to Pro subscribers only)</span>
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Apply URL">
-              <input type="url" value={form.applyUrl} onChange={e => set('applyUrl', e.target.value)}
-                className="input" placeholder="https://company.com/jobs/apply" />
-            </Field>
-            <Field label="Apply Email">
-              <input type="email" value={form.applyEmail} onChange={e => set('applyEmail', e.target.value)}
-                className="input" placeholder="careers@company.com" />
-            </Field>
-          </div>
-        </div>
+          {/* Content */}
+          <SectionCard title="Job content" icon={<Step n={3} />} iconTone="primary">
+            <div className="space-y-4">
+              <Field id="job-description" label="Job description" hint="Markdown supported" required>
+                <Textarea id="job-description" value={form.description} onChange={e => set('description', e.target.value)}
+                  className="min-h-[180px] resize-y font-mono text-[13px]" required aria-describedby="job-description-hint"
+                  placeholder="Describe the role, team, and what success looks like..." />
+              </Field>
+              <Field id="job-requirements" label="Requirements" hint="One per line">
+                <Textarea id="job-requirements" value={form.requirements} onChange={e => set('requirements', e.target.value)}
+                  className="min-h-[110px] resize-y" aria-describedby="job-requirements-hint"
+                  placeholder={"5+ years React experience\nStrong TypeScript skills\nRemote-first mindset"} />
+              </Field>
+              <Field id="job-skills" label="Skills" hint="Comma-separated">
+                <Input id="job-skills" value={form.skills} onChange={e => set('skills', e.target.value)}
+                  placeholder="React, TypeScript, GraphQL, Node.js" aria-describedby="job-skills-hint" />
+              </Field>
+              <Field id="job-benefits" label="Benefits" hint="One per line">
+                <Textarea id="job-benefits" value={form.benefits} onChange={e => set('benefits', e.target.value)}
+                  className="min-h-[96px] resize-y" aria-describedby="job-benefits-hint"
+                  placeholder={"Competitive salary\nRemote stipend $1,000/yr\nHealth insurance"} />
+              </Field>
+            </div>
+          </SectionCard>
 
-        {/* Submit */}
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={saving}
-            className="flex items-center gap-2 px-8 py-3 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-800 disabled:opacity-60 transition-colors shadow-md-brand">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Publishing…' : 'Publish Job'}
-          </button>
-          <Link href="/admin/jobs"
-            className="px-6 py-3 border border-stone-200 dark:border-night-700 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-night-950 transition-colors">
-            Cancel
-          </Link>
-        </div>
-      </form>
-    </div>
+          {/* Apply links */}
+          <SectionCard title="Apply details" description="Shown to Day Pass and Pro members only." icon={<Step n={4} />} iconTone="primary">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field id="job-apply-url" label="Apply URL">
+                <Input id="job-apply-url" type="url" value={form.applyUrl} onChange={e => set('applyUrl', e.target.value)}
+                  placeholder="https://company.com/jobs/apply" />
+              </Field>
+              <Field id="job-apply-email" label="Apply email">
+                <Input id="job-apply-email" type="email" value={form.applyEmail} onChange={e => set('applyEmail', e.target.value)}
+                  placeholder="careers@company.com" />
+              </Field>
+            </div>
+          </SectionCard>
+
+          {/* Submit */}
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
+            <Link href="/admin/jobs" className={buttonVariants({ variant: 'secondary', className: 'w-full sm:w-auto' })}>
+              Cancel
+            </Link>
+            <Button type="submit" disabled={saving} loading={saving} className="w-full sm:w-auto">
+              {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
+              {saving ? 'Publishing…' : 'Publish job'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </Container>
   );
 }

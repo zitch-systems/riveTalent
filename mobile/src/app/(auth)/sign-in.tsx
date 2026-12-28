@@ -1,13 +1,15 @@
 // src/app/(auth)/sign-in.tsx — Auth front door (handoff §1).
 // Segmented Sign in / Create account, email+password (real Supabase auth when
 // configured, demo otherwise), social placeholders, footer toggle + trust line.
+// A navy hero with the Match Link lockup, then a surface card with the form.
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react-native';
 import { Button, Divider, Field, Txt } from '@/components/ui';
+import { BrandLockup } from '@/components/BrandMark';
 import { Dialog, type DialogData } from '@/components/Dialog';
 import { useAuth } from '@/lib/auth';
 import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
@@ -15,30 +17,25 @@ import { signInWithProvider } from '@/lib/oauth';
 import { getOAuthAvailability, type OAuthAvailability } from '@/lib/oauth-availability';
 import { useLightStatusBarOnFocus } from '@/lib/status-bar';
 import { SEED_USER } from '@/lib/seed';
-import { fonts, palette, radii, shadows, spacing, useTheme } from '@/theme';
+import { darkColors, fonts, palette, radii, shadows, spacing, useTheme } from '@/theme';
 
 type Mode = 'signin' | 'signup';
-
-// §5.1 hero logo tile: blue rounded square + white squiggle mark + orange dot
-// (mirrors the web header mark).
-function HeroLogo() {
-  return (
-    <View style={[{ width: 52, height: 52, borderRadius: 15, overflow: 'hidden' }, shadows.primary]}>
-      <Svg width={52} height={52} viewBox="0 0 120 120"><Rect width={120} height={120} rx={25} fill="#0F1E38" /><Path d="M55 79 A21 21 0 1 1 65 68" stroke="#fff" strokeWidth={9} fill="none" /><Path d="M66 41 A21 21 0 1 1 57 52" stroke="#2563EB" strokeWidth={9} fill="none" /></Svg>
-    </View>
-  );
-}
+// Validation messages shown under the field they belong to. Server errors and
+// confirmations still use the Dialog.
+type FieldErrors = { name?: string; email?: string; password?: string };
 
 function Segmented({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const seg = (m: Mode, label: string) => {
     const active = mode === m;
     return (
       <Pressable
         onPress={() => onChange(m)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
         style={[
-          { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-          active && { backgroundColor: colors.bgCard, ...shadows.field },
+          { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+          active && { backgroundColor: isDark ? colors.surface3 : colors.bgCard, ...shadows.xs },
         ]}
       >
         <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: active ? colors.fg1 : colors.fg3 }}>
@@ -48,7 +45,10 @@ function Segmented({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void
     );
   };
   return (
-    <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.field, backgroundColor: colors.bgSection }}>
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.md, backgroundColor: colors.bgSection }}
+    >
       {seg('signin', 'Sign in')}
       {seg('signup', 'Create account')}
     </View>
@@ -70,12 +70,20 @@ export default function SignIn() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<DialogData | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [providers, setProviders] = useState<OAuthAvailability>(
     configured ? { google: true, linkedin_oidc: false } : { google: true, linkedin_oidc: true },
   );
   const [heroSize, setHeroSize] = useState({ width: 0, height: 0 });
 
   const isSignup = mode === 'signup';
+
+  // Messages from the other mode no longer apply.
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setErrors({});
+  };
+  const clearError = (field: keyof FieldErrors) => setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   useEffect(() => {
     if (!configured) return;
@@ -95,18 +103,14 @@ export default function SignIn() {
       return;
     }
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      setDialog({ title: 'Missing details', message: 'Enter your email and password to continue.', tone: 'info' });
-      return;
-    }
-    if (isSignup && !name.trim()) {
-      setDialog({ title: 'Missing details', message: 'Enter your full name to create an account.', tone: 'info' });
-      return;
-    }
-    if (isSignup && password.length < 8) {
-      setDialog({ title: 'Password too short', message: 'Use at least 8 characters.', tone: 'info' });
-      return;
-    }
+    // Same checks as before, reported at each field instead of in a dialog.
+    const next: FieldErrors = {};
+    if (isSignup && !name.trim()) next.name = 'Enter your full name to create an account.';
+    if (!normalizedEmail) next.email = 'Enter your email address.';
+    if (!password) next.password = isSignup ? 'Create a password of at least 8 characters.' : 'Enter your password.';
+    else if (isSignup && password.length < 8) next.password = 'Use at least 8 characters.';
+    setErrors(next);
+    if (next.name || next.email || next.password) return;
     setBusy(true);
     try {
       if (isSignup) {
@@ -158,7 +162,7 @@ export default function SignIn() {
   return (
     // Deep-navy base so the hero reads as a full-bleed band with the white
     // card sliding up over it (§5.1).
-    <View style={{ flex: 1, backgroundColor: '#0a1730' }}>
+    <View style={{ flex: 1, backgroundColor: palette.navyDeep }}>
       <Wrap {...wrapProps}>
         <ScrollView
           style={{ flex: 1 }}
@@ -166,7 +170,7 @@ export default function SignIn() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1 }}
         >
-          {/* Navy hero — gradient + orange glow + logo + headline. */}
+          {/* Navy hero: gradient, a soft blue glow, the brand lockup, headline. */}
           <View
             onLayout={(event) => {
               const { width, height } = event.nativeEvent.layout;
@@ -174,7 +178,7 @@ export default function SignIn() {
             }}
             style={{
               overflow: 'hidden',
-              backgroundColor: '#070f1f',
+              backgroundColor: palette.navyDeep,
               paddingTop: insets.top + spacing[8],
               paddingHorizontal: spacing.authX,
               paddingBottom: spacing[10],
@@ -183,25 +187,28 @@ export default function SignIn() {
             {heroSize.width > 0 && heroSize.height > 0 ? <Svg style={StyleSheet.absoluteFill} width={heroSize.width} height={heroSize.height}>
               <Defs>
                 <LinearGradient id="heroBg" x1="0" y1="0" x2="0.7" y2="1">
-                  <Stop offset="0" stopColor="#102a52" />
-                  <Stop offset="1" stopColor="#070f1f" />
+                  <Stop offset="0" stopColor={palette.navy} />
+                  <Stop offset="1" stopColor={palette.navyDeep} />
                 </LinearGradient>
-                <RadialGradient id="heroGlow" cx="0.82" cy="0.12" r="0.65">
-                  <Stop offset="0" stopColor="#f97316" stopOpacity={0.32} />
-                  <Stop offset="1" stopColor="#f97316" stopOpacity={0} />
+                <RadialGradient id="heroGlow" cx="0.85" cy="0.1" r="0.7">
+                  <Stop offset="0" stopColor={palette.brand600} stopOpacity={0.3} />
+                  <Stop offset="1" stopColor={palette.brand600} stopOpacity={0} />
                 </RadialGradient>
               </Defs>
               <Rect width={heroSize.width} height={heroSize.height} fill="url(#heroBg)" />
               <Rect width={heroSize.width} height={heroSize.height} fill="url(#heroGlow)" />
             </Svg> : null}
 
-            <HeroLogo />
-            <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: '#fff', marginTop: spacing[5] }}>
+            <BrandLockup size={20} tone="onDark" />
+            <Txt
+              accessibilityRole="header"
+              style={{ fontFamily: fonts.displayExtrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: palette.white, marginTop: spacing[8] }}
+            >
               The world&apos;s remote jobs,{'\n'}
-              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: palette.accentLight }}>in your pocket.</Txt>
+              <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: palette.brand300 }}>in your pocket.</Txt>
             </Txt>
-            <Txt style={{ fontSize: 13.5, lineHeight: 20, color: '#aebfd6', marginTop: spacing[3] }}>
-              70,000+ verified-remote roles · 150+ countries hiring.
+            <Txt style={{ fontSize: 15, lineHeight: 22, color: darkColors.fg2, marginTop: spacing[3] }}>
+              Remote jobs from employer boards and trusted feeds, in one place.
             </Txt>
           </View>
 
@@ -210,23 +217,27 @@ export default function SignIn() {
             style={{
               marginTop: 'auto',
               backgroundColor: colors.bgCard,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
               paddingHorizontal: spacing.authX,
               paddingTop: spacing[6],
               paddingBottom: insets.bottom + spacing[6],
             }}
           >
-            <Segmented mode={mode} onChange={setMode} />
+            <Segmented mode={mode} onChange={switchMode} />
 
-            <View style={{ marginTop: spacing[5], gap: 13 }}>
+            <View style={{ marginTop: spacing[5], gap: spacing[4] }}>
               {isSignup ? (
                 <Field
                   label="Full name"
                   placeholder="Ada Obi"
                   autoCapitalize="words"
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={(text) => {
+                    setName(text);
+                    clearError('name');
+                  }}
+                  error={errors.name}
                   leading={<User size={16} color={colors.fg4} />}
                 />
               ) : null}
@@ -237,25 +248,44 @@ export default function SignIn() {
                 autoCapitalize="none"
                 autoComplete="email"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  clearError('email');
+                }}
+                error={errors.email}
                 leading={<Mail size={16} color={colors.fg4} />}
               />
               <Field
                 label="Password"
-                placeholder={isSignup ? 'Create a password' : '••••••••'}
+                // Plain words: a row of dots reads like a saved password.
+                placeholder={isSignup ? 'Create a password' : 'Your password'}
                 secureTextEntry={!show}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  clearError('password');
+                }}
+                error={errors.password}
                 leading={<Lock size={16} color={colors.fg4} />}
                 trailing={
-                  <Pressable hitSlop={8} onPress={() => setShow((s) => !s)}>
-                    {show ? <EyeOff size={16} color={colors.fg4} /> : <Eye size={16} color={colors.fg4} />}
+                  <Pressable
+                    hitSlop={12}
+                    onPress={() => setShow((s) => !s)}
+                    accessibilityRole="button"
+                    accessibilityLabel={show ? 'Hide password' : 'Show password'}
+                  >
+                    {show ? <EyeOff size={18} color={colors.fg4} /> : <Eye size={18} color={colors.fg4} />}
                   </Pressable>
                 }
               />
               {!isSignup ? (
-                <Pressable style={{ alignSelf: 'flex-end' }} onPress={() => router.push('/(auth)/forgot-password')}>
-                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12.5, color: colors.brand }}>Forgot password?</Txt>
+                <Pressable
+                  style={{ alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', marginTop: -spacing[1] }}
+                  hitSlop={6}
+                  accessibilityRole="link"
+                  onPress={() => router.push('/(auth)/forgot-password')}
+                >
+                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 13.5, color: colors.brandStrong }}>Forgot password?</Txt>
                 </Pressable>
               ) : null}
 
@@ -263,7 +293,7 @@ export default function SignIn() {
                 label={isSignup ? 'Create account' : 'Sign in'}
                 onPress={submit}
                 loading={busy}
-                icon={<ArrowRight size={18} color="#fff" />}
+                icon={<ArrowRight size={18} color={palette.white} />}
               />
             </View>
 
@@ -286,18 +316,22 @@ export default function SignIn() {
 
             {/* footer toggle + trust line */}
             <View style={{ marginTop: spacing[6], alignItems: 'center', gap: spacing[3] }}>
-              <Pressable onPress={() => setMode(isSignup ? 'signin' : 'signup')}>
-                <Txt center color={colors.fg3} style={{ fontSize: 13.5 }}>
+              <Pressable
+                onPress={() => switchMode(isSignup ? 'signin' : 'signup')}
+                accessibilityRole="button"
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[2] }}
+              >
+                <Txt center color={colors.fg3} style={{ fontSize: 14 }}>
                   {isSignup ? 'Already have an account? ' : 'New to RiveTalent AI? '}
-                  <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13.5, color: colors.brandStrong }}>
+                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: colors.brandStrong }}>
                     {isSignup ? 'Sign in' : 'Create account'}
                   </Txt>
                 </Txt>
               </Pressable>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <ShieldCheck size={13} color={colors.success} />
+                <ShieldCheck size={14} color={colors.fg4} />
                 <Txt variant="meta" color={colors.fg4}>
-                  Bank-grade security · verified employers only
+                  Free to browse · Secure checkout by Paystack
                 </Txt>
               </View>
             </View>
@@ -329,20 +363,22 @@ function SocialButton({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Continue with ${label}`}
       style={({ pressed }) => [
         {
           flex: 1,
-          height: 47,
+          height: 48,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: spacing[2],
-          borderRadius: radii.field,
-          backgroundColor: colors.bgCard,
-          borderWidth: 1.5,
+          borderRadius: radii.md,
+          backgroundColor: pressed ? colors.bgSection : colors.bgCard,
+          borderWidth: 1,
           borderColor: colors.border2,
         },
-        pressed && { transform: [{ scale: 0.98 }] },
+        shadows.xs,
       ]}
     >
       <View
@@ -359,7 +395,7 @@ function SocialButton({
       >
         <Txt style={{ fontFamily: fonts.displayExtrabold, fontSize: 11, color: markColor }}>{mark}</Txt>
       </View>
-      <Txt style={{ fontFamily: fonts.displayBold, fontSize: 13.5, color: colors.fg2 }}>{label}</Txt>
+      <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 14, color: colors.fg1 }}>{label}</Txt>
     </Pressable>
   );
 }

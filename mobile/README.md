@@ -61,9 +61,11 @@ src/
   store/                    # zustand (saved / applied + hydrate/write-through)
 ```
 
-- **Design tokens** (`src/theme/tokens.ts`) are a 1:1 port of
-  `design-reference/colors_and_type.css` — keep them in sync with the web app's
-  `tailwind.config.js`.
+- **Design tokens** live in `src/theme/tokens.ts`, the source of truth for the
+  app. They mirror the web's RiveTalent AI tokens (`app/globals.css` and
+  `tailwind.config.js`, documented in `docs/RIVETALENT_DESIGN_SYSTEM.md`);
+  keep the two in sync. `design-reference/colors_and_type.css` is the older
+  hand-off bundle and is no longer the source.
 - **Fonts**: Sora (display) + DM Sans (body) via `@expo-google-fonts/*`, loaded
   in the root layout (static per-weight files — reliable across iOS/Android,
   unlike loading a single variable TTF).

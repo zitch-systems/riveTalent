@@ -12,7 +12,8 @@
 // this server-only module out of the browser bundle.
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
-import { toPublicLandingJob, type LandingJob } from './helpers';
+import { applyWorkplaceFilter } from '@/lib/jobs/workplace-filter';
+import { onePerEmployer, toPublicLandingJob, type LandingJob } from './helpers';
 
 export * from './helpers';
 
@@ -21,22 +22,42 @@ export * from './helpers';
 const SAFE_COLUMNS =
   'id,title,company,location,category,type,salary_min,salary_max,currency,posted_at,created_at,featured,workplace_type,remote,relocation_supported';
 
-// Fetch the freshest visible jobs once; all landing sections share the result.
-export async function fetchLandingJobs(limit = 40): Promise<LandingJob[]> {
+// The newest visible remote roles, at most one per employer. "Remote" is the
+// same filter /jobs opens on, so the landing page and its links agree.
+export async function fetchLandingJobs(limit = 80): Promise<LandingJob[]> {
   try {
     const supabase = createAdminSupabaseClient();
-    const { data } = await supabase
+    const visible = supabase
       .from('jobs')
       .select(SAFE_COLUMNS)
       .eq('is_active', true)
       .or(notExpired())
-      .or(NOT_FLAGGED)
+      .or(NOT_FLAGGED);
+    const { data } = await applyWorkplaceFilter(visible, 'remote')
       .order('featured', { ascending: false })
       .order('posted_at', { ascending: false })
       .limit(limit);
-    return (data ?? []).map(toPublicLandingJob);
+    return onePerEmployer(data ?? []).map(toPublicLandingJob);
   } catch {
     return [];
+  }
+}
+
+// How many remote roles are open: the number /jobs opens on. Returns 0 on
+// failure, and the page then leaves the number out.
+export async function fetchRemoteTotal(): Promise<number> {
+  try {
+    const supabase = createAdminSupabaseClient();
+    const visible = supabase
+      .from('jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_active', true)
+      .or(notExpired())
+      .or(NOT_FLAGGED);
+    const { count } = await applyWorkplaceFilter(visible, 'remote');
+    return count ?? 0;
+  } catch {
+    return 0;
   }
 }
 

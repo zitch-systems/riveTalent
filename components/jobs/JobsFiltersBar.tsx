@@ -8,32 +8,17 @@
 //
 // State lives in the URL — each control updates the querystring via
 // router.push, which re-runs the server component's data fetch.
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, type SelectHTMLAttributes } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Search, SlidersHorizontal, X, MapPin, Banknote, Briefcase, TrendingUp,
-  Clock, Globe2, Timer, Flag, Code2, Palette, BarChart2,
-  DollarSign, Handshake, Database, Users, Package, Scale, Settings2, Sparkles,
-} from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { parseWorkplace, WORKPLACE_OPTIONS } from '@/lib/jobs/workplace-filter';
 import { cn, CATEGORY_META } from '@/lib/utils';
+import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
+import { Field, Select } from '@/components/ui/Field';
+import { searchPill, searchPillButton, searchPillInput } from '@/components/ui/search-pill';
 import type { JobCategory, JobType, JobLevel } from '@/lib/types';
 
 const CATEGORIES: (JobCategory | 'all')[] = ['all','engineering','design','marketing','finance','sales','data','hr','product','legal','operations','other'];
-const CAT_ICONS: Record<string, React.ReactNode> = {
-  all:         <Globe2     className="w-3.5 h-3.5 shrink-0" />,
-  engineering: <Code2      className="w-3.5 h-3.5 shrink-0" />,
-  design:      <Palette    className="w-3.5 h-3.5 shrink-0" />,
-  marketing:   <TrendingUp className="w-3.5 h-3.5 shrink-0" />,
-  finance:     <DollarSign className="w-3.5 h-3.5 shrink-0" />,
-  sales:       <Handshake  className="w-3.5 h-3.5 shrink-0" />,
-  data:        <Database   className="w-3.5 h-3.5 shrink-0" />,
-  hr:          <Users      className="w-3.5 h-3.5 shrink-0" />,
-  product:     <Package    className="w-3.5 h-3.5 shrink-0" />,
-  legal:       <Scale      className="w-3.5 h-3.5 shrink-0" />,
-  operations:  <Settings2  className="w-3.5 h-3.5 shrink-0" />,
-  other:       <Sparkles   className="w-3.5 h-3.5 shrink-0" />,
-};
 const TYPES: { value: JobType|''; label: string }[] = [
   { value:'',           label:'Any type'  },
   { value:'full-time',  label:'Full-time' },
@@ -82,92 +67,100 @@ const SORTS = [
 ];
 const REGIONS = [
   { value:'',             label:'Any region'         },
-  { value:'africa',       label:'🌍 Africa'           },
-  { value:'nigeria',      label:'🇳🇬 Nigeria'          },
-  { value:'ghana',        label:'🇬🇭 Ghana'            },
-  { value:'kenya',        label:'🇰🇪 Kenya'            },
-  { value:'south-africa', label:'🇿🇦 South Africa'     },
-  { value:'europe',       label:'🌍 Europe'           },
-  { value:'uk',           label:'🇬🇧 United Kingdom'   },
-  { value:'us',           label:'🇺🇸 United States'    },
-  { value:'canada',       label:'🇨🇦 Canada'           },
-  { value:'latam',        label:'🌎 Latin America'     },
-  { value:'asia',         label:'🌏 Asia'             },
-  { value:'worldwide',    label:'🌐 Worldwide mentioned'},
+  { value:'africa',       label:'Africa'           },
+  { value:'nigeria',      label:'Nigeria'          },
+  { value:'ghana',        label:'Ghana'            },
+  { value:'kenya',        label:'Kenya'            },
+  { value:'south-africa', label:'South Africa'     },
+  { value:'europe',       label:'Europe'           },
+  { value:'uk',           label:'United Kingdom'   },
+  { value:'us',           label:'United States'    },
+  { value:'canada',       label:'Canada'           },
+  { value:'latam',        label:'Latin America'     },
+  { value:'asia',         label:'Asia'             },
+  { value:'worldwide',    label:'Worldwide mentioned'},
 ];
 const COUNTRIES: { value: string; label: string; group: string }[] = [
-  { value: 'nigeria',      label: '🇳🇬 Nigeria',             group: 'Africa'       },
-  { value: 'ghana',        label: '🇬🇭 Ghana',               group: 'Africa'       },
-  { value: 'kenya',        label: '🇰🇪 Kenya',               group: 'Africa'       },
-  { value: 'south-africa', label: '🇿🇦 South Africa',        group: 'Africa'       },
-  { value: 'egypt',        label: '🇪🇬 Egypt',               group: 'Africa'       },
-  { value: 'ethiopia',     label: '🇪🇹 Ethiopia',            group: 'Africa'       },
-  { value: 'tanzania',     label: '🇹🇿 Tanzania',            group: 'Africa'       },
-  { value: 'rwanda',       label: '🇷🇼 Rwanda',              group: 'Africa'       },
-  { value: 'senegal',      label: '🇸🇳 Senegal',             group: 'Africa'       },
-  { value: 'cameroon',     label: '🇨🇲 Cameroon',            group: 'Africa'       },
-  { value: 'us',           label: '🇺🇸 United States',       group: 'Americas'     },
-  { value: 'canada',       label: '🇨🇦 Canada',              group: 'Americas'     },
-  { value: 'brazil',       label: '🇧🇷 Brazil',              group: 'Americas'     },
-  { value: 'mexico',       label: '🇲🇽 Mexico',              group: 'Americas'     },
-  { value: 'colombia',     label: '🇨🇴 Colombia',            group: 'Americas'     },
-  { value: 'argentina',    label: '🇦🇷 Argentina',           group: 'Americas'     },
-  { value: 'uk',           label: '🇬🇧 United Kingdom',      group: 'Europe'       },
-  { value: 'germany',      label: '🇩🇪 Germany',             group: 'Europe'       },
-  { value: 'france',       label: '🇫🇷 France',              group: 'Europe'       },
-  { value: 'netherlands',  label: '🇳🇱 Netherlands',         group: 'Europe'       },
-  { value: 'spain',        label: '🇪🇸 Spain',               group: 'Europe'       },
-  { value: 'sweden',       label: '🇸🇪 Sweden',              group: 'Europe'       },
-  { value: 'poland',       label: '🇵🇱 Poland',              group: 'Europe'       },
-  { value: 'portugal',     label: '🇵🇹 Portugal',            group: 'Europe'       },
-  { value: 'india',        label: '🇮🇳 India',               group: 'Asia-Pacific' },
-  { value: 'singapore',    label: '🇸🇬 Singapore',           group: 'Asia-Pacific' },
-  { value: 'australia',    label: '🇦🇺 Australia',           group: 'Asia-Pacific' },
-  { value: 'indonesia',    label: '🇮🇩 Indonesia',           group: 'Asia-Pacific' },
-  { value: 'philippines',  label: '🇵🇭 Philippines',         group: 'Asia-Pacific' },
-  { value: 'uae',          label: '🇦🇪 UAE',                 group: 'Middle East'  },
-  { value: 'worldwide',    label: '🌐 Worldwide mentioned',   group: 'Global'       },
+  { value: 'nigeria',      label: 'Nigeria',             group: 'Africa'       },
+  { value: 'ghana',        label: 'Ghana',               group: 'Africa'       },
+  { value: 'kenya',        label: 'Kenya',               group: 'Africa'       },
+  { value: 'south-africa', label: 'South Africa',        group: 'Africa'       },
+  { value: 'egypt',        label: 'Egypt',               group: 'Africa'       },
+  { value: 'ethiopia',     label: 'Ethiopia',            group: 'Africa'       },
+  { value: 'tanzania',     label: 'Tanzania',            group: 'Africa'       },
+  { value: 'rwanda',       label: 'Rwanda',              group: 'Africa'       },
+  { value: 'senegal',      label: 'Senegal',             group: 'Africa'       },
+  { value: 'cameroon',     label: 'Cameroon',            group: 'Africa'       },
+  { value: 'us',           label: 'United States',       group: 'Americas'     },
+  { value: 'canada',       label: 'Canada',              group: 'Americas'     },
+  { value: 'brazil',       label: 'Brazil',              group: 'Americas'     },
+  { value: 'mexico',       label: 'Mexico',              group: 'Americas'     },
+  { value: 'colombia',     label: 'Colombia',            group: 'Americas'     },
+  { value: 'argentina',    label: 'Argentina',           group: 'Americas'     },
+  { value: 'uk',           label: 'United Kingdom',      group: 'Europe'       },
+  { value: 'germany',      label: 'Germany',             group: 'Europe'       },
+  { value: 'france',       label: 'France',              group: 'Europe'       },
+  { value: 'netherlands',  label: 'Netherlands',         group: 'Europe'       },
+  { value: 'spain',        label: 'Spain',               group: 'Europe'       },
+  { value: 'sweden',       label: 'Sweden',              group: 'Europe'       },
+  { value: 'poland',       label: 'Poland',              group: 'Europe'       },
+  { value: 'portugal',     label: 'Portugal',            group: 'Europe'       },
+  { value: 'india',        label: 'India',               group: 'Asia-Pacific' },
+  { value: 'singapore',    label: 'Singapore',           group: 'Asia-Pacific' },
+  { value: 'australia',    label: 'Australia',           group: 'Asia-Pacific' },
+  { value: 'indonesia',    label: 'Indonesia',           group: 'Asia-Pacific' },
+  { value: 'philippines',  label: 'Philippines',         group: 'Asia-Pacific' },
+  { value: 'uae',          label: 'UAE',                 group: 'Middle East'  },
+  { value: 'worldwide',    label: 'Worldwide mentioned',   group: 'Global'       },
 ];
 const COUNTRY_GROUPS = Array.from(new Set(COUNTRIES.map(c => c.group)));
 
-const CHEVRON_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`;
-const PILL_SELECT_CLASS =
-  'text-xs font-semibold border border-stone-200 dark:border-night-700 rounded-full px-3 py-1.5 bg-white dark:bg-night-950 text-stone-600 dark:text-stone-300 focus:outline-none focus:border-brand-500 cursor-pointer appearance-none pr-7';
-const PILL_BG_STYLE: React.CSSProperties = {
-  backgroundImage: CHEVRON_SVG,
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right 8px center',
-  backgroundSize: '12px',
-};
+// Native <select> with the design-system control styling (the forms plugin
+// draws the chevron, as on every other Select in the product).
+function SelectControl({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <Select {...props} className={cn('cursor-pointer', className)} />;
+}
 
-function FilterSelect({ label, value, onChange, options, icon }: {
-  label: string; value: string; onChange: (v: string) => void;
-  options: { value: string; label: string }[]; icon?: React.ReactNode;
+// Pill select for the toolbar. leading-tight keeps the label centred inside
+// the pill with the forms plugin's vertical padding.
+const pill = 'min-h-11 shrink-0 rounded-full border text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-10';
+const pillIdle = 'border-line-strong bg-surface text-ink-2 hover:border-ink-5 hover:text-ink';
+const pillActive = 'border-primary/40 bg-primary-soft text-primary-soft-ink';
+
+function PillSelect({ active = false, className, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { active?: boolean }) {
+  return (
+    <select
+      {...props}
+      className={cn(pill, active ? pillActive : pillIdle, 'cursor-pointer py-0 pl-4 pr-9 leading-tight focus:border-line-strong focus:ring-0', className)}
+    />
+  );
+}
+
+function FilterSelect({ id, label, value, onChange, options }: {
+  id: string; label: string; value: string; onChange: (v: string) => void;
+  options: { value: string; label: string }[];
 }) {
   return (
-    <div>
-      <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2">
-        {icon}{label}
-      </label>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950 text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
-      >
+    <Field id={id} label={label}>
+      <SelectControl id={id} aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </div>
+      </SelectControl>
+    </Field>
   );
 }
 
 function FilterChip({ label, onRemove }: { label: string | undefined; onRemove: () => void }) {
   if (!label) return null;
   return (
-    <span className="min-h-11 sm:min-h-0 flex items-center gap-1 px-2.5 py-1 bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 text-xs font-semibold rounded-full border border-brand-200 dark:border-brand-800">
+    <span className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-primary-soft pl-4 pr-1 text-sm font-semibold text-primary-soft-ink ring-1 ring-inset ring-primary/20 sm:min-h-8">
       {label}
-      <button onClick={onRemove} aria-label={`Remove ${label} filter`} className="p-3 -m-2 ml-0.5 hover:text-brand-900 dark:hover:text-brand-200">
-        <X className="w-3 h-3" />
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${label} filter`}
+        className="grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-7 sm:w-7"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </span>
   );
@@ -175,16 +168,8 @@ function FilterChip({ label, onRemove }: { label: string | undefined; onRemove: 
 
 function CountrySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div>
-      <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2">
-        <MapPin className="w-3 h-3" />Country
-      </label>
-      <select
-        aria-label="Country"
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="w-full min-h-11 px-3 py-2.5 text-sm rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950 text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all"
-      >
+    <Field id="filter-country" label="Country">
+      <SelectControl id="filter-country" aria-label="Country" value={value} onChange={e => onChange(e.target.value)}>
         <option value="">Any country</option>
         {COUNTRY_GROUPS.map(group => (
           <optgroup key={group} label={group}>
@@ -193,8 +178,8 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (v: strin
             ))}
           </optgroup>
         ))}
-      </select>
-    </div>
+      </SelectControl>
+    </Field>
   );
 }
 
@@ -208,6 +193,7 @@ export function JobsFiltersBar() {
   // the new /jobs?q=... route is rendered. Without this the user sees
   // nothing happen for ~2-8s on cold queries and thinks Enter died.
   const [isPending, startTransition] = useTransition();
+  const pendingSearch = useRef<string | null>(null);
 
   const q           = searchParams.get('q')           ?? '';
   const previousQ = useRef(q);
@@ -249,11 +235,19 @@ export function JobsFiltersBar() {
     p.delete('page');
     startTransition(() => { router.push(`/jobs?${p.toString()}`); });
   }
+  // The search box, Search button and workplace buttons stay enabled while
+  // a navigation is pending, so focus (and the phone keyboard) is not
+  // dropped; a repeat submit during the transition is ignored instead.
   function handleSearch() {
     const p = new URLSearchParams(searchParams.toString());
     if (searchInput.trim()) p.set('q', searchInput.trim()); else p.delete('q');
     p.delete('page');
-    startTransition(() => { router.push(`/jobs?${p.toString()}`); });
+    const next = `/jobs?${p.toString()}`;
+    // A repeat submit of the search already loading is ignored; a different
+    // query replaces it (the newer navigation wins).
+    if (isPending && pendingSearch.current === next) return;
+    pendingSearch.current = next;
+    startTransition(() => { router.push(next); });
   }
   function clearAll() {
     setSearchInput('');
@@ -261,124 +255,160 @@ export function JobsFiltersBar() {
   }
 
   return (
-    <div className="mb-4">
-      <div role="group" aria-label="Work arrangement and relocation" className="grid grid-cols-6 sm:grid-cols-5 gap-2 mb-4">
-        {WORKPLACE_OPTIONS.map((option, index) => (
-          <button key={option.value} type="button" aria-pressed={workplace === option.value}
-            disabled={isPending} onClick={() => setParam('workplace', option.value)}
-            className={cn(index < 3 ? 'col-span-2' : 'col-span-3', 'sm:col-span-1 min-h-14 rounded-xl border-2 px-2 sm:px-4 py-3 text-sm sm:text-base font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-60',
-              workplace === option.value
-                ? 'bg-brand-700 border-brand-700 text-white shadow-md dark:bg-brand-600 dark:border-brand-600'
-                : 'bg-white dark:bg-night-950 border-stone-200 dark:border-night-700 text-stone-700 dark:text-stone-200 hover:border-brand-500')}
-          >{option.label}</button>
-        ))}
-      </div>
-      <p className="mb-4 text-xs sm:text-sm text-stone-500 dark:text-stone-400" aria-live="polite">
-        {workplace === 'relocation'
-          ? 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'
-          : 'Choose where you work, then narrow by role and hiring location. Remote does not always mean worldwide.'}
-      </p>
-      {/* Search row */}
-      <div className="flex gap-2 flex-col sm:flex-row">
-        <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl focus-within:border-brand-600 dark:focus-within:border-brand-500 focus-within:shadow-glow transition-all shadow-sm">
-          {isPending ? (
-            <span className="w-4 h-4 border-2 border-stone-300 dark:border-stone-600 border-t-brand-600 rounded-full animate-spin shrink-0" aria-label="Searching" />
-          ) : (
-            <Search className="w-4 h-4 text-stone-400 shrink-0" />
-          )}
-          <input
-            type="text"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            onKeyDown={e => {
-              // Skip Enter while an IME composition session is in progress
-              // (CJK input methods use Enter to confirm candidate text and
-              // we shouldn't treat that as "submit search"). e.preventDefault
-              // is required so the implicit form-submit some browsers fire on
-              // Enter inside an <input> doesn't reload the page.
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSearch();
-              }
-            }}
-            placeholder="Job title, skill, or company…"
-            className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 disabled:opacity-60"
-            disabled={isPending}
-          />
-          {searchInput && (
-            <button
-              onClick={() => { setSearchInput(''); setParam('q', ''); }}
-              aria-label="Clear search"
-              className="p-3 -m-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-2 sm:flex gap-2">
-          <select aria-label="Sort jobs" value={effectiveSort} onChange={e => setParam('sort', e.target.value)}
-            className="input text-sm py-3 pl-3 pr-8 rounded-xl w-full min-w-0 sm:w-auto sm:min-w-[140px]">
-            {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
+    <div>
+      {/* Sits on the bottom edge of the header photo (see app/jobs/(list)/page.tsx). */}
+      <div className={cn(searchPill, 'lg:max-w-[880px]')}>
+        <label htmlFor="jobs-search-input" className="sr-only">Search jobs</label>
+        <input
+          id="jobs-search-input"
+          type="text"
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
+          onKeyDown={e => {
+            // Skip Enter while an IME composition session is in progress
+            // (CJK input methods use Enter to confirm candidate text and
+            // we shouldn't treat that as "submit search"). e.preventDefault
+            // is required so the implicit form-submit some browsers fire on
+            // Enter inside an <input> doesn't reload the page.
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              handleSearch();
+            }
+          }}
+          placeholder="Job title, skill, or company…"
+          autoComplete="off"
+          enterKeyHint="search"
+          className={searchPillInput}
+        />
+        {searchInput && (
           <button
-            onClick={() => setShowFilters(!showFilters)}
-            aria-expanded={showFilters}
-            aria-controls="advanced-filters-panel"
-            className={cn('min-h-11 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-sm',
-              showFilters || activeFilterCount > 0
-                ? 'bg-brand-700 dark:bg-brand-600 text-white border-brand-700 dark:border-brand-600'
-                : 'bg-white dark:bg-night-950 border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 hover:border-brand-600 dark:hover:border-brand-500')}>
-            <SlidersHorizontal className="w-4 h-4" />
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">
-                {activeFilterCount}
-              </span>
-            )}
+            type="button"
+            onClick={() => { setSearchInput(''); setParam('q', ''); }}
+            aria-label="Clear search"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
-          {searchInput && (
-            <button onClick={handleSearch} disabled={isPending}
-              className="col-span-2 sm:col-span-1 min-h-11 px-5 py-2.5 bg-brand-700 dark:bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
-              {isPending ? 'Searching…' : 'Search'}
+        )}
+        <button type="button" onClick={handleSearch} className={searchPillButton}>
+          {isPending ? <Spinner className="h-5 w-5" /> : <Search className="h-5 w-5" aria-hidden="true" />}
+          <span className="sr-only sm:not-sr-only">{isPending ? 'Searching…' : 'Search'}</span>
+        </button>
+      </div>
+      <span className="sr-only" aria-live="polite">{isPending ? 'Searching…' : ''}</span>
+
+      {/* Phones: work-type tabs, then one swipeable row with filters, sort and
+          categories. From sm the filters and sort move up beside the tabs
+          (`contents` lets the same controls take part in the outer grid). */}
+      <div className="mt-3 sm:mt-6 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-5 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div
+          role="group"
+          aria-label="Work arrangement and relocation"
+          className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto border-b border-line px-5 xs:gap-5 sm:mx-0 sm:gap-6 sm:px-0"
+        >
+          {WORKPLACE_OPTIONS.map(option => (
+            <button key={option.value} type="button" aria-pressed={workplace === option.value}
+              onClick={() => { if (!isPending) setParam('workplace', option.value); }}
+              className={cn(
+                'min-h-12 shrink-0 whitespace-nowrap border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors duration-150 sm:text-md',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
+                workplace === option.value ? 'border-primary text-ink' : 'border-transparent text-ink-3 hover:text-ink',
+              )}
+            >{option.label}</button>
+          ))}
+        </div>
+
+        <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-1 sm:contents">
+          {/* Job type, level and date are pills from xl up. Below that the same
+              three fields live in the "Filters" panel instead, so each filter
+              has exactly one control per breakpoint. */}
+          <div className="hidden items-center gap-2 border-b border-line pb-1 xl:flex">
+            <PillSelect aria-label="Filter by job type" value={type} active={!!type} onChange={e => setParam('type', e.target.value)}>
+              {TYPES.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Job type' : o.label}</option>)}
+            </PillSelect>
+            <PillSelect aria-label="Filter by experience level" value={level} active={!!level} onChange={e => setParam('level', e.target.value)}>
+              {LEVELS.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Level' : o.label}</option>)}
+            </PillSelect>
+            <PillSelect aria-label="Filter by date posted" value={posted} active={!!posted} onChange={e => setParam('posted', e.target.value)}>
+              {POSTED_WITHIN.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Date posted' : o.label}</option>)}
+            </PillSelect>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 sm:border-b sm:border-line sm:pb-1 sm:pl-2">
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              aria-controls="advanced-filters-panel"
+              className={cn(pill, showFilters || activeFilterCount > 0 ? pillActive : pillIdle, 'inline-flex items-center gap-2 px-4')}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[12px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
-          )}
+            <PillSelect aria-label="Sort jobs" value={effectiveSort} onChange={e => setParam('sort', e.target.value)}>
+              {SORTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </PillSelect>
+          </div>
+
+          <div role="group" aria-label="Categories" className="no-scrollbar flex gap-2 sm:col-span-full sm:-mx-6 sm:overflow-x-auto sm:px-6 sm:py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+            {CATEGORIES.map(cat => (
+              <button key={cat} type="button" aria-pressed={category === cat} onClick={() => setParam('category', cat)}
+                className={cn(pill, 'px-4', category === cat ? 'border-ink bg-ink text-surface' : pillIdle)}>
+                {cat === 'all' ? 'All categories' : CATEGORY_META[cat]?.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Quick filter pill row */}
-      <div className="flex items-center gap-2 mt-3 flex-wrap">
-        {/* Job Type / Level / Posted Within are exact duplicates of fields already
-            inside the "Filters" panel below (same setParam calls, same option
-            lists). On desktop the extra horizontal room makes the quick-access
-            copies worth it; on mobile they turned two already-cramped rows into
-            visual clutter with nothing new to offer, since tapping "Filters"
-            reveals the identical controls. Hide them below sm; unchanged at
-            sm and up. */}
-        <div className="hidden sm:block relative">
-          <select aria-label="Filter by job type" value={type} onChange={e => setParam('type', e.target.value)}
-            className={PILL_SELECT_CLASS} style={PILL_BG_STYLE}>
-            {TYPES.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Job Type' : o.label}</option>)}
-          </select>
-        </div>
+      {/* Always rendered, so the note is announced when it appears. */}
+      <p aria-live="polite" className={cn('max-w-[62ch] text-sm leading-relaxed text-ink-3', workplace === 'relocation' && 'mt-3')}>
+        {workplace === 'relocation' && 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'}
+      </p>
 
-        <div className="hidden sm:block relative">
-          <select aria-label="Filter by experience level" value={level} onChange={e => setParam('level', e.target.value)}
-            className={PILL_SELECT_CLASS} style={PILL_BG_STYLE}>
-            {LEVELS.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Level' : o.label}</option>)}
-          </select>
+      {/* Advanced filters panel */}
+      {showFilters && (
+        <div id="advanced-filters-panel" className="mt-3 rounded-lg border border-line bg-surface p-5 shadow-card animate-fade-in motion-reduce:animate-none sm:mt-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+            <CountrySelect value={country} onChange={v => setParam('country', v)} />
+            <FilterSelect id="filter-region"   label="Region"   value={region}   onChange={v => setParam('region', v)}   options={REGIONS} />
+            {/* Pills in the toolbar from xl up. */}
+            <div className="xl:hidden">
+              <FilterSelect id="filter-type"   label="Job type" value={type}     onChange={v => setParam('type', v)}     options={TYPES} />
+            </div>
+            <div className="xl:hidden">
+              <FilterSelect id="filter-level"  label="Level"    value={level}    onChange={v => setParam('level', v)}    options={LEVELS} />
+            </div>
+            {SALARY_FILTER_ENABLED && (
+              <FilterSelect id="filter-salary" label="Salary"   value={salary}   onChange={v => setParam('salary', v)}   options={SALARY_RANGES} />
+            )}
+            <FilterSelect id="filter-timezone" label="Timezone" value={timezone} onChange={v => setParam('timezone', v)} options={TIMEZONES} />
+            <div className="xl:hidden">
+              <FilterSelect id="filter-posted" label="Date posted" value={posted} onChange={v => setParam('posted', v)}  options={POSTED_WITHIN} />
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="max-w-[62ch] text-sm leading-relaxed text-ink-3">
+              Location filters match text in the job listing. Confirm eligible hiring countries with the employer.
+            </p>
+            {activeFilterCount > 0 && (
+              <Button variant="secondary" onClick={clearAll} className="w-full sm:w-auto">Clear all filters</Button>
+            )}
+            {/* The panel fills a phone screen; this puts the results back in view. */}
+            <Button onClick={() => setShowFilters(false)} className="w-full sm:hidden">Show results</Button>
+          </div>
         </div>
-
-        <div className="hidden sm:block relative">
-          <select aria-label="Filter by date posted" value={posted} onChange={e => setParam('posted', e.target.value)}
-            className={PILL_SELECT_CLASS} style={PILL_BG_STYLE}>
-            {POSTED_WITHIN.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Posted Within' : o.label}</option>)}
-          </select>
-        </div>
-      </div>
+      )}
 
       {/* Active filter chips */}
       {hasActiveChips && (
-        <div className="flex gap-2 flex-wrap mt-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-5">
+          <span className="sr-only">Active filters:</span>
           {category !== 'all' && (
             <FilterChip
               label={CATEGORY_META[category as keyof typeof CATEGORY_META]?.label}
@@ -387,56 +417,13 @@ export function JobsFiltersBar() {
           )}
           {type    && <FilterChip label={TYPES.find(t => t.value === type)?.label}     onRemove={() => setParam('type',    '')} />}
           {level   && <FilterChip label={LEVELS.find(l => l.value === level)?.label}   onRemove={() => setParam('level',   '')} />}
-          {country && <FilterChip label={COUNTRIES.find(c => c.value === country)?.label?.replace(/^\S+\s/, '')} onRemove={() => setParam('country', '')} />}
+          {country && <FilterChip label={COUNTRIES.find(c => c.value === country)?.label} onRemove={() => setParam('country', '')} />}
           {region  && <FilterChip label={REGIONS.find(r => r.value === region)?.label} onRemove={() => setParam('region', '')} />}
           {timezone && <FilterChip label={TIMEZONES.find(t => t.value === timezone)?.label} onRemove={() => setParam('timezone', '')} />}
           {salary && <FilterChip label={SALARY_RANGES.find(r => r.value === salary)?.label} onRemove={() => setParam('salary', '')} />}
           {posted  && <FilterChip label={POSTED_WITHIN.find(p => p.value === posted)?.label} onRemove={() => setParam('posted', '')} />}
         </div>
       )}
-
-      {/* Advanced filters panel */}
-      {showFilters && (
-        <div id="advanced-filters-panel" className="mt-3 p-5 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl shadow-sm">
-          <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">Location filters match text in the job listing. Confirm eligible hiring countries with the employer.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            <div className="col-span-1 sm:col-span-2 lg:col-span-2">
-              <CountrySelect value={country} onChange={v => setParam('country', v)} />
-            </div>
-            <FilterSelect label="Region"       value={region}      onChange={v => setParam('region', v)}      options={REGIONS}       icon={<Flag className="w-3 h-3" />}        />
-            <FilterSelect label="Job Type"     value={type}        onChange={v => setParam('type', v)}        options={TYPES}         icon={<Briefcase className="w-3 h-3" />}    />
-            <FilterSelect label="Level"        value={level}       onChange={v => setParam('level', v)}       options={LEVELS}        icon={<TrendingUp className="w-3 h-3" />}   />
-            {SALARY_FILTER_ENABLED && (
-              <FilterSelect label="Salary"     value={salary}      onChange={v => setParam('salary', v)}      options={SALARY_RANGES} icon={<Banknote className="w-3 h-3" />}     />
-            )}
-            <FilterSelect label="Timezone"     value={timezone}    onChange={v => setParam('timezone', v)}    options={TIMEZONES}     icon={<Timer className="w-3 h-3" />}        />
-            <FilterSelect label="Posted"       value={posted}      onChange={v => setParam('posted', v)}      options={POSTED_WITHIN} icon={<Clock className="w-3 h-3" />}        />
-            <div className="flex items-end">
-              {activeFilterCount > 0 && (
-                <button onClick={clearAll}
-                  className="w-full min-h-11 py-2.5 text-xs font-semibold text-red-500 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors">
-                  Clear all filters
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Category chips */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mt-3 sm:mt-5">
-        {CATEGORIES.map(cat => {
-          const m = CATEGORY_META[cat as keyof typeof CATEGORY_META];
-          return (
-            <button key={cat} onClick={() => setParam('category', cat)}
-              className={cn('chip min-h-11 sm:min-h-0 shrink-0 text-xs transition-all flex items-center gap-1.5',
-                category === cat && 'active scale-[1.02]')}>
-              {CAT_ICONS[cat]}
-              {m?.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -447,8 +434,8 @@ export function ClearAllButton() {
   const router = useRouter();
   return (
     <button onClick={() => router.push('/jobs')}
-      className="min-h-11 text-xs text-stone-400 hover:text-red-500 transition-colors flex items-center gap-1">
-      <X className="w-3.5 h-3.5" /> Clear all
+      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'h-11 px-3 text-sm text-primary-ink hover:text-primary-ink')}>
+      Clear all
     </button>
   );
 }
@@ -466,7 +453,7 @@ export function RemoteToggleLink() {
   }
   return (
     <button onClick={toggle}
-      className="ml-2 text-xs text-stone-400 hover:text-brand-700 dark:hover:text-brand-400 underline transition-colors">
+      className="ml-2 rounded-sm text-[13px] font-semibold text-primary-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       {remoteOnly ? 'Show on-site jobs too →' : 'Remote only →'}
     </button>
   );

@@ -1,8 +1,12 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, Briefcase } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { companySlug } from '@/lib/company-slug';
+import { EmptyState } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Field';
+import { SearchArt } from '@/components/brand/Illustrations';
 
 export interface Company {
   name: string;
@@ -27,96 +31,80 @@ export function CompaniesDirectory({ companies }: { companies: Company[] }) {
   return (
     <>
       {/* Search */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-8">
-        <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-xl focus-within:border-brand-600 transition-colors">
-          <Search className="w-4 h-4 text-stone-400 shrink-0" />
-          <input
-            value={q} onChange={e => setQ(e.target.value)}
-            placeholder="Search companies…"
-            aria-label="Search companies"
-            className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
-          />
-        </div>
+      <div className="relative max-w-xl">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" aria-hidden="true" />
+        <Input
+          value={q} onChange={e => setQ(e.target.value)}
+          placeholder="Search companies…"
+          aria-label="Search companies"
+          className="h-12 pl-11 pr-12"
+        />
+        {q && (
+          <button
+            type="button"
+            onClick={() => setQ('')}
+            aria-label="Clear search"
+            className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-ink-4 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {/* Featured companies — only shown when not searching */}
+      {/* Featured companies, only shown when not searching */}
       {!q && featured.length > 0 && (
-        <div className="mb-10">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-4">
-            Featured Companies
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {featured.map(company => (
-              <Link key={company.name} href={`/companies/${companySlug(company.name)}`}
-                className="card p-5 flex flex-col items-center text-center hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-                <div className="w-14 h-14 rounded-2xl bg-stone-100 dark:bg-night-850 flex items-center justify-center text-2xl font-black text-brand-700 dark:text-brand-400 mb-3">
-                  {company.logo ?? company.name[0]}
-                </div>
-                <p className="font-bold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">
-                  {company.name}
-                </p>
-                <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">
-                  {company.jobCount} {company.jobCount === 1 ? 'job' : 'jobs'}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
+        <section aria-labelledby="featured-companies" className="mt-9 sm:mt-12">
+          <h2 id="featured-companies" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Featured companies</h2>
+          <CompanyList companies={featured} />
+        </section>
       )}
 
       {/* All companies */}
-      <h2 className="text-xs font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-4">
-        {q ? `${filtered.length} companies` : 'All Companies'}
-      </h2>
+      <section aria-labelledby="all-companies" className="mt-9 sm:mt-12">
+        <h2 id="all-companies" aria-live="polite" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">
+          {q ? `${filtered.length} ${filtered.length === 1 ? 'company' : 'companies'}` : 'All companies'}
+        </h2>
 
-      {filtered.length === 0 ? (
-        <div className="card p-12 text-center">
-          <p className="text-stone-400 dark:text-stone-500">No companies found. Try a different search.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(company => {
-            const slug = companySlug(company.name);
-            return (
-              <Link key={company.name} href={`/companies/${slug}`}
-                className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 transition-colors group block">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-stone-100 dark:bg-night-850 flex items-center justify-center text-xl font-black text-brand-700 dark:text-brand-400 shrink-0">
-                    {company.logo ?? company.name[0]}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors">
-                      {company.name}
-                    </p>
-                    {company.categories.length > 0 && (
-                      <p className="text-xs text-stone-400 dark:text-stone-500 mt-0.5 capitalize">
-                        {company.categories.slice(0, 2).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {company.categories.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    {company.categories.slice(0, 3).map(cat => (
-                      <span key={cat} className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px] font-semibold uppercase tracking-wider">
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-stone-100 dark:border-night-700">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-400">
-                    <Briefcase className="w-3.5 h-3.5" />
-                    {company.jobCount} open {company.jobCount === 1 ? 'role' : 'roles'}
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+        {filtered.length === 0 ? (
+          <EmptyState
+            className="mt-6 rounded-lg border border-dashed border-line-strong bg-surface"
+            art={<SearchArt />}
+            title="No companies found."
+            description="Try a different search."
+            actions={q ? <Button variant="secondary" onClick={() => setQ('')}>Clear search</Button> : undefined}
+          />
+        ) : (
+          <CompanyList companies={filtered} />
+        )}
+      </section>
     </>
+  );
+}
+
+function CompanyList({ companies }: { companies: Company[] }) {
+  return (
+    <ul className="mt-3 grid sm:mt-5 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
+      {companies.map(company => (
+        <li key={company.name} className="border-t border-line">
+          <Link
+            href={`/companies/${companySlug(company.name)}`}
+            className="group flex min-h-[72px] items-center gap-4 rounded-sm py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-md bg-navy text-lg font-extrabold text-white dark:bg-surface-3">
+              <span className="truncate px-1">{company.logo ?? company.name[0]}</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-md font-bold tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{company.name}</span>
+              {company.categories.length > 0 && (
+                <span className="mt-0.5 block truncate text-sm capitalize text-ink-4">{company.categories.slice(0, 3).join(', ')}</span>
+              )}
+            </span>
+            <span className="tabular shrink-0 text-sm font-semibold text-ink-3">
+              {company.jobCount} {company.jobCount === 1 ? 'role' : 'roles'}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

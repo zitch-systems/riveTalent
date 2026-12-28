@@ -1,6 +1,11 @@
 'use client';
 // components/ui/Modal.tsx — Custom modal (not Radix Dialog, so no DialogTitle warning)
-import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
+//
+// Design: a surface panel (rounded-xl, shadow-float) over a navy scrim. On
+// phones it rises from the bottom edge as a sheet; from 640px up it is a
+// centred dialog. Content brings its own heading; ModalTitle and
+// ModalDescription give it the design-system type styles.
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode, type HTMLAttributes } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -20,9 +25,20 @@ export const modalService = {
   close: () => _close(),
 };
 
+/** Heading for modal content (type style only; the dialog finds it for its accessible name). */
+export function ModalTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+  return <h2 className={cn('text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-ink', className)} {...props} />;
+}
+
+/** One or two sentences under a ModalTitle. */
+export function ModalDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
+  return <p className={cn('mt-2 text-[15px] leading-relaxed text-ink-3', className)} {...props} />;
+}
+
 export function ModalRoot() {
   const [state, setState] = useState<{ content: ReactNode; wide: boolean; title?: string } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const previousBodyOverflow = useRef<string | null>(null);
 
   const open = useCallback((content: ReactNode, opts: { wide?: boolean; title?: string } = {}) => {
@@ -89,6 +105,24 @@ export function ModalRoot() {
     };
   }, [state, close]);
 
+  // Accessible name when no explicit title was passed: label the dialog by
+  // the first heading in its content (e.g. "Log in to Apply"), so screen
+  // readers announce what the dialog is about rather than just "dialog".
+  useEffect(() => {
+    if (!state || state.title) return;
+    const dialog = dialogRef.current;
+    const heading = panelRef.current?.querySelector<HTMLElement>('h1, h2, h3');
+    if (!dialog || !heading) return;
+    if (!heading.id) heading.id = 'modal-content-title';
+    const labelId = heading.id;
+    dialog.setAttribute('aria-labelledby', labelId);
+    // Only undo our own label: if the next modal passes a title, React has
+    // already pointed aria-labelledby at it by the time this cleanup runs.
+    return () => {
+      if (dialog.getAttribute('aria-labelledby') === labelId) dialog.removeAttribute('aria-labelledby');
+    };
+  }, [state]);
+
   // Wire the module-scope modalService refs to the live callbacks AFTER
   // the render commits. Doing this during render was the
   // react-hooks/globals lint error in eslint-config-next 16 — it's a
@@ -114,24 +148,27 @@ export function ModalRoot() {
       <div
         role="presentation"
         onClick={close}
-        className="fixed inset-0 z-[400] bg-black/50 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 z-[400] bg-navy/55 backdrop-blur-[3px] animate-fade-in dark:bg-black/65"
         aria-hidden="true"
       />
       {/* Panel — uses role=dialog with proper aria labels */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={state.title ? modalId : undefined}
-        className="fixed inset-0 z-[401] flex items-center justify-center p-4 pointer-events-none"
+        className="pointer-events-none fixed inset-0 z-[401] flex items-end justify-center sm:items-center sm:p-6"
       >
         <div ref={panelRef} tabIndex={-1} className={cn(
-          'relative bg-white dark:bg-night-900 rounded-2xl shadow-2xl w-full max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y animate-modal-in pointer-events-auto outline-none',
-          state.wide ? 'max-w-2xl' : 'max-w-lg'
+          'pointer-events-auto relative w-full overflow-y-auto overscroll-contain touch-pan-y outline-none',
+          'border border-line bg-surface text-ink shadow-float',
+          // Phones: a bottom sheet clear of the home indicator.
+          'max-h-[92dvh] rounded-t-xl border-b-0 pb-[env(safe-area-inset-bottom)] animate-slide-up',
+          // 640px+: a centred dialog.
+          'sm:max-h-[90dvh] sm:rounded-xl sm:border-b sm:pb-0 sm:animate-modal-in',
+          state.wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         )}>
-          {/* Visually hidden title for screen readers if no explicit title */}
-          {!state.title && (
-            <span className="sr-only" id={modalId}>Dialog</span>
-          )}
+          {/* The explicit title names the dialog for screen readers. */}
           {state.title && (
             <h2 id={modalId} className="sr-only">{state.title}</h2>
           )}
@@ -141,9 +178,9 @@ export function ModalRoot() {
             type="button"
             onClick={close}
             aria-label="Close dialog"
-            className="absolute top-2 right-2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-stone-100 dark:bg-night-700 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-[#2d5240] transition-colors"
+            className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-ink-3 backdrop-blur transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <X className="w-4 h-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
 
           {state.content}

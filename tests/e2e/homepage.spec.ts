@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Homepage', () => {
   test('loads with correct title and hero text', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/RemoteJobs44/);
+    await expect(page).toHaveTitle(/RiveTalent AI/);
     await expect(page.locator('h1')).toBeVisible();
     const h1Text = await page.locator('h1').textContent();
     expect(h1Text?.toLowerCase()).toMatch(/remote job|find|browse/i);

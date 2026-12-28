@@ -24,6 +24,9 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Mail, Loader2, Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input, Label } from '@/components/ui/Field';
+import { InlineAlert } from '@/components/ui/primitives';
 
 export function ResendVerificationLink() {
   const supabase = createClient();
@@ -58,7 +61,7 @@ export function ResendVerificationLink() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs text-slate-500 dark:text-slate-400 hover:text-brand-700 dark:hover:text-brand-400 hover:underline"
+        className="-mx-1 inline-flex min-h-11 items-center rounded-sm px-1 text-sm font-medium text-ink-3 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
       >
         Didn&rsquo;t receive a verification email?
       </button>
@@ -67,22 +70,20 @@ export function ResendVerificationLink() {
 
   if (done) {
     return (
-      <div className="card p-3 mt-3 border-brand-200 dark:border-brand-900/40 bg-brand-50 dark:bg-brand-900/10 flex items-start gap-2">
-        <Check className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0 mt-0.5" />
-        <p className="text-xs text-brand-900 dark:text-brand-200 leading-relaxed">
-          If an account exists for that address and isn&rsquo;t confirmed yet, we&rsquo;ve sent the verification link. Check your inbox and spam folder.
-        </p>
-      </div>
+      <InlineAlert tone="success" icon={<Check />} className="text-left">
+        If an account exists for that address and isn&rsquo;t confirmed yet, we&rsquo;ve sent the verification link. Check your inbox and spam folder.
+      </InlineAlert>
     );
   }
 
   return (
-    <form onSubmit={handleResend} className="card p-3 mt-3 border-slate-200 dark:border-night-700 flex flex-col gap-2">
-      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+    <form onSubmit={handleResend} className="rounded-md border border-line bg-surface p-4 text-left shadow-xs">
+      <Label htmlFor="resend-verification-email">
         Email address
-      </label>
-      <div className="flex gap-2">
-        <input
+      </Label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          id="resend-verification-email"
           type="email"
           required
           value={email}
@@ -90,16 +91,17 @@ export function ResendVerificationLink() {
           placeholder="you@example.com"
           autoComplete="email"
           disabled={sending}
-          className="input flex-1 text-sm"
+          className="min-w-0 flex-1"
         />
-        <button
+        <Button
           type="submit"
+          variant="secondary"
           disabled={sending || !email.trim()}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand-700 dark:bg-brand-600 text-white text-xs font-semibold hover:bg-brand-600 disabled:opacity-60 transition-colors whitespace-nowrap"
+          className="shrink-0"
         >
-          {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+          {sending ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Mail className="h-4 w-4" />}
           {sending ? 'Sending' : 'Resend'}
-        </button>
+        </Button>
       </div>
     </form>
   );

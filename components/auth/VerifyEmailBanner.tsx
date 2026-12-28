@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { Mail, Loader2, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore } from '@/lib/store';
+import { Button } from '@/components/ui/Button';
 
 export function VerifyEmailBanner() {
   const supabase = createClient();
@@ -78,33 +79,44 @@ export function VerifyEmailBanner() {
   if (!unconfirmed) return null;
 
   return (
-    <div className="card p-4 mb-6 border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-900/10 flex flex-wrap items-center gap-3">
-      <Mail className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm text-amber-900 dark:text-amber-100">
-          Confirm your email to unlock the full account
-        </p>
-        <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-          We sent a verification link to <strong className="break-all">{email}</strong>. Click it to apply for jobs, use AI tools, and subscribe.
-        </p>
+    <div
+      className="mb-6 flex flex-col gap-4 rounded-lg border border-warning/30 bg-warning-soft p-4 sm:flex-row sm:items-center sm:p-5"
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+        <span
+          aria-hidden="true"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-surface text-warning-ink shadow-xs ring-1 ring-inset ring-warning/25 [&_svg]:h-5 [&_svg]:w-5"
+        >
+          <Mail />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-ink">
+            Confirm your email to unlock the full account
+          </p>
+          <p className="mt-0.5 text-sm leading-relaxed text-ink-2">
+            We sent a verification link to <strong className="break-all font-semibold text-ink">{email}</strong>. Click it to apply for jobs, use AI tools, and subscribe.
+          </p>
+        </div>
       </div>
-      <button
+      <Button
+        variant="secondary"
+        size="md"
         onClick={handleResend}
         disabled={sending || sent}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-600 dark:border-amber-500 text-amber-700 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/30 disabled:opacity-60 transition-colors"
+        className="shrink-0 self-start sm:self-auto"
       >
         {sent ? (
           <>
-            <Check className="w-3.5 h-3.5" /> Sent
+            <Check className="h-4 w-4 text-success-ink" /> Sent
           </>
         ) : sending ? (
           <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending
+            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> Sending
           </>
         ) : (
           <>Resend email</>
         )}
-      </button>
+      </Button>
     </div>
   );
 }

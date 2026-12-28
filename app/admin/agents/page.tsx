@@ -5,10 +5,15 @@
 // performance (referred sign-ups, paying subscribers, charges, commission
 // owed). The rate itself is edited on the per-user drill-in
 // (/admin/users/[id]); this page is the at-a-glance roster + a link in.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Megaphone, ExternalLink, Search } from 'lucide-react';
-import { useUIStore } from '@/lib/store';
+import { Megaphone, ChevronRight, Users, CreditCard, Wallet, Info } from 'lucide-react';
+import { Badge, Container, EmptyState, InlineAlert, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
+import {
+  DataTable, LoadError, NoValue, SearchInput, StatTile, TableCard, TableMessageRow, Td, Th, THead, rowClass,
+} from '../_components/admin-ui';
 
 interface AgentRow {
   id: string;
@@ -28,25 +33,33 @@ interface AgentRow {
 const naira = (n: number) => `₦${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 export default function AdminAgentsPage() {
-  const { toast } = useUIStore();
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "0 agents, ₦0 owed".
+  const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/admin/agents');
-        const data = await res.json();
-        if (res.ok) setAgents(data.agents ?? []);
-        else toast(data.error ?? 'Failed to load agents', 'error');
-      } catch {
-        toast('Failed to load agents', 'error');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [toast]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/agents');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? `The agents service answered ${res.status}.`);
+      setAgents(data.agents ?? []);
+    } catch (err: any) {
+      setAgents([]);
+      setError(err?.message ?? 'Failed to load agents');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const tile = (v: React.ReactNode) => loading
+    ? <NoValue reason="Loading agents" />
+    : error ? <span className="text-ink-3">Unavailable</span> : v;
 
   const filtered = agents.filter(a => {
     if (!q.trim()) return true;
@@ -63,101 +76,106 @@ export default function AdminAgentsPage() {
   }, { signups: 0, subscribers: 0, commission: 0, unpaid: 0 });
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-8">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#2563eb' }}>
-          <Megaphone className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-slate-900 dark:text-slate-100 tracking-tight">Agents</h1>
-          <p className="text-sm text-slate-400">Referral partners and their performance.</p>
-        </div>
-      </div>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader title="Agents" description="Referral partners and their performance." />
 
-      <p className="text-xs text-slate-400 mb-6">
+      <InlineAlert tone="primary" icon={<Info />} className="mb-6">
         Promote any user to an agent (and set their commission rate) from their{' '}
-        <span className="font-medium text-slate-500 dark:text-slate-300">Users → user → Role</span> page.
-      </p>
+        <span className="font-semibold">Users → user → Role</span> page.
+      </InlineAlert>
 
       {/* Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Stat label="Agents" value={agents.length} />
-        <Stat label="Referred sign-ups" value={totals.signups} />
-        <Stat label="Paying subscribers" value={totals.subscribers} />
-        <Stat label="Commission owed" value={naira(totals.unpaid)} />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile label="Agents" value={tile(agents.length)} icon={<Megaphone />} tone="primary" />
+        <StatTile label="Referred sign-ups" value={tile(totals.signups)} icon={<Users />} tone="primary" />
+        <StatTile label="Paying subscribers" value={tile(totals.subscribers)} icon={<CreditCard />} tone="success" />
+        <StatTile label="Commission owed" value={tile(naira(totals.unpaid))} icon={<Wallet />} tone="warning" />
       </div>
 
-      <div className="relative mb-4">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          value={q} onChange={e => setQ(e.target.value)}
-          placeholder="Search by name, email, or code…"
-          className="input text-sm pl-9"
-        />
-      </div>
+      {error && (
+        <LoadError className="mb-6" title="Couldn’t load agents" onRetry={load} retrying={loading}>
+          {error}
+        </LoadError>
+      )}
 
-      <div className="card overflow-hidden">
-        {loading ? (
-          <div className="p-6 space-y-3">{[0, 1, 2].map(i => <div key={i} className="skeleton h-10 w-full rounded" />)}</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">
-            {agents.length === 0 ? 'No agents yet. Promote a user to an agent to get started.' : 'No agents match your search.'}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-slate-400 border-b border-slate-100 dark:border-night-700 bg-slate-50/50 dark:bg-night-900">
-                  <th className="py-3 px-4 font-medium">Agent</th>
-                  <th className="py-3 px-4 font-medium">Code</th>
-                  <th className="py-3 px-4 font-medium text-right">Rate</th>
-                  <th className="py-3 px-4 font-medium text-right">Sign-ups</th>
-                  <th className="py-3 px-4 font-medium text-right">Subscribers</th>
-                  <th className="py-3 px-4 font-medium text-right">Commission</th>
-                  <th className="py-3 px-4 font-medium"></th>
+      <TableCard
+        toolbar={
+          <SearchInput
+            value={q} onChange={e => setQ(e.target.value)}
+            placeholder="Search by name, email, or code…"
+            aria-label="Search agents by name, email, or referral code"
+            wrapperClassName="w-full sm:max-w-sm"
+          />
+        }
+      >
+        <DataTable caption="Referral agents">
+          <THead>
+            <tr>
+              <Th>Agent</Th>
+              <Th className="hidden md:table-cell">Code</Th>
+              <Th numeric className="hidden sm:table-cell">Rate</Th>
+              <Th numeric className="hidden lg:table-cell">Sign-ups</Th>
+              <Th numeric className="hidden lg:table-cell">Subscribers</Th>
+              <Th numeric>Commission</Th>
+              <Th><span className="sr-only">Actions</span></Th>
+            </tr>
+          </THead>
+          <tbody>
+            {loading ? (
+              [0, 1, 2].map(i => (
+                <tr key={i} className={rowClass}>
+                  <Td colSpan={7}><Skeleton className="h-9" /></Td>
                 </tr>
-              </thead>
-              <tbody>
-                {filtered.map(a => (
-                  <tr key={a.id} className="border-b border-slate-50 dark:border-night-850 last:border-0 hover:bg-slate-50/50 dark:hover:bg-night-900 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                        {a.name || a.email.split('@')[0]}
-                        {a.suspended && <span className="badge bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">suspended</span>}
-                      </div>
-                      <div className="text-xs text-slate-400">{a.email}</div>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">{a.referral_code ?? '—'}</td>
-                    <td className="py-3 px-4 text-right tabular-nums text-slate-700 dark:text-slate-200">{a.commission_rate}%</td>
-                    <td className="py-3 px-4 text-right tabular-nums text-slate-500 dark:text-slate-400">{a.signups}</td>
-                    <td className="py-3 px-4 text-right tabular-nums text-slate-500 dark:text-slate-400">{a.subscribers}</td>
-                    <td className="py-3 px-4 text-right tabular-nums">
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{naira(a.total_commission)}</span>
-                      {a.unpaid_commission > 0 && (
-                        <span className="block text-[10px] text-amber-600 dark:text-amber-400">{naira(a.unpaid_commission)} owed</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <Link href={`/admin/users/${a.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
-                        Manage <ExternalLink className="w-3 h-3" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="card p-4">
-      <p className="font-display font-extrabold text-2xl text-slate-900 dark:text-slate-100 tabular-nums">{value}</p>
-      <p className="text-xs text-slate-400 mt-0.5">{label}</p>
-    </div>
+              ))
+            ) : error ? (
+              <TableMessageRow colSpan={7}>
+                <p className="py-6 text-center text-sm text-ink-3">No agents to show because the list failed to load.</p>
+              </TableMessageRow>
+            ) : filtered.length === 0 ? (
+              <TableMessageRow colSpan={7}>
+                <EmptyState compact
+                  art={<SearchArt className="h-20" />}
+                  title={agents.length === 0 ? 'No agents yet. Promote a user to an agent to get started.' : 'No agents match your search.'}
+                  actions={agents.length > 0 ? <Button size="sm" variant="secondary" onClick={() => setQ('')}>Clear search</Button> : undefined}
+                />
+              </TableMessageRow>
+            ) : (
+              filtered.map(a => (
+                <tr key={a.id} className={rowClass}>
+                  <Td className="w-full max-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-semibold text-ink">{a.name || a.email.split('@')[0]}</span>
+                      {a.suspended && <Badge tone="danger" size="sm">Suspended</Badge>}
+                    </div>
+                    <p className="truncate text-xs text-ink-4">
+                      {a.email}
+                      <span className="sm:hidden"> · {a.commission_rate}%</span>
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-ink-3 md:hidden">{a.referral_code ?? '—'}</p>
+                  </Td>
+                  <Td className="hidden font-mono text-xs text-ink-3 md:table-cell">{a.referral_code ?? '—'}</Td>
+                  <Td numeric className="hidden text-ink sm:table-cell">{a.commission_rate}%</Td>
+                  <Td numeric className="hidden lg:table-cell">{a.signups}</Td>
+                  <Td numeric className="hidden lg:table-cell">{a.subscribers}</Td>
+                  <Td numeric>
+                    <span className="font-semibold text-ink">{naira(a.total_commission)}</span>
+                    {a.unpaid_commission > 0 && (
+                      <span className="block text-xs font-medium text-warning-ink">{naira(a.unpaid_commission)} owed</span>
+                    )}
+                  </Td>
+                  <Td className="text-right">
+                    <Link href={`/admin/users/${a.id}`}
+                      className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-soft md:h-8"
+                      aria-label={`Manage ${a.name || a.email}`}>
+                      Manage <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </Td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </DataTable>
+      </TableCard>
+    </Container>
   );
 }
