@@ -88,11 +88,14 @@ export async function POST(req: NextRequest) {
     // collapses the verify→webhook race and treats an expired plan as
     // 'free', so a lapsed user can buy again. Runs before the rate-limit
     // consume and any Paystack call, so a blocked attempt is free.
-    const { data: currentProfile } = await supabase
+    const { data: currentProfile, error: profileError } = await supabase
       .from('profiles')
       .select('role, plan, plan_expires_at')
       .eq('id', user.id)
       .maybeSingle();
+    if (profileError || !currentProfile) {
+      return NextResponse.json({ error: 'We could not confirm your current plan. Please try again later.' }, { status: 503 });
+    }
     const currentTier = resolvePlan({
       role:          currentProfile?.role,
       dbPlan:        currentProfile?.plan,
@@ -102,12 +105,15 @@ export async function POST(req: NextRequest) {
     // a monthly→annual upgrade (allowed) apart from a monthly re-buy (not).
     let currentBilling: string | null = null;
     if (currentTier === 'pro') {
-      const { data: sub } = await supabase
+      const { data: sub, error: billingError } = await supabase
         .from('subscriptions')
         .select('billing')
         .eq('user_id', user.id)
         .maybeSingle();
-      currentBilling = sub?.billing ?? null;
+      if (billingError || !sub?.billing) {
+        return NextResponse.json({ error: 'We could not confirm your billing period. Please try again later.' }, { status: 503 });
+      }
+      currentBilling = sub.billing;
     }
     const decision = canPurchase({ tier: currentTier, billing: currentBilling }, plan);
     if (!decision.ok) {
