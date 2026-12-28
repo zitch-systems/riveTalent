@@ -62,8 +62,8 @@ export function matchesAny(pathname: string, prefixes: readonly string[]): boole
   return prefixes.some(p => matchesPrefix(pathname, p));
 }
 
-/** Screens without the phone tab bar: portals with their own nav, auth forms, the app's payment hand-back. */
-export const TABBAR_HIDDEN_PREFIXES = ['/admin', '/agent', '/security', '/login', '/register', '/forgot-password', '/reset-password', '/auth', '/mobile'];
+/** Screens without the phone tab bar: portals with their own nav, the auth callback, the app's payment hand-back. */
+export const TABBAR_HIDDEN_PREFIXES = ['/admin', '/agent', '/security', '/auth', '/mobile'];
 
 export function isTabBarHidden(pathname: string): boolean {
   return matchesAny(pathname, TABBAR_HIDDEN_PREFIXES);

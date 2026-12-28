@@ -9,8 +9,9 @@
 //
 // It renders on public pages and on the signed-in member pages (member.css
 // reserves its footprint there). It stays off the /admin and /agent portals,
-// which have their own navigation, and off the auth and payment-return
-// screens, where it would only pull people away from the form.
+// which have their own navigation, and off the auth callback and the
+// payment-return screen. Log in and sign up keep it, so a visitor is never
+// stuck on a form with no way back.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
@@ -45,7 +46,7 @@ const VISITOR_TABS: Tab[] = [
   { kind: 'link', href: '/jobs',      label: 'Jobs',   icon: BriefcaseBusiness, match: p => matchesPrefix(p, '/jobs') },
   toolsTab,
   { kind: 'link', href: '/resources', label: 'Guides', icon: BookOpen,          match: p => matchesAny(p, RESOURCE_PREFIXES) },
-  { kind: 'link', href: '/login',     label: 'Log in', icon: LogIn,             match: () => false },
+  { kind: 'link', href: '/login',     label: 'Log in', icon: LogIn,             match: p => matchesAny(p, ['/login', '/register', '/forgot-password', '/reset-password']) },
 ];
 
 const MEMBER_TABS: Tab[] = [
