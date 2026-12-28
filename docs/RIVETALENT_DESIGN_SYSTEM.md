@@ -204,9 +204,8 @@ Real photos of real places are the main visual element. They live in
   outcome. Testimonials require a real, consenting member. A job may carry a
   photo of the place it names, or of its kind of work.
 - Do not suggest that a photo is live. The clock is live; the picture is not.
-- UI mock cards are illustrations: say so on the card ("Example listing",
-  "Example match"), so nobody reads a sample figure as a result. Mark one
-  `aria-hidden` as well when it only decorates a photo.
+- No invented listings, match scores or results on public pages, not even
+  labelled as examples. Show a real open job, or leave the card out.
 
 **Day and night**
 

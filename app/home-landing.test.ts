@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { onePerEmployer, payCompact, payLabel, toPublicLandingJob, workplaceLabel } from '@/components/home/deep-ocean/helpers';
 import { pickRoles } from '@/components/home/landing/fresh-roles';
+import { namedCountries, pickRemotePair } from '@/components/home/landing/remote-pair';
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -74,5 +75,34 @@ describe('the landing row of roles', () => {
     expect(world.photo.clock).toBeUndefined();
     expect(us.photo.clock?.place).toBe('New York');
     expect(two.photo.clock).toBeUndefined();
+  });
+});
+
+describe('the two remote jobs side by side', () => {
+  const job = (id: string, location: string, more: Record<string, unknown> = {}) => toPublicLandingJob(row({ id, title: 'Product Designer', company: `Employer ${id}`, location, ...more }));
+
+  it('reads countries only from a location that is nothing else', () => {
+    expect(namedCountries('Sweden - Remote , Denmark - Remote')).toEqual(['Sweden', 'Denmark']);
+    expect(namedCountries('Remote (Kenya, Ghana)')).toEqual(['Kenya', 'Ghana']);
+    expect(namedCountries('Remote, USA')).toEqual(['USA']);
+    for (const other of ['Remote', 'Worldwide', 'World', 'Leeuwarden, FR, NL', 'US - Remote - Massachusetts', 'Homeoffice', 'European Union'])
+      expect(namedCountries(other)).toEqual([]);
+  });
+
+  it('prefers a job that shows pay, then the one that names more countries', () => {
+    const bare = [job('bare', 'Remote')];
+    const jobs = [job('one', 'Remote, Spain'), job('two', 'Kenya, Ghana'), job('pay', 'Canada', { salary_min: 60000, salary_max: 85000 })];
+    expect(pickRemotePair(jobs, bare)).toMatchObject({ named: { id: 'pay' }, bare: { id: 'bare' } });
+    expect(pickRemotePair(jobs, bare, ['pay'])?.named.id).toBe('two');
+  });
+
+  it('skips a title that names the place itself', () => {
+    const bare = [job('uae', 'Remote', { title: 'Account Executive - UAE' }), job('fr', 'Remote', { title: 'Developer Advocate (France)' }), job('ok', 'Remote')];
+    expect(pickRemotePair([job('one', 'Spain')], bare)?.bare.id).toBe('ok');
+  });
+
+  it('shows nothing rather than half a pair', () => {
+    expect(pickRemotePair([job('one', 'Spain')], [])).toBeNull();
+    expect(pickRemotePair([job('world', 'Worldwide')], [job('bare', 'Remote')])).toBeNull();
   });
 });
