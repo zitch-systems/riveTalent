@@ -55,8 +55,8 @@ const server = http.createServer((req, res) => {
   // public jobs endpoint are allowlisted below.
   if (req.method === 'POST' && url.pathname.startsWith('/rest/v1/rpc/')) {
     const rpc = url.pathname.slice('/rest/v1/rpc/'.length);
-    if (rpc === 'search_jobs' || rpc === 'search_jobs_trgm') return json(res, 200, [job]);
-    if (rpc === 'search_jobs_count' || rpc === 'search_jobs_trgm_count') return json(res, 200, 1);
+    if (['search_jobs', 'search_jobs_trgm', 'search_jobs_public', 'search_jobs_trgm_public'].includes(rpc)) return json(res, 200, [job]);
+    if (['search_jobs_count', 'search_jobs_trgm_count', 'search_jobs_public_count', 'search_jobs_trgm_public_count'].includes(rpc)) return json(res, 200, 1);
     return json(res, 405, { message: 'Fixture RPC is not allowlisted' });
   }
 
