@@ -54,10 +54,6 @@ export function Header() {
   // true only on the client, without a post-mount re-render (theme and auth state live client-side)
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [scrolled, setScrolled] = useState(false);
-  // The logo rests while someone reads further down, but only once its rings
-  // are locked again: stopped half way they would jump.
-  const [resting, setResting] = useState(false);
-  if (resting && !scrolled) setResting(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -159,9 +155,9 @@ export function Header() {
     )}>
       <div className="mx-auto flex h-full max-w-[1200px] items-center gap-3 px-4 min-[360px]:px-5 sm:px-6 lg:px-8">
 
-        <Link href="/" aria-label="RiveTalent AI home" onAnimationIteration={() => setResting(scrolled)}
+        <Link href="/" aria-label="RiveTalent AI home"
           className="-ml-1 flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-85">
-          <Logo title="" turning={!resting} className="h-[19px] min-[360px]:h-[22px] sm:h-[24px]" />
+          <Logo title="" className="h-[19px] min-[360px]:h-[22px] sm:h-[24px]" />
         </Link>
 
         {/* Desktop nav */}

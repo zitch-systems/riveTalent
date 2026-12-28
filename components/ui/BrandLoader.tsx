@@ -1,7 +1,7 @@
 // components/ui/BrandLoader.tsx: branded loading state for the web app.
-// The Match Link mark sits inside a thin track while a blue arc orbits it and
-// the two rings take turns, the same motion as the mobile BrandLoader.
-// Reduced motion: the arc and pulse stop and the static mark remains.
+// The Match Link mark sits inside a thin track, turning as it does everywhere,
+// while a blue arc orbits it. Paused animations stop the mark, not the arc: it
+// says that something is loading. Reduced motion stops both.
 import { LogoMark } from '@/components/brand/Logo';
 import { cn } from '@/lib/utils';
 
@@ -18,24 +18,11 @@ export function BrandLoader({ size = 64, label, className }: { size?: number; la
             />
           </g>
         </svg>
-        <LoaderMark width={size * 0.56} />
+        {/* Loading is short, so the first turn starts at once. */}
+        <LogoMark title="" className="h-auto w-[56%] [&_path]:[animation-delay:0s]" />
       </div>
       <span className={label ? 'text-sm font-medium text-ink-3' : 'sr-only'}>{label || 'Loading'}</span>
     </div>
-  );
-}
-
-// The mark split into its two rings so each can pulse on its own.
-function LoaderMark({ width }: { width: number }) {
-  return (
-    <span className="relative block" style={{ width, height: (width * 39) / 59 }} aria-hidden="true">
-      <span className="rt-link-a absolute inset-0 [&_path:last-child]:hidden">
-        <LogoMark title="" className="h-full w-full" />
-      </span>
-      <span className="rt-link-b absolute inset-0 [&_path:first-child]:hidden">
-        <LogoMark title="" className="h-full w-full" />
-      </span>
-    </span>
   );
 }
 

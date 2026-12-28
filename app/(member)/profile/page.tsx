@@ -6,12 +6,13 @@ import { useTheme } from 'next-themes';
 import {
   User, Mail, Save, Zap, Shield, LogOut, Upload, FileText, FileCheck2, CircleCheck,
   CircleAlert, Sparkles, Settings, CreditCard, Bell, Trash2, Moon, Sun, Lock,
-  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert,
+  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert, Pause, Play,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { toClientUser } from '@/lib/auth/client-user';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
+import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
@@ -43,14 +44,13 @@ function ProfileContent() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
+  const still = useMotionOff();
 
-  // Lazy-init from the persisted user so the name baseline matches on the
-  // first painted frame of a warm-cache navigation (Zustand is already
-  // rehydrated by AuthSyncProvider). Without this, `name` starts '' while
-  // user.name is "John", which briefly reads as an unsaved edit and lights up
-  // the "Unsaved changes" hint / AI-card Save button until /api/profile
-  // resolves. The async load below still reconciles to the server value.
-  const [name,       setName]       = useState(() => useAuthStore.getState().user?.name ?? '');
+  // The name field shows the saved name until somebody types. The saved name
+  // can arrive twice, from this browser's memory and from the server, so it is
+  // never copied: a copy taken in between stayed empty after a reload.
+  const [typedName,  setTypedName]  = useState<string | null>(null);
+  const name = typedName ?? user?.name ?? '';
   // Initial loading state is based on whether Zustand already has the user
   // from the last session. If we do, render the page immediately with the
   // persisted data and refresh in the background — never block first paint
@@ -115,15 +115,12 @@ function ProfileContent() {
           : null;
 
       if (profile && authUser) {
-        const before = useAuthStore.getState().user;
-        const next = toClientUser(authUser, profile, before?.plan);
-        setUser(next);
-        // The form can be typed in before this arrives, so fill only the
-        // fields nobody has touched.
-        setName(typed => (typed === (before?.name ?? '') ? next.name : typed));
+        setUser(toClientUser(authUser, profile, useAuthStore.getState().user?.plan));
         setProfileCompletion(profile.profile_completion ?? 20);
         // Hydrate the persisted profile-content fields + their baselines so
         // Target Role / Your CV Text survive navigation instead of resetting.
+        // The form can be typed in before this arrives, so fill only the
+        // fields nobody has touched.
         setTargetRole(typed => typed || (profile.target_role ?? ''));
         setCvText(typed => typed || (profile.cv_text ?? ''));
         setSavedTargetRole(profile.target_role ?? '');
@@ -146,7 +143,6 @@ function ProfileContent() {
         // Render a skeleton from authUser so the page isn't blank.
         // Existing persisted state takes precedence when it exists.
         setUser(toClientUser(authUser, null));
-        setName(authUser.email!.split('@')[0]);
       }
     }
     // Wrapped in a try/finally so setLoading(false) ALWAYS fires, even
@@ -195,7 +191,7 @@ function ProfileContent() {
           name: p.name ?? trimmedName,
           profileCompletion: p.profile_completion ?? user.profileCompletion,
         });
-        setName(p.name ?? trimmedName);
+        setTypedName(null);
         setTargetRole(p.target_role ?? '');
         setCvText(p.cv_text ?? '');
         setSavedTargetRole(p.target_role ?? '');
@@ -206,6 +202,7 @@ function ProfileContent() {
         // always returns { profile } on success), but sync optimistically from
         // what we sent rather than leaving the baselines stale.
         setUser({ ...user, name: trimmedName });
+        setTypedName(null);
         setSavedTargetRole(targetRole.trim());
         setSavedCvText(cvText);
       }
@@ -365,7 +362,7 @@ function ProfileContent() {
           <MemberPanel title="Personal info" icon={<User />} headingId="profile-personal-title">
             <form onSubmit={handleSave} className="space-y-5">
               <Field id="profile-name" label="Full name">
-                <Input id="profile-name" value={name} onChange={e => setName(e.target.value)} disabled={saving} placeholder="Your name" maxLength={120} />
+                <Input id="profile-name" value={name} onChange={e => setTypedName(e.target.value)} disabled={saving} placeholder="Your name" maxLength={120} />
               </Field>
               <Field id="profile-email" label="Email address" hint="To change your email, contact support.">
                 <Input id="profile-email" value={user.email} disabled aria-describedby="profile-email-hint" />
@@ -575,34 +572,22 @@ function ProfileContent() {
             <div>
               <GroupLabel className="px-2 pb-1.5">Appearance</GroupLabel>
               {/* Theme toggle — same next-themes mechanism as the Header. */}
-              <button
-                type="button"
+              <SettingsSwitch
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-pressed={mounted ? isDark : undefined}
-                className="group flex min-h-[56px] w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-surface-2"
-              >
-                <IconBadge tone="neutral" size="sm">{isDark ? <Moon /> : <Sun />}</IconBadge>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-ink">Theme</p>
-                  <p className="text-[13px] leading-snug text-ink-3">
-                    {mounted ? `Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch` : 'Switch between light and dark mode'}
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'relative h-6 w-10 shrink-0 rounded-full transition-colors',
-                    isDark ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line-strong',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none',
-                      isDark && 'translate-x-4',
-                    )}
-                  />
-                </span>
-              </button>
+                on={isDark}
+                icon={isDark ? <Moon /> : <Sun />}
+                title="Theme"
+                sub={`Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch`}
+              />
+              {/* Member pages have no footer, so this is their pause button. */}
+              <SettingsSwitch
+                onClick={() => setMotionOff(!still)}
+                on={!still}
+                icon={still ? <Pause /> : <Play />}
+                title="Animations"
+                sub={still ? 'Currently paused — tap to play' : 'Currently playing — tap to pause'}
+                className="motion-reduce:hidden"
+              />
             </div>
             <div>
               <GroupLabel className="px-2 pb-1.5">Help</GroupLabel>
@@ -678,6 +663,39 @@ function SettingsLink({ href, icon, title, sub, danger }: {
         aria-hidden="true"
       />
     </Tag>
+  );
+}
+
+function SettingsSwitch({ onClick, on, icon, title, sub, className }: {
+  onClick: () => void; on: boolean; icon: React.ReactNode; title: string; sub: string; className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={cn('group flex min-h-[56px] w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-surface-2', className)}
+    >
+      <IconBadge tone="neutral" size="sm">{icon}</IconBadge>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="text-[13px] leading-snug text-ink-3">{sub}</p>
+      </div>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative h-6 w-10 shrink-0 rounded-full transition-colors',
+          on ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line-strong',
+        )}
+      >
+        <span
+          className={cn(
+            'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none',
+            on && 'translate-x-4',
+          )}
+        />
+      </span>
+    </button>
   );
 }
 

@@ -9,6 +9,9 @@
 //   light for light surfaces whatever the theme (navy + blue)
 //   dark  for dark or photo surfaces whatever the theme (white + blue)
 //   mono  single colour, inherits currentColor
+//
+// The logo moves wherever it is drawn: every few seconds the two links part,
+// turn once and lock again (.rt-turn-* in app/globals.css).
 import { cn } from '@/lib/utils';
 
 export type LogoTone = 'auto' | 'light' | 'dark' | 'mono';
@@ -39,31 +42,29 @@ type SvgProps = {
   title?: string;
 };
 
-type LogoProps = SvgProps & {
-  /** Every few seconds the two links part, turn once and lock again. */
-  turning?: boolean;
-};
-
 /** The two-ring symbol on its own (59:39). Size it with a height class. */
-export function LogoMark({ className, tone = 'auto', title = 'RiveTalent AI' }: SvgProps) {
+export function LogoMark({ className, tone = 'auto', title = 'RiveTalent AI', still }: SvgProps & {
+  /** Keeps the links locked, where the mark already moves as a whole. */
+  still?: boolean;
+}) {
   const f = fills(tone);
   return (
     <svg
       viewBox={MARK_VIEWBOX}
-      className={cn('h-6 w-auto shrink-0', className)}
+      className={cn('h-6 w-auto shrink-0 overflow-visible', className)}
       role={title ? 'img' : undefined}
       aria-label={title || undefined}
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      <path d={MARK_LEFT} className={f.navy} />
-      <path d={MARK_RIGHT} className={f.blue} />
+      <path d={MARK_LEFT} className={cn(f.navy, !still && 'rt-turn-left')} />
+      <path d={MARK_RIGHT} className={cn(f.blue, !still && 'rt-turn-right')} />
     </svg>
   );
 }
 
 /** Full lockup: mark + "RiveTalent AI" wordmark. Size it with a height class. */
-export function Logo({ className, tone = 'auto', title = 'RiveTalent AI', turning = false }: LogoProps) {
+export function Logo({ className, tone = 'auto', title = 'RiveTalent AI' }: SvgProps) {
   const f = fills(tone);
   return (
     <svg
@@ -74,8 +75,8 @@ export function Logo({ className, tone = 'auto', title = 'RiveTalent AI', turnin
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      <path d={LOGO_LEFT} className={cn(f.navy, turning && 'rt-turn-left')} />
-      <path d={LOGO_RIGHT} className={cn(f.blue, turning && 'rt-turn-right')} />
+      <path d={LOGO_LEFT} className={cn(f.navy, 'rt-turn-left')} />
+      <path d={LOGO_RIGHT} className={cn(f.blue, 'rt-turn-right')} />
       <path d={LOGO_WORD} className={f.navy} />
       <path d={LOGO_AI} className={f.blue} />
     </svg>

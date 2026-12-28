@@ -163,7 +163,7 @@ export function Footer() {
         <div className="absolute right-0 top-[210px] -translate-y-1/2 translate-x-[34%] opacity-[0.07] lg:translate-x-[22%]">
           {/* The box turns, not the drawing: phones do that without redrawing. */}
           <div className="rt-wheel">
-            <LogoMark tone="dark" title="" className="h-[340px] w-auto lg:h-[400px]" />
+            <LogoMark still tone="dark" title="" className="h-[340px] w-auto lg:h-[400px]" />
           </div>
         </div>
       </div>
