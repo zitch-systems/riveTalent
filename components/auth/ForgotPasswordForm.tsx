@@ -5,7 +5,11 @@
 // confirmation regardless of whether the address exists, closing the
 // account-enumeration vector.
 import { useState } from 'react';
+import { CircleAlert, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Field';
+import { Card, IconBadge, InlineAlert } from '@/components/ui/primitives';
 
 export function ForgotPasswordForm() {
   const supabase = createClient();
@@ -54,17 +58,26 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="card p-6 text-center" aria-live="polite">
-        <div className="text-4xl mb-3">📧</div>
-        <p className="font-bold text-stone-900 dark:text-stone-100 mb-1">Check your email</p>
-        <p className="text-sm text-stone-400">We sent a password reset link to <strong>{email}</strong></p>
-      </div>
+      <Card variant="raised" padding="lg" className="text-center" aria-live="polite">
+        <IconBadge tone="success" size="lg">
+          <MailCheck />
+        </IconBadge>
+        <p className="mt-4 text-lg font-bold tracking-[-0.015em] text-ink">Check your email</p>
+        {/* Worded as a condition: the same screen shows whether or not the
+            address has an account, so it must not claim an email was sent. */}
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-3">
+          If an account exists for <strong className="break-words font-semibold text-ink">{email}</strong>, we have sent a password reset link to it.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-3">
+          Can&rsquo;t find it? Check your spam folder. Signed up with Google? Use &ldquo;Continue with Google&rdquo; on the login page.
+        </p>
+      </Card>
     );
   }
 
   return (
-    <div className="card p-6">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <Card variant="raised" padding="lg">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
           <label>Website (leave blank)
             <input
@@ -77,25 +90,27 @@ export function ForgotPasswordForm() {
             />
           </label>
         </div>
-        <div>
-          <label htmlFor="forgot-email" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">Email address</label>
-          <input
+        <Field id="forgot-email" label="Email address">
+          <Input
             id="forgot-email"
             type="email"
             required
             value={email}
             onChange={e => setEmail(e.target.value)}
-            className="input"
             placeholder="you@example.com"
             autoComplete="email"
             inputMode="email"
           />
-        </div>
-        {requestError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{requestError}</p>}
-        <button type="submit" disabled={loading || !email.trim()} className="w-full min-h-11 py-3 bg-brand-700 text-white font-bold rounded-lg hover:bg-brand-600 disabled:opacity-60 transition-colors">
-          {loading ? 'Sending…' : 'Send Reset Link'}
-        </button>
+        </Field>
+        {requestError && (
+          <InlineAlert tone="danger" icon={<CircleAlert />}>
+            {requestError}
+          </InlineAlert>
+        )}
+        <Button type="submit" size="lg" block loading={loading} disabled={loading || !email.trim()}>
+          {loading ? 'Sending…' : 'Send reset link'}
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 }

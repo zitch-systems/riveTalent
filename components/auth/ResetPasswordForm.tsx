@@ -4,10 +4,15 @@
 // Form-only client island for /reset-password. The page shell (logo,
 // heading, "set new password" copy) is server-rendered.
 import { useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { CircleAlert, Lock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore } from '@/lib/store';
 import { validatePassword, friendlyAuthError } from '@/lib/auth/password';
+import { PasswordInput } from '@/components/auth/AuthControls';
+import { PasswordStrength } from '@/components/auth/PasswordStrength';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Field';
+import { Card, InlineAlert } from '@/components/ui/primitives';
 
 export function ResetPasswordForm() {
   const { toast } = useUIStore();
@@ -15,16 +20,18 @@ export function ResetPasswordForm() {
   const [confirm,  setConfirm]  = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading,  setLoading]  = useState(false);
+  const [formError, setFormError] = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFormError('');
     // Preserve the exact password, matching signup and mobile sign-in.
     // Same policy as signup (length + uppercase + number) — see
     // lib/auth/password.ts. A new password must be at least as strong as
     // one created at registration.
     const passwordError = validatePassword(password);
-    if (passwordError) { toast(passwordError, 'error'); return; }
-    if (password !== confirm) { toast('Passwords do not match', 'error'); return; }
+    if (passwordError) { setFormError(passwordError); return; }
+    if (password !== confirm) { setFormError('Passwords do not match'); return; }
     setLoading(true);
 
     // Watchdog: never leave the button stuck on "Updating…". Same pattern
@@ -39,7 +46,7 @@ export function ResetPasswordForm() {
     const timer = setTimeout(() => {
       timedOut = true;
       setLoading(false);
-      toast('This is taking longer than expected. Please try again.', 'error');
+      setFormError('This is taking longer than expected. Please try again.');
     }, 15000);
 
     try {
@@ -58,7 +65,7 @@ export function ResetPasswordForm() {
         const msg = /session/i.test(error.message)
           ? 'Your reset link has expired or was already used. Please request a new one from the login page.'
           : friendlyAuthError(error.message);
-        toast(msg, 'error');
+        setFormError(msg);
         setLoading(false);
         return;
       }
@@ -68,43 +75,43 @@ export function ResetPasswordForm() {
       clearTimeout(timer);
       if (timedOut) return;
       console.error('[reset-password]', err);
-      toast('Could not update your password. Please try again.', 'error');
+      setFormError('Could not update your password. Please try again.');
       setLoading(false);
     }
   }
 
   return (
-    <div className="card p-6">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="new-password" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">New Password</label>
-          <div className="relative">
-            <input id="new-password" type={showPass ? 'text' : 'password'} required value={password}
-              onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"
-              className="input pr-10" autoComplete="new-password" />
-            <button type="button" onClick={() => setShowPass(!showPass)}
-              aria-label={showPass ? 'Hide password' : 'Show password'} aria-pressed={showPass}
-              className="absolute right-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-stone-400 hover:text-stone-600">
-              {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+    <Card variant="raised" padding="lg">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field id="new-password" label="New password">
+          <PasswordInput
+            id="new-password"
+            visible={showPass}
+            onToggleVisible={() => setShowPass(!showPass)}
+            exposePressed
+            required value={password}
+            onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"
+            autoComplete="new-password"
+            aria-describedby="new-password-rules"
+          />
           {/* Disclose the rules validatePassword() enforces, matching /register. */}
-          <p className="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
-            Use 8+ characters with an uppercase letter and a number.
-          </p>
-        </div>
-        <div>
-          <label htmlFor="confirm-password" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-1.5">Confirm Password</label>
-          <input id="confirm-password" type="password" required value={confirm}
+          <PasswordStrength password={password} id="new-password-rules" />
+        </Field>
+        <Field id="confirm-password" label="Confirm password">
+          <Input id="confirm-password" type="password" required value={confirm}
             onChange={e => setConfirm(e.target.value)} placeholder="Repeat password"
-            className="input" autoComplete="new-password" />
-        </div>
-        <button type="submit" disabled={loading || !password || !confirm}
-          className="w-full flex items-center justify-center gap-2 py-3 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-800 disabled:opacity-60 transition-colors">
-          {loading ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Lock className="w-4 h-4" />}
-          {loading ? 'Updating…' : 'Set New Password'}
-        </button>
+            autoComplete="new-password" />
+        </Field>
+        {formError && (
+          <InlineAlert tone="danger" icon={<CircleAlert />}>
+            {formError}
+          </InlineAlert>
+        )}
+        <Button type="submit" size="lg" block loading={loading} disabled={loading || !password || !confirm} className="mt-1">
+          {!loading && <Lock className="h-4 w-4" />}
+          {loading ? 'Updating…' : 'Set new password'}
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 }

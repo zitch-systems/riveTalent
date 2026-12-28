@@ -1,10 +1,8 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
-import { Eye, EyeOff, Mail, Lock, Check, Moon, Sun, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import { ArrowRight, CircleAlert, CircleCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
@@ -12,24 +10,12 @@ import { resolvePlan } from '@/lib/auth/plan';
 import { describeAuthCallbackError } from '@/lib/auth/callback-error';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { ResendVerificationLink } from '@/components/auth/ResendVerificationLink';
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  const isDark = theme === 'dark';
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      aria-label="Toggle dark mode"
-      aria-pressed={mounted ? isDark : undefined}
-      className="absolute top-5 right-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-2)] bg-[var(--bg-card)] text-[var(--fg-3)] transition-colors hover:text-[var(--brand-600)] dark:hover:text-[var(--brand-400)]"
-    >
-      {mounted && isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-    </button>
-  );
-}
+import { AuthBrandPanel, AuthSplitLayout } from '@/components/auth/AuthShell';
+import { AuthDivider, GoogleIcon, PasswordInput } from '@/components/auth/AuthControls';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Field';
+import { InlineAlert, Skeleton } from '@/components/ui/primitives';
+import homeOffice from '@/public/images/home-office.jpg';
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -266,57 +252,46 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-[416px]">
-      <h1 className="font-display text-[30px] font-extrabold tracking-[-0.02em] text-[var(--fg-1)]">Welcome back</h1>
-      <p className="mb-7 mt-[7px] text-[15px] text-[var(--fg-3)]">
+    <div className="w-full max-w-[400px]">
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[30px]">Welcome back</h1>
+      <p className="mt-2 text-[15px] text-ink-3">
         New to RiveTalent AI?{' '}
-        <Link href="/register" className="font-semibold text-[var(--brand-700)] no-underline hover:underline dark:text-[var(--brand-400)]">
+        <Link href="/register" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Create a free account
         </Link>
       </p>
 
-      {success && (
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 dark:border-brand-800 dark:bg-brand-900/20">
-          <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-          <div>
-            <p className="text-sm font-semibold text-brand-700 dark:text-brand-400">Account created!</p>
-            <p className="mt-0.5 text-xs text-brand-600 dark:text-brand-500">
+      {(success || errorMsg) && (
+        <div className="mt-6 space-y-3">
+          {success && (
+            <InlineAlert tone="success" title="Account created!" icon={<CircleCheck />}>
               Check your email for a confirmation link, then sign in below.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div role="alert" className="mb-4 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
-          <p className="text-sm text-red-700 dark:text-red-400">{errorMsg}</p>
+            </InlineAlert>
+          )}
+          {errorMsg && (
+            <InlineAlert tone="danger" icon={<CircleAlert />}>
+              {errorMsg}
+            </InlineAlert>
+          )}
         </div>
       )}
 
       {/* Social sign-in */}
-      <div className="flex flex-col gap-2.5">
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          className="flex items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-[var(--border-2)] bg-[var(--bg-card)] p-3 font-display text-[14.5px] font-semibold text-[var(--fg-1)] transition-colors hover:border-[var(--brand-400)] hover:bg-[var(--brand-50)] disabled:opacity-50 dark:hover:bg-brand-900/20"
-        >
-          <svg width="18" height="18" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M47.5 24.6c0-1.6-.1-3.2-.4-4.7H24v8.9h13.2c-.6 3-2.3 5.5-4.9 7.2v6h7.9c4.6-4.2 7.3-10.5 7.3-17.4z" fill="#4285F4"/>
-            <path d="M24 48c6.5 0 12-2.1 16-5.8l-7.9-6c-2.2 1.5-5 2.3-8.1 2.3-6.2 0-11.5-4.2-13.4-9.9H2.5v6.2C6.5 42.6 14.7 48 24 48z" fill="#34A853"/>
-            <path d="M10.6 28.6A14.8 14.8 0 0 1 9.8 24c0-1.6.3-3.2.8-4.6v-6.2H2.5A24 24 0 0 0 0 24c0 3.9.9 7.5 2.5 10.8l8.1-6.2z" fill="#FBBC05"/>
-            <path d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.8-6.8C35.9 2.3 30.4 0 24 0 14.7 0 6.5 5.4 2.5 13.2l8.1 6.2C12.5 13.7 17.8 9.5 24 9.5z" fill="#EA4335"/>
-          </svg>
-          Continue with Google
-        </button>
-      </div>
+      <Button
+        variant="secondary"
+        size="lg"
+        block
+        onClick={handleGoogleLogin}
+        disabled={loading}
+        className="mt-7"
+      >
+        <GoogleIcon />
+        Continue with Google
+      </Button>
 
-      <div className="my-[22px] flex items-center gap-3.5 text-[12.5px] font-semibold tracking-[0.04em] text-[var(--fg-4)] before:h-px before:flex-1 before:bg-[var(--border-3)] after:h-px after:flex-1 after:bg-[var(--border-3)]">
-        OR
-      </div>
+      <AuthDivider>or sign in with email</AuthDivider>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Honeypot — off-screen, aria-hidden, tabIndex=-1. Real users
             never see or focus this; auto-fillers populate it. */}
         <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
@@ -332,83 +307,67 @@ function LoginForm() {
           </label>
         </div>
 
-        <div className="mb-4">
-          <label htmlFor="login-email" className="mb-[7px] block text-[13px] font-semibold text-[var(--fg-2)]">Email</label>
-          <div className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-[var(--border-2)] bg-[var(--bg-card)] px-3.5 transition-all focus-within:border-[var(--brand-500)] focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.12)]">
-            <Mail className="h-[18px] w-[18px] shrink-0 text-[var(--fg-4)]" />
-            <input
-              id="login-email"
-              type="email" required autoComplete="email"
-              value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="you@email.com"
-              disabled={loading}
-              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
-            />
-          </div>
-        </div>
+        <Field id="login-email" label="Email">
+          <Input
+            id="login-email"
+            type="email" required autoComplete="email"
+            value={email} onChange={e => setEmail(e.target.value)}
+            placeholder="you@email.com"
+            disabled={loading}
+          />
+        </Field>
 
-        <div className="mb-4">
-          <label htmlFor="login-password" className="mb-[7px] block text-[13px] font-semibold text-[var(--fg-2)]">Password</label>
-          <div className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-[var(--border-2)] bg-[var(--bg-card)] px-3.5 transition-all focus-within:border-[var(--brand-500)] focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.12)]">
-            <Lock className="h-[18px] w-[18px] shrink-0 text-[var(--fg-4)]" />
-            <input
-              id="login-password"
-              type={showPass ? 'text' : 'password'} required autoComplete="current-password"
-              value={password} onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
-              disabled={loading}
-              className="min-w-0 flex-1 border-none bg-transparent py-[13px] text-[15px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)]"
-            />
-            <button type="button" onClick={() => setShowPass(!showPass)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-[var(--fg-4)] hover:text-[var(--fg-2)]"
-              aria-label={showPass ? 'Hide password' : 'Show password'}>
-              {showPass ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
-            </button>
-          </div>
-        </div>
+        <Field id="login-password" label="Password">
+          <PasswordInput
+            id="login-password"
+            visible={showPass}
+            onToggleVisible={() => setShowPass(!showPass)}
+            required autoComplete="current-password"
+            value={password} onChange={e => setPassword(e.target.value)}
+            placeholder="••••••••"
+            disabled={loading}
+          />
+        </Field>
 
-        <div className="mb-[22px] mt-0.5 flex items-center justify-between text-[13.5px]">
-          <label className="inline-flex cursor-pointer select-none items-center gap-2.5 text-[var(--fg-2)]">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <label className="inline-flex min-h-11 cursor-pointer select-none items-center gap-2.5 text-ink-2">
             <input
               type="checkbox"
               checked={remember}
               onChange={e => setRemember(e.target.checked)}
-              className="h-[18px] w-[18px] rounded-md border-[1.5px] border-[var(--border-2)] text-[var(--brand-600)] focus:ring-[var(--brand-600)]"
+              className="h-[18px] w-[18px] rounded-[5px] border-2 border-line-control bg-surface text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface dark:bg-surface-2 dark:checked:bg-primary"
             />
             Remember me
           </label>
-          <Link href="/forgot-password" className="font-semibold text-[var(--brand-700)] no-underline hover:underline dark:text-[var(--brand-400)]">
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-semibold text-primary-ink underline-offset-4 hover:underline">
             Forgot password?
           </Link>
         </div>
 
-        <button
+        <Button
           type="submit"
+          size="lg"
+          block
+          loading={loading}
           disabled={loading || !email.trim() || !password}
-          className="btn btn-primary btn-lg w-full justify-center disabled:opacity-50"
         >
-          {loading ? (
-            <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              Signing in…
-            </>
-          ) : (
+          {loading ? 'Signing in…' : (
             <>
               Log in
-              <ArrowRight className="h-[17px] w-[17px]" />
+              <ArrowRight className="h-[18px] w-[18px]" />
             </>
           )}
-        </button>
+        </Button>
       </form>
 
-      <p className="mt-[18px] text-center text-[12.5px] leading-relaxed text-[var(--fg-4)]">
+      <p className="mt-5 text-center text-[13px] leading-relaxed text-ink-4">
         By continuing you agree to our{' '}
-        <Link href="/terms" className="text-[var(--fg-3)] underline">Terms</Link>
+        <Link href="/terms" className="font-medium text-ink-3 underline underline-offset-2 hover:text-ink">Terms</Link>
         {' '}&amp;{' '}
-        <Link href="/privacy" className="text-[var(--fg-3)] underline">Privacy Policy</Link>.
+        <Link href="/privacy" className="font-medium text-ink-3 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
       </p>
 
-      <div className="mt-4 text-center">
+      <div className="mt-4 border-t border-line pt-4 text-center">
         <ResendVerificationLink />
       </div>
     </div>
@@ -417,76 +376,29 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="deep-ocean">
-      <div className="grid min-h-[80dvh] grid-cols-1 md:grid-cols-[1.04fr_0.96fr]">
-
-        {/* Brand panel — dark ocean over photo */}
-        <aside
-          className="relative hidden flex-col overflow-hidden px-[52px] pb-[46px] pt-10 text-white md:flex"
-          style={{
-            background:
-              'radial-gradient(ellipse 74% 50% at 18% 0%, rgba(37,99,235,0.34), transparent 60%),' +
-              'radial-gradient(ellipse 60% 60% at 96% 100%, rgba(249,115,22,0.16), transparent 60%),' +
-              'linear-gradient(155deg, rgba(8,18,36,0.82) 0%, rgba(8,17,34,0.88) 50%, rgba(6,14,31,0.93) 100%),' +
-              'url(/redesign/hero-videocall-sm.jpg) center 24%/cover no-repeat, #060e1f',
-          }}
-        >
-          <div className="relative z-[2]">
-            <Link href="/" className="inline-flex items-center gap-2.5 font-display font-bold text-white no-underline">
-              <svg viewBox="0 0 120 120" fill="none" className="h-[30px] w-[30px]"><rect width="120" height="120" rx="25" fill="#0F1E38"/><g transform="translate(22 34) scale(.65)" fill="none"><path d="M51 69 A32 32 0 1 1 66 52" stroke="#fff" strokeWidth="14"/><path d="M68 11 A32 32 0 1 1 54 28" stroke="#2563EB" strokeWidth="14"/></g></svg>
-              <span className="text-lg">RiveTalent <span className="text-[var(--accent-light)]">AI</span></span>
-            </Link>
-          </div>
-
-          <div className="relative z-[2] my-auto max-w-[440px]">
-            <span className="eyebrow-pill" style={{ background: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.18)', color: '#dbeafe' }}>
-              <span className="dot" />Fresh remote roles, updated daily
-            </span>
-            <h2 className="mb-3.5 mt-[18px] font-display text-[clamp(2rem,3vw,2.85rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-white">
-              Your next remote role is already posted.
-            </h2>
-            <p className="mb-[26px] text-[17px] leading-[1.55] text-[#aebfd6]">
-              Pick up where you left off — saved searches, tracked applications, and one-click apply, all in one place.
-            </p>
-            <ul className="flex list-none flex-col gap-[13px] p-0">
-              {[
-                'Every listing verified genuinely remote',
-                'Salary shown upfront, in USD',
-                'Track every application to offer',
-              ].map(point => (
-                <li key={point} className="flex items-center gap-3 text-[14.5px] text-[#d7e2f1]">
-                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[rgba(34,197,94,0.18)] text-[#5fd99a]">
-                    <Check className="h-[13px] w-[13px]" strokeWidth={3} />
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="relative z-[2] mt-[34px] flex items-center gap-3.5 rounded-2xl border border-white/[0.12] bg-white/[0.06] p-4">
-            <Image src="/redesign/people-4-portrait.jpg" alt="Adaeze O." width={46} height={46} sizes="46px" className="h-[46px] w-[46px] shrink-0 rounded-full object-cover" />
-            <div>
-              <div className="text-[13.5px] leading-[1.5] text-[#eaf0f9]">&ldquo;Two interviews in my first week — I&apos;d never seen so many genuinely remote roles in one place.&rdquo;</div>
-              <div className="mt-[3px] text-[12.5px] text-[#9fb2cf]">Adaeze O. · Frontend Engineer → Vercel</div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Form panel */}
-        <main className="relative flex items-center justify-center px-8 py-12">
-          <ThemeToggle />
-          <Suspense fallback={
-            <div className="w-full max-w-[416px] animate-pulse">
-              <div className="skeleton mb-4 h-10 w-full rounded" />
-              <div className="skeleton mb-4 h-10 w-full rounded" />
-              <div className="skeleton h-10 w-full rounded" />
-            </div>
-          }>
-            <LoginForm />
-          </Suspense>
-        </main>
-      </div>
-    </div>
+    <AuthSplitLayout
+      panel={
+        <AuthBrandPanel
+          image={homeOffice}
+          imageClassName="object-[50%_35%]"
+          eyebrow="Remote jobs and career tools"
+          title="Pick up where you left off."
+          description="Your saved jobs, tracked applications and career tools are ready when you are."
+        />
+      }
+    >
+      <Suspense fallback={
+        <div className="w-full max-w-[400px]" aria-hidden="true">
+          <Skeleton className="h-9 w-48 rounded-md" />
+          <Skeleton className="mt-3 h-5 w-64 rounded-md" />
+          <Skeleton className="mt-7 h-12 w-full rounded-md" />
+          <Skeleton className="mt-6 h-11 w-full rounded-md" />
+          <Skeleton className="mt-4 h-11 w-full rounded-md" />
+          <Skeleton className="mt-6 h-12 w-full rounded-md" />
+        </div>
+      }>
+        <LoginForm />
+      </Suspense>
+    </AuthSplitLayout>
   );
 }

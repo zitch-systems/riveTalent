@@ -3,7 +3,9 @@
 // needs interactivity.
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowLeft, KeyRound } from 'lucide-react';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
+import { AuthCardLayout } from '@/components/auth/AuthShell';
 
 export const metadata: Metadata = {
   title: 'Reset your password',
@@ -14,17 +16,18 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="min-h-[80dvh] flex items-center justify-center px-5 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 mb-1">Reset your password</h1>
-          <p className="text-sm text-stone-400 dark:text-stone-500">Enter your email and we&rsquo;ll send a reset link</p>
-        </div>
-        <ForgotPasswordForm />
-        <p className="text-center text-sm text-stone-400 mt-5">
-          <Link href="/login" className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">← Back to login</Link>
-        </p>
-      </div>
-    </div>
+    <AuthCardLayout
+      icon={<KeyRound />}
+      title="Reset your password"
+      description={<>Enter your email and we&rsquo;ll send a reset link</>}
+      footer={
+        <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">
+          <ArrowLeft className="h-4 w-4" />
+          Back to login
+        </Link>
+      }
+    >
+      <ForgotPasswordForm />
+    </AuthCardLayout>
   );
 }
