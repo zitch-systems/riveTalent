@@ -51,6 +51,7 @@ export function normalizeJobDescription(raw: string): string {
   // after the first pass → `<` after the second).
   let s = decodeEntities(decodeEntities(raw));
   if (!/<\w/.test(s)) return s; // already plaintext, nothing to strip
+  const isHtml = /<\/\w+>/.test(s);
 
   s = s
     .replace(/<br\s*\/?>/gi,                  '\n')
@@ -62,9 +63,16 @@ export function normalizeJobDescription(raw: string): string {
     .replace(/<h[1-6][^>]*>/gi,               '\n\n')
     .replace(/\s*:?\s*<\/h[1-6]>/gi,          ':\n')
     // "<strong>About us</strong>Acme" is a heading and the text after it.
-    .replace(/(\w)<\/(?:strong|b|span)>(?=[A-Z])/g, '$1 ')
-    .replace(/<\/?(?:a|b|i|u|s|em|strong|span|font|small|sup|sub|code|mark)\b[^>]*>/gi, '')
-    .replace(/<[^>]+>/g,                      ' ');
+    .replace(/(\w)<\/(?:strong|b|span)>(?=[A-Z])/g, '$1 ');
+  // Taking out one tag can join the halves of another ("<scr<b>ipt>"), so go on
+  // until nothing changes.
+  for (let before = ''; before !== s;) {
+    before = s;
+    s = s.replace(/<\/?(?:a|b|i|u|s|em|strong|span|font|small|sup|sub|code|mark)\b[^>]*>/gi, '');
+  }
+  s = s.replace(/<[^>]+>/g, ' ');
+  // Older imports cut long texts, sometimes in the middle of a tag ("<p da").
+  if (isHtml) s = s.replace(/<(?:\/?[a-z][^<>]*|\/)?$/i, '');
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 

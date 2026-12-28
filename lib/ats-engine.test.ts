@@ -148,6 +148,16 @@ describe('boards with an unexpected answer', () => {
   });
 });
 
+it.each(['smartrecruiters', 'workable'] as const)('%s never fetches an address changed by the board name', async platform => {
+  const upstream = vi.fn();
+  vi.stubGlobal('fetch', upstream);
+  for (const name of ['..', '../../admin', 'acme/jobs?x=', 'acme#', '@evil.example']) {
+    expect((await fetchATSJobs(platform, name, '')).error).toBe('Invalid board name');
+    await expect(fetchATSDescription(platform, name, 'https://x.example/postings/1')).rejects.toThrow('Invalid board name');
+  }
+  expect(upstream).not.toHaveBeenCalled();
+});
+
 it('gives a Workday job a real date and the full address of its page', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ jobPostings: [
     { title: 'Analyst', externalPath: '/job/Lagos/Analyst_R1', postedOn: 'Posted 5 Days Ago', locationsText: 'Lagos' },

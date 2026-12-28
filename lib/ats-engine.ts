@@ -199,6 +199,12 @@ export async function fetchATSJobs(platform: ATSPlatform, slug: string, sourceUr
   }
 }
 
+/** A board's name, safe to put into the address we fetch. */
+function boardName(slug: string): string {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(slug)) throw new Error('Invalid board name');
+  return encodeURIComponent(slug);
+}
+
 // ── Greenhouse ─────────────────────────────────────────────────────────────
 async function fetchGreenhouse(slug: string, sourceUrl: string): Promise<ATSFetchResult> {
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(slug)) throw new Error('Invalid Greenhouse board name');
@@ -320,7 +326,7 @@ function mapAshbyType(raw: string | undefined): 'full-time' | 'part-time' | 'con
 // Workable retired the public widget jobs endpoint a while back. The current
 // public board API is v3 and requires a POST with empty filter arrays.
 async function fetchWorkable(slug: string, sourceUrl: string): Promise<ATSFetchResult> {
-  const url = `https://apply.workable.com/api/v3/accounts/${slug}/jobs`;
+  const url = `https://apply.workable.com/api/v3/accounts/${boardName(slug)}/jobs`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -447,7 +453,7 @@ const SMARTRECRUITERS_PAGE = 100;
 const SMARTRECRUITERS_MAX = 5_000; // the most addresses retire_missing_ats_jobs takes
 
 async function fetchSmartRecruiters(slug: string, sourceUrl: string): Promise<ATSFetchResult> {
-  const url = `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=${SMARTRECRUITERS_PAGE}`;
+  const url = `https://api.smartrecruiters.com/v1/companies/${boardName(slug)}/postings?limit=${SMARTRECRUITERS_PAGE}`;
   const readPage = async (offset: number): Promise<{ content: any[]; totalFound?: number }> => {
     const res = await fetch(offset ? `${url}&offset=${offset}` : url, { signal: AbortSignal.timeout(10000), cache: 'no-store' });
     if (!res.ok) throw new Error(`SmartRecruiters ${res.status}: ${slug} not found`);
@@ -497,8 +503,8 @@ async function fetchSmartRecruiters(slug: string, sourceUrl: string): Promise<AT
 export async function fetchATSDescription(platform: ATSPlatform, slug: string, applyUrl: string): Promise<string> {
   const id = applyUrl.match(/\/(?:postings|j)\/([\w-]+)/)?.[1];
   const url = !id ? null
-    : platform === 'smartrecruiters' ? `https://api.smartrecruiters.com/v1/companies/${slug}/postings/${id}`
-    : platform === 'workable' ? `https://apply.workable.com/api/v2/accounts/${slug}/jobs/${id}`
+    : platform === 'smartrecruiters' ? `https://api.smartrecruiters.com/v1/companies/${boardName(slug)}/postings/${id}`
+    : platform === 'workable' ? `https://apply.workable.com/api/v2/accounts/${boardName(slug)}/jobs/${id}`
     : null;
   if (!url) return '';
   const res = await fetch(url, { signal: AbortSignal.timeout(8000), cache: 'no-store' });

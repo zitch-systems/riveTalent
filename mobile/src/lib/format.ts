@@ -59,10 +59,16 @@ const ESCAPED_TAG = /&lt;\/?(div|p|h[1-6]|ul|ol|li|br|span|strong|em|b|i|a|table
 /** Readable native text from employer-provided HTML; never executes markup. */
 export function plainJobText(value: string): string {
   const html = ESCAPED_TAG.test(value) ? decodeEntities(value) : value;
-  const text = html
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<\/(p|div|li|h[1-6])\s*>|<br\s*\/?\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '');
+  let text = html
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<\/(p|div|li|h[1-6])\s*>|<br\s*\/?\s*>/gi, '\n');
+  // Taking out one tag can join the halves of another, so go on until nothing changes.
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
+  // Older imports cut long texts, sometimes in the middle of a tag ("<p da").
+  if (/<\/\w+>/.test(html)) text = text.replace(/<(?:\/?[a-z][^<>]*|\/)?$/i, '');
   return decodeEntities(text).replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n').trim();
 }
 
