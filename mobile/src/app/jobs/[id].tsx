@@ -1,4 +1,4 @@
-// src/app/jobs/[id].tsx — maps the website path (remotejobs44.com/jobs/:id) onto
+// src/app/jobs/[id].tsx — maps the website path (www.rivetalent.com/jobs/:id) onto
 // the app's job-detail screen, so shared web links / universal links open here.
 import { Redirect, useLocalSearchParams } from 'expo-router';
 

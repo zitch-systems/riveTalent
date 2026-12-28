@@ -7,8 +7,8 @@ import { ApiError, apiErrorMessage, apiFetch, apiUrl, toApiError } from './api';
 
 describe('apiUrl', () => {
   it('joins the API origin and a path with or without a leading slash', () => {
-    expect(apiUrl('/api/profile')).toBe('https://remotejobs44.com/api/profile');
-    expect(apiUrl('api/profile')).toBe('https://remotejobs44.com/api/profile');
+    expect(apiUrl('/api/profile')).toBe('https://www.rivetalent.com/api/profile');
+    expect(apiUrl('api/profile')).toBe('https://www.rivetalent.com/api/profile');
   });
 });
 
@@ -30,7 +30,7 @@ describe('apiFetch', () => {
     await apiFetch('/api/profile', { method: 'PATCH', body: '{"bio":"hi"}' });
 
     const [url, init] = mockFetch.mock.calls[0];
-    expect(url).toBe('https://remotejobs44.com/api/profile');
+    expect(url).toBe('https://www.rivetalent.com/api/profile');
     expect(init.method).toBe('PATCH');
     expect(init.body).toBe('{"bio":"hi"}');
     expect((init.headers as Headers).get('authorization')).toBe('Bearer jwt-123');

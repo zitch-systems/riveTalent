@@ -64,6 +64,25 @@ function portalNotFound(request: NextRequest): NextResponse {
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Preserve older API clients, OAuth/PKCE callbacks and app association files.
+  // Public navigation on either retired hostname uses the new canonical origin.
+  const host = request.nextUrl.hostname.toLowerCase();
+  const legacyHost = host === 'remotejobs44.com' || host === 'www.remotejobs44.com';
+  const authFlow = path === '/auth' || path.startsWith('/auth/') ||
+    path === '/reset-password' || path.startsWith('/reset-password/') ||
+    request.nextUrl.searchParams.has('code') ||
+    request.nextUrl.searchParams.has('token') ||
+    request.nextUrl.searchParams.has('token_hash');
+  if (legacyHost && (request.method === 'GET' || request.method === 'HEAD') &&
+      !authFlow && !path.startsWith('/.well-known/') &&
+      path !== '/apple-app-site-association') {
+    const canonical = request.nextUrl.clone();
+    canonical.protocol = 'https:';
+    canonical.hostname = 'www.rivetalent.com';
+    canonical.port = '';
+    return NextResponse.redirect(canonical, 308);
+  }
+
   const isAdminRoute     = path === '/admin' || path.startsWith('/admin/');
   const isDashboardRoute = path === '/dashboard' || path.startsWith('/dashboard/');
   // The agent portal gates on cookie PRESENCE only (same as /dashboard) — the

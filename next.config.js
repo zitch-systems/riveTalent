@@ -27,24 +27,7 @@ const nextConfig = {
   // external server-side deps so they live in node_modules in the
   // Vercel function and get loaded at runtime.
   serverExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
-  // Canonical host. The project serves BOTH the apex (remotejobs44.com) and
-  // www.remotejobs44.com. @supabase/ssr writes host-only auth cookies (no
-  // Domain attribute), so a session established on one host isn't sent on the
-  // other — a deterministic way to strand a logged-in user on "Verifying your
-  // session…". Force one canonical host so there's a single cookie jar.
-  // apex is already the SEO canonical (metadata alternates + sitemap) and apex
-  // serves directly today (no platform apex→www redirect), so this www→apex
-  // rule terminates and cannot loop.
-  async redirects() {
-    return [
-      {
-        source: '/:path*',
-        has: [{ type: 'host', value: 'www.remotejobs44.com' }],
-        destination: 'https://remotejobs44.com/:path*',
-        permanent: true,
-      },
-    ];
-  },
+  // Legacy browser routing is handled by middleware; API and OAuth callbacks keep their original host.
   // The sitemap index lives at /sitemap-index.xml, where robots.ts points.
   // /sitemap.xml is still the first path most crawlers and SEO tools try, so
   // serve the index there too.
