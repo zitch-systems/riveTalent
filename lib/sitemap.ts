@@ -13,6 +13,7 @@ import { retryStatementTimeout } from '@/lib/jobs/read-retry';
 import { CATEGORIES, COUNTRIES, SKILLS, TIMEZONES, REGIONS } from '@/lib/seo-slices';
 import { INDUSTRIES, CITIES, SALARY_ROLES, COMPETITORS } from '@/lib/seo-extra';
 import { ARTICLES } from '@/lib/resources';
+import { OPEN_TO_COUNTRIES } from '@/lib/jobs/open-to';
 
 // The deploy's own address, so a preview does not point search engines at the
 // live site.
@@ -66,7 +67,8 @@ export function sitePages(now = new Date()): string {
     ...pages(['/jobs'], 'hourly', 0.95, today),
     ...pages(['/resources', '/salary-guide'], 'weekly', 0.9),
     ...pages(['/jobs/industry', '/jobs/city', '/interview-prep', '/pricing', '/rive-ai', '/courses'], 'weekly', 0.85),
-    ...pages(['/how-it-works', '/for-employers', '/blog'], 'monthly', 0.8),
+    ...pages(['/insights/hiring-index'], 'weekly', 0.8),
+    ...pages(['/how-it-works', '/for-employers', '/blog', '/ai'], 'monthly', 0.8),
     ...pages(['/faq'], 'monthly', 0.75),
     ...pages(['/compare', '/about'], 'monthly', 0.7),
     ...pages(['/contact'], 'monthly', 0.5),
@@ -75,6 +77,10 @@ export function sitePages(now = new Date()): string {
     ...pages(['/blog/remote-job-interview-tips', '/blog/best-remote-jobs-for-beginners'], 'monthly', 0.7),
     ...ARTICLES.map(a => ({ path: `/resources/${a.slug}`, changes: 'monthly', priority: 0.75, modified: day(a.updated) })),
     ...pages([...each('/jobs/category', CATEGORIES), ...each('/jobs/country', COUNTRIES), ...each('/jobs/skill', SKILLS)], 'daily', 0.8, today),
+    ...pages([
+      '/jobs/entry-level', '/jobs/visa-sponsorship', '/jobs/relocation', '/jobs/remote-100k',
+      ...each('/jobs/open-to', OPEN_TO_COUNTRIES),
+    ], 'daily', 0.8, today),
     ...pages([
       ...each('/jobs/timezone', TIMEZONES), ...each('/jobs/region', REGIONS),
       ...each('/jobs/industry', INDUSTRIES), ...each('/jobs/city', CITIES),

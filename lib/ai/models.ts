@@ -12,3 +12,9 @@ export const DEFAULT_AI_MODELS: Record<string, string> = {
   cohere:   'command-a-03-2025',
   together: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
 };
+
+// Bulk background checks read thousands of short job ads, so they use the
+// small model when the admin's provider is Claude (see lib/jobs/hiring-check.ts).
+export const BULK_AI_MODELS: Record<string, string> = {
+  claude: 'claude-haiku-5-5',
+};

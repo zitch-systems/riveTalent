@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { INDUSTRIES } from '@/lib/seo-extra';
 import { CATEGORIES, SKILLS } from '@/lib/seo-slices';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
-import { topicListing } from '@/lib/jobs/landing';
+import { landingTitle, topicListing } from '@/lib/jobs/landing';
 import { INDUSTRY_TERMS, topicSearch } from '@/lib/jobs/landing-terms';
 import { SliceListing } from '@/components/jobs/SliceListing';
 import { slicePhoto } from '@/components/jobs/slice-photos';
@@ -29,15 +29,19 @@ function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const i = find((await params).slug);
   if (!i) return {};
-  const title = `Remote ${i.label} Jobs`;
+  const heading = `Remote ${i.label} Jobs`;
+  // The count and month, or the plain title if the jobs cannot be read just now.
+  const counted = await topicListing(INDUSTRY_TERMS[i.slug]).then(listing => landingTitle(heading, listing.total), () => null);
+  const title = counted ?? heading;
+  const socialTitle = `${title} | RiveTalent AI`;
   const description = `${i.blurb} New listings are added every few hours.`;
   const url = `${BASE}/jobs/industry/${i.slug}`;
   const ogImage = `${BASE}/api/og?title=${encodeURIComponent(`Remote ${i.label} Jobs`)}&subtitle=${encodeURIComponent('Open positions on RiveTalent AI')}`;
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title: `${title} | RiveTalent AI`, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
-    twitter: { card: 'summary_large_image', title: `${title} | RiveTalent AI`, description, images: [ogImage] },
+    openGraph: { title: socialTitle, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', title: socialTitle, description, images: [ogImage] },
   };
 }
 

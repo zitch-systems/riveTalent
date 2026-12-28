@@ -46,6 +46,8 @@ export interface ATSRefreshResult {
   removed: number;
   errors: number;
   timedOut: boolean;
+  /** New boards found in aggregator links and read in this run. */
+  discovered?: number;
   skipped?: boolean;
   /**
    * Set when the run could not start at all — the stale_ats_boards() RPC is
@@ -109,7 +111,7 @@ export function toJobRow(j: any): Record<string, any> {
 // boards/day to stay ahead).
 export async function refreshStaleATSBoards(
   supabase: AdminSupabase,
-  opts: { budgetMs?: number; maxBoards?: number } = {},
+  opts: { budgetMs?: number; maxBoards?: number; discover?: number } = {},
 ): Promise<ATSRefreshResult> {
   const budgetMs = opts.budgetMs ?? 45_000;
   const maxBoards = opts.maxBoards ?? 150;
@@ -139,8 +141,20 @@ export async function refreshStaleATSBoards(
     res.error = `stale_ats_boards RPC failed: ${error.message}`;
       return res;
     }
-    const list = (boards ?? []) as Array<{ source_url: string }>;
+    // New boards first, a couple per run: Greenhouse, Lever and Ashby boards
+    // that our aggregator jobs link to but no refresh has read. Once read, a
+    // board is checked or backed off and leaves that list. Optional: without
+    // the list (database not updated yet) the run carries on as before.
+    let found: Array<{ source_url: string }> = [];
+    if (opts.discover && opts.discover > 0) {
+      const discovered = await supabase.rpc('discovered_ats_boards', { p_limit: opts.discover });
+      if (discovered.error) logWarn({ event: 'ats_refresh.discovery_failed', error: discovered.error.message });
+      else found = (discovered.data ?? []) as Array<{ source_url: string }>;
+    }
+    const stale = (boards ?? []) as Array<{ source_url: string }>;
+    const list = [...found, ...stale.filter(b => !found.some(f => f.source_url === b.source_url))];
     res.boardsConsidered = list.length;
+    res.discovered = found.length;
 
     for (const board of list) {
       if (startedAt + budgetMs - Date.now() < BOARD_START_HEADROOM_MS) { res.timedOut = true; break; }

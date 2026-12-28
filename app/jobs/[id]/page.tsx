@@ -44,6 +44,8 @@ import { buttonVariants } from '@/components/ui/Button';
 import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { companySlug } from '@/lib/company-slug';
 import { hiringLocationDisclosure, statedLocation } from '@/lib/jobs/location-disclosure';
+import { hiringLabel, jobHiring } from '@/lib/jobs/hiring-countries';
+import { ApplyFromCheck } from '@/components/jobs/ApplyFromCheck';
 import type { Job } from '@/lib/types';
 import { renderTime } from '@/lib/render-time';
 
@@ -114,6 +116,7 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; n
       workplaceType: data.workplace_type ?? 'unknown',
       relocationSupported: data.relocation_supported === true,
       visaSponsorship: data.visa_sponsorship === true,
+      ...jobHiring(data),
       salaryMin:     data.salary_min ?? undefined,
       salaryMax:     data.salary_max ?? undefined,
       currency:      data.currency ?? 'USD',
@@ -253,6 +256,17 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const catMeta = CATEGORY_META[job.category] ?? CATEGORY_META.other;
   const salary = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
   const locationInfo = hiringLocationDisclosure(job.location, job.remote);
+  // Where the employer hires from, when the ad says. Otherwise the plain
+  // eligibility note stays.
+  const hiringKnown = job.hiringScope === 'worldwide' || job.hiringScope === 'listed';
+  const hiringHeading = hiringKnown ? hiringLabel({ scope: job.hiringScope ?? 'unknown', label: job.hiringLabel ?? null }) : locationInfo.label;
+  const hiringUncertain = !hiringKnown && locationInfo.uncertain;
+  // The location said nothing but the ad text did (found by the hiring check).
+  const hiringDetail = hiringKnown && locationInfo.uncertain
+    ? (job.hiringScope === 'worldwide'
+      ? 'The location field is blank, but the ad text says people can work from anywhere. Confirm any exceptions with the employer.'
+      : `The location field is blank, but the ad text says the employer hires in ${job.hiringLabel}. Check the employer posting for details.`)
+    : locationInfo.detail;
 
   // JSON-LD structured data — server-rendered so AI/non-JS crawlers (Bing,
   // Perplexity, ClaudeBot, GPTBot) actually receive it. Schema reference:
@@ -478,12 +492,18 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
           <div className="min-w-0 pt-7 lg:col-start-1 lg:pt-9">
             {/* A tinted note only when the eligible countries are unknown. */}
-            <section aria-labelledby="hiring-location" className={cn(locationInfo.uncertain && 'rounded-lg bg-warning-soft p-4 text-warning-ink sm:p-5')}>
-              <h2 id="hiring-location" className={cn('flex items-center gap-2 text-md font-bold tracking-[-0.015em]', !locationInfo.uncertain && 'text-ink')}>
-                {locationInfo.uncertain && <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />}
-                {locationInfo.label}
+            <section aria-labelledby="hiring-location" className={cn(hiringUncertain && 'rounded-lg bg-warning-soft p-4 text-warning-ink sm:p-5')}>
+              <h2 id="hiring-location" className={cn('flex items-center gap-2 text-md font-bold tracking-[-0.015em]', !hiringUncertain && 'text-ink')}>
+                {hiringUncertain && <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />}
+                {hiringHeading}
               </h2>
-              <p className={cn('mt-1 max-w-[62ch] break-words text-base leading-relaxed', !locationInfo.uncertain && 'text-ink-3')}>{locationInfo.detail}</p>
+              <p className={cn('mt-1 max-w-[62ch] break-words text-base leading-relaxed', !hiringUncertain && 'text-ink-3')}>{hiringDetail}</p>
+              <ApplyFromCheck
+                scope={job.hiringScope ?? 'unknown'}
+                countries={job.hiringCountries ?? []}
+                label={job.hiringLabel ?? null}
+                movingHelp={!!(job.relocationSupported || job.visaSponsorship)}
+              />
             </section>
 
             <section aria-labelledby="about-role" className="mt-9 sm:mt-12">
