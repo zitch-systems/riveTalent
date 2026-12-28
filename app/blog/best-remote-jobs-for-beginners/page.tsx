@@ -10,7 +10,7 @@ const POST = {
   slug:          'best-remote-jobs-for-beginners',
   title:         'Best Remote Jobs for Beginners With No Experience',
   description:   'Entry-level remote roles that are hiring globally right now — no degree required, competitive pay, and real career growth paths.',
-  datePublished: '2025-01-05',
+  datePublished: '2026-01-05',
   author:        'RiveTalent AI Editorial',
   category:      'Career',
   readingTime:   '5 min read',
@@ -19,7 +19,7 @@ const POST = {
 const URL = `https://www.rivetalent.com/blog/${POST.slug}`;
 
 export const metadata: Metadata = {
-  title: `${POST.title} | RiveTalent AI`,
+  title: POST.title,
   description: POST.description,
   alternates: { canonical: URL },
   openGraph: { title: POST.title, description: POST.description, url: URL, type: 'article', publishedTime: POST.datePublished },

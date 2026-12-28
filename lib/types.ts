@@ -1,4 +1,4 @@
-// lib/types.ts – RemoteJobs44 shared types
+// lib/types.ts – shared types
 
 export type Theme = 'light' | 'dark' | 'system';
 export type Locale = 'en' | 'fr' | 'es' | 'de' | 'pt' | 'ar' | 'zh' | 'ja';
@@ -11,6 +11,7 @@ export interface User {
   email: string;
   plan: UserPlan;
   role: UserRole;
+  suspended?: boolean;
   avatar?: string;
   joinedAt: string;
   profileCompletion?: number;

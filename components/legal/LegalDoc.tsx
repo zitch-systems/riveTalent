@@ -116,7 +116,7 @@ export function LegalDoc({
                   </Link>
                 ))}
                 <a
-                  href="mailto:hello@remotejobs44.com"
+                  href="mailto:hello@rivetalent.com"
                   className="inline-flex min-h-[44px] items-center font-semibold text-primary-ink underline-offset-4 hover:underline"
                 >
                   Contact us

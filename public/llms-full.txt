@@ -9,44 +9,34 @@ Contact: hello@rivetalent.com
 
 ## Product description
 
-The platform aggregates remote job listings from major Applicant Tracking Systems (ATS) including Greenhouse, Lever, Ashby, Workable, and Recruitee. Jobs span all categories relevant to remote work.
+The platform lists remote jobs collected from companies' own public hiring boards (Greenhouse, Lever, Ashby, Workable, Recruitee and others) and from job feeds. Company boards are re-read in turns every 15 minutes; job feeds once a day. Employers are not checked or vetted one by one; suspicious listings are screened out automatically. People apply on the employer's own site.
 
 ## Job categories available
 
-- Engineering & Development (software, mobile, backend, frontend, full-stack, DevOps, QA)
-- Design & Creative (UI/UX, graphic design, product design, motion)
-- Marketing (digital marketing, SEO, content, social media, growth)
-- Finance & Accounting (accounting, bookkeeping, financial analysis, CFO roles)
-- Sales & Business Development
-- Customer Support & Success
-- Writing & Content
+- Engineering
+- Design
+- Marketing
+- Finance
+- Sales
 - Data & Analytics
-- Product Management
-- Operations & HR
-- Education & Tutoring
-- Legal & Compliance
+- HR & People
+- Product
+- Legal
+- Operations
 
 ## Geographic coverage
 
-Jobs are remote-friendly worldwide but the platform specifically highlights opportunities open to African applicants. Region filter options include: Nigeria, Ghana, Kenya, South Africa, Africa-wide, Europe, UK, US, Canada, LATAM, Asia, Worldwide.
+Jobs can be filtered by country and by region (Africa, Europe, Americas, Latin America, Asia, Middle East, Worldwide). Filters match the location written in each listing; that is not proof of eligibility, so check the employer's posting.
 
 ## Pricing (as of 2026)
 
-All prices in Nigerian Naira (₦):
-- Free plan: Browse all jobs, save favourites — ₦0
-- Pro Monthly: Unlimited applications, application tracker — ₦2,999/month
-- Pro Annual: Same as monthly, billed yearly — ₦29,999/year (saves ₦5,989)
-- Day Pass: 10 applications valid 24 hours — ₦500
+All prices in Nigerian Naira (₦). Every paid plan is one payment with no auto-renew.
+- Free: Browse, search and save jobs, career tools, application tracker, 1 AI CV review and 1 interview prep a day, 3 applications in the first 7 days — ₦0
+- Day Pass: 24 hours of apply links and contact emails, up to 10 applications, CV file upload, 20 of each AI tool a day — ₦500
+- Pro Monthly: Unlimited applications, employer names, one job alert email a day, CV file upload, 20 of each AI tool a day — ₦2,999 for 1 month
+- Pro Annual: Same as Pro Monthly, one payment for 12 months — ₦29,999 (saves ₦5,989)
 
-Payment processed via Paystack (supports Nigerian bank cards, USSD, bank transfer).
-
-## Technical stack
-
-- Next.js 14 (App Router)
-- Supabase (PostgreSQL database + Auth)
-- Tailwind CSS
-- Deployed on Vercel
-- Domain: rivetalent.com
+Payments are processed by Paystack (card, bank account, bank transfer and USSD).
 
 ## Sitemap
 

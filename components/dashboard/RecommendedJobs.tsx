@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { CATEGORY_META, cn, formatSalary } from '@/lib/utils';
 import { statedLocation } from '@/lib/jobs/location-disclosure';
-import { CompanyMask } from '@/components/jobs/CompanyMask';
+import { EmployerName } from '@/components/jobs/EmployerName';
 import { Badge, Skeleton, cardVariants } from '@/components/ui/primitives';
 import { CompanyAvatar, MoreLink, SectionHeader } from '@/components/member/ui';
 
@@ -35,8 +35,8 @@ interface RecommendedJob {
 
 // One row that scrolls sideways on phones (bleeding to the screen edge, so
 // the next card peeks in) and becomes a grid from `sm` up.
-// `relative`: positioned descendants (CompanyMask's sr-only note) must be
-// contained by the scroller, or off-screen cards widen the whole page.
+// `relative`: positioned descendants must be contained by the scroller, or
+// off-screen cards widen the whole page.
 const ROW = 'relative -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3';
 const ITEM = 'w-[82%] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none';
 
@@ -113,7 +113,7 @@ export function RecommendedJobs() {
                     <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-primary-ink">
                       {j.title}
                     </h3>
-                    <p className="mt-0.5 truncate text-[13px] text-ink-3"><CompanyMask company={j.company} /></p>
+                    <p className="mt-0.5 truncate text-[13px] text-ink-3"><EmployerName company={j.company} /></p>
                   </div>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-ink-3">

@@ -6,9 +6,9 @@ import { BlogPostShell } from '@/components/marketing/BlogPostShell';
 
 const POST = {
   slug:          'remote-job-interview-tips',
-  title:         '12 Remote Job Interview Tips That Actually Work',
+  title:         '6 Remote Job Interview Tips That Actually Work',
   description:   'Prepare for remote job interviews with proven tips — from technical setup to answering async communication questions.',
-  datePublished: '2025-01-10',
+  datePublished: '2026-01-10',
   author:        'RiveTalent AI Editorial',
   category:      'Interviews',
   readingTime:   '6 min read',
@@ -17,7 +17,7 @@ const POST = {
 const URL = `https://www.rivetalent.com/blog/${POST.slug}`;
 
 export const metadata: Metadata = {
-  title: `${POST.title} | RiveTalent AI`,
+  title: POST.title,
   description: POST.description,
   alternates: { canonical: URL },
   openGraph: { title: POST.title, description: POST.description, url: URL, type: 'article', publishedTime: POST.datePublished },

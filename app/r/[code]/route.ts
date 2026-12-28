@@ -1,5 +1,5 @@
 // app/r/[code]/route.ts
-// The public referral link an agent shares: https://remotejobs44.com/r/<code>
+// The public referral link an agent shares: https://www.rivetalent.com/r/<code>
 //
 // On each hit we (1) record a click for the agent's stats, (2) drop a
 // 30-day `rj44_ref` cookie so the visitor is attributed to this agent

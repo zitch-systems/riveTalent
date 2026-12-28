@@ -13,8 +13,8 @@ const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'For Employers — Hire Remote Talent from Africa | RiveTalent AI',
-  description: 'Post remote roles and reach 5,000+ vetted African professionals — engineers, designers, marketers, and customer success. Direct apply to your ATS. List on RiveTalent AI.',
+  title: 'For Employers — Hire Remote Talent from Africa',
+  description: 'Post remote roles for job seekers across Africa. Applicants apply through your own ATS, and a basic listing is free.',
   alternates: { canonical: `${BASE}/for-employers` },
 };
 
@@ -29,7 +29,7 @@ const BENEFITS = [
 ];
 
 const STEPS = [
-  'Email hello@remotejobs44.com with your role and target candidates.',
+  'Email hello@rivetalent.com with your role and target candidates.',
   'We import your Greenhouse / Lever / Ashby / Workable feed (free, automatic).',
   'Your roles appear on RiveTalent AI and in our category / country / skill landing pages.',
   'Applicants apply directly through your ATS — you keep your existing pipeline tools.',
@@ -47,7 +47,7 @@ export default function ForEmployers() {
         imageClassName="object-[62%_20%] lg:object-[50%_38%]"
         actions={
           <>
-            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
+            <a href="mailto:hello@rivetalent.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
             <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </a>
@@ -99,15 +99,15 @@ export default function ForEmployers() {
         description={
           <>
             Email{' '}
-            <a href="mailto:hello@remotejobs44.com" className="font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current">
-              hello@remotejobs44.com
+            <a href="mailto:hello@rivetalent.com" className="font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current">
+              hello@rivetalent.com
             </a>{' '}
             or message us on WhatsApp.
           </>
         }
         actions={
           <>
-            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
+            <a href="mailto:hello@rivetalent.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
             <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </a>

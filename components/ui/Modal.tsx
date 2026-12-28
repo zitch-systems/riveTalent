@@ -5,6 +5,7 @@
 // phones it rises from the bottom edge as a sheet; from 640px up it is a
 // centred dialog. Content brings its own heading; ModalTitle and
 // ModalDescription give it the design-system type styles.
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode, type HTMLAttributes } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -66,6 +67,11 @@ export function ModalRoot() {
       previousBodyOverflow.current = null;
     }
   }, []);
+
+  // The dialog belongs to the page it was opened on. Without this, the
+  // browser's Back button changes the page underneath and leaves it open.
+  const pathname = usePathname();
+  useEffect(() => close, [pathname, close]);
 
   // Focus management + keyboard handling while open:
   //   * move focus into the dialog on open (the panel is tabIndex=-1),

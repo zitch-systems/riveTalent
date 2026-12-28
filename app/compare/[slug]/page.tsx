@@ -1,5 +1,5 @@
-// app/compare/[slug]/page.tsx — RemoteJobs44 vs <competitor>.
-// Captures branded-search traffic ("remotejobs44 vs flexjobs") + provides
+// app/compare/[slug]/page.tsx — RiveTalent AI vs <competitor>.
+// Captures branded-search traffic ("rivetalent vs flexjobs") + provides
 // genuinely useful comparison content.
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -29,11 +29,12 @@ function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = find((await params).slug);
   if (!c) return {};
-  const title = `RemoteJobs44 vs ${c.name} — Honest Comparison 2026`;
-  const description = `Comparing RemoteJobs44 and ${c.name} for remote job seekers in Africa. ${c.oneLiner} Pricing, listings, AI tools, and fit for African talent.`;
+  const title = `RiveTalent AI vs ${c.name} — 2026 comparison`;
+  const description = `Comparing RiveTalent AI and ${c.name} for remote job seekers in Africa. ${c.oneLiner} Pricing, listings, AI tools, and fit for African talent.`;
   const url = `${BASE}/compare/${c.slug}`;
   return {
-    title, description,
+    // Absolute: the root template would add the brand a second time.
+    title: { absolute: title }, description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website' },
     twitter: { card: 'summary', title, description },
@@ -66,7 +67,7 @@ function freeForSeekers(c: Competitor) {
 const CHECK_THEIR_SITE = 'Check their site';
 const seekerPrice = (c: Competitor) => (freeForSeekers(c) ? 'Free for job seekers' : CHECK_THEIR_SITE);
 
-const RJ44_ROWS: { feature: string; us: string; them: (c: Competitor) => string }[] = [
+const ROWS: { feature: string; us: string; them: (c: Competitor) => string }[] = [
   { feature: 'Total listings', us: 'Aggregated from public job feeds and direct company ATS boards', them: () => CHECK_THEIR_SITE },
   { feature: 'Free tier', us: `Browse every listing free; ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, them: seekerPrice },
   { feature: 'Day Pass pricing', us: `${PLAN_PRICE.dayPass} for 24 hours, up to ${DAY_PASS_APPLICATIONS} applications, no auto-renew`, them: seekerPrice },
@@ -75,14 +76,14 @@ const RJ44_ROWS: { feature: string; us: string; them: (c: Competitor) => string 
   { feature: 'AI Interview Prep', us: `Every account: ${AI_FREE_PER_DAY} prep a day free, ${AI_PAID_PER_DAY} a day on a Day Pass or Pro`, them: c => (competitorHas(c, 'No AI tools') ? 'Not offered' : CHECK_THEIR_SITE) },
   { feature: 'Application tracker', us: 'Yes — your applications grouped by status (active, offers, closed)', them: c => (competitorHas(c, 'No application tracker') ? 'No' : CHECK_THEIR_SITE) },
   { feature: 'Local pricing', us: 'Naira pricing, paid through Paystack', them: c => (competitorHas(c, 'No African pricing') ? 'No African pricing' : CHECK_THEIR_SITE) },
-  { feature: 'Refreshes', us: 'Automatically, several times a day', them: () => CHECK_THEIR_SITE },
+  { feature: 'Refreshes', us: 'Company hiring boards in turns every 15 minutes, job feeds once a day', them: () => CHECK_THEIR_SITE },
 ];
 
 export default async function ComparePage({ params }: { params: Promise<{ slug: string }> }) {
   const c = find((await params).slug);
   if (!c) notFound();
 
-  const themValue = (row: typeof RJ44_ROWS[number]) => row.them(c);
+  const themValue = (row: typeof ROWS[number]) => row.them(c);
 
   return (
     <>
@@ -111,7 +112,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
             </tr>
           </thead>
           <tbody>
-            {RJ44_ROWS.map(row => (
+            {ROWS.map(row => (
               <tr key={row.feature} className="group">
                 <th scope="row" className="border-b border-line py-4 pr-6 text-left align-top font-semibold text-ink group-last:border-b-0">{row.feature}</th>
                 <td className="border-b border-line bg-primary-soft px-6 py-4 align-top text-ink group-last:rounded-b-lg group-last:border-b-0">{row.us}</td>
@@ -123,7 +124,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
 
         {/* Comparison list (phones) */}
         <ul className="divide-y divide-line border-y border-line sm:hidden" aria-label={`RiveTalent AI compared with ${c.name}`}>
-          {RJ44_ROWS.map(row => (
+          {ROWS.map(row => (
             <li key={row.feature} className="py-4">
               <p className="text-md font-bold tracking-[-0.015em] text-ink">{row.feature}</p>
               <dl className="mt-1.5 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-base leading-snug">

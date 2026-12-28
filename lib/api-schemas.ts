@@ -52,6 +52,19 @@ export const applicationCreateSchema = z.object({
 export type ApplicationCreateInput = z.infer<typeof applicationCreateSchema>;
 
 /**
+ * PATCH /api/applications/[id] — request body. The statuses are the ones the
+ * database's check constraint allows. Only these two columns can be changed,
+ * so any other field is refused.
+ */
+export const applicationUpdateSchema = z
+  .strictObject({
+    status: z.enum(['applied', 'screening', 'interview', 'offer', 'rejected', 'withdrawn']).optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .refine((body) => body.status !== undefined || body.notes !== undefined);
+export type ApplicationUpdateInput = z.infer<typeof applicationUpdateSchema>;
+
+/**
  * Paystack transaction reference (the `?reference=` / `?trxref=` on the
  * verify callback). Paystack's own references are alphanumeric + `_`/`-`
  * (e.g. `T_675846_3yk2j`). Whitelisting the charset stops path-walking into

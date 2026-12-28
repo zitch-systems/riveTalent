@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-// Mirror sitemap.ts — use the deploy URL so preview deploys aren't
+// Mirror lib/sitemap.ts — use the deploy URL so preview deploys aren't
 // pointing search engines at prod.
 const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/$/, '');
 
@@ -33,10 +33,7 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: 'ClaudeBot',     allow: ALLOW, disallow: DISALLOW },
       { userAgent: 'PerplexityBot', allow: ALLOW, disallow: DISALLOW },
     ],
-    // The sitemap is sharded (generateSitemaps → /sitemap/<id>.xml). Point
-    // crawlers at the index that lists every shard. Next reserves /sitemap.xml
-    // for the root-metadata route (which 404s under sharding), so the index
-    // lives at /sitemap-index.xml — see app/sitemap-index.xml/route.ts.
+    // The index lists every sitemap file (lib/sitemap.ts).
     sitemap: `${BASE}/sitemap-index.xml`,
     host: BASE,
   };

@@ -158,7 +158,7 @@ export async function enrichDirectApplyLinks(
       try {
         const r = await fetchImpl(v.url.toString(), {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; RemoteJobs44/1.0; +https://remotejobs44.com)',
+            'User-Agent': 'Mozilla/5.0 (compatible; RiveTalentAI/1.0; +https://www.rivetalent.com)',
             'Accept': 'text/html, */*',
           },
           signal: AbortSignal.timeout(timeoutMs),

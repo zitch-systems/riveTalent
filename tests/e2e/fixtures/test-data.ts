@@ -6,7 +6,7 @@ export const TEST_USER = {
   name: 'Playwright Test',
 };
 
-export const SITE_URL = process.env.BASE_URL ?? 'https://remotejobs44.com';
+export const SITE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
 export const SELECTORS = {
   jobCard: '.card',

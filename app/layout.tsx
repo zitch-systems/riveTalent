@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   // of the homepage. With no default, those pages self-canonicalize (correct);
   // content pages set their own `alternates.canonical` explicitly.
   title: { default: 'RiveTalent AI – Remote Jobs in Nigeria & Worldwide', template: '%s | RiveTalent AI' },
-  description: 'Find 70,000+ verified remote jobs from top global companies. Search engineering, design, marketing, finance, and more. Browse free.',
+  description: 'Find remote jobs from companies around the world. Search engineering, design, marketing, finance and more. Browse free.',
   keywords: [
     'remote jobs Nigeria', 'work from home Nigeria', 'remote work Africa', 'online jobs Nigeria',
     'remote jobs 2025', 'remote jobs Lagos', 'remote jobs Abuja', 'remote engineering jobs',
@@ -55,10 +55,10 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website', locale: 'en_NG', siteName: 'RiveTalent AI',
     title: 'RiveTalent AI – Find Remote Jobs in Nigeria & Worldwide',
-    description: 'Browse 70,000+ verified remote jobs. Engineering, design, marketing and more.',
+    description: 'Browse remote jobs in engineering, design, marketing and more.',
     images: [{ url: '/api/og', width: 1200, height: 630, alt: 'RiveTalent AI – Remote Jobs Board' }],
   },
-  twitter: { card: 'summary_large_image', title: 'RiveTalent AI – Remote Jobs', description: 'Find 70,000+ verified remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
+  twitter: { card: 'summary_large_image', title: 'RiveTalent AI – Remote Jobs', description: 'Find remote jobs. Search from Nigeria, Kenya, South Africa and beyond — engineering, design, marketing and more.', images: ['/api/og'] },
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -69,7 +69,8 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon.png',
     shortcut: '/icons/icon-32.png',
   },
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'RiveTalent AI' },
+  // Not 'black-translucent': it draws a white clock over the white header.
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'RiveTalent AI' },
   other: { 'mobile-web-app-capable': 'yes' },
 };
 
@@ -108,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               '@id': 'https://www.rivetalent.com/#website',
               name:'RiveTalent AI',
               url: 'https://www.rivetalent.com',
-              description:'Remote job board for Nigerian and African job seekers. 70,000+ verified fully-remote roles — engineering, design, marketing, product and more. Browse free.',
+              description:'Remote job board for Nigerian and African job seekers. Remote roles in engineering, design, marketing, product and more. Browse free.',
               potentialAction:{
                 '@type':'SearchAction',
                 target:{ '@type':'EntryPoint', urlTemplate:'https://www.rivetalent.com/jobs?q={search_term_string}' },
@@ -155,20 +156,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               inLanguage: 'en',
               isAccessibleForFree: true,
               publisher: { '@id': 'https://www.rivetalent.com/#organization' },
-              description: 'Subscription remote job board for African talent applying to global companies — 70,000+ verified fully-remote roles, application tracking, AI CV review and AI interview prep.',
+              description: 'Remote job board for African talent applying to global companies, with application tracking, AI CV review and AI interview prep.',
               featureList: [
-                'Search 70,000+ verified fully-remote jobs from global companies',
-                'Filter by category, country, region, timezone, skill and salary',
+                'Search remote jobs from companies around the world',
+                'Filter by category, country, region, time zone, level and salary',
                 'Application tracker',
                 'AI CV review with ATS keyword gaps and a 0–100 score',
                 'AI interview prep with role-specific questions',
-                'Installable Progressive Web App (offline-capable)',
+                'Installable Progressive Web App',
               ],
               offers: [
                 { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'NGN', description: 'Browse all jobs and save favourites.' },
-                { '@type': 'Offer', name: 'Day Pass', price: '500', priceCurrency: 'NGN', description: '24-hour full access, 10 applications.' },
-                { '@type': 'Offer', name: 'Pro Monthly', price: '2999', priceCurrency: 'NGN', description: 'Unlimited applications, alerts and AI tools.' },
-                { '@type': 'Offer', name: 'Pro Annual', price: '29999', priceCurrency: 'NGN', description: 'Pro, billed yearly.' },
+                { '@type': 'Offer', name: 'Day Pass', price: '500', priceCurrency: 'NGN', description: '24 hours of apply links and contact emails, up to 10 applications.' },
+                { '@type': 'Offer', name: 'Pro Monthly', price: '2999', priceCurrency: 'NGN', description: 'Unlimited applications, employer names, job alerts and AI tools.' },
+                { '@type': 'Offer', name: 'Pro Annual', price: '29999', priceCurrency: 'NGN', description: 'Pro, one payment for 12 months.' },
               ],
             }
           ]

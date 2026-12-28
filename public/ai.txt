@@ -5,9 +5,8 @@
 # Maintainer: hello@rivetalent.com
 
 # The content on rivetalent.com is:
-#   - Aggregated public job postings (sourced from Remotive, Jobicy,
-#     RemoteOK, Arbeitnow, Greenhouse / Lever / Ashby / Workable ATS
-#     feeds, and SerpApi-backed Google Jobs results).
+#   - Public job postings collected from companies' own hiring boards
+#     and from job feeds.
 #   - Editorial articles (about, how-it-works, resources/, blog/) written
 #     by the RiveTalent AI editorial team.
 #   - Structured data (sitemap, robots, JobPosting / Article / Organization
