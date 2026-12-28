@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: '404 – Page Not Found' };
 // Public pages people most often need after a dead link.
 const HELPFUL_LINKS = [
   { href: '/jobs',      label: 'All jobs',         desc: 'Remote, on-site and relocation roles' },
-  { href: '/cv',        label: 'Career tools',     desc: 'CV builder, cover letters and interview prep' },
+  { href: '/rive-ai',   label: 'Rive AI',          desc: 'Job matches, CV, cover letters and interview practice' },
+  { href: '/courses',   label: 'Courses',          desc: 'Free courses from other providers' },
   { href: '/resources', label: 'Career resources', desc: 'Guides on CVs, interviews and more' },
   { href: '/faq',       label: 'Help and FAQ',     desc: 'Answers about plans and tools' },
   { href: '/',          label: 'Home',             desc: 'Start again from the front page' },

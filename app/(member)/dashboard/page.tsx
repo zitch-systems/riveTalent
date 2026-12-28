@@ -15,9 +15,9 @@ import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
 import { EmployerName } from '@/components/jobs/EmployerName';
-import { CAREER_TOOLS } from '@/components/layout/nav-config';
+import { CAREER_TOOLS, RIVE_HREF } from '@/components/layout/nav-config';
 import {
-  AIBadge, Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
+  Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
 } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { ApplicationsArt, SavedArt } from '@/components/brand/Illustrations';
@@ -418,33 +418,30 @@ function DashboardContent() {
           </MemberPanel>
         </div>
 
-        {/* Career tools: every tool, described by what it does. Only
-            Interview Prep calls an AI model, so only it carries the AI chip. */}
+        {/* Rive AI: upload a CV first, then each tool by what it does. */}
         <section aria-labelledby="dash-tools">
           <SectionHeader
             id="dash-tools"
-            title="Career tools"
-            description="Strengthen every application before you send it."
+            title="Rive AI"
+            description="Find jobs that fit your CV, and prepare each application."
             action={
               completion < 100 ? (
                 <MoreLink href="/profile">Finish your profile ({completion}%)</MoreLink>
               ) : undefined
             }
           />
+          <Link href={RIVE_HREF} className={cn(buttonVariants({ size: 'lg' }), 'mb-4 w-full sm:w-auto')}>Upload your CV</Link>
           <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-            {CAREER_TOOLS.map(({ href, icon: Icon, label, desc, ai }) => (
+            {CAREER_TOOLS.map(({ href, icon: Icon, label, desc }) => (
               <li key={href} className="min-w-0">
                 {/* Icon beside the text on phones; stacked above it in the grid. */}
                 <Link
                   href={href}
                   className={cn(cardVariants({ variant: 'interactive', padding: 'none' }), 'group relative flex h-full items-center gap-3.5 p-4 sm:flex-col sm:items-start sm:gap-4 sm:p-5')}
                 >
-                  <IconBadge tone={ai ? 'ai' : 'primary'}><Icon /></IconBadge>
+                  <IconBadge tone="primary"><Icon /></IconBadge>
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">
-                      {label}
-                      {ai && <AIBadge size="sm" />}
-                    </p>
+                    <p className="text-[15px] font-semibold leading-snug text-ink group-hover:text-primary-ink">{label}</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-ink-3">{desc}</p>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none sm:absolute sm:right-4 sm:top-5" aria-hidden="true" />
@@ -452,6 +449,9 @@ function DashboardContent() {
               </li>
             ))}
           </ul>
+          <p className="mt-3 text-sm text-ink-3">
+            Learning a new skill? <MoreLink href="/courses">Free courses</MoreLink>
+          </p>
         </section>
 
         {/* Featured, when an admin has picked any. The employer name comes

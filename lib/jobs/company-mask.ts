@@ -41,6 +41,15 @@ const LEGAL_SUFFIX = /[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$
 /** What follows the name itself: " - Linkedin", " / Labs" or " (SSG)". */
 const BOARD_TAG = /\s+(?:[-–—|/]\s+(?:(?!\s[-–—|/]\s).)*|\([^()]*\))$/;
 
+/** What hiring boards leave on a one-word name: "runway-ml", "togetherai". */
+const BOARD_SUFFIX = /^([a-z][a-z0-9]{3,})[-_]?(?:ai|ml|labs|hq|app)$/i;
+
+/** Whether the text uses a word as somebody's name: "at Runway", "Runway is", "Runway's". */
+function usedAsName(text: string, word: string): boolean {
+  const name = `${word[0].toUpperCase()}${word.slice(1)}`;
+  return new RegExp(`\\b(?:at|join|joining|about) ${name}\\b(?! [A-Z])|\\b${name}(?:['\u2018\u2019]s| (?:is|was|has|helps|builds|provides)) `).test(text);
+}
+
 /** "SSG" for "Syms Strategic Group, LLC". */
 function initials(name: string): string {
   return name.replace(LEGAL_SUFFIX, '').split(/[\s-]+/).map(word => word[0] ?? '').join('').toUpperCase();
@@ -64,6 +73,8 @@ function initials(name: string): string {
  *    and a short form in brackets. The name left over is often an ordinary
  *    word, so in running text it counts only with its capital: CLEAR may still
  *    ask for "clear writing". `anyCase` lifts that, for what people type;
+ *  - "runway-ml" also hides "Runway", but only in a text that uses the word as
+ *    a name, because it is often an ordinary one;
  *  - a name of six letters or more is found with or without its spaces and
  *    hyphens ("Catonetworks" is also "Cato Networks"). Shorter ones aren't:
  *    their letters turn up in ordinary phrases;
@@ -90,6 +101,9 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
     add(short, true);
     [rest, tagged] = [short, true];
   }
+
+  const everyday = BOARD_SUFFIX.exec(name)?.[1];
+  if (everyday && usedAsName(text, everyday)) add(everyday, true);
 
   let out = text;
   for (const [variant, needsCapital] of [...variants].sort((a, b) => b[0].length - a[0].length)) {

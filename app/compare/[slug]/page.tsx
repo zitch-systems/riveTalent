@@ -45,8 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // the salary guide uses, so the figure follows the billing config.
 const PRO_USD_APPROX = Math.max(1, Math.round(PLAN_AMOUNTS_KOBO.pro / 100 / 1500));
 
-// AI CV review and interview prep limits, as enforced per user per day in
-// app/api/ai/cv-review/route.ts and app/api/ai/interview-prep/route.ts.
+// AI limits, as enforced per user per day in the app/api/ai routes.
 const AI_FREE_PER_DAY = 1;
 const AI_PAID_PER_DAY = 20;
 
@@ -72,6 +71,7 @@ const ROWS: { feature: string; us: string; them: (c: Competitor) => string }[] =
   { feature: 'Free tier', us: `Browse every listing free; ${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, them: seekerPrice },
   { feature: 'Day Pass pricing', us: `${PLAN_PRICE.dayPass} for 24 hours, up to ${DAY_PASS_APPLICATIONS} applications, no auto-renew`, them: seekerPrice },
   { feature: 'Pro Monthly', us: `${PLAN_PRICE.pro} (~$${PRO_USD_APPROX} USD)`, them: seekerPrice },
+  { feature: 'Rive AI job match, CV builder, cover letters and mock interview', us: `Every account: each ${AI_FREE_PER_DAY} a day free, ${AI_PAID_PER_DAY} a day on a Day Pass or Pro`, them: c => (competitorHas(c, 'No AI tools') ? 'Not offered' : CHECK_THEIR_SITE) },
   { feature: 'AI CV Review', us: `Every account: ${AI_FREE_PER_DAY} review a day free, ${AI_PAID_PER_DAY} a day on a Day Pass or Pro`, them: c => (competitorHas(c, 'No AI tools') ? 'Not offered' : CHECK_THEIR_SITE) },
   { feature: 'AI Interview Prep', us: `Every account: ${AI_FREE_PER_DAY} prep a day free, ${AI_PAID_PER_DAY} a day on a Day Pass or Pro`, them: c => (competitorHas(c, 'No AI tools') ? 'Not offered' : CHECK_THEIR_SITE) },
   { feature: 'Application tracker', us: 'Yes — your applications grouped by status (active, offers, closed)', them: c => (competitorHas(c, 'No application tracker') ? 'No' : CHECK_THEIR_SITE) },

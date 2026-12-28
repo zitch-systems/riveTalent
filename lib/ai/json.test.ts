@@ -63,7 +63,7 @@ describe('completeJson', () => {
   it('leaves the shape out for a model that does not know it, and says it in words', async () => {
     upstream.mockResolvedValueOnce(new Response('{}', { status: 400 })).mockResolvedValueOnce(says('```json\n{"name":"C","list":[]}\n```'));
     expect((await ask()).name).toBe('C');
-    expect(sent(1).output_config).toBeUndefined();
+    expect(sent(1).output_config?.format).toBeUndefined();
     expect(sent(1).system).toContain('JSON Schema');
   });
 

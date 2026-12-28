@@ -207,7 +207,7 @@ export function welcomeEmail(name: string) {
               <tr><td style="padding:20px 22px;font-family:${FONT};">
                 <div style="margin:0 0 10px;color:${C.blue};font-weight:700;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;">What you can do for free</div>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${['Browse remote jobs', 'Save your favourite listings', 'Use CV review, interview prep and the application tracker'].map(item => `                  <tr>
+${['Browse remote jobs', 'Save your favourite listings', 'Use each Rive AI tool once a day: job matches, CV, cover letters and interviews', 'Track your applications'].map(item => `                  <tr>
                     <td width="22" style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.blue};vertical-align:top;">&#10003;</td>
                     <td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.blueInk};">${item}</td>
                   </tr>`).join('\n')}

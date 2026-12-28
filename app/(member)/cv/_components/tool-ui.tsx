@@ -7,6 +7,8 @@ import type { ReactNode, Ref } from 'react';
 import { Card, Container, IconBadge } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
+export { isSampleCv, SAMPLE_CV_NAME } from '@/lib/member/drafts';
+
 /** Page frame for a career tool: width, gutters and vertical rhythm. */
 export function ToolPage({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -90,22 +92,6 @@ export function Meter({ value, tone, size = 'md', className }: {
 }
 
 /* ── Example content ────────────────────────────────────────────────────── */
-
-/** Name on the CV Builder's sample CV. "(example)" keeps it from passing as a member's own. */
-export const SAMPLE_CV_NAME = 'Ada Obi (example)';
-
-/**
- * True when a CV Builder draft (rj44-cv-draft) holds sample content, not the
- * member's own: the current example, or the "Ada Obi" CV that earlier
- * versions of the builder started every member with and saved on Save CV.
- * The CV Builder labels such a draft as an example; Job Match and AI
- * Interview ignore it, so an invented persona never supplies skills or a role.
- */
-export function isSampleCv(cv: { name?: unknown; email?: unknown }): boolean {
-  const name = typeof cv.name === 'string' ? cv.name.trim() : '';
-  const email = typeof cv.email === 'string' ? cv.email.trim().toLowerCase() : '';
-  return name === SAMPLE_CV_NAME || (name === 'Ada Obi' && email === 'ada.obi@gmail.com');
-}
 
 /**
  * Banner shown while a tool holds sample content instead of the member's

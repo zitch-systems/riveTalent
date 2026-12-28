@@ -109,12 +109,14 @@ const FOOTER_LINKS = {
   // Surface the programmatic-SEO hub pages here so they get a sitewide
   // internal link (PageRank) on every page; previously they were reachable
   // only from the sitemap, which passes no internal anchor signal.
-  'Career tools': [
+  'Rive AI': [
+    { label: 'Rive AI overview', href: '/rive-ai' },
     { label: 'Job Match',        href: '/match' },
     { label: 'CV Builder',       href: '/cv' },
     { label: 'Cover Letters',    href: '/cover-letters' },
-    { label: 'AI Interview',     href: '/interview' },
+    { label: 'Mock Interview',   href: '/interview' },
     { label: 'Interview Prep',   href: '/interview-prep' },
+    { label: 'Courses',          href: '/courses' },
     { label: 'Salary guide',     href: '/salary-guide' },
     { label: 'Career guides',    href: '/resources' },
   ],
@@ -177,7 +179,7 @@ export function Footer() {
               <Logo tone="dark" title="" className="h-[26px]" />
             </Link>
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/65">
-              Remote job discovery and career tools that connect talent with global opportunities.
+              Remote job discovery and Rive AI career tools that connect talent with global opportunities.
             </p>
             <a href={`mailto:${SUPPORT_EMAIL}`}
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition-colors hover:text-white">

@@ -65,7 +65,7 @@ export function sitePages(now = new Date()): string {
     ...pages(['/'], 'daily', 1, today),
     ...pages(['/jobs'], 'hourly', 0.95, today),
     ...pages(['/resources', '/salary-guide'], 'weekly', 0.9),
-    ...pages(['/jobs/industry', '/jobs/city', '/interview-prep', '/pricing'], 'weekly', 0.85),
+    ...pages(['/jobs/industry', '/jobs/city', '/interview-prep', '/pricing', '/rive-ai', '/courses'], 'weekly', 0.85),
     ...pages(['/how-it-works', '/for-employers', '/blog'], 'monthly', 0.8),
     ...pages(['/faq'], 'monthly', 0.75),
     ...pages(['/compare', '/about'], 'monthly', 0.7),

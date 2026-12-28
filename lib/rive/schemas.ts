@@ -4,7 +4,9 @@
 import { z } from 'zod';
 import { LETTER_TONES, MAX_ANSWER } from './types';
 
-const line = (max: number) => z.string().transform(s => s.replace(/\s+/g, ' ').trim().slice(0, max));
+/** The whole words that fit, with an ellipsis if there were more. */
+const fit = (text: string, max: number) => text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+const line = (max: number) => z.string().transform(s => fit(s.replace(/\s+/g, ' ').trim(), max));
 const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).transform(items => items.slice(0, max));
 /** Lines of text, without the empty ones. */
 const lines = (length: number, max: number) => z.array(line(length)).transform(items => items.filter(Boolean).slice(0, max));
@@ -48,9 +50,9 @@ export const rebuildSchema = z.object({
   headline: line(160), summary: line(1_200),
   experience: z.array(z.object({ n: z.number(), bullets: lines(400, 7) })),
   skills: lines(60, 40),
-  changes: lines(220, 6),
+  changes: lines(260, 6),
   questions: list(z.object({ about: line(140), ask: line(240) }), 5),
-  missing: lines(120, 6),
+  missing: lines(200, 6),
 });
 
 export const letterSchema = z.object({

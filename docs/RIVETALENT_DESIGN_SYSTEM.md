@@ -354,22 +354,23 @@ consistent; prefer the React components in new code.
 ## 12. Content and voice
 
 - Plain, direct, warm. Speak to one person ("you"). Sentence case everywhere.
-- Name things the same way every time: "Find jobs", "Career tools",
-  "Job Match", "CV Builder", "Cover Letters", "AI Interview",
+- Name things the same way every time: "Find jobs", "Rive AI",
+  "Courses", "Job Match", "CV Builder", "Cover Letters", "Mock Interview",
   "Interview Prep", "CV review", "Day Pass", "Pro". Tool names are product
   names, so they keep their capitals inside sentence-case copy.
 - Buttons say what happens ("Create free account", "Unlock apply link"), not
   "Submit" or "Click here".
-- **AI honesty rule.** On the web, only Interview Prep
-  (`/api/ai/interview-prep`) and CV review (`/api/ai/cv-review`) call an AI
-  model. Job Match, the CV score, the cover-letter generator and the mock
-  interview score run in the browser. In the mobile app, CV review,
-  interview prep and the cover letter call model-backed Supabase edge
-  functions, so those three rows may carry the AI label there. Describe what
-  each tool does; label only model-backed features with `AIBadge`. Update
-  this list when that changes.
-- **Daily AI limits.** Both AI routes allow 1 use a day on a free account
-  and 20 a day on a Day Pass or Pro. Quote those numbers, not "Pro only".
+- **AI honesty rule.** "Rive AI" is the family name for Job Match, CV
+  Builder, Cover Letters, Mock Interview and Interview Prep, and all five call
+  an AI model (`app/api/ai`), as does the CV review on the profile. The family
+  name says so, so menu and list rows need no AI chip. Job Match, Cover
+  Letters and Mock Interview also keep a quick version without AI; say so
+  there and never call that output AI. In the mobile app, CV review, interview
+  prep and the cover letter call model-backed Supabase edge functions.
+  Describe what each tool does. Update this list when that changes.
+- **Daily AI limits.** Each tool allows 1 use a day on a free account and 20
+  a day on a Day Pass or Pro; reading a CV for Rive AI allows 3 a day free
+  (`RIVE_LIMITS` in `lib/rive/types.ts`). Quote those numbers, not "Pro only".
 - **Numbers.** Show live counts from the database, or no number. Never
   hard-code audience size, success rates or employer endorsements. Call a
   count "remote" only when it filters on remote: `fetchRemoteTotal()` gives

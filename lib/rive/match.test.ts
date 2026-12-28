@@ -31,6 +31,12 @@ describe('hiringLocation, for someone in Nigeria', () => {
     ['Remote', 'unclear'], ['', 'unclear'], [null, 'unclear'],
     ['Anywhere in the US', 'closed'], ['Remote, United States', 'closed'], ['London', 'closed'], ['Nigerian Street, Ohio', 'closed'],
   ])('%s is %s', (location, open) => expect(hiringLocation(location, 'Nigeria')).toBe(open));
+  it('does not take South Africa for all of Africa', () => {
+    expect(hiringLocation('South Africa', 'Nigeria')).toBe('closed');
+    expect(hiringLocation('Cape Town, South Africa', 'South Africa')).toBe('stated');
+    expect(hiringLocation('Africa', 'Nigeria')).toBe('stated');
+    expect(hiringLocation('South Africa or anywhere in Africa', 'Nigeria')).toBe('stated');
+  });
   it('knows other countries', () => {
     expect(hiringLocation('Remote, US', 'United States')).toBe('stated');
     expect(hiringLocation('Remote, UK', 'England')).toBe('stated');

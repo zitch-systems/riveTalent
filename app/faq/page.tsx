@@ -6,6 +6,7 @@ import glassRoof from '@/public/images/scenes/glass-roof.jpg';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
 import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
+import { RIVE_LIMITS } from '@/lib/rive/types';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { ChipRow } from '@/components/marketing/ChipRow';
 
@@ -21,8 +22,8 @@ export const metadata: Metadata = {
 
 type Topic = 'pricing' | 'remote-work' | 'career-tools' | 'about-us';
 
-// Daily limits for the two AI endpoints, as enforced per user in
-// app/api/ai/cv-review/route.ts and app/api/ai/interview-prep/route.ts.
+// Daily limits for the AI tools, as enforced per user in the app/api/ai
+// routes. Reading a CV has its own limit (RIVE_LIMITS.read).
 const AI_FREE_PER_DAY = 1;
 const AI_PAID_PER_DAY = 20;
 
@@ -32,7 +33,7 @@ const FAQS: { q: string; a: string; topic: Topic }[] = [
   {
     topic: 'pricing',
     q: 'Is RiveTalent AI free to use?',
-    a: `Yes — browsing remote jobs, saving favourites and using the career tools are free. A free account also includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, the Day Pass (${PLAN_PRICE.dayPass}) gives you 24 hours of apply links and contact emails with up to ${DAY_PASS_APPLICATIONS} applications, and it doesn’t auto-renew. Pro Monthly (${PLAN_PRICE.pro}) or Pro Annual (${PLAN_PRICE.proAnnual}) add unlimited applications, company names and job alerts.`,
+    a: `Yes. Browsing remote jobs and saving favourites are free, and so is each Rive AI tool once a day. A free account also includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, the Day Pass (${PLAN_PRICE.dayPass}) gives you 24 hours of apply links and contact emails with up to ${DAY_PASS_APPLICATIONS} applications, and it doesn’t auto-renew. Pro Monthly (${PLAN_PRICE.pro}) or Pro Annual (${PLAN_PRICE.proAnnual}) add unlimited applications, company names and job alerts.`,
   },
   {
     topic: 'remote-work',
@@ -48,6 +49,31 @@ const FAQS: { q: string; a: string; topic: Topic }[] = [
     topic: 'remote-work',
     q: 'How are jobs sourced?',
     a: 'We aggregate from public job APIs (Remotive, RemoteOK, Arbeitnow, Working Nomads, Himalayas, Jobicy, Findwork and SerpApi-backed Google Jobs) and direct company ATS boards such as Greenhouse, Lever, Ashby and Workable. The feeds are pulled daily and company boards are re-checked through the day, so listings refresh automatically several times a day. Duplicates are filtered out, and listings that stop appearing in their source are retired.',
+  },
+  {
+    topic: 'career-tools',
+    q: 'What is Rive AI?',
+    a: 'Rive AI is the name for our AI career tools. Job Match finds open remote jobs that fit your CV, with reasons and gaps. CV Builder rebuilds your CV. Cover Letters writes a letter for one job. Mock Interview asks six questions with feedback on every answer and a final report. Interview Prep lists likely questions with answer outlines.',
+  },
+  {
+    topic: 'career-tools',
+    q: 'How often can I use Rive AI?',
+    a: `On a free account each tool works ${AI_FREE_PER_DAY} time a day, and Rive AI can read your CV ${RIVE_LIMITS.read.free} times a day. With a Day Pass or Pro, every limit is ${AI_PAID_PER_DAY} a day. Job Match, Cover Letters and Mock Interview also have a quick version without AI on their pages.`,
+  },
+  {
+    topic: 'career-tools',
+    q: 'What happens to the CV I upload to Rive AI?',
+    a: 'You can give it a PDF, a Word file, photos or pasted text. It is sent to an AI model to be read. We do not store the file, and what Rive AI reads stays in your browser.',
+  },
+  {
+    topic: 'career-tools',
+    q: 'Will the CV Builder add things I have not done?',
+    a: 'No. It never adds employers, dates, numbers or tools that are not in your CV. You can rebuild for one job or in general, and download it as PDF or Word. Read it through before you send it.',
+  },
+  {
+    topic: 'career-tools',
+    q: 'Are the courses free?',
+    a: 'The Courses page lists courses that are free to study. They are run by other providers, not by us, so check each provider for its terms, including any charge for a certificate.',
   },
   {
     topic: 'career-tools',
@@ -77,7 +103,7 @@ const FAQS: { q: string; a: string; topic: Topic }[] = [
   {
     topic: 'remote-work',
     q: 'How is RiveTalent AI different from Indeed or LinkedIn?',
-    a: 'Indeed and LinkedIn aren’t remote-first, and many "remote" listings there are hybrid or limited to one country. RiveTalent AI is built around remote roles, with region, country and timezone filters to help you find roles open to African candidates. Every account also includes AI CV review and AI interview prep, plus Naira pricing through Paystack.',
+    a: 'Indeed and LinkedIn aren’t remote-first, and many "remote" listings there are hybrid or limited to one country. RiveTalent AI is built around remote roles, with region, country and timezone filters to help you find roles open to African candidates. Every account also includes Rive AI tools with a free daily limit, plus Naira pricing through Paystack.',
   },
   {
     topic: 'about-us',
@@ -94,7 +120,7 @@ const FAQS: { q: string; a: string; topic: Topic }[] = [
 const TOPICS: { id: Topic; label: string }[] = [
   { id: 'pricing', label: 'Plans and payments' },
   { id: 'remote-work', label: 'Finding remote work' },
-  { id: 'career-tools', label: 'Career tools' },
+  { id: 'career-tools', label: 'Rive AI and courses' },
   { id: 'about-us', label: 'About us' },
 ];
 
@@ -116,7 +142,7 @@ export default function FaqPage() {
 
       <MarketingHero
         title="Common questions, honest answers"
-        lead="Plans and payments, how jobs are sourced, the career tools and working remotely from Africa."
+        lead="Plans and payments, how jobs are sourced, Rive AI and working remotely from Africa."
         image={glassRoof}
       />
 

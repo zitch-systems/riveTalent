@@ -7,6 +7,7 @@ import { matchJobs } from '@/lib/rive/match';
 import { readCvFiles } from '@/lib/rive/read-file';
 import { interviewStep, readProfile, rebuildCv, writeLetter } from '@/lib/rive/write';
 import { sampleProfile } from '@/lib/test/rive';
+import { PHOTO } from './photo';
 import type { RiveProfile } from '@/lib/rive/types';
 
 export const maxDuration = 180;
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
   const answer = { question: 'Tell me about yourself and why this job interests you?', focus: 'Opening', answer: 'I have worked in support for a telecom company. I answer many chats every day and I like helping people.', feedback: null };
   const steps: Record<string, () => Promise<unknown>> = {
     read: async () => readProfile(await readCvFiles([new File([Buffer.from(PDF, 'base64')], 'cv.pdf')], true), config),
+    photo: async () => readProfile(await readCvFiles([new File([Buffer.from(PHOTO, 'base64')], 'cv.jpg')], true), config),
     match: () => matchJobs(profile, { userId: '00000000-0000-4000-8000-000000000000', seePaid: false, seeCompany: false, config }),
     rebuild: () => rebuildCv(profile, JOB, config),
     cover: () => writeLetter(profile, JOB, 'Warm', config),

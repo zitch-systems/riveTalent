@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const BENEFITS = [
   { icon: Users,      title: 'Built for job seekers across Africa', body: 'List engineering, design, product, marketing, sales and customer success roles on a job board made for remote job seekers across Africa.' },
   { icon: Globe2,     title: 'WAT/EAT/SAST timezones — overlap with EU and US East Coast', body: 'African time zones run from UTC+0 to UTC+3, so most of the working day overlaps with London, and West Africa shares 2–4 hours with the US East Coast. That suits teams spread across both regions.' },
-  { icon: FileCheck2, title: 'Tools to tailor before applying', body: 'Candidates can run their CV through our AI CV review and check their fit with Job Match before they apply, so it’s easier for them to tailor their application to your job description.' },
+  { icon: FileCheck2, title: 'Tools to tailor before applying', body: 'Candidates can use Rive AI to check how their CV fits and to rebuild it for your job before they apply, so it’s easier for them to tailor their application to your job description.' },
   { icon: Send,       title: 'Direct apply to your ATS', body: 'When you give us your Greenhouse / Lever / Ashby / Workable URL, applicants reach your real ATS — not a copy. No data fragmentation.' },
 ];
 

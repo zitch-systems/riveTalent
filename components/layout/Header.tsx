@@ -1,7 +1,7 @@
 'use client';
 // components/layout/Header.tsx
 //
-// Pure UI: top bar, nav links, AI tools menu, theme toggle, user menu and the
+// Pure UI: top bar, nav links, Rive AI menu, theme toggle, user menu and the
 // mobile menu. All auth-sync side effects (validating the Supabase session,
 // listening for TOKEN_REFRESHED / SIGNED_OUT, fetching the profile row,
 // writing into useAuthStore) live in components/providers/AuthSyncProvider.tsx
@@ -14,7 +14,7 @@ import { useTheme } from 'next-themes';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   Sun, Moon, LogOut, User, LayoutDashboard, ClipboardList, Settings, CreditCard, Zap, ChevronDown,
-  Megaphone, ArrowRight, X, Menu,
+  Megaphone, ArrowRight, X, Menu, Sparkles, GraduationCap,
 } from 'lucide-react';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
 import { useAuthStore, useUIStore } from '@/lib/store';
@@ -23,18 +23,26 @@ import { cn } from '@/lib/utils';
 import { isMemberRoute } from '@/lib/member-routes';
 import { Logo } from '@/components/brand/Logo';
 import { buttonVariants } from '@/components/ui/Button';
-import { AISpark } from '@/components/ui/primitives';
 import {
   CAREER_TOOLS, CAREER_TOOL_PREFIXES, RESOURCE_LINKS, RESOURCE_PREFIXES, COMPANY_LINKS,
-  isHandoffRoute, matchesAny, matchesPrefix, type NavItem,
+  RIVE_HREF, isHandoffRoute, matchesAny, matchesPrefix, type NavItem,
 } from './nav-config';
 
-// Primary nav: Find jobs · Career tools ▾ · Resources ▾ · For employers ·
-// Pricing. The lists live in ./nav-config so the header, the mobile sheet
-// and the bottom bar name and link everything the same way. The SEO hub
-// pages (Salary guide, Career guides) sit in the Resources menu and keep a
+// Primary nav: Find jobs, Rive AI (menu), Resources (menu, Courses first),
+// For employers, Pricing. The lists live in ./nav-config so the header, the
+// mobile sheet and the bottom bar name and link everything the same way. The
+// SEO hub pages (Salary guide, Career guides) sit in the Resources menu and keep a
 // crawlable sitewide link in the footer.
 const noopSubscribe = () => () => {};
+
+/** The Rive AI menu: the overview page first, then each tool. */
+const RIVE_ITEMS: NavItem[] = [
+  { href: RIVE_HREF, label: 'Rive AI overview', desc: 'Upload your CV and see what it does', icon: Sparkles },
+  ...CAREER_TOOLS,
+];
+
+/** First in the Resources menu: a link of its own does not fit the bar at 1024px. */
+const COURSES_ITEM: NavItem = { href: '/courses', label: 'Courses', desc: 'Free courses from other providers', icon: GraduationCap };
 
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/);
@@ -107,7 +115,7 @@ export function Header() {
 
   // Escape closes the mobile menu and puts focus back on its toggle (focus
   // inside the menu would otherwise drop to <body> once the menu goes inert).
-  // Skipped when a Radix layer (a dropdown, the Tools sheet) handled it.
+  // Skipped when a Radix layer (a dropdown) handled it.
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -164,7 +172,7 @@ export function Header() {
         <nav aria-label="Main" className="ml-6 hidden items-center gap-0.5 lg:flex">
           <NavLink href="/jobs" active={matchesPrefix(pathname, '/jobs')}>Find jobs</NavLink>
 
-          <NavMenu label="Career tools" active={matchesAny(pathname, CAREER_TOOL_PREFIXES)} items={CAREER_TOOLS} width="w-[22rem]">
+          <NavMenu label="Rive AI" active={matchesAny(pathname, CAREER_TOOL_PREFIXES)} items={RIVE_ITEMS} width="w-[22rem]">
             <div className="mx-1 mt-1 flex items-center justify-between gap-3 rounded-md bg-surface-2 px-3 py-2.5 text-[13px] text-ink-3">
               Free with an account
               <DropdownMenu.Item asChild>
@@ -175,7 +183,7 @@ export function Header() {
             </div>
           </NavMenu>
 
-          <NavMenu label="Resources" active={matchesAny(pathname, RESOURCE_PREFIXES)} items={RESOURCE_LINKS} width="w-[34rem]" columns>
+          <NavMenu label="Resources" active={matchesAny(pathname, [COURSES_ITEM.href, ...RESOURCE_PREFIXES])} items={[COURSES_ITEM, ...RESOURCE_LINKS]} width="w-[34rem]" columns>
             {/* Below xl the bar has no room for "For employers", so it lives here. */}
             <div className="mx-1 mt-1 flex items-center justify-between gap-3 rounded-md bg-surface-2 px-3 py-2.5 text-[13px] text-ink-3 xl:hidden">
               Hiring remote talent?
@@ -302,6 +310,7 @@ export function Header() {
           <nav aria-label="Mobile" className="flex flex-col">
             {[
               { href: '/jobs', label: 'Find jobs' },
+              { href: '/courses', label: 'Courses' },
               { href: '/pricing', label: 'Pricing' },
               { href: '/for-employers', label: 'For employers' },
             ].map(link => {
@@ -323,19 +332,16 @@ export function Header() {
             })}
           </nav>
 
-          <p className="mt-7 text-md font-bold tracking-[-0.015em] text-ink">Career tools</p>
+          <p className="mt-7 text-md font-bold tracking-[-0.015em] text-ink">Rive AI</p>
           <ul className="mt-2 -mx-2">
-            {CAREER_TOOLS.map(({ href, label, desc, icon: Icon, ai }) => (
+            {RIVE_ITEMS.map(({ href, label, desc, icon: Icon }) => (
               <li key={href}>
                 <Link href={href} aria-current={matchesPrefix(pathname, href) ? 'page' : undefined} className="flex min-h-[60px] items-center gap-3 rounded-lg px-2 py-2 active:bg-surface-2">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-primary-soft text-primary-ink">
                     <Icon className="h-[19px] w-[19px]" strokeWidth={1.9} />
                   </span>
                   <span className="min-w-0">
-                    <span className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-                      {label}
-                      {ai && <span className="inline-flex items-center gap-0.5 rounded-full bg-ai-soft px-1.5 py-0.5 text-[12px] font-bold text-ai-ink"><AISpark className="h-2.5 w-2.5" />AI</span>}
-                    </span>
+                    <span className="block text-[15px] font-semibold text-ink">{label}</span>
                     <span className="block text-[13px] leading-snug text-ink-3">{desc}</span>
                   </span>
                 </Link>
@@ -403,17 +409,14 @@ function NavMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={10} className={cn(menuSurface, width, 'p-2')}>
           <div className={cn(columns && 'grid grid-cols-2 gap-x-1')}>
-            {items.map(({ href, label: itemLabel, desc, icon: Icon, ai }) => (
+            {items.map(({ href, label: itemLabel, desc, icon: Icon }) => (
               <DropdownMenu.Item key={href} asChild>
                 <Link href={href} className={cn(menuItem, 'items-start py-3')}>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary-soft text-primary-ink">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                   </span>
                   <span className="min-w-0">
-                    <span className="flex items-center gap-2 font-semibold text-ink">
-                      {itemLabel}
-                      {ai && <span className="inline-flex items-center gap-0.5 rounded-full bg-ai-soft px-1.5 py-0.5 text-[12px] font-bold text-ai-ink"><AISpark className="h-2.5 w-2.5" />AI</span>}
-                    </span>
+                    <span className="block font-semibold text-ink">{itemLabel}</span>
                     <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">{desc}</span>
                   </span>
                 </Link>

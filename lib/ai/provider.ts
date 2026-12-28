@@ -121,9 +121,9 @@ async function callAnthropic(cfg: AiConfig, { system, prompt, maxTokens, files, 
           { type: 'text', text: prompt },
         ],
       }],
-      ...(shape && {
+      ...((shape || takesEffort(cfg.model)) && {
         output_config: {
-          format: { type: 'json_schema', schema: shape },
+          ...(shape && { format: { type: 'json_schema', schema: shape } }),
           ...(takesEffort(cfg.model) && { effort: 'low' }),
         },
       }),

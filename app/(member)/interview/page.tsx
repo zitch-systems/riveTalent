@@ -1,507 +1,221 @@
 'use client';
-// app/(member)/interview/page.tsx — AI Interview (mock session)
-// A guided mock interview. The member first sets up the session (role,
-// optional company, interview type, time limit); the countdown only starts
-// when they press Start. Then: question panel on the left, answer and scored
-// feedback on the right.
-//
-// Questions are general practice for the chosen interview type, filled in
-// with the member's own role and company. They are never presented as
-// tailored to a company's real process. Scoring is a local heuristic
-// (clarity / depth / structure / specifics) so the session runs without AI
-// quota; swap scoreAnswer() for an LLM grader to make it richer. "AI
-// Interview" stays as the product name, but the copy never calls the scoring
-// AI: it says what is measured.
+// app/(member)/interview/page.tsx — Mock Interview: Rive AI asks six questions
+// about one job, one after the other, and gives feedback on every answer. The
+// conversation is kept in this browser, so a reload or a lost connection
+// doesn't end it. A practice without AI stays available
+// (_components/QuickPractice.tsx).
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Info, BarChart3, CheckCircle2, MessageSquareText, RotateCcw, Play, Settings2, Timer } from 'lucide-react';
-import { useAuthStore, useUIStore } from '@/lib/store';
-import { readCvDraft } from '@/lib/member/drafts';
+import { Lightbulb, RotateCcw, Send, ThumbsUp, Volume2, VolumeX } from 'lucide-react';
+import { useAuthStore } from '@/lib/store';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
-import { PageHeader, Badge, Card, EmptyState, MatchRing } from '@/components/ui/primitives';
-import { Button } from '@/components/ui/Button';
-import { Field, Input, Select, Textarea } from '@/components/ui/Field';
-import { InterviewArt } from '@/components/brand/Illustrations';
+import { LogoMark } from '@/components/brand/Logo';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { Field, Textarea } from '@/components/ui/Field';
+import { Card, MatchRing, PageHeader } from '@/components/ui/primitives';
+import { JobPicker, useJobChoice, useJobLabel } from '@/components/rive/JobPicker';
+import { Points, Problem, useRiveTask, Working } from '@/components/rive/parts';
+import { askRive, jobInput } from '@/lib/rive/client';
+import { myProfile } from '@/lib/rive/my-cv';
+import { useRive, type RiveInterview } from '@/lib/rive/store';
+import { INTERVIEW_QUESTIONS, MAX_ANSWER, type RiveFeedback, type RiveInterviewStep, type RiveTurn } from '@/lib/rive/types';
 import { cn } from '@/lib/utils';
-import { ToolPage, ToolPanel, GroupTitle, Meter, isSampleCv } from '../cv/_components/tool-ui';
+import { ToolPage } from '../cv/_components/tool-ui';
+import { QuickPractice } from './_components/QuickPractice';
 
-interface Question { num: number; category: string; text: string; hint: string; }
-
-type InterviewType = 'mixed' | 'behavioural' | 'role' | 'remote';
-
-const TYPE_LABELS: Record<InterviewType, string> = {
-  mixed: 'Mixed',
-  behavioural: 'Behavioural',
-  role: 'Role and skills',
-  remote: 'Remote work',
-};
-
-const TIME_OPTIONS = [10, 15, 20, 30] as const;
-
-interface Setup { role: string; company: string; type: InterviewType; minutes: number; }
-
-const EMPTY_SETUP: Setup = { role: '', company: '', type: 'mixed', minutes: 15 };
-
-type QTemplate = Omit<Question, 'num'>;
-
-/**
- * General question bank, worded with the member's own role title and, for
- * the motivation question only, the company they typed (both optional).
- */
-function questionBank(roleName: string, company: string): Record<Exclude<InterviewType, 'mixed'>, QTemplate[]> {
-  const asRole = roleName ? `as a ${roleName}` : 'in your field';
-  const theRole = roleName ? `this ${roleName} role` : 'this role';
-  const why: QTemplate = company
-    ? { category: 'Motivation', text: `Why do you want to work at ${company}, and why ${theRole}?`, hint: `Think about: what you know about ${company}, how the role fits your goals, and what you would bring.` }
-    : { category: 'Motivation', text: `Why are you interested in ${theRole}?`, hint: 'Think about: what draws you to the work, how it fits your goals, and what you would bring.' };
-  return {
-    behavioural: [
-      { category: 'Introduction', text: `Tell me about yourself and what led you to ${theRole}.`, hint: 'Think about: a short arc of your background, one or two highlights, and why this move now.' },
-      why,
-      { category: 'Problem solving', text: 'Tell me about a difficult problem you solved at work. What did you do?', hint: 'Think about: the situation, your task, the actions you took, and the result (STAR).' },
-      { category: 'Collaboration', text: 'Describe a time you disagreed with a colleague. How did you handle it?', hint: 'Think about: the disagreement, how you made your case, how you listened, and how it was resolved.' },
-      { category: 'Growth', text: 'Tell me about a mistake you made and what you learned from it.', hint: 'Think about: owning the mistake, what you changed afterwards, and the result.' },
-      { category: 'Prioritising', text: 'How do you decide what to work on when everything feels urgent?', hint: 'Think about: how you weigh impact and deadlines, who you check with, and an example.' },
-    ],
-    role: [
-      { category: 'Experience', text: `Walk me through a project you are proud of ${asRole}. What was your part?`, hint: 'Think about: the goal, the decisions you made, the tools you used, and the measurable result.' },
-      { category: 'Skills', text: `Which skills and tools do you rely on most ${asRole}, and why?`, hint: 'Think about: two or three core skills, a concrete example for each, and how you keep them sharp.' },
-      { category: 'Quality', text: 'How do you check the quality of your own work before you hand it over?', hint: 'Think about: your checklist, how you test or review, and how you take feedback.' },
-      { category: 'Problem solving', text: 'Describe how you approach a task you have never done before.', hint: 'Think about: research, breaking the task down, asking for help, and checking your progress.' },
-      { category: 'Learning', text: 'How do you keep your skills current?', hint: 'Think about: specific courses, communities, side projects or reading, and something you learned recently.' },
-      { category: 'Impact', text: 'Tell me about a time you improved a process or result at work.', hint: 'Think about: what was wrong before, what you changed, and how you measured the difference.' },
-    ],
-    remote: [
-      { category: 'Remote work', text: 'How do you stay aligned with a team spread across time zones?', hint: 'Think about: async updates, written documentation, overlap hours, and decision records.' },
-      { category: 'Communication', text: 'How do you make sure your written updates are clear and useful?', hint: 'Think about: structure, context, next steps, and an example of an update that worked well.' },
-      { category: 'Self-management', text: 'How do you organise your day when nobody is checking on you?', hint: 'Think about: planning, focus time, how you track tasks, and how you report progress.' },
-      { category: 'Setup', text: 'Tell me about your remote work setup and how you handle power or internet problems.', hint: 'Think about: your equipment, backup plans, and how you keep the team informed.' },
-      { category: 'Collaboration', text: 'Describe a time a remote project went off track. What did you do?', hint: 'Think about: how you noticed, who you spoke to, and how you got it back on course.' },
-      { category: 'Culture', text: 'How do you build working relationships with people you have never met in person?', hint: 'Think about: regular check-ins, being responsive, sharing context, and small personal touches.' },
-    ],
-  };
-}
-
-function buildQuestions(setup: Setup): Question[] {
-  const bank = questionBank(setup.role.trim(), setup.company.trim());
-  const picked: QTemplate[] = setup.type === 'mixed'
-    ? [bank.behavioural[0], bank.behavioural[1], bank.role[0], bank.role[1], bank.remote[0], bank.behavioural[2]]
-    : bank[setup.type];
-  return picked.map((q, i) => ({ ...q, num: i + 1 }));
-}
-
-interface AnsweredQ { num: number; text: string; score: number; }
-interface Scores { clarity: number; depth: number; structure: number; specifics: number; overall: number; critique: string; }
-
-const clamp = (n: number, lo = 0, hi = 99) => Math.max(lo, Math.min(hi, Math.round(n)));
-
-const STOP_WORDS = new Set(['and', 'the', 'for', 'with', 'senior', 'junior', 'lead', 'head', 'remote', 'mid', 'level']);
-
-function scoreAnswer(ans: string, role: string): Scores {
-  const text = ans.trim();
-  const words = text.split(/\s+/).filter(Boolean).length;
-  const sentences = text.split(/[.!?]+/).filter((s) => s.trim()).length;
-  const structureWords = (text.match(/\b(first|second|third|then|next|finally|because|therefore|for example|for instance|tradeoff|trade-off|however|approach|step|result|as a result)\b/gi) || []).length;
-  // Concrete detail: numbers, outcomes and action verbs, plus words from the
-  // member's own role title (so a designer is not scored on coding terms).
-  const evidence = (text.match(/\b(\d+%?|result\w*|impact|measur\w*|data|customer\w*|users?|team|deadline|project|process|tools?|improv\w*|reduc\w*|increas\w*|launch\w*|deliver\w*|led|built|designed|tested|planned|organis\w*|organiz\w*)\b/gi) || []).length;
-  const roleTerms = role.toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w.length > 2 && !STOP_WORDS.has(w));
-  const lower = text.toLowerCase();
-  const roleHits = roleTerms.filter((w) => lower.includes(w)).length;
-  const specificsCount = evidence + roleHits * 2;
-
-  const clarity = clamp(45 + (Math.min(words, 180) / 180) * 45 + sentences * 1.5);
-  const depth = clamp(35 + (Math.min(words, 220) / 220) * 40 + specificsCount * 3);
-  const structure = clamp(45 + structureWords * 9 + Math.min(sentences, 6) * 3);
-  const specifics = clamp(40 + specificsCount * 7);
-  const overall = clamp((clarity + depth + structure + specifics) / 4);
-
-  const dims: [string, number][] = [['clarity', clarity], ['depth', depth], ['structure', structure], ['specific detail', specifics]];
-  const lowest = dims.reduce((a, b) => (b[1] < a[1] ? b : a));
-  const critique = overall >= 85
-    ? 'Strong, well-structured answer with concrete detail. Keep this depth across the session.'
-    : `Solid start. To push higher, work on ${lowest[0]}: add a concrete example and the result it led to.`;
-
-  return { clarity, depth, structure, specifics, overall, critique };
-}
-
-function fmt(sec: number) {
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${m}:${s}`;
-}
-
-/** Headline from the member's CV Builder draft, used to suggest the role. A sample CV suggests nothing. */
-function savedCvHeadline(owner: User): string {
-  const cv = readCvDraft(owner);
-  return !cv || isSampleCv(cv) ? '' : (cv.headline ?? '').trim().slice(0, 80);
-}
-
-type Phase = 'setup' | 'running';
-
-export default function AiInterviewPage() {
+export default function MockInterviewPage() {
   const { ready } = useMemberGate();
   const user = useAuthStore((s) => s.user);
+  const [quick, setQuick] = useState(false);
   if (!ready || !user) return <MemberLoading />;
-  return <AiInterview key={user.id} owner={user} />;
+  return quick
+    ? <QuickPractice key={user.id} owner={user} onBack={() => setQuick(false)} />
+    : <MockInterview key={user.id} owner={user} onQuick={() => setQuick(true)} />;
 }
 
-function AiInterview({ owner }: { owner: User }) {
-  const { toast } = useUIStore();
-  const [phase, setPhase] = useState<Phase>('setup');
-  // The role starts as the headline of a saved CV Builder draft, if any; the
-  // member can change or clear it before starting.
-  const [setup, setSetup] = useState<Setup>(() => ({ ...EMPTY_SETUP, role: savedCvHeadline(owner) }));
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [index, setIndex] = useState(0);
-  const [answer, setAnswer] = useState('');
-  const [answered, setAnswered] = useState<AnsweredQ[]>([]);
-  const [scores, setScores] = useState<Scores | null>(null);
-  const [seconds, setSeconds] = useState(EMPTY_SETUP.minutes * 60);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const questionHeadingRef = useRef<HTMLHeadingElement>(null);
-  const setupHeadingRef = useRef<HTMLHeadingElement>(null);
-  // Set by End session and Change setup, so focus returns to the setup panel
-  // then, and never on first load.
-  const returnToSetup = useRef(false);
+function MockInterview({ owner, onQuick }: { owner: User; onQuick: () => void }) {
+  const [{ interview }, remember] = useRive(owner.id);
+  const [job, setJob] = useJobChoice();
+  const label = useJobLabel(job, owner.id);
+  const task = useRiveTask();
+  const withoutAi = <Button size="sm" variant="secondary" className="max-sm:h-11" onClick={onQuick}>Practise without AI</Button>;
 
-  const done = phase === 'running' && index >= questions.length;
+  const ask = (talk: RiveInterview, turns: RiveTurn[]) => task.run(async () => {
+    const step = await askRive<RiveInterviewStep>('mock-interview', { profile: myProfile(owner), job: jobInput(talk.job), turns });
+    remember({ interview: { ...talk, turns: turns.map((turn, i) => i === turns.length - 1 ? { ...turn, feedback: step.feedback } : turn), next: step.next, report: step.report } });
+  });
+  const start = () => ask({ job, label, turns: [], next: null, report: null }, []);
 
-  // The countdown runs only while a session is in progress.
-  useEffect(() => {
-    if (phase !== 'running' || done) return;
-    timerRef.current = setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [phase, done]);
-
-  // Start, the last Submit and End session each remove the button that was
-  // used. Move focus to the new question (or the results heading once the
-  // session is done), or back to the setup panel, so keyboard and
-  // screen-reader users keep their place. After a Submit that leads to
-  // another question, focus moves without scrolling: on stacked layouts the
-  // score for the answer just given stays in view (the status message
-  // already announces it and the new question number).
-  const questionCount = questions.length;
-  useEffect(() => {
-    if (phase === 'running') {
-      const nextAfterSubmit = index > 0 && index < questionCount;
-      questionHeadingRef.current?.focus(nextAfterSubmit ? { preventScroll: true } : undefined);
-    } else if (returnToSetup.current) {
-      returnToSetup.current = false;
-      setupHeadingRef.current?.focus();
-    }
-  }, [phase, index, questionCount]);
-
-  const current = questions[index];
-  const runningScore = answered.length
-    ? Math.round(answered.reduce((a, q) => a + q.score, 0) / answered.length)
-    : (scores?.overall ?? 0);
-  const timeUp = phase === 'running' && seconds === 0;
-
-  const setField = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((s) => ({ ...s, [k]: v }));
-
-  function start() {
-    setQuestions(buildQuestions(setup));
-    setIndex(0); setAnswer(''); setAnswered([]); setScores(null);
-    setSeconds(setup.minutes * 60);
-    setPhase('running');
+  if (interview?.next || interview?.report) {
+    return <Conversation interview={interview} task={task} onAnswer={turns => ask(interview, turns)} onEnd={() => { task.clear(); remember({ interview: null }); }} withoutAi={withoutAi} />;
   }
-
-  function submit() {
-    if (!current || answer.trim().length < 20) {
-      toast('Write a fuller answer (20+ characters) before submitting.', 'error');
-      return;
-    }
-    const s = scoreAnswer(answer, setup.role);
-    setScores(s);
-    setAnswered((prev) => [{ num: current.num, text: current.text, score: s.overall }, ...prev]);
-    setAnswer('');
-    setIndex((i) => i + 1);
-  }
-
-  function endSession() {
-    returnToSetup.current = true;
-    setPhase('setup');
-    setIndex(0); setAnswer(''); setAnswered([]); setScores(null); setSeconds(setup.minutes * 60);
-    toast('Session ended. Adjust the setup or start again.', 'info');
-  }
-
-  // Display only: a live word count under the answer box.
-  const wordCount = answer.trim().split(/\s+/).filter(Boolean).length;
-  // The timer turns to the warning tone for the last minute, including time up.
-  const lastMinute = !done && seconds <= 60;
-
-  const header = (
-    <PageHeader
-      title="AI Interview"
-      description="Practise a timed mock interview for your own role and get instant feedback on the clarity, depth, structure and detail of every answer."
-      actions={phase === 'running' ? (
-        <>
-          <div role="timer" className="inline-flex h-11 items-center gap-2.5 rounded-md border border-line bg-surface px-3.5 shadow-xs">
-            <Timer
-              className={cn('h-4 w-4', done ? 'text-ink-4' : lastMinute ? 'text-warning-ink' : 'text-ink-3')}
-              aria-hidden="true"
-            />
-            <span className="sr-only">Time left:</span>
-            <span className={cn('font-mono text-[15px] font-bold tabular', lastMinute ? 'text-warning-ink' : 'text-ink')}>{fmt(seconds)}</span>
-          </div>
-          <span className="px-1 text-[13px] font-medium text-ink-3">
-            {done ? 'Session complete' : `Question ${current?.num ?? 1} of ${questions.length}`}
-          </span>
-          <Button variant="secondary" onClick={endSession}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" /> End session
-          </Button>
-        </>
-      ) : undefined}
-    />
-  );
-
-  if (phase === 'setup') {
-    return (
-      <ToolPage>
-        {header}
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-8">
-          <ToolPanel
-            icon={<Settings2 />}
-            headingRef={setupHeadingRef}
-            title="Set up your session"
-            description="Questions use the role and company you enter here. The timer starts when you press Start."
-          >
-            <form
-              className="space-y-4"
-              onSubmit={(e) => { e.preventDefault(); start(); }}
-            >
-              <Field id="iv-role" label="Role you are interviewing for" optional hint="Leave blank for general questions.">
-                <Input
-                  id="iv-role"
-                  value={setup.role}
-                  onChange={(e) => setField('role', e.target.value)}
-                  placeholder="e.g. Customer Support Specialist"
-                  maxLength={80}
-                  aria-describedby="iv-role-hint"
-                />
-              </Field>
-              <Field id="iv-company" label="Company" optional hint="Only used to word the motivation question.">
-                <Input
-                  id="iv-company"
-                  value={setup.company}
-                  onChange={(e) => setField('company', e.target.value)}
-                  placeholder="e.g. the company you applied to"
-                  maxLength={80}
-                  aria-describedby="iv-company-hint"
-                />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="iv-type" label="Interview type">
-                  <Select id="iv-type" value={setup.type} onChange={(e) => setField('type', e.target.value as InterviewType)}>
-                    {(Object.keys(TYPE_LABELS) as InterviewType[]).map((t) => (
-                      <option key={t} value={t}>{TYPE_LABELS[t]}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field id="iv-time" label="Time limit">
-                  <Select id="iv-time" value={setup.minutes} onChange={(e) => setField('minutes', Number(e.target.value))}>
-                    {TIME_OPTIONS.map((m) => (
-                      <option key={m} value={m}>{m} minutes</option>
-                    ))}
-                  </Select>
-                </Field>
-              </div>
-              <div className="pt-1">
-                <Button type="submit" block>
-                  <Play className="h-4 w-4" aria-hidden="true" /> Start interview
-                </Button>
-              </div>
-            </form>
-          </ToolPanel>
-
-          <ToolPanel icon={<Timer />} title="How it works">
-            <EmptyState
-              compact
-              art={<InterviewArt className="h-24" />}
-              title="Six questions, one at a time"
-              description="Answer each question in writing. You get an instant score for clarity, depth, structure and specific detail after every answer."
-            />
-            <p className="mt-2 flex gap-2.5 border-t border-line pt-4 text-[13px] leading-relaxed text-ink-3">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
-              <span>
-                Questions are general practice for the interview type you pick, not a company’s real questions.
-                For a question pack written for your role, try{' '}
-                <Link href="/interview-prep" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Interview Prep</Link>.
-              </span>
-            </p>
-          </ToolPanel>
-        </div>
-      </ToolPage>
-    );
-  }
-
   return (
-    <ToolPage>
-      {header}
-      <p className="sr-only" role="status">
-        {scores
-          ? `Answer scored ${scores.overall} out of 100. ${done ? 'Session complete.' : `Question ${index + 1} of ${questions.length}.`}`
-          : ''}
-      </p>
-
-      {/* xl: question + answered list on the left, answer + feedback on the
-          right. Smaller screens stack question, answer, feedback, history. */}
-      <div className="grid items-start gap-6 xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:gap-8">
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="primary">{setup.role.trim() || 'General practice'}</Badge>
-            {setup.company.trim() && <Badge>{setup.company.trim()}</Badge>}
-            <Badge>{TYPE_LABELS[setup.type]}</Badge>
-          </div>
-          <div className="flex gap-1.5" aria-hidden="true">
-            {questions.map((q, i) => (
-              <span
-                key={q.num}
-                className={cn(
-                  'h-1.5 flex-1 rounded-full transition-colors duration-300',
-                  i < index ? 'bg-success' : i === index ? 'bg-primary' : 'bg-surface-3',
-                )}
-              />
-            ))}
-          </div>
-
-          {done ? (
-            <Card padding="lg">
-              <div className="flex items-center gap-2 text-sm font-bold text-success-ink">
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> All done
-              </div>
-              <h2 ref={questionHeadingRef} tabIndex={-1} className="mt-3 scroll-mt-24 text-[20px] font-bold leading-snug tracking-[-0.015em] text-ink sm:text-[22px]">
-                Session complete. Your average score was {runningScore}.
-              </h2>
-              <div className="mt-5 flex gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm leading-relaxed text-primary-soft-ink">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Review your scored answers below, or start a fresh round.</span>
-              </div>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                <Button onClick={start}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" /> Practise again
-                </Button>
-                <Button variant="secondary" onClick={endSession}>
-                  <Settings2 className="h-4 w-4" aria-hidden="true" /> Change setup
-                </Button>
-              </div>
-              <p className="mt-4 text-[13px] text-ink-3">
-                Want questions written for your role?{' '}
-                <Link href="/interview-prep" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Try Interview Prep</Link>
-              </p>
-            </Card>
-          ) : (
-            <Card padding="lg">
-              <div className="text-sm font-bold text-primary-ink">
-                Question {current.num}, {current.category}
-              </div>
-              <h2 ref={questionHeadingRef} tabIndex={-1} className="mt-3 scroll-mt-24 text-[20px] font-bold leading-snug tracking-[-0.015em] text-ink sm:text-[22px]">{current.text}</h2>
-              <div className="mt-5 flex gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm leading-relaxed text-primary-soft-ink">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{current.hint}</span>
-              </div>
-              {timeUp && (
-                <p role="status" className="mt-4 text-[13px] font-medium text-warning-ink">
-                  Time is up. You can keep answering, or end the session.
-                </p>
-              )}
-            </Card>
-          )}
-        </div>
-
-        <div className="min-w-0 space-y-6 xl:row-span-2">
-          <ToolPanel
-            icon={<MessageSquareText />}
-            title="Your answer"
-            headingId="iv-answer-title"
-            actions={<span className="text-[13px] text-ink-4 tabular">{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>}
-          >
-            <Textarea
-              id="iv-answer"
-              aria-labelledby="iv-answer-title"
-              aria-describedby="iv-answer-help"
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder={done ? 'Session complete' : 'Type your answer here…'}
-              disabled={done}
-              className="min-h-[180px]"
-            />
-            <p id="iv-answer-help" className="mt-2 text-[13px] text-ink-4">
-              {done
-                ? 'This session is complete. Select Practise again to answer a new round.'
-                : 'Write at least 20 characters. Aim for a concrete example and its result.'}
-            </p>
-            {!done && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button onClick={submit} className="flex-1 sm:ml-auto sm:flex-none">
-                  Submit answer
-                </Button>
-              </div>
-            )}
-          </ToolPanel>
-
-          <ToolPanel icon={<BarChart3 />} title="Instant feedback" description="A local estimate, worked out in your browser.">
-            {scores ? (
-              <>
-                <div className="flex items-center gap-4">
-                  <MatchRing value={runningScore} size={80} label="average score estimate" />
-                  <div className="min-w-0">
-                    <div className="text-lg font-bold tracking-[-0.015em] text-ink">Average score</div>
-                    <p className="mt-0.5 text-[13px] text-ink-3">{answered.length} answered</p>
-                  </div>
-                </div>
-
-                <GroupTitle className="mt-6">Last answer</GroupTitle>
-                <ul className="mt-3 space-y-3">
-                  {([['Clarity', scores.clarity], ['Depth', scores.depth], ['Structure', scores.structure], ['Detail', scores.specifics]] as [string, number][]).map(([lab, n]) => (
-                    <li key={lab} className="flex items-center gap-3 text-[13px]">
-                      <span className="w-20 shrink-0 font-medium text-ink-2">{lab}</span>
-                      <Meter value={n} className="flex-1" />
-                      <span className="w-7 shrink-0 text-right font-bold text-ink tabular">{n}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-5 rounded-md bg-surface-2 px-4 py-3 text-[13px] leading-relaxed text-ink-2">{scores.critique}</p>
-                <p className="mt-4 flex gap-2 text-xs leading-relaxed text-ink-4">
-                  <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Scores are a rough guide based on your answer’s length, structure and concrete detail. They are not a judgement by a person or an AI model.</span>
-                </p>
-              </>
-            ) : (
-              <EmptyState
-                compact
-                art={<InterviewArt className="h-24" />}
-                title="No feedback yet"
-                description="Submit your first answer to see a breakdown across clarity, depth, structure and specific detail."
-              />
-            )}
-          </ToolPanel>
-        </div>
-
-        {answered.length > 0 && (
-          <section aria-labelledby="iv-history-title" className="min-w-0">
-            <h2 id="iv-history-title" className="mb-3 text-[15px] font-bold tracking-[-0.01em] text-ink">Answered questions</h2>
-            <ul className="space-y-3">
-              {answered.map((q) => (
-                <li key={q.num} className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-success-ink">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Question {q.num} answered
-                  </div>
-                  <p className="mt-1.5 text-sm font-semibold leading-snug text-ink">{q.text}</p>
-                  <div className="mt-3 flex items-center gap-3 text-[13px] text-ink-3">
-                    <span>Score</span>
-                    <Meter value={q.score} size="sm" className="flex-1" />
-                    <span className="w-7 text-right font-bold text-ink tabular">{q.score}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+    <ToolPage className="max-w-[760px]">
+      <PageHeader title="Mock Interview" description={`Rive AI asks ${INTERVIEW_QUESTIONS} questions about the job, the way a recruiter would. After every answer you see what was good and what to improve.`} />
+      {task.busy ? <Card padding="none"><Working steps={['Preparing your interview']} hint="The first question comes in a few seconds." /></Card> : (
+        <Card as="section" padding="none" aria-label="The job" className="p-4 sm:p-6">
+          <Problem problem={task.problem} onRetry={start} instead={withoutAi} className="mb-5" />
+          <JobPicker id="interview-job" ownerId={owner.id} value={job} onChange={setJob} none="Pick a job" label="Which job is the interview for?" />
+          <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={start} disabled={!jobInput(job)}>Start the interview</Button>
+          <p className="mt-3 text-[13px] leading-relaxed text-ink-3">It takes about 15 minutes. You can stop and go on later in this browser.</p>
+        </Card>
+      )}
+      <div className="mt-8 border-t border-line pt-5">
+        <p className="text-[14px] text-ink-3">Want to warm up first? There is a timed practice with general questions, as often as you like.</p>
+        <Button variant="secondary" className="mt-3 w-full sm:w-auto" onClick={onQuick}>Practise without AI</Button>
       </div>
     </ToolPage>
+  );
+}
+
+function Conversation({ interview: { label, turns, next, report }, task, onAnswer, onEnd, withoutAi }: {
+  interview: RiveInterview; task: ReturnType<typeof useRiveTask>; onAnswer: (turns: RiveTurn[]) => void; onEnd: () => void; withoutAi: React.ReactNode;
+}) {
+  const [answer, setAnswer] = useState('');
+  const now = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  const number = turns.length + 1;
+
+  // A new question or the report starts at the top of the screen.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    setAnswer('');
+    now.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    now.current?.focus({ preventScroll: true });
+  }, [turns.length]);
+
+  const send = () => { if (next && answer.trim()) onAnswer([...turns, { ...next, answer: answer.trim(), feedback: null }]); };
+  const last = turns.at(-1);
+
+  return (
+    <ToolPage className="max-w-[760px]">
+      <PageHeader title={report ? 'Your interview' : 'Mock Interview'} description={label ? `For ${label}` : undefined} />
+      {!report && (
+        <div className="mb-5">
+          <p className="text-sm font-semibold text-ink-2">Question {Math.min(number, INTERVIEW_QUESTIONS)} of {INTERVIEW_QUESTIONS}</p>
+          <div className="mt-2 flex gap-1.5" aria-hidden="true">
+            {Array.from({ length: INTERVIEW_QUESTIONS }, (_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < turns.length ? 'bg-primary' : i === turns.length ? 'bg-primary/40' : 'bg-surface-3')} />)}
+          </div>
+        </div>
+      )}
+
+      <div ref={now} tabIndex={-1} className="scroll-mt-20 space-y-4 outline-none">
+        {report ? (
+          <Card as="section" padding="none" aria-labelledby="report-title" className="p-5 sm:p-6">
+            <div className="flex items-center gap-4">
+              <MatchRing value={report.overall} size={76} label="interview score" />
+              <h2 id="report-title" className="text-xl font-extrabold leading-tight tracking-[-0.025em] text-ink">{report.overall >= 75 ? 'You are ready for this one' : report.overall >= 50 ? 'A good base to build on' : 'Practise this one again'}</h2>
+            </div>
+            <p className="mt-4 text-[15px] leading-relaxed text-ink-2">{report.summary}</p>
+            {report.strengths.length > 0 && <><h3 className="mt-5 text-md font-bold text-ink">What went well</h3><Points className="mt-2" icon={<ThumbsUp className="text-success" />} items={report.strengths} /></>}
+            {report.practise.length > 0 && <><h3 className="mt-5 text-md font-bold text-ink">Practise before the real one</h3><Points className="mt-2" icon={<Lightbulb className="text-warning" />} items={report.practise} /></>}
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Button size="lg" onClick={onEnd}><RotateCcw className="h-4 w-4" aria-hidden="true" /> New interview</Button>
+              <Link href="/rive-ai" className={buttonVariants({ size: 'lg', variant: 'secondary' })}>Back to my matches</Link>
+            </div>
+          </Card>
+        ) : (
+          <>
+            {last?.feedback && <Feedback feedback={last.feedback} />}
+            {next && (
+              <Card as="section" padding="none" aria-labelledby="question" className="p-4 sm:p-6">
+                <div className="flex items-start gap-3">
+                  <LogoMark title="" className="mt-1 h-6" />
+                  <h2 id="question" className="min-w-0 flex-1 text-lg font-bold leading-snug tracking-[-0.015em] text-ink">{next.question}</h2>
+                </div>
+                <Listen key={next.question} text={next.question} />
+                {task.busy ? <Working steps={[number === INTERVIEW_QUESTIONS ? 'Writing your report' : 'Reading your answer']} className="py-8" /> : (
+                  <>
+                    <Problem problem={task.problem} onRetry={send} instead={task.problem?.upgrade ? withoutAi : undefined} className="mt-4" />
+                    <Field id="answer" label="Your answer" hint="Speak it if you like: tap the microphone on your phone’s keyboard." className="mt-4">
+                      <Textarea id="answer" value={answer} maxLength={MAX_ANSWER} onChange={e => setAnswer(e.target.value)} aria-describedby="answer-hint" className="min-h-[170px]" />
+                    </Field>
+                    <Button size="lg" className="mt-4 w-full sm:w-auto" disabled={!answer.trim()} onClick={send}><Send className="h-4 w-4" aria-hidden="true" /> Send answer</Button>
+                  </>
+                )}
+              </Card>
+            )}
+          </>
+        )}
+      </div>
+
+      {(report ? turns : turns.slice(0, -1)).length > 0 && (
+        <section aria-labelledby="earlier" className="mt-8">
+          <h2 id="earlier" className="text-lg font-bold tracking-[-0.015em] text-ink">{report ? 'Your answers' : 'Earlier questions'}</h2>
+          <Card padding="none" className="mt-3 divide-y divide-line overflow-hidden">
+            {(report ? turns : turns.slice(0, -1)).map((turn, i) => (
+              <details key={i} className="group">
+                <summary className="flex min-h-[56px] cursor-pointer items-center gap-3 px-4 py-3 text-[15px] font-semibold leading-snug text-ink hover:bg-surface-2 sm:px-6">
+                  <span className="min-w-0 flex-1">{turn.question}</span>
+                  {turn.feedback && <Score value={turn.feedback.score} />}
+                </summary>
+                <div className="space-y-4 px-4 pb-5 sm:px-6">
+                  <p className="whitespace-pre-wrap border-l-2 border-line-strong pl-3 text-[14px] leading-relaxed text-ink-3 [overflow-wrap:anywhere]">{turn.answer}</p>
+                  {turn.feedback && <Notes feedback={turn.feedback} />}
+                </div>
+              </details>
+            ))}
+          </Card>
+        </section>
+      )}
+      {!report && <Button variant="ghost" className="mt-6 w-full text-ink-3 sm:w-auto" onClick={onEnd} disabled={task.busy}>End this interview</Button>}
+    </ToolPage>
+  );
+}
+
+const WORDS = ['', 'Weak', 'Thin', 'Fair', 'Good', 'Strong'];
+function Score({ value }: { value: number }) {
+  return <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold', value >= 4 ? 'bg-success-soft text-success-ink' : value === 3 ? 'bg-primary-soft text-primary-soft-ink' : 'bg-warning-soft text-warning-ink')}>{WORDS[value]} <span className="sr-only">answer, </span>{value}/5</span>;
+}
+
+function Feedback({ feedback }: { feedback: RiveFeedback }) {
+  return (
+    <Card as="section" variant="inset" padding="none" aria-label="Feedback on your last answer" className="p-4 sm:p-6">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-md font-bold tracking-[-0.015em] text-ink">Your last answer</h2>
+        <Score value={feedback.score} />
+      </div>
+      <Notes feedback={feedback} />
+    </Card>
+  );
+}
+
+function Notes({ feedback }: { feedback: RiveFeedback }) {
+  return (
+    <div>
+      <ul className="space-y-2 text-[14px] leading-relaxed text-ink-2">
+        <li className="flex gap-2.5"><ThumbsUp className="mt-[3px] h-4 w-4 shrink-0 text-success" aria-hidden="true" /><span><span className="sr-only">Good: </span>{feedback.good}</span></li>
+        <li className="flex gap-2.5"><Lightbulb className="mt-[3px] h-4 w-4 shrink-0 text-warning" aria-hidden="true" /><span><span className="sr-only">To improve: </span>{feedback.improve}</span></li>
+      </ul>
+      {feedback.example && (
+        <details className="mt-1">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-primary-ink underline-offset-4 hover:underline">See a better answer</summary>
+          <p className="border-l-2 border-primary/40 pl-3 text-[14px] leading-relaxed text-ink-2">{feedback.example}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Reads the question aloud with the phone's own voice. Nothing is recorded. */
+function Listen({ text }: { text: string }) {
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const toggle = () => {
+    window.speechSynthesis.cancel();
+    if (speaking) { setSpeaking(false); return; }
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = 'en';
+    voice.onend = voice.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(voice);
+  };
+  return (
+    <Button variant="ghost" size="sm" className="-ml-2 mt-1 max-sm:h-11" onClick={toggle}>
+      {speaking ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />} {speaking ? 'Stop' : 'Listen to the question'}
+    </Button>
   );
 }

@@ -15,7 +15,7 @@ import {
   PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS,
   ANNUAL_SAVING, ANNUAL_PER_MONTH,
 } from '@/lib/plan-display';
-import { Container, AIBadge } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import glassFins from '@/public/images/scenes/glass-fins.jpg';
 
@@ -24,8 +24,9 @@ type PlanId = 'free' | 'daily' | 'pro' | 'pro_annual';
 // Prices come from the billing config (lib/paystack/plans.ts, formatted by
 // lib/plan-display.ts): the same amounts checkout charges. Every plan is a
 // one-time Paystack charge for a fixed term (app/api/paystack/initialize), so
-// no copy here may say a plan renews. Daily AI limits (1 free, 20 paid) follow
-// app/api/ai/cv-review and app/api/ai/interview-prep. Feature lists follow the server's plan checks: apply links and CV
+// no copy here may say a plan renews. Daily AI limits (1 free, 20 paid; reading
+// a CV 3 free) follow RIVE_LIMITS (lib/rive/types.ts) and the app/api/ai
+// routes. Feature lists follow the server's plan checks: apply links and CV
 // upload for Day Pass and Pro (canSeePaidFields, app/api/cv), employer names
 // and job alerts for Pro only (canSeeCompanyName, canUseJobAlerts in
 // lib/auth/requester-plan.ts), and the Day Pass cap enforced in
@@ -42,8 +43,7 @@ type Plan = {
   featured: boolean;
   /** One short line under the plan's name. */
   note?: string;
-  /** `ai` marks the one model-backed line (CV review and Interview Prep). */
-  features: { text: string; ok: boolean; ai?: boolean }[];
+  features: { text: string; ok: boolean }[];
 };
 
 const PLANS: Plan[] = [
@@ -58,8 +58,8 @@ const PLANS: Plan[] = [
     features: [
       { text: 'Browse the full remote jobs directory', ok: true },
       { text: 'Search, filters and saved jobs', ok: true },
-      { text: 'Career tools', ok: true },
-      { text: 'CV review and Interview Prep, 1 a day each', ok: true, ai: true },
+      { text: 'Rive AI tools and AI CV review, 1 a day each', ok: true },
+      { text: 'Rive AI reads your CV, 3 times a day', ok: true },
       { text: `${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, ok: true },
       { text: 'Apply links & contact emails', ok: false },
       { text: 'Employer names', ok: false },
@@ -79,7 +79,7 @@ const PLANS: Plan[] = [
       { text: `Up to ${DAY_PASS_APPLICATIONS} job applications`, ok: true },
       { text: 'All apply links & contact emails', ok: true },
       { text: 'Keep your CV file on your profile', ok: true },
-      { text: 'CV review and Interview Prep, 20 a day each', ok: true, ai: true },
+      { text: 'Rive AI, CV reading and AI CV review, 20 a day each', ok: true },
       { text: 'One-time payment, no auto-renew', ok: true },
       { text: 'Employer names', ok: false },
       { text: 'Job alerts', ok: false },
@@ -102,7 +102,7 @@ const PLANS: Plan[] = [
       { text: 'All apply links & contact emails', ok: true },
       { text: 'Keep your CV file on your profile', ok: true },
       { text: 'Job alerts', ok: true },
-      { text: 'CV review and Interview Prep, 20 a day each', ok: true, ai: true },
+      { text: 'Rive AI, CV reading and AI CV review, 20 a day each', ok: true },
       { text: 'Priority support', ok: true },
       { text: 'One payment for 1 month, no auto-renew', ok: true },
     ],
@@ -128,17 +128,18 @@ const PLANS: Plan[] = [
 // Plan comparison. true / false render as included / not included; strings
 // are shown as written. Same entitlements as the feature lists above.
 type Cell = boolean | string;
-const COMPARE: { label: string; ai?: boolean; cells: [Cell, Cell, Cell, Cell] }[] = [
+const COMPARE: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   { label: 'Browse, search and filter jobs', cells: [true, true, true, true] },
   { label: 'Save jobs', cells: [true, true, true, true] },
-  { label: 'Career tools', cells: [true, true, true, true] },
-  { label: 'CV review and Interview Prep', ai: true, cells: ['1 a day each', '20 a day each', '20 a day each', '20 a day each'] },
+  { label: 'Rive AI: Job Match, CV Builder, Cover Letters, Mock Interview, Interview Prep', cells: ['1 a day each', '20 a day each', '20 a day each', '20 a day each'] },
+  { label: 'Rive AI reading your CV', cells: ['3 a day', '20 a day', '20 a day', '20 a day'] },
+  { label: 'AI CV review on your profile', cells: ['1 a day', '20 a day', '20 a day', '20 a day'] },
   {
     label: 'Job applications',
     cells: [`${FREE_TRIAL_APPLICATIONS} in your first ${FREE_TRIAL_DAYS} days`, `Up to ${DAY_PASS_APPLICATIONS}`, 'Unlimited', 'Unlimited'],
   },
   { label: 'Apply links and contact emails', cells: [false, true, true, true] },
-  { label: 'CV file upload', cells: [false, true, true, true] },
+  { label: 'Keep your CV file on your profile', cells: [false, true, true, true] },
   { label: 'Employer names', cells: [false, false, true, true] },
   { label: 'Job alerts', cells: [false, false, true, true] },
   { label: 'Priority support', cells: [false, false, true, true] },
@@ -166,8 +167,12 @@ const FAQS = [
     a: `A one-time payment of ${PLAN_PRICE.dayPass} that unlocks apply links and contact emails for exactly 24 hours, with up to ${DAY_PASS_APPLICATIONS} job applications. It never renews. Employer names and job alerts come with Pro. Great if you want to spend a focused day applying to jobs.`,
   },
   {
+    q: 'How often can I use Rive AI?',
+    a: 'On a free account, each tool works once a day: Job Match, CV Builder, Cover Letters, Mock Interview and Interview Prep. Rive AI can read your CV 3 times a day. With a Day Pass or Pro, every limit is 20 a day. The AI CV review on your profile is 1 a day free and 20 a day paid.',
+  },
+  {
     q: 'What does CV upload do?',
-    a: 'Day Pass and Pro let you keep your CV file (PDF or Word, up to 4 MB) on your profile, so it is ready whenever you apply. On job pages, a quick-copy panel helps you paste your details into the employer’s form. You always apply on the employer’s own site.',
+    a: 'Every account can give Rive AI a CV (PDF, Word, photos or pasted text) to read. We do not store that file, and what Rive AI reads stays in your browser. Separately, Day Pass and Pro let you keep your CV file (PDF or Word, up to 4 MB) on your profile, so it is ready whenever you apply. On job pages, a quick-copy panel helps you paste your details into the employer’s form. You always apply on the employer’s own site.',
   },
   {
     q: 'Does Pro renew automatically?',
@@ -463,7 +468,6 @@ function PlanColumn({ plan, label, current, processing, disabled, onSelect }: {
               <span>
                 {!f.ok && <span className="sr-only">Not included: </span>}
                 {f.text}
-                {f.ai && <AIBadge size="sm" className="ml-2 align-[1px]" />}
               </span>
             </li>
           ))}
@@ -559,7 +563,6 @@ export default function PricingPage() {
                 <tr key={row.label} role="row" className="grid grid-cols-4 gap-x-2 border-b border-line pb-3.5 sm:table-row sm:border-0 sm:p-0">
                   <th role="rowheader" scope="row" className="col-span-4 pb-1.5 pt-3.5 text-base font-semibold text-ink sm:border-b sm:border-line sm:py-4 sm:font-medium sm:text-ink-2">
                     {row.label}
-                    {row.ai && <AIBadge size="sm" className="ml-2 align-[1px]" />}
                   </th>
                   {row.cells.map((cell, i) => (
                     <td key={PLANS[i].id} role="cell" className="leading-snug sm:border-b sm:border-line sm:py-4 sm:pl-4">

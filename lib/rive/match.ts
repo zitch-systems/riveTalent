@@ -49,14 +49,14 @@ const ALIASES: Record<string, string> = {
   'united-arab-emirates': 'uae', 'cote-d-ivoire': 'ivory-coast',
 };
 
-function placesOf(country: string): string[] {
+function placesOf(country: string): { own: string[]; continents: string[] } {
   const slug = country.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
-  if (!slug) return [];
+  if (!slug) return { own: [], continents: [] };
   const key = ALIASES[slug] ?? slug;
-  return [
-    ...(Object.hasOwn(REGION_TERMS, key) ? REGION_TERMS[key] : [key.replace(/-/g, ' ')]),
-    ...CONTINENTS.filter(([, countries]) => countries.split(' ').includes(key)).flatMap(([terms]) => terms),
-  ];
+  return {
+    own: Object.hasOwn(REGION_TERMS, key) ? REGION_TERMS[key] : [key.replace(/-/g, ' ')],
+    continents: CONTINENTS.filter(([, countries]) => countries.split(' ').includes(key)).flatMap(([terms]) => terms),
+  };
 }
 
 const names = (location: string, terms: string[]) => new RegExp(wordPattern(terms), 'i').test(location);
@@ -67,11 +67,13 @@ const JUST_REMOTE = '^ *(fully |100% )?remote *$';
 export function hiringLocation(location: string | null | undefined, country: string): 'stated' | 'unclear' | 'closed' {
   const text = location?.trim() ?? '';
   if (!text || new RegExp(JUST_REMOTE, 'i').test(text)) return 'unclear';
-  const own = placesOf(country);
+  const { own, continents } = placesOf(country);
   if (own.length > 0 && names(text, own)) return 'stated';
-  // "Anywhere in the US" is not anywhere.
-  if (COUNTRY_KEYS.some(key => names(text, REGION_TERMS[key]))) return 'closed';
-  return names(text, ANYWHERE) ? 'stated' : 'closed';
+  // South Africa is not all of Africa, and "Anywhere in the US" is not anywhere.
+  const others = COUNTRY_KEYS.flatMap(key => REGION_TERMS[key]);
+  const rest = text.replace(new RegExp(wordPattern(others), 'gi'), ' ');
+  if (continents.length > 0 && names(rest, continents)) return 'stated';
+  return rest === text && names(text, ANYWHERE) ? 'stated' : 'closed';
 }
 
 // ── Finding and shortlisting ───────────────────────────────────────────
@@ -80,9 +82,10 @@ const phrases = (p: RiveProfile) => [...new Set([...p.searches, ...p.roles].map(
 
 async function findJobs(profile: RiveProfile, seeCompany: boolean): Promise<any[]> {
   const db = createAdminSupabaseClient();
+  const { own, continents } = placesOf(profile.country);
   const open = () => db.from('jobs').select(COLUMNS)
     .eq('is_active', true).or(notExpired()).or(NOT_FLAGGED).eq('workplace_type', 'remote')
-    .or(`${anyWord('location', [...placesOf(profile.country), ...ANYWHERE])},location.imatch."${JUST_REMOTE}",location.is.null`)
+    .or(`${anyWord('location', [...own, ...continents, ...ANYWHERE])},location.imatch."${JUST_REMOTE}",location.is.null`)
     .order('posted_at', { ascending: false }).limit(POOL);
   const wanted = phrases(profile);
   const results = await Promise.all([
@@ -148,10 +151,10 @@ For each job give four whole numbers:
 - experience, 0 to 30: years and seniority. A job clearly above or below their level gets under 12.
 - field, 0 to 20: same kind of work and industry as they have done.
 - location, 0 to 10: whether someone in their country can be hired. 10 if the ad says so, 5 if it does not say, 0 if it asks for residence, a work permit or office days elsewhere.
-Use the whole range. A job they would lose in the first screening totals under 45. Only a job they could start tomorrow totals above 85.
+Use the whole range. A job that insists on a language, licence or degree the CV does not show totals under 45. A job they would lose in the first screening totals under 45. Only a job they could start tomorrow totals above 85.
 
 why: one or two reasons, each naming something real in the CV and what in the job it answers. Under 18 words each.
-gaps: up to two things the job really asks for that the CV does not show. Under 14 words each. Empty when there is none.
+gaps: up to two skills, tools or kinds of experience the job asks for and the CV does not show. Under 14 words each. Not steps in the application, such as trying the product. Empty when there is none.
 If the employer's name is hidden, do not guess it. Answer for every job, using its n.`;
 
 export async function matchJobs(
