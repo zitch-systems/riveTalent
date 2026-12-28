@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     });
 
     const sent = await sendEmail({
-      to: process.env.CONTACT_EMAIL ?? 'hello@remotejobs44.com',
+      to: process.env.CONTACT_EMAIL ?? 'hello@rivetalent.com',
       subject: subjectLine,
       html,
       replyTo: safeEmail,
