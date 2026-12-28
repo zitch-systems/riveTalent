@@ -97,8 +97,8 @@ export default async function CompaniesPage() {
       <MarketingHero
         title="Companies hiring remotely"
         lead={companies.length > 0
-          ? `${companies.length} companies actively posting remote jobs`
-          : 'Explore companies actively posting remote jobs'}
+          ? `${companies.length.toLocaleString('en-US')} companies with open roles`
+          : 'Explore companies with open roles'}
         image={glassCorner}
         imageClassName="object-[60%_40%]"
       />

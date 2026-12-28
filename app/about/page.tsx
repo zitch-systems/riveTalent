@@ -4,6 +4,7 @@ import { Globe2, Wallet, Zap, Lock } from 'lucide-react';
 import kigaliBoulevard from '@/public/images/scenes/kigali-boulevard.jpg';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
+import { fetchRemoteTotal } from '@/components/home/deep-ocean/data';
 import { buttonVariants } from '@/components/ui/Button';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
@@ -30,11 +31,8 @@ export const revalidate = 3600;
 async function loadStats() {
   try {
     const supabase = createAdminSupabaseClient();
-    const [jobsRes, companiesRes] = await Promise.all([
-      supabase
-        .from('jobs')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_active', true),
+    const [remoteJobs, companiesRes] = await Promise.all([
+      fetchRemoteTotal(),
       // Distinct company count via a custom RPC is faster, but a
       // limit-1k probe gives us a sensible cardinality estimate without
       // requiring a new DB function. We undercount above 1k — fine for
@@ -45,13 +43,12 @@ async function loadStats() {
         .eq('is_active', true)
         .limit(5000),
     ]);
-    const totalJobs = jobsRes.count ?? 0;
     const distinctCompanies = new Set(
       (companiesRes.data ?? []).map((r: any) => (r.company as string).trim().toLowerCase())
     ).size;
-    return { totalJobs, distinctCompanies };
+    return { remoteJobs, distinctCompanies };
   } catch {
-    return { totalJobs: 0, distinctCompanies: 0 };
+    return { remoteJobs: 0, distinctCompanies: 0 };
   }
 }
 
@@ -70,13 +67,14 @@ const VALUES = [
 ];
 
 export default async function AboutPage() {
-  const { totalJobs, distinctCompanies } = await loadStats();
+  const { remoteJobs, distinctCompanies } = await loadStats();
+  // A count that failed to load is left out, never shown as 0.
   const stats = [
-    { value: roundDown(totalJobs),         label: 'Remote jobs listed' },
+    { value: roundDown(remoteJobs),        label: 'Remote jobs listed' },
     { value: roundDown(distinctCompanies), label: 'Companies hiring'    },
     { value: 'Free',                       label: 'To browse every listing' },
     { value: PLAN_PRICE.dayPass,           label: 'Day Pass — start here' },
-  ];
+  ].filter(s => s.value !== '0');
 
   return (
     <>

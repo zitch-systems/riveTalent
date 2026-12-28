@@ -341,7 +341,9 @@ consistent; prefer the React components in new code.
 - **Daily AI limits.** Both AI routes allow 1 use a day on a free account
   and 20 a day on a Day Pass or Pro. Quote those numbers, not "Pro only".
 - **Numbers.** Show live counts from the database, or no number. Never
-  hard-code audience size, success rates or employer endorsements.
+  hard-code audience size, success rates or employer endorsements. Call a
+  count "remote" only when it filters on remote: `fetchRemoteTotal()` gives
+  the same number `/jobs` opens on.
 - **Employer identity** on public pages follows the paywall rules already in
   the code. A masked employer reads "Employer name with Pro", so the row says
   how to see it; do not reveal names in design mocks either.

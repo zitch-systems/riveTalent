@@ -183,7 +183,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="text-display-2 font-extrabold text-ink [overflow-wrap:anywhere]">{name}</h1>
-            <p className="tabular mt-1 text-md text-ink-3 sm:mt-2">{total} open remote {total === 1 ? 'role' : 'roles'}</p>
+            <p className="tabular mt-1 text-md text-ink-3 sm:mt-2">{total} open {total === 1 ? 'role' : 'roles'}</p>
           </div>
         </div>
 
