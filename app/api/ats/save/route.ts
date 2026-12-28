@@ -7,6 +7,7 @@ import { recordAdminAction } from '@/lib/admin/audit';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
 import { logError } from '@/lib/log';
 import type { Job } from '@/lib/types';
+import { AI_DISCOVERY_SOURCE } from '@/lib/jobs-visibility';
 
 // jobs table has grown past 180k rows + 600MB. Each INSERT fires
 // trg_jobs_search_vector (9 weighted tsvector fields including
@@ -136,7 +137,10 @@ export async function POST(req: NextRequest) {
       expires_at:   j.expires ?? null,
       featured:     false,
       is_new:       true,
-      is_active:    true,
+      // A model wrote AI Discovery listings, so they are saved hidden and
+      // wait in the admin's "Awaiting review" queue (/admin/jobs) until
+      // someone checks them against a real posting and publishes them.
+      is_active:    (cleanStr(j.source) ?? 'api') !== AI_DISCOVERY_SOURCE,
       source:       cleanStr(j.source) ?? 'api',
       source_url:   sanitiseUrl(j.sourceUrl),
       remote:       j.remote ?? true,

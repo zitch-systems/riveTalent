@@ -19,3 +19,7 @@ export function notExpired(): string {
 }
 
 export const NOT_FLAGGED = 'flagged.eq.false,flagged.is.null';
+
+/** Listings written by the admin AI Discovery tool. They are saved with
+ *  is_active = false and only go public once an admin publishes them. */
+export const AI_DISCOVERY_SOURCE = 'ai-discovery';
