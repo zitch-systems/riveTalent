@@ -15,8 +15,8 @@ const BASE = 'https://www.rivetalent.com';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'Remote Jobs by Industry — Fintech, AI, SaaS, Crypto & More | RiveTalent AI',
-  description: `Browse 70,000+ remote jobs across ${INDUSTRIES.length} industries — fintech, AI & ML, SaaS, crypto, e-commerce, health tech and more. Apply from Nigeria, Africa & worldwide.`,
+  title: 'Remote Jobs by Industry — Fintech, AI, SaaS, Crypto & More',
+  description: `Browse remote jobs across ${INDUSTRIES.length} industries — fintech, AI & ML, SaaS, crypto, e-commerce, health tech and more.`,
   alternates: { canonical: `${BASE}/jobs/industry` },
   openGraph: {
     title: 'Remote Jobs by Industry | RiveTalent AI',
@@ -58,7 +58,7 @@ export default function IndustryHub() {
         kind="industry"
         crumb="Industry"
         title={<><span className="whitespace-nowrap">Remote Jobs</span> by Industry</>}
-        lead={`Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across ${INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.`}
+        lead={`Explore remote roles in ${INDUSTRIES.length} industries. Check each posting for where the employer hires.`}
         items={INDUSTRIES}
         nameFor={{ before: 'Remote', after: 'Jobs' }}
       />

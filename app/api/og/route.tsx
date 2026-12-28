@@ -1,14 +1,12 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 
-export const runtime = 'edge';
+// A card draws in well under a second. A stuck one must not run for minutes.
+export const maxDuration = 15;
 
-// Cap input string lengths so an attacker can't burn Edge image-compute
-// by hammering this with megabyte-long querystrings. Combined with the
-// immutable Cache-Control below, the same querystring renders once at
-// the CDN and then serves the same PNG for a year — a flood of unique
-// inputs still costs (one render per unique URL), but each PNG is
-// guaranteed to be cached after the first hit.
+// Cap input lengths so nobody can burn compute with megabyte-long
+// querystrings. With the Cache-Control below, each address renders once and
+// is then served from the CDN.
 const MAX_LEN = 120;
 function clamp(s: string | null, fallback: string): string {
   if (!s) return fallback;
@@ -55,12 +53,10 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const title   = imageSafeText(clamp(searchParams.get('title'), 'Find Remote Jobs')) || 'Find Remote Jobs';
   const company = imageSafeText(clamp(searchParams.get('company'), ''));
-  // Only render US-dollar pay on the card. money labels are '$'-prefixed for
-  // USD; non-USD glyphs (₦/€/£) both violate the product's USD-only rule AND
-  // lack coverage in the default ImageResponse font (the ₦ badge used to crash
-  // the edge renderer), so anything not starting with '$' is dropped.
+  // Only US-dollar pay is drawn: labels start with '$' for USD, and the card's
+  // font has no other currency signs.
   const salaryRaw = clamp(searchParams.get('salary'), '');
-  const salary  = salaryRaw.startsWith('$') ? salaryRaw : '';
+  const salary  = salaryRaw.startsWith('$') ? imageSafeText(salaryRaw) : '';
   // Default line carries no job count: counts must come live from the
   // database (design system, section 12). The domain sits in the footer.
   const sub     = imageSafeText(clamp(searchParams.get('subtitle'), 'Remote jobs and career tools for global talent'));
@@ -154,10 +150,8 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
-      // Immutable + long max-age — same querystring → same PNG forever.
-      // Each unique (title, company, salary, subtitle) combination is
-      // rendered once at the CDN and reused. Without this header every
-      // crawler hit re-rendered.
+      // The same address always gives the same picture, so the CDN keeps it.
+      // Without this header every crawler hit rendered it again.
       headers: {
         'Cache-Control': 'public, no-transform, max-age=3600, s-maxage=3600',
       },

@@ -18,37 +18,37 @@ export const CATEGORIES = [
 ] as const;
 
 export const COUNTRIES = [
-  { slug: 'nigeria',       label: 'Nigeria',        blurb: 'Remote roles open to Nigerian applicants worldwide.' },
-  { slug: 'south-africa',  label: 'South Africa',   blurb: 'Remote roles open to South African applicants worldwide.' },
-  { slug: 'kenya',         label: 'Kenya',          blurb: 'Remote roles open to Kenyan applicants worldwide.' },
-  { slug: 'ghana',         label: 'Ghana',          blurb: 'Remote roles open to Ghanaian applicants worldwide.' },
-  { slug: 'egypt',         label: 'Egypt',          blurb: 'Remote roles open to Egyptian applicants worldwide.' },
-  { slug: 'morocco',       label: 'Morocco',        blurb: 'Remote roles open to Moroccan applicants worldwide.' },
-  { slug: 'rwanda',        label: 'Rwanda',         blurb: 'Remote roles open to Rwandan applicants worldwide.' },
-  { slug: 'uganda',        label: 'Uganda',         blurb: 'Remote roles open to Ugandan applicants worldwide.' },
-  { slug: 'india',         label: 'India',          blurb: 'Remote roles open to Indian applicants worldwide.' },
-  { slug: 'philippines',   label: 'Philippines',    blurb: 'Remote roles open to Filipino applicants worldwide.' },
-  { slug: 'pakistan',      label: 'Pakistan',       blurb: 'Remote roles open to Pakistani applicants worldwide.' },
-  { slug: 'brazil',        label: 'Brazil',         blurb: 'Remote roles open to Brazilian applicants worldwide.' },
-  { slug: 'mexico',        label: 'Mexico',         blurb: 'Remote roles open to Mexican applicants worldwide.' },
-  { slug: 'argentina',     label: 'Argentina',      blurb: 'Remote roles open to Argentine applicants worldwide.' },
-  { slug: 'worldwide',     label: 'Worldwide',      blurb: 'Fully-remote jobs open to candidates anywhere on Earth.' },
+  { slug: 'nigeria',       label: 'Nigeria' },
+  { slug: 'south-africa',  label: 'South Africa' },
+  { slug: 'kenya',         label: 'Kenya' },
+  { slug: 'ghana',         label: 'Ghana' },
+  { slug: 'egypt',         label: 'Egypt' },
+  { slug: 'morocco',       label: 'Morocco' },
+  { slug: 'rwanda',        label: 'Rwanda' },
+  { slug: 'uganda',        label: 'Uganda' },
+  { slug: 'india',         label: 'India' },
+  { slug: 'philippines',   label: 'Philippines' },
+  { slug: 'pakistan',      label: 'Pakistan' },
+  { slug: 'brazil',        label: 'Brazil' },
+  { slug: 'mexico',        label: 'Mexico' },
+  { slug: 'argentina',     label: 'Argentina' },
+  { slug: 'worldwide',     label: 'Worldwide' },
   // Expanded country catalogue
-  { slug: 'tunisia',       label: 'Tunisia',        blurb: 'Remote roles open to Tunisian applicants worldwide.' },
-  { slug: 'algeria',       label: 'Algeria',        blurb: 'Remote roles open to Algerian applicants worldwide.' },
-  { slug: 'senegal',       label: 'Senegal',        blurb: 'Remote roles open to Senegalese applicants worldwide.' },
-  { slug: 'ethiopia',      label: 'Ethiopia',       blurb: 'Remote roles open to Ethiopian applicants worldwide.' },
-  { slug: 'ivory-coast',   label: 'Ivory Coast',    blurb: 'Remote roles open to Ivorian applicants worldwide.' },
-  { slug: 'tanzania',      label: 'Tanzania',       blurb: 'Remote roles open to Tanzanian applicants worldwide.' },
-  { slug: 'zimbabwe',      label: 'Zimbabwe',       blurb: 'Remote roles open to Zimbabwean applicants worldwide.' },
-  { slug: 'zambia',        label: 'Zambia',         blurb: 'Remote roles open to Zambian applicants worldwide.' },
-  { slug: 'cameroon',      label: 'Cameroon',       blurb: 'Remote roles open to Cameroonian applicants worldwide.' },
-  { slug: 'botswana',      label: 'Botswana',       blurb: 'Remote roles open to Botswanan applicants worldwide.' },
-  { slug: 'mauritius',     label: 'Mauritius',      blurb: 'Remote roles open to Mauritian applicants worldwide.' },
-  { slug: 'usa',           label: 'United States',  blurb: 'Remote roles open to United States-based applicants.' },
-  { slug: 'uk',            label: 'United Kingdom', blurb: 'Remote roles open to UK-based applicants.' },
-  { slug: 'canada',        label: 'Canada',         blurb: 'Remote roles open to Canadian applicants.' },
-  { slug: 'germany',       label: 'Germany',        blurb: 'Remote roles open to German-based applicants.' },
+  { slug: 'tunisia',       label: 'Tunisia' },
+  { slug: 'algeria',       label: 'Algeria' },
+  { slug: 'senegal',       label: 'Senegal' },
+  { slug: 'ethiopia',      label: 'Ethiopia' },
+  { slug: 'ivory-coast',   label: 'Ivory Coast' },
+  { slug: 'tanzania',      label: 'Tanzania' },
+  { slug: 'zimbabwe',      label: 'Zimbabwe' },
+  { slug: 'zambia',        label: 'Zambia' },
+  { slug: 'cameroon',      label: 'Cameroon' },
+  { slug: 'botswana',      label: 'Botswana' },
+  { slug: 'mauritius',     label: 'Mauritius' },
+  { slug: 'usa',           label: 'United States' },
+  { slug: 'uk',            label: 'United Kingdom' },
+  { slug: 'canada',        label: 'Canada' },
+  { slug: 'germany',       label: 'Germany' },
 ] as const;
 
 export const SKILLS = [
@@ -100,23 +100,29 @@ export const SKILLS = [
 ] as const;
 
 export const TIMEZONES = [
-  { slug: 'wat',  label: 'West Africa Time (WAT, UTC+1)',  blurb: 'Remote jobs that overlap with West African business hours.' },
-  { slug: 'eat',  label: 'East Africa Time (EAT, UTC+3)',  blurb: 'Remote jobs that overlap with East African business hours.' },
-  { slug: 'sast', label: 'South Africa Time (SAST, UTC+2)', blurb: 'Remote jobs that overlap with South African business hours.' },
-  { slug: 'gmt',  label: 'GMT / UTC',                       blurb: 'Remote jobs operating on GMT / UTC schedules.' },
-  { slug: 'cet',  label: 'Central European Time (CET, UTC+1)', blurb: 'Remote jobs that overlap with CET business hours.' },
-  { slug: 'est',  label: 'US Eastern (EST, UTC-5)',         blurb: 'Remote jobs that overlap with US East Coast hours.' },
-  { slug: 'pst',  label: 'US Pacific (PST, UTC-8)',         blurb: 'Remote jobs that overlap with US West Coast hours.' },
+  { slug: 'wat',  label: 'West Africa Time (WAT, UTC+1)' },
+  { slug: 'eat',  label: 'East Africa Time (EAT, UTC+3)' },
+  { slug: 'sast', label: 'South Africa Time (SAST, UTC+2)' },
+  { slug: 'gmt',  label: 'GMT / UTC' },
+  { slug: 'cet',  label: 'Central European Time (CET, UTC+1)' },
+  { slug: 'est',  label: 'US Eastern (EST, UTC-5)' },
+  { slug: 'pst',  label: 'US Pacific (PST, UTC-8)' },
 ] as const;
 
 export const REGIONS = [
-  { slug: 'africa',         label: 'Africa',            blurb: 'Remote roles welcoming candidates from across Africa.' },
-  { slug: 'europe',         label: 'Europe',            blurb: 'Remote roles welcoming candidates from across Europe.' },
-  { slug: 'americas',       label: 'Americas',          blurb: 'Remote roles welcoming candidates from across the Americas.' },
-  { slug: 'asia',           label: 'Asia',              blurb: 'Remote roles welcoming candidates from across Asia.' },
-  { slug: 'middle-east',    label: 'Middle East',       blurb: 'Remote roles welcoming candidates from the Middle East.' },
-  { slug: 'worldwide',      label: 'Worldwide',         blurb: 'Fully-remote roles open to candidates anywhere.' },
+  { slug: 'africa',         label: 'Africa' },
+  { slug: 'europe',         label: 'Europe' },
+  { slug: 'americas',       label: 'Americas' },
+  { slug: 'asia',           label: 'Asia' },
+  { slug: 'middle-east',    label: 'Middle East' },
+  { slug: 'worldwide',      label: 'Worldwide' },
 ] as const;
+
+/** Where, after "Remote Jobs": "in Nigeria", "in the United States", "Worldwide". */
+export function inPlace(label: string): string {
+  if (label === 'Worldwide') return label;
+  return /^(United |Philippines|Americas|Middle East)/.test(label) ? `in the ${label}` : `in ${label}`;
+}
 
 export function findCategory(slug: string)  { return CATEGORIES.find(c => c.slug === slug); }
 export function findCountry(slug: string)   { return COUNTRIES.find(c => c.slug === slug); }

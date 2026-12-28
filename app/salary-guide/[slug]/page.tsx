@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const lo = r.bands[0].usdLow;
   const hi = r.bands[r.bands.length-1].usdHigh;
   const title = `Remote ${r.role} Salary 2026 — $${(lo/1000).toFixed(0)}k to $${(hi/1000).toFixed(0)}k USD`;
-  const description = `${r.role} salary benchmarks for fully-remote roles in 2026. ${r.blurb} USD and Naira (₦) ranges by experience level on RemoteJobs44.`;
+  const description = `${r.role} salary benchmarks for fully-remote roles in 2026. ${r.blurb} USD and Naira (₦) ranges by experience level on RiveTalent AI.`;
   const url = `${BASE}/salary-guide/${r.slug}`;
   return {
     title, description,
@@ -66,7 +66,8 @@ export default async function SalaryRolePage({ params }: { params: Promise<{ slu
 
   // Scale for the range bars: every band is drawn against the role's top USD figure.
   const scaleMax = Math.max(...r.bands.map(b => b.usdHigh));
-  const jobsHref = `/jobs?q=${encodeURIComponent(r.role)}`;
+  // The bracketed part of a role name ("iOS/Android") narrows the search to almost nothing.
+  const jobsHref = `/jobs?q=${encodeURIComponent(r.role.replace(/\s*\(.*\)/, ''))}`;
 
   return (
     <>

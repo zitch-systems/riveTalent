@@ -4,35 +4,36 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { CATEGORIES, findCategory, SKILLS } from '@/lib/seo-slices';
-import { createAdminSupabaseClient } from '@/lib/supabase/server';
-import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
+import { categoryListing } from '@/lib/jobs/landing';
 import { SliceListing } from '@/components/jobs/SliceListing';
 import { slicePhoto } from '@/components/jobs/slice-photos';
 
 const BASE = 'https://www.rivetalent.com';
 
+// Rendered on the first visit, then kept and refreshed every three hours.
+// Nothing here runs during a build: 123 of these pages querying at once is what
+// overloaded the database on every deploy.
 export const dynamic = 'force-static';
-export const revalidate = 3600; // refresh hourly
+export const revalidate = 10800;
 
 export function generateStaticParams() {
-  return CATEGORIES.map(c => ({ slug: c.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const cat = findCategory((await params).slug);
   if (!cat) return {};
-  const title = `Remote ${cat.label} Jobs | RemoteJobs44`;
-  const description = `${cat.blurb} Browse open positions and apply from Africa and anywhere in the world.`;
+  const title = `Remote ${cat.label} Jobs`;
+  const description = `${cat.blurb} New listings are added every few hours.`;
   const url = `${BASE}/jobs/category/${cat.slug}`;
-  // Dynamic OG so the social card matches the page subject — previously
-  // every category/skill/country shared the same generic remotejobs44 OG.
-  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(`Remote ${cat.label} Jobs`)}&subtitle=${encodeURIComponent('Browse on RemoteJobs44 — Day Pass from ₦500')}`;
+  // The share card names the page's own subject.
+  const ogImage = `${BASE}/api/og?title=${encodeURIComponent(`Remote ${cat.label} Jobs`)}&subtitle=${encodeURIComponent('Open positions on RiveTalent AI')}`;
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
-    twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
+    openGraph: { title: `${title} | RiveTalent AI`, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', title: `${title} | RiveTalent AI`, description, images: [ogImage] },
   };
 }
 
@@ -45,22 +46,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const cat = findCategory(slug);
   if (!cat) notFound();
 
-  let jobs: any[] = [];
-  let total = 0;
-  try {
-    const supabase = createAdminSupabaseClient();
-    const { data, count } = await supabase
-      .from('jobs')
-      .select('id, title, company, location, posted_at', { count: 'exact' })
-      .eq('is_active', true)
-      .or(notExpired())
-      .or(NOT_FLAGGED)
-      .eq('category', cat.slug)
-      .order('posted_at', { ascending: false })
-      .limit(30);
-    jobs = data ?? [];
-    total = count ?? jobs.length;
-  } catch {}
+  const { jobs, summary } = await categoryListing(cat.slug);
 
   // 5 sibling categories + 4 skills, so PageRank flows back into the SEO
   // surface. Skills are sampled from the top of the catalogue (the most
@@ -77,8 +63,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       title={`Remote ${cat.label} Jobs`}
       blurb={cat.blurb}
       jobs={jobs}
-      total={total}
-      browseHref={`/jobs?category=${cat.slug}`}
+      summary={summary}
+      browse={[{ label: `See all ${cat.label} jobs`, href: `/jobs?category=${cat.slug}` }]}
       breadcrumbs={[
         { name: 'Home',     href: '/'     },
         { name: 'Jobs',     href: '/jobs' },

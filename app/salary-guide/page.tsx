@@ -15,11 +15,11 @@ export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
   title: 'Remote Salary Guide 2026 — Engineering, Design, PM, Marketing',
-  description: 'Benchmark salaries for remote engineering, design, product, marketing, and sales roles in 2026. USD + Naira ranges by experience level. Updated quarterly.',
+  description: 'Benchmark salaries for remote engineering, design, product, marketing, and sales roles in 2026. USD + Naira ranges by experience level.',
   alternates: { canonical: `${BASE}/salary-guide` },
   openGraph: {
     title: '2026 Remote Salary Guide — by Role and Level',
-    description: 'Honest USD + Naira salary ranges for 15+ remote roles across engineering, design, product, marketing, sales, and ops.',
+    description: 'Indicative USD + Naira salary ranges for 15+ remote roles across engineering, design, product, marketing, sales, and ops.',
     url: `${BASE}/salary-guide`,
     type: 'website',
   },

@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Globe2, Wallet, Zap, Lock } from 'lucide-react';
 import kigaliBoulevard from '@/public/images/scenes/kigali-boulevard.jpg';
-import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { fetchRemoteTotal } from '@/components/home/deep-ocean/data';
 import { buttonVariants } from '@/components/ui/Button';
@@ -12,45 +11,16 @@ import { MarketingCta } from '@/components/marketing/MarketingCta';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'About RiveTalent AI — Remote Jobs for African Professionals',
-  description: 'RiveTalent AI is a remote job board built for African professionals — 70,000+ verified roles across engineering, design, product, and more. Based in Nigeria.',
+  title: { absolute: 'About RiveTalent AI — Remote Jobs for African Professionals' },
+  description: 'RiveTalent AI is a remote job board built for African professionals, with roles across engineering, design, product and more. Based in Nigeria.',
   openGraph: {
     title: 'About RiveTalent AI',
-    description: 'Remote job board built for African professionals. 70,000+ verified roles. Based in Nigeria.',
+    description: 'A remote job board built for African professionals. Based in Nigeria.',
   },
 };
 
-// Refresh stats hourly. Cheap counts on indexed columns, but no point
-// re-running them on every visit.
+// Refresh the job count hourly.
 export const revalidate = 3600;
-
-// Real DB-backed counts. The previous static "70,000+ jobs / 8,000+
-// companies / 190+ countries" was unverifiable and inflated — a savvy
-// user counting jobs in /jobs would catch the lie and lose trust. We
-// now read live numbers and round down conservatively.
-async function loadStats() {
-  try {
-    const supabase = createAdminSupabaseClient();
-    const [remoteJobs, companiesRes] = await Promise.all([
-      fetchRemoteTotal(),
-      // Distinct company count via a custom RPC is faster, but a
-      // limit-1k probe gives us a sensible cardinality estimate without
-      // requiring a new DB function. We undercount above 1k — fine for
-      // a public-facing number we'd rather not over-claim.
-      supabase
-        .from('jobs')
-        .select('company')
-        .eq('is_active', true)
-        .limit(5000),
-    ]);
-    const distinctCompanies = new Set(
-      (companiesRes.data ?? []).map((r: any) => (r.company as string).trim().toLowerCase())
-    ).size;
-    return { remoteJobs, distinctCompanies };
-  } catch {
-    return { remoteJobs: 0, distinctCompanies: 0 };
-  }
-}
 
 function roundDown(n: number): string {
   if (n >= 10000) return `${Math.floor(n / 1000)}k+`;
@@ -60,36 +30,35 @@ function roundDown(n: number): string {
 }
 
 const VALUES = [
-  { icon: Globe2, title: 'Global first', desc: 'Remote work erases borders. We list jobs from every corner of the world, accessible to anyone with an internet connection.' },
+  { icon: Globe2, title: 'Global first', desc: 'Remote work erases borders. We list remote jobs from companies around the world. Check each posting for where the employer hires.' },
   { icon: Wallet, title: 'Affordable access', desc: `A Day Pass costs just ${PLAN_PRICE.dayPass}. We believe career opportunities should be accessible, not gated behind expensive subscriptions.` },
-  { icon: Zap, title: 'Move fast', desc: 'Listings refresh automatically several times a day, and roles that drop out of their source feeds are retired, so you spend your time on jobs that are still open.' },
+  { icon: Zap, title: 'Move fast', desc: 'Company hiring boards are re-read in turns every 15 minutes and job feeds once a day. Roles that drop out of their source are retired.' },
   { icon: Lock, title: 'Private by default', desc: 'We never sell your data. Your CV, applications, and profile stay private. Payments are secured by Paystack.' },
 ];
 
 export default async function AboutPage() {
-  const { remoteJobs, distinctCompanies } = await loadStats();
+  const remoteJobs = await fetchRemoteTotal();
   // A count that failed to load is left out, never shown as 0.
   const stats = [
-    { value: roundDown(remoteJobs),        label: 'Remote jobs listed' },
-    { value: roundDown(distinctCompanies), label: 'Companies hiring'    },
-    { value: 'Free',                       label: 'To browse every listing' },
-    { value: PLAN_PRICE.dayPass,           label: 'Day Pass — start here' },
+    { value: roundDown(remoteJobs), label: 'Remote jobs listed' },
+    { value: 'Free',                label: 'To browse every listing' },
+    { value: PLAN_PRICE.dayPass,    label: 'Day Pass — start here' },
   ].filter(s => s.value !== '0');
 
   return (
     <>
       <MarketingHero
         size="md"
-        title={<>We&rsquo;re building the world&rsquo;s most accessible remote job platform</>}
+        title={<>We&rsquo;re building a remote job platform more people can afford</>}
         lead="RiveTalent AI was built for job seekers everywhere, especially those in markets where US-dollar subscriptions aren’t realistic."
         image={kigaliBoulevard}
         imageClassName="object-[52%_40%]"
       >
-        {/* Stats: live from the database, refreshed hourly */}
-        <dl className="mt-8 grid grid-cols-2 border-y border-line sm:mt-12 lg:grid-cols-4">
+        {/* The job count is live from the database, refreshed hourly. */}
+        <dl className="mt-8 grid auto-cols-fr grid-flow-col border-y border-line sm:mt-12">
           {stats.map((s, i) => (
-            <div key={s.label} className={cn('py-5 sm:py-7', i % 2 === 1 && 'border-l border-line pl-5 sm:pl-8', i > 1 && 'border-t border-line lg:border-t-0', i === 2 && 'lg:border-l lg:pl-8')}>
-              <dd className="tabular text-[30px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[38px]">{s.value}</dd>
+            <div key={s.label} className={cn('py-5 pr-3 sm:py-7', i > 0 && 'border-l border-line pl-4 sm:pl-8')}>
+              <dd className="tabular text-[26px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[38px]">{s.value}</dd>
               <dt className="mt-2 text-sm text-ink-3">{s.label}</dt>
             </div>
           ))}
@@ -105,7 +74,7 @@ export default async function AboutPage() {
               Remote work exploded in 2020, but paid remote-job services were mostly priced in US dollars — out of reach for many job seekers in Nigeria, Kenya, India, and dozens of other markets where remote work could be truly life-changing.
             </p>
             <p>
-              RiveTalent AI was built to fix that. We automatically pull in remote jobs every day from public job feeds and from the Greenhouse, Lever, Ashby and other applicant-tracking boards companies hire through. You see the same jobs as everyone else, for a fraction of the cost.
+              RiveTalent AI was built to fix that. We automatically pull in remote jobs every day from public job feeds and from the Greenhouse, Lever, Ashby and other applicant-tracking boards companies hire through. Browsing every listing is free, and you apply on the employer&rsquo;s own site.
             </p>
             <p>
               Our Day Pass model means you can spend a focused day applying to up to {DAY_PASS_APPLICATIONS} jobs for {PLAN_PRICE.dayPass}, with no subscription to remember to cancel. If you&apos;re actively job hunting, Pro gives you unlimited applications for {PLAN_PRICE.pro}/month.
@@ -145,7 +114,7 @@ export default async function AboutPage() {
                 Our guides are general advice. Salary figures are indicative, and pay, hiring rules and job-board details change, so check each posting before you apply.
               </p>
               <p>
-                Spot something wrong or out-of-date? <a href="mailto:hello@remotejobs44.com" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Tell us</a> — we&rsquo;ll update the article and note the correction.
+                Spot something wrong or out-of-date? <a href="mailto:hello@rivetalent.com" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Tell us</a> — we&rsquo;ll update the article and note the correction.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap gap-3">

@@ -1,16 +1,10 @@
-// app/companies/page.tsx — Companies directory (Server Component).
-//
-// Previously a 'use client' page that fetched /api/companies in a useEffect,
-// so crawlers and AI indexers saw only a loading skeleton — the entire
-// directory (hundreds of internal links to /companies/[slug]) was invisible
-// to search. Now the aggregation runs server-side and the full list ships in
-// the initial HTML; the search box is a thin client island over that data.
+// app/companies/page.tsx — the employer directory, for Pro members.
 import type { Metadata } from 'next';
-import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
+import { allCompanies } from '@/lib/jobs/companies';
 import glassCorner from '@/public/images/scenes/glass-corner.jpg';
-import { CompaniesDirectory, type Company } from '@/components/companies/CompaniesDirectory';
+import { CompaniesDirectory } from '@/components/companies/CompaniesDirectory';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { Container } from '@/components/ui/primitives';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
@@ -18,8 +12,6 @@ import { ProGate } from '@/components/marketing/ProGate';
 
 const BASE = 'https://www.rivetalent.com';
 
-// Re-aggregate every 5 minutes (matches the old /api/companies revalidate) so
-// fresh ingests surface without rebuilding on every request.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -34,26 +26,6 @@ export const metadata: Metadata = {
   },
 };
 
-async function fetchCompanies(): Promise<Company[]> {
-  try {
-    const supabase = createAdminSupabaseClient();
-    // Server-side GROUP BY via the companies_aggregate() RPC — returns the
-    // complete, sorted employer list (PostgREST's 1000-row cap would otherwise
-    // truncate a raw select to ~75 of the ~950 companies).
-    const { data, error } = await supabase.rpc('companies_aggregate');
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((r: any) => ({
-      name:       r.name,
-      logo:       r.logo ?? r.name?.[0]?.toUpperCase() ?? '?',
-      jobCount:   Number(r.job_count ?? 0),
-      categories: r.categories ?? [],
-      featured:   !!r.featured,
-    }));
-  } catch {
-    return [];
-  }
-}
-
 export default async function CompaniesPage() {
   const plan = await getRequesterPlan(await createServerSupabaseClient());
   if (!canSeeCompanyName(plan)) {
@@ -63,7 +35,7 @@ export default async function CompaniesPage() {
       </ProGate>
     );
   }
-  const companies = await fetchCompanies();
+  const companies = await allCompanies();
 
   const itemList = {
     '@context': 'https://schema.org',

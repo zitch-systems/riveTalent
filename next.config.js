@@ -2,12 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Programmatic SEO slug pages (city, country, region, skill, industry,
-  // timezone — ~250 paths) each fetch a jobs slice from Supabase at build
-  // time. The default 60s per-page timeout was occasionally exhausted when
-  // building from a high-latency network or under heavy Supabase load.
-  // 180s headroom keeps Vercel + local builds reliable; pages still SSG
-  // instantly at runtime.
+  // Only the home page and About read jobs during a build; the landing pages are
+  // made on their first visit. This leaves room for a slow database.
   staticPageGenerationTimeout: 180,
   images: {
     remotePatterns: [
@@ -49,13 +45,9 @@ const nextConfig = {
       },
     ];
   },
-  // app/sitemap.ts is sharded (generateSitemaps), so Next serves no root
-  // /sitemap.xml and reserves the path against a route handler; the sitemap
-  // index lives at /sitemap-index.xml (see app/sitemap-index.xml/route.ts and
-  // robots.ts, which advertises it). /sitemap.xml is still the first path most
-  // crawlers and SEO tools probe by convention, and it 404'd. Serve the index
-  // there too. afterFiles semantics: nothing is shadowed, since no page or
-  // public file owns /sitemap.xml.
+  // The sitemap index lives at /sitemap-index.xml, where robots.ts points.
+  // /sitemap.xml is still the first path most crawlers and SEO tools try, so
+  // serve the index there too.
   async rewrites() {
     return [{ source: '/sitemap.xml', destination: '/sitemap-index.xml' }];
   },

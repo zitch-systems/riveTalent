@@ -1,8 +1,9 @@
 // components/jobs/SliceListing.tsx
 // Renders a single "slice" landing page: heading, blurb, then a clean list of
-// the first ~30 jobs that match the filter, with a CTA to view all matches.
-// Used by /jobs/category/[slug], /jobs/country/[slug], /jobs/skill/[slug],
-// /jobs/timezone/[slug], and /jobs/region/[slug].
+// up to 30 jobs from lib/jobs/landing.ts, with links to the full lists.
+// Used by /jobs/category, /skill, /industry, /country, /region, /city and
+// /timezone. The HTML is the same for every visitor, so it carries no employer
+// names: they are a Pro feature.
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { cn, formatRelativeDate } from '@/lib/utils';
@@ -10,31 +11,24 @@ import { renderTime } from '@/lib/render-time';
 import { statedLocation } from '@/lib/jobs/location-disclosure';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { FaqJsonLd } from '@/components/seo/FaqJsonLd';
-import { CompanyMask } from '@/components/jobs/CompanyMask';
+import { EmployerName } from '@/components/jobs/EmployerName';
 import { PlacePhoto, PlaceTime } from '@/components/jobs/PlaceClock';
 import type { SlicePhoto } from '@/components/jobs/slice-photos';
+import type { ListingJob } from '@/lib/jobs/landing';
 import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { SearchArt } from '@/components/brand/Illustrations';
 
-interface Job {
-  id: string;
-  title: string;
-  company: string;
-  location?: string;
-  posted_at?: string;
-}
-
 // Same base-URL pattern used in /jobs/[id] + sitemap; preview deploys
 // emit ItemList URLs at their own origin instead of leaking to prod.
-const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://remotejobs44.com').replace(/\/$/, '');
+const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.rivetalent.com').replace(/\/$/, '');
 
 export function SliceListing({
   title,
   blurb,
   jobs,
-  total,
-  browseHref,
+  summary,
+  browse,
   breadcrumbs,
   faqs,
   relatedLinks,
@@ -42,9 +36,11 @@ export function SliceListing({
 }: {
   title: string;
   blurb: string;
-  jobs: Job[];
-  total: number;
-  browseHref: string;
+  jobs: ListingJob[];
+  /** How many jobs there are, in words: "412 open roles". */
+  summary: string | null;
+  /** Links to the full lists on /jobs, the main one first. */
+  browse: Array<{ label: string; href: string }>;
   /**
    * Breadcrumb trail for sitelinks. The page passes its own crumbs in
    * (e.g. category page → ['Home', 'Jobs', 'Engineering']); we drop the
@@ -80,7 +76,7 @@ export function SliceListing({
       '@type': 'ListItem',
       position: i + 1,
       url: `${BASE}/jobs/${j.id}`,
-      name: `${j.title} at ${j.company}`,
+      name: j.title,
     })),
   } : null;
 
@@ -164,7 +160,7 @@ export function SliceListing({
           </div>
 
           <div className="pt-5 lg:pt-4 lg:[grid-area:2/1]">
-            {total > 0 && <p className="tabular text-md font-bold tracking-[-0.015em] text-ink">{total.toLocaleString()} open {total === 1 ? 'role' : 'roles'}</p>}
+            {summary && <p className="tabular text-md font-bold tracking-[-0.015em] text-ink">{summary}</p>}
             <p className="mt-1 max-w-[62ch] text-pretty text-base leading-relaxed text-ink-3 sm:text-md">{blurb}</p>
           </div>
         </header>
@@ -191,22 +187,25 @@ export function SliceListing({
                     <span className="block text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</span>
                     <span className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
                       <span>{statedLocation(j.location) ?? 'Location not stated'}</span>
-                      <CompanyMask company={j.company} />
+                      <EmployerName />
                     </span>
                   </span>
-                  {j.posted_at && <span className="shrink-0 text-sm text-ink-4">{formatRelativeDate(j.posted_at)}</span>}
+                  {j.postedAt && <span className="shrink-0 text-sm text-ink-4">{formatRelativeDate(j.postedAt)}</span>}
                 </Link>
               </li>
             ))}
           </ul>
         )}
 
-        {/* An empty slice already offers "Browse all jobs" above; a
-            "See all 0 jobs" link would only repeat the empty count. */}
-        {total > 0 && (
-          <Link href={browseHref} className={buttonVariants({ variant: jobs.length === 0 ? 'secondary' : 'primary', size: 'lg', className: 'mt-6 w-full sm:w-auto' })}>
-            See all {total.toLocaleString()} jobs
-          </Link>
+        {/* An empty page already offers "Browse all jobs" above. */}
+        {jobs.length > 0 && browse.length > 0 && (
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {browse.map((link, i) => (
+              <Link key={link.href} href={link.href} className={buttonVariants({ variant: i === 0 ? 'primary' : 'secondary', size: 'lg' })}>
+                {link.label}
+              </Link>
+            ))}
+          </div>
         )}
 
         {/* Visible FAQ section — same Q&A pairs as the FAQPage JSON-LD
