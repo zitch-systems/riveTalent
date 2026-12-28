@@ -36,6 +36,16 @@ function proseReplacement(whole: string, offset: number): string {
   return SENTENCE_START.test(whole.slice(0, offset)) ? 'The company' : PROSE_REPLACEMENT;
 }
 
+const LEGAL_SUFFIX = /[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i;
+
+/** What follows the name itself: " - Linkedin", " / Labs" or " (SSG)". */
+const BOARD_TAG = /\s+(?:[-–—|/]\s+(?:(?!\s[-–—|/]\s).)*|\([^()]*\))$/;
+
+/** "SSG" for "Syms Strategic Group, LLC". */
+function initials(name: string): string {
+  return name.replace(LEGAL_SUFFIX, '').split(/[\s-]+/).map(word => word[0] ?? '').join('').toUpperCase();
+}
+
 /**
  * Strips mentions of the employer's name from free-text fields (title,
  * description, requirements, benefits). A masked header over a description
@@ -50,23 +60,40 @@ function proseReplacement(whole: string, offset: number): string {
  *    `\b` next to "." or ")" (e.g. "Acme Inc.") can never match;
  *  - a trailing legal suffix (Inc, LLC, Ltd, …) is also tried without, so a
  *    row stored as "Acme Inc." still scrubs a prose mention of plain "Acme";
+ *  - so are a tag that hiring boards add after the name ("Stone - Linkedin")
+ *    and a short form in brackets. The name left over is often an ordinary
+ *    word, so in running text it counts only with its capital: CLEAR may still
+ *    ask for "clear writing". `anyCase` lifts that, for what people type;
  *  - a name of six letters or more is found with or without its spaces and
  *    hyphens ("Catonetworks" is also "Cato Networks"). Shorter ones aren't:
  *    their letters turn up in ordinary phrases;
  *  - with a capital, such a name also counts inside a longer word: the staff
  *    of Klaviyo are "Klaviyos", and headings run together ("About usAcme Labs").
  */
-export function scrubCompanyMentions(text: string, company: string | null | undefined): string {
+export function scrubCompanyMentions(text: string, company: string | null | undefined, anyCase = false): string {
   if (!text) return text;
   const name = (company ?? '').trim();
   if (name.length < 3 || name === UNNAMED_COMPANY) return text;
 
-  const variants = new Set<string>([name]);
-  const base = name.replace(/[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i, '').trim();
-  if (base.length >= 3) variants.add(base);
+  // Every spelling to look for, and whether it needs its capital.
+  const variants = new Map<string, boolean>([[name, false]]);
+  const add = (variant: string, needsCapital: boolean) => {
+    if (variant.length >= 3 && !variants.has(variant)) variants.set(variant, needsCapital && !anyCase);
+  };
+  for (let rest = name, tagged = false; ;) {
+    const base = rest.replace(LEGAL_SUFFIX, '').trim();
+    add(base, tagged);
+    const short = base.replace(BOARD_TAG, '').trim();
+    if (short === base || short.length < 3) break;
+    const inBrackets = /\(([^()]+)\)$/.exec(base)?.[1].trim();
+    if (inBrackets && (inBrackets.startsWith(short) || inBrackets === initials(short))) add(inBrackets, true);
+    add(short, true);
+    [rest, tagged] = [short, true];
+  }
 
   let out = text;
-  for (const variant of variants) {
+  for (const [variant, needsCapital] of [...variants].sort((a, b) => b[0].length - a[0].length)) {
+    const isName = (match: string) => !needsCapital || match === variant || /^\p{Lu}/u.test(match);
     const letters = variant.replace(/[\s-]+/g, '');
     const spelled = letters.length >= 6 && /^[a-z0-9]+$/i.test(letters)
       ? [...letters].join('[ \\t-]?')
@@ -76,8 +103,8 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
       .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)');
     const lead = /^\w/.test(variant) ? '\\b' : '';
     const tail = /\w$/.test(variant) ? '\\b' : '';
-    out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (_match: string, offset: number, whole: string) =>
-      proseReplacement(whole, offset));
+    out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (match: string, offset: number, whole: string) =>
+      isName(match) ? proseReplacement(whole, offset) : match);
     if (spelled) {
       out = out.replace(new RegExp(`${spelled}(?:n?s|rs?|n?ers?|eers?|i?ans?|ites?)?\\b`, 'gi'), (match: string, offset: number, whole: string) => {
         if (!/^[A-Z]/.test(match)) return match;
