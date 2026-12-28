@@ -100,9 +100,9 @@ function Strip({ id, length, height, seconds, className, children }: { id: strin
   );
 }
 
-function Cloud({ top, width, seconds, from, children }: { top: string; width: number; seconds: number; from: number; children: ReactNode }) {
+function Cloud({ className, width, seconds, from, children }: { className: string; width: number; seconds: number; from: number; children: ReactNode }) {
   return (
-    <svg viewBox="0 0 260 98" className="rt-city-cloud" style={{ top, width, '--seconds': seconds, '--from': from } as CSSProperties}>{children}</svg>
+    <svg viewBox="0 0 260 98" className={cn('rt-city-cloud', className)} style={{ width, '--seconds': seconds, '--from': from } as CSSProperties}>{children}</svg>
   );
 }
 
@@ -120,13 +120,15 @@ export function CityScape() {
           ))}
         </svg>
       ))}
-      <Cloud top="7%" width={150} seconds={110} from={0.2}>
+      {/* On phones the clouds stay behind the big headline: lower down they would
+          cross the small text or show as a bar under the search field. */}
+      <Cloud className="top-1.5 md:top-[7%]" width={150} seconds={110} from={0.2}>
         <circle cx="58" cy="58" r="27" /><circle cx="102" cy="48" r="34" /><rect x="4" y="56" width="172" height="40" rx="20" />
       </Cloud>
-      <Cloud top="15%" width={190} seconds={125} from={0.66}>
+      <Cloud className="top-[30px] md:top-[15%]" width={190} seconds={125} from={0.66}>
         <circle cx="74" cy="52" r="34" /><circle cx="122" cy="40" r="40" /><circle cx="166" cy="60" r="26" /><rect x="4" y="52" width="212" height="44" rx="22" />
       </Cloud>
-      <Cloud top="34%" width={170} seconds={118} from={0.95}>
+      <Cloud className="top-[32%] max-lg:hidden" width={170} seconds={118} from={0.95}>
         <circle cx="62" cy="60" r="28" /><circle cx="112" cy="46" r="38" /><circle cx="168" cy="56" r="32" /><circle cx="212" cy="68" r="20" /><rect x="4" y="54" width="250" height="42" rx="21" />
       </Cloud>
       <Strip id="rt-far" length={far.length} height={TOWERS_HEIGHT} seconds={150} className="rt-city-far">

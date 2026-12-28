@@ -87,8 +87,15 @@ test.describe('320px mobile audit', () => {
   });
 
   test('the city behind the headline has no gap, and its colours keep the text readable in both themes', async ({ page }) => {
-    await page.setViewportSize({ width: 2560, height: 900 });
     await page.goto('/', { waitUntil: 'load' });
+    // On a phone the clouds end above the small text and the search field.
+    const smallText = (await page.locator('#hero-title + p').boundingBox())!;
+    for (const cloud of await page.locator('.rt-city-cloud').all()) {
+      const box = await cloud.boundingBox(); // null when it is not shown
+      expect(box ? box.y + box.height : 0).toBeLessThanOrEqual(smallText.y);
+    }
+
+    await page.setViewportSize({ width: 2560, height: 900 });
     // The copies of a strip join up, and at the end of its way it still covers the screen.
     const strips = await page.locator('.rt-city-strip').evaluateAll((all) => all.map((strip) => {
       const length = parseFloat((strip as SVGElement).style.getPropertyValue('--length'));
