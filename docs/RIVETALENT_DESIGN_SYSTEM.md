@@ -260,17 +260,33 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 ## 10. Motion
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
-- Durations: 150ms (colour), 200ms (hover lift, menus). Nothing loops except
-  loaders and the closing sea.
-- One moment per page at most. On the landing page the two rings slide
-  together once on load, and slide again when a visitor changes a city, because
-  the overlap is the information. Sections do not animate in on scroll.
-- The closing sea (`SeaScene`) is the one moving picture: real waves behind the
-  photo at the end of the landing page. It starts when the visitor gets there,
-  stops when it leaves the screen and has a pause button. With reduced motion,
-  data saver, 2G or a phone's low-power mode the photo stays still. A new clip
-  must be silent, loop without a visible cut, match its photo exactly and stay
-  under 500 KB for phones and 700 KB for wide screens.
+- Durations: 150ms (colour), 200ms (hover lift, menus).
+- Four things keep moving, all built from the logo or the sea. Do not add a
+  fifth without taking one away:
+  - **Ripples** (`.rt-ripples`): the two rings on the landing page rest on calm
+    water, and the linked pair ripples outwards behind the headline. Small text
+    on the water uses `ink-2`, and the water fades out before the lines under
+    the rings, so text keeps 4.5:1 at every moment. Measure it again after any
+    change to the colours or the timing.
+  - **Logo in the bar** (`<Logo turning>`): every 9 seconds the two links part,
+    turn once and lock. Only at the top of a page, so it is still while someone
+    reads.
+  - **Mark behind the footer** (`.rt-wheel`): one turn every 48 seconds.
+  - **Closing sea** (`SeaScene`): real waves behind the photo at the end of the
+    landing page. It starts when the visitor gets there and stops when it leaves
+    the screen. A new clip must be silent, loop without a visible cut, match its
+    photo exactly and stay under 500 KB for phones and 700 KB for wide screens.
+- One switch stops all four: "Pause animations" in the footer and on the sea.
+  `lib/motion.ts` keeps the choice on the device and sets `data-motion="off"` on
+  `<html>`; anything new that loops must obey it.
+- With reduced motion everything stands still. The sea also stays a photo in a
+  phone's low-power mode, and on data saver or 2G where the browser says so
+  (Chrome and other Chromium browsers; not iPhone or Firefox).
+- Loops move only `transform` and `opacity`, and pause off screen
+  (`content-visibility: auto`).
+- On the landing page the two rings slide together once on load, and slide again
+  when a visitor changes a city, because the overlap is the information.
+  Sections do not animate in on scroll.
 - Hover lift on interactive cards: `-translate-y-0.5` plus `shadow-raised`.
 - Reduced motion: global rules shorten all animation; add
   `motion-reduce:animate-none` / `motion-reduce:hover:translate-y-0` on any
