@@ -8,7 +8,7 @@
 // one is enabled, Claude wins, otherwise OpenAI, otherwise first found.
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { decryptSecret } from '@/lib/crypto/secret';
-import { logError } from '@/lib/log';
+import { logError, logInfo } from '@/lib/log';
 import { DEFAULT_AI_MODELS } from './models';
 
 export interface AiConfig {
@@ -61,29 +61,45 @@ export async function loadActiveAiConfig(): Promise<AiConfig | null> {
   }
 }
 
-// Returns plain text completion. Throws on transport/HTTP errors so the caller
-// can render a clear "AI temporarily unavailable" message.
-export async function complete(opts: {
+/** A PDF or picture that goes with the prompt. */
+export interface AiFile { mime: string; base64: string }
+
+interface Request {
   system: string;
   prompt: string;
-  maxTokens?: number;
+  maxTokens: number;
+  files: AiFile[];
+  timeoutMs: number;
+  /** JSON Schema the answer must follow. Only Claude takes it. */
+  shape?: object;
+  /** Names the feature in the usage log. */
+  tool?: string;
+}
+
+/** The provider answered, but not with something we can use. */
+export class AiError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
+
+// Returns plain text completion. Throws on transport/HTTP errors so the caller
+// can render a clear "AI temporarily unavailable" message.
+export async function complete(opts: Pick<Request, 'system' | 'prompt'> & Partial<Request> & {
   config?: AiConfig | null;
 }): Promise<string> {
   const cfg = opts.config ?? (await loadActiveAiConfig());
   if (!cfg) throw new Error('No AI provider configured. Ask an admin to enable one on /admin/ai-discovery.');
 
-  const maxTokens = opts.maxTokens ?? 800;
-
-  if (cfg.providerId === 'claude') {
-    return callAnthropic(cfg, opts.system, opts.prompt, maxTokens);
-  }
-  if (cfg.providerId === 'gemini') {
-    return callGemini(cfg, opts.system, opts.prompt, maxTokens);
-  }
-  return callOpenAiCompatible(cfg, opts.system, opts.prompt, maxTokens);
+  const request = { maxTokens: 800, files: [], timeoutMs: 45_000, ...opts };
+  if (cfg.providerId === 'claude') return callAnthropic(cfg, request);
+  if (cfg.providerId === 'gemini') return callGemini(cfg, request);
+  return callOpenAiCompatible(cfg, request);
 }
 
-async function callAnthropic(cfg: AiConfig, system: string, prompt: string, maxTokens: number): Promise<string> {
+// Claude Haiku 4.5, Sonnet 4.5 and everything older refuse the effort setting.
+const takesEffort = (model: string) => !/claude-(?:3|haiku-4|sonnet-4-(?:5|0|2)|opus-4-[0-4]|(?:opus|sonnet)-4$)/.test(model);
+
+async function callAnthropic(cfg: AiConfig, { system, prompt, maxTokens, files, timeoutMs, shape, tool }: Request): Promise<string> {
+  const started = Date.now();
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -95,12 +111,36 @@ async function callAnthropic(cfg: AiConfig, system: string, prompt: string, maxT
       model: cfg.model,
       max_tokens: maxTokens,
       system,
-      messages: [{ role: 'user', content: prompt }],
+      messages: [{
+        role: 'user',
+        content: files.length === 0 ? prompt : [
+          ...files.map(file => ({
+            type: file.mime === 'application/pdf' ? 'document' : 'image',
+            source: { type: 'base64', media_type: file.mime, data: file.base64 },
+          })),
+          { type: 'text', text: prompt },
+        ],
+      }],
+      ...(shape && {
+        output_config: {
+          format: { type: 'json_schema', schema: shape },
+          ...(takesEffort(cfg.model) && { effort: 'low' }),
+        },
+      }),
     }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw aiError('Anthropic', r, await r.text());
-  return claudeText(await r.json());
+  const message = await r.json();
+  if (tool) {
+    logInfo({
+      event: 'ai.usage', tool, model: cfg.model, ms: Date.now() - started, stop: message.stop_reason,
+      input_tokens: message.usage?.input_tokens, output_tokens: message.usage?.output_tokens,
+    });
+  }
+  // Cut off, declined or never matched the shape: there may be text, but not an answer.
+  if (shape && message.stop_reason !== 'end_turn') throw new AiError(`Claude stopped early: ${message.stop_reason}`);
+  return claudeText(message);
 }
 
 /** The written answer. Newer Claude models put their thinking in blocks before it. */
@@ -108,17 +148,17 @@ export function claudeText(message: any): string {
   return (message?.content ?? []).filter((block: any) => block.type === 'text').map((block: any) => block.text).join('');
 }
 
-async function callGemini(cfg: AiConfig, system: string, prompt: string, maxTokens: number): Promise<string> {
+async function callGemini(cfg: AiConfig, { system, prompt, maxTokens, files, timeoutMs }: Request): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: [...files.map(f => ({ inlineData: { mimeType: f.mime, data: f.base64 } })), { text: prompt }] }],
       generationConfig: { maxOutputTokens: maxTokens },
     }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw aiError('Gemini', r, await r.text());
   const j = await r.json();
@@ -127,7 +167,7 @@ async function callGemini(cfg: AiConfig, system: string, prompt: string, maxToke
 
 // OpenAI / Groq / Together / Mistral / Kimi / Cohere all speak the
 // OpenAI Chat Completions schema (or are close enough that this works).
-async function callOpenAiCompatible(cfg: AiConfig, system: string, prompt: string, maxTokens: number): Promise<string> {
+async function callOpenAiCompatible(cfg: AiConfig, { system, prompt, maxTokens, files, timeoutMs }: Request): Promise<string> {
   const base: Record<string, string> = {
     openai:   'https://api.openai.com/v1',
     groq:     'https://api.groq.com/openai/v1',
@@ -148,12 +188,15 @@ async function callOpenAiCompatible(cfg: AiConfig, system: string, prompt: strin
       model: cfg.model,
       messages: [
         { role: 'system', content: system },
-        { role: 'user',   content: prompt },
+        { role: 'user',   content: files.length === 0 ? prompt : [
+          ...files.map(f => ({ type: 'image_url', image_url: { url: `data:${f.mime};base64,${f.base64}` } })),
+          { type: 'text', text: prompt },
+        ] },
       ],
       max_tokens: maxTokens,
       temperature: 0.4,
     }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw aiError(cfg.providerId, r, await r.text());
   const j = await r.json();
@@ -164,7 +207,7 @@ async function callOpenAiCompatible(cfg: AiConfig, system: string, prompt: strin
 // the message we surface mentions just status + provider so we never echo back
 // an API key, partial prompt, or other sensitive content the provider may
 // include in its own error responses.
-function aiError(provider: string, r: Response, body: string): Error {
+function aiError(provider: string, r: Response, body: string): AiError {
   logError({ event: 'ai.provider.http_error', provider, status: r.status, status_text: r.statusText, body_excerpt: body.slice(0, 1500) });
-  return new Error(`${provider} API returned ${r.status}. Try again or contact support.`);
+  return new AiError(`${provider} API returned ${r.status}. Try again or contact support.`, r.status);
 }

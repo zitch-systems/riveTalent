@@ -4,7 +4,7 @@ const row = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('@/lib/supabase/server', () => ({
   createAdminSupabaseClient: () => ({ from: () => ({ select: () => ({ eq: async () => ({ data: [row.value], error: null }) }) }) }),
 }));
-vi.mock('@/lib/log', () => ({ logError: () => {} }));
+vi.mock('@/lib/log', () => ({ logError: () => {}, logInfo: () => {} }));
 const { claudeText, complete } = await import('./provider');
 
 const upstream = vi.fn();
