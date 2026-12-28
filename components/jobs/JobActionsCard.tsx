@@ -70,8 +70,12 @@ export function JobActionsCard({ job }: { job: Job }) {
   useEffect(() => {
     const el = applyRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
+    // A busy phone reports several sightings in one go; the last one is now.
     const io = new IntersectionObserver(
-      ([entry]) => setApplyScrolledAway(!entry.isIntersecting && entry.boundingClientRect.top < window.innerHeight / 2),
+      (sightings) => {
+        const now = sightings[sightings.length - 1];
+        setApplyScrolledAway(!now.isIntersecting && now.boundingClientRect.top < window.innerHeight / 2);
+      },
       // Ignore the strip behind the fixed header.
       { rootMargin: '-68px 0px 0px 0px' },
     );
@@ -79,7 +83,7 @@ export function JobActionsCard({ job }: { job: Job }) {
     const footers = document.querySelectorAll('footer');
     const footer = footers[footers.length - 1];
     const footerIo = footer
-      ? new IntersectionObserver(([entry]) => setFooterInView(entry.isIntersecting))
+      ? new IntersectionObserver((sightings) => setFooterInView(sightings[sightings.length - 1].isIntersecting))
       : null;
     if (footer) footerIo?.observe(footer);
     return () => { io.disconnect(); footerIo?.disconnect(); };

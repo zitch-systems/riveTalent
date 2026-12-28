@@ -101,6 +101,18 @@ test.describe('320px mobile audit', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  test('the Apply bar follows once the job page button is out of view', async ({ page }) => {
+    await page.goto('/jobs', { waitUntil: 'domcontentloaded' });
+    const job = await page.getByRole('article').first().getByRole('link', { name: /^View / }).getAttribute('href');
+    await reportSightingsLate(page);
+    await page.goto(job!, { waitUntil: 'load' });
+
+    const bar = page.getByRole('button', { name: 'Save job' });
+    await expect(bar).toHaveCount(0);
+    await page.getByRole('button', { name: /apply/i }).first().evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom + 40));
+    await expect(bar).toBeInViewport();
+  });
+
   test('job cards use sibling links and buttons with keyboard-operable anonymous actions', async ({ page }) => {
     await page.goto('/jobs', { waitUntil: 'domcontentloaded' });
 
