@@ -37,7 +37,8 @@ function MovingSea({ clip, still, onStart, className }: { clip: Clip; still: boo
       // With data saver on, a clip that is already here may go on.
       const file = savesData(navigator) ? video.getAttribute('src') : clipFor(clip, video.clientWidth, video.clientHeight);
       if (!file) return;
-      if (video.getAttribute('src') !== file) video.src = file;
+      // A clip that never arrived is asked for again.
+      if (video.error || video.getAttribute('src') !== file) video.src = file;
       video.muted = true;
       // Refused in a phone's low-power mode: the photo stays.
       video.play().catch(() => {});
@@ -72,9 +73,12 @@ function MovingSea({ clip, still, onStart, className }: { clip: Clip; still: boo
 // sunset. Both photos are lazy and the other theme's is display: none, so only
 // one is ever fetched.
 export function SeaScene() {
-  const [moves, setMoves] = useState(false);
   const still = useMotionOff();
-  const sea = { still, onStart: () => setMoves(true) };
+  // The switch comes with the first wave, or at once for whoever paused before.
+  // Then it stays: a tap on it must not make it vanish.
+  const [hasSwitch, setHasSwitch] = useState(false);
+  if (still && !hasSwitch) setHasSwitch(true);
+  const sea = { still, onStart: () => setHasSwitch(true) };
 
   return (
     <>
@@ -88,7 +92,7 @@ export function SeaScene() {
         <MovingSea {...sea} clip={NIGHT} className="object-[50%_56%]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_14_28/0.5),rgb(7_14_28/0.12)_60%,rgb(7_14_28/0))]" />
       </div>
-      {(moves || still) && (
+      {hasSwitch && (
         <button
           type="button"
           onClick={() => setMotionOff(!still)}

@@ -225,7 +225,7 @@ export function Footer() {
           <p className="text-[13px] text-white/55">
             © {new Date().getFullYear()} RiveTalent AI. All rights reserved.
           </p>
-          <ul className="flex flex-wrap items-center gap-x-5">
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {LEGAL_LINKS.map(l => (
               <li key={l.href} className="flex">
                 <Link href={l.href} prefetch={false} className="text-[13px] text-white/55 transition-colors hover:text-white">{l.label}</Link>
