@@ -170,3 +170,44 @@ describe('ATS board completion checkpoint', () => {
     expect(rpc).toHaveBeenCalledWith('retire_missing_ats_jobs', expect.objectContaining({ p_seen_urls: [] }));
   });
 });
+
+describe('new career boards found in our own job links', () => {
+  it('reads a couple of discovered boards first, then the stale ones', async () => {
+    fetchATSJobs.mockReset();
+    fetchATSJobs.mockResolvedValue({ jobs: [], total: 0, platform: 'lever', slug: 'x', error: 'Lever 503' });
+    const rpc = vi.fn(async (name: string) => {
+      if (name === 'acquire_cron_lock') return { data: true, error: null };
+      if (name === 'discovered_ats_boards') return { data: [{ source_url: 'https://api.lever.co/v0/postings/newco?mode=json', linked_jobs: 3 }], error: null };
+      if (name === 'stale_ats_boards') return { data: [{ source_url: 'https://api.lever.co/v0/postings/oldco' }], error: null };
+      return { data: true, error: null };
+    });
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const result = await refreshStaleATSBoards({ rpc, from: () => ({ upsert }) } as any, { budgetMs: 80_000, discover: 2 });
+    expect(rpc).toHaveBeenCalledWith('discovered_ats_boards', { p_limit: 2 });
+    expect(fetchATSJobs.mock.calls.map(c => c[1])).toEqual(['newco', 'oldco']);
+    expect(result).toMatchObject({ boardsConsidered: 2, discovered: 1 });
+    fetchATSJobs.mockReset();
+  });
+
+  it('carries on with the stale boards when the discovery list is unavailable', async () => {
+    fetchATSJobs.mockReset();
+    fetchATSJobs.mockResolvedValue({ jobs: [], total: 0, platform: 'lever', slug: 'x', error: 'Lever 503' });
+    const rpc = vi.fn(async (name: string) => {
+      if (name === 'acquire_cron_lock') return { data: true, error: null };
+      if (name === 'discovered_ats_boards') return { data: null, error: { message: 'function does not exist' } };
+      if (name === 'stale_ats_boards') return { data: [{ source_url: 'https://api.lever.co/v0/postings/oldco' }], error: null };
+      return { data: true, error: null };
+    });
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const result = await refreshStaleATSBoards({ rpc, from: () => ({ upsert }) } as any, { budgetMs: 80_000, discover: 2 });
+    expect(result.error).toBeUndefined();
+    expect(fetchATSJobs.mock.calls.map(c => c[1])).toEqual(['oldco']);
+    fetchATSJobs.mockReset();
+  });
+
+  it('does not look for new boards unless asked', async () => {
+    const rpc = vi.fn(async (name: string) => (name === 'acquire_cron_lock' ? { data: true, error: null } : { data: [], error: null }));
+    await refreshStaleATSBoards({ rpc } as any, { budgetMs: 80_000 });
+    expect(rpc).not.toHaveBeenCalledWith('discovered_ats_boards', expect.anything());
+  });
+});
