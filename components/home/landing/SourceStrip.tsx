@@ -2,8 +2,12 @@
 // Logo strip of well-known remote-friendly employers. Self-hosted SVGs from
 // public/logos (no third-party requests); brands without a committed mark
 // fall back to a wordmark. Rendered monochrome, colour on hover, with a slow
-// marquee that pauses on hover and stops for reduced motion.
-import { useState } from 'react';
+// marquee that pauses on hover, on focus and from its own pause button
+// (WCAG 2.2.2). With reduced motion it becomes a still, scrollable row.
+// The loop needs a second copy of the logos; that copy is hidden from
+// assistive technology so the names are announced once.
+import { useId, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Brand { name: string; slug?: string }
@@ -25,7 +29,7 @@ function BrandChip({ brand }: { brand: Brand }) {
   const [broken, setBroken] = useState(false);
   const showLogo = brand.slug && !broken;
   return (
-    <span className="group flex shrink-0 items-center gap-2.5 px-6 text-ink-4 transition-colors hover:text-ink">
+    <span className="group flex shrink-0 items-center gap-2.5 px-6 text-ink-4 transition-colors hover:text-ink motion-reduce:px-3.5">
       {showLogo && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -45,15 +49,39 @@ function BrandChip({ brand }: { brand: Brand }) {
 }
 
 export function SourceStrip() {
-  const row = [...COMPANIES, ...COMPANIES];
+  const [paused, setPaused] = useState(false);
+  const titleId = useId();
+  // The region takes its name from the visible line, which makes no claim
+  // about who is hiring right now (the brand list is static).
   return (
-    <section aria-label="Employers with remote openings" className="border-y border-line bg-surface/60 py-8 dark:bg-surface/30">
-      <p className="px-5 text-center text-[13px] font-medium text-ink-4">
-        Explore remote opportunities from employer boards and other sources
-      </p>
-      <div className="mask-fade-x mt-5 overflow-hidden">
-        <div className={cn('flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none')}>
-          {row.map((b, i) => <BrandChip key={`${b.name}-${i}`} brand={b} />)}
+    <section aria-labelledby={titleId} className="border-y border-line bg-surface/60 py-8 dark:bg-surface/30">
+      <div className="flex items-center justify-center gap-2 px-5">
+        <p id={titleId} className="text-center text-[13px] font-medium text-ink-4">
+          Explore remote opportunities from employer boards and other sources
+        </p>
+        <button
+          type="button"
+          onClick={() => setPaused(v => !v)}
+          aria-label={paused ? 'Play logo animation' : 'Pause logo animation'}
+          className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-3 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-ink motion-reduce:hidden"
+        >
+          {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+        </button>
+      </div>
+      <div className="mask-fade-x mt-5 overflow-hidden motion-reduce:overflow-visible">
+        <div
+          className={cn(
+            'flex w-max animate-marquee hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:animate-none motion-reduce:justify-center',
+            paused && '[animation-play-state:paused]',
+          )}
+        >
+          {/* Reduced motion: a static, wrapped logo wall, so nothing needs scrolling. */}
+          <ul className="flex shrink-0 motion-reduce:max-w-5xl motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-3 motion-reduce:px-4">
+            {COMPANIES.map(b => <li key={b.name}><BrandChip brand={b} /></li>)}
+          </ul>
+          <ul className="flex shrink-0 motion-reduce:hidden" aria-hidden="true">
+            {COMPANIES.map(b => <li key={b.name}><BrandChip brand={b} /></li>)}
+          </ul>
         </div>
       </div>
     </section>

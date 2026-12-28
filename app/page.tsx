@@ -33,7 +33,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero latest={jobs[0]} totalRoles={categoryTotal} />
+      <Hero latest={jobs[0]} jobs={jobs} totalRoles={categoryTotal} />
       <SourceStrip />
       <CareerTools />
       <Categories counts={categoryCounts} />

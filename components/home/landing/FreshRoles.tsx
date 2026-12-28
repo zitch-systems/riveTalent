@@ -16,7 +16,7 @@ export function FreshRoles({ jobs, totalRoles }: { jobs: LandingJob[]; totalRole
       <Container>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
-            eyebrow="Fresh this week"
+            eyebrow="Latest roles"
             title="New roles, straight from the source"
             description="Every listing shows its stated location, work arrangement and published pay, so you can judge fit at a glance."
           />

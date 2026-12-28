@@ -17,7 +17,7 @@ const TIERS = [
     price: '₦0',
     per: 'forever',
     tag: 'Browse everything, apply free in your first week.',
-    features: ['Browse the full remote jobs directory', `${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, 'Search, filters and saved jobs', 'Career tools'],
+    features: ['Browse the full remote jobs directory', `${FREE_TRIAL_APPLICATIONS} free applications in your first ${FREE_TRIAL_DAYS} days`, 'Search, filters and saved jobs', 'Career tools, with 1 AI CV review and 1 Interview Prep a day'],
     cta: 'Create free account',
     href: '/register',
   },
@@ -26,7 +26,7 @@ const TIERS = [
     price: PLAN_PRICE.dayPass,
     per: '24 hours',
     tag: 'One focused day of applying.',
-    features: [`Up to ${DAY_PASS_APPLICATIONS} job applications`, 'All apply links and contact emails', 'CV upload and auto-apply', 'No subscription, no auto-renew'],
+    features: [`Up to ${DAY_PASS_APPLICATIONS} job applications`, 'All apply links and contact emails', 'Keep your CV file on your profile', '20 AI CV reviews and Interview Preps a day', 'No subscription, no auto-renew'],
     cta: 'Get a Day Pass',
     href: '/pricing',
   },
@@ -35,7 +35,7 @@ const TIERS = [
     price: PLAN_PRICE.pro,
     per: 'month',
     tag: 'Everything you need, month after month.',
-    features: ['Unlimited applications', 'See every employer’s name', 'All apply links and contact emails', 'Job alerts and priority support'],
+    features: ['Unlimited applications', 'See every employer’s name', 'All apply links and contact emails', '20 AI CV reviews and Interview Preps a day', 'Job alerts and priority support'],
     cta: 'Go Pro',
     href: '/pricing',
     popular: true,
@@ -50,7 +50,7 @@ export function PricingTeaser() {
           align="center"
           eyebrow="Simple pricing"
           title="Search free. Pay only when you’re ready to apply."
-          description={`Browsing is free forever and every new account gets ${FREE_TRIAL_APPLICATIONS} free applications. Pro is also available yearly for ${PLAN_PRICE.proAnnual}.`}
+          description={`Browsing is free forever and every new account gets ${FREE_TRIAL_APPLICATIONS} free applications in its first ${FREE_TRIAL_DAYS} days. Pro is also available yearly for ${PLAN_PRICE.proAnnual}.`}
         />
 
         <div className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-stretch">
@@ -64,7 +64,7 @@ export function PricingTeaser() {
                   : 'border-line bg-canvas dark:bg-night-850',
               )}
             >
-              {t.popular && <Badge tone="primary" className="absolute -top-3 left-7 bg-primary text-white">Most popular</Badge>}
+              {t.popular && <Badge tone="primary" className="absolute -top-3 left-7 bg-primary text-white">Recommended</Badge>}
               <div className={cn('text-base font-bold', t.popular ? 'text-white' : 'text-ink')}>{t.name}</div>
               <p className={cn('mt-1 text-sm', t.popular ? 'text-white/70' : 'text-ink-3')}>{t.tag}</p>
               <div className="mt-6 flex items-baseline gap-1.5">
@@ -74,7 +74,7 @@ export function PricingTeaser() {
               <ul className="mb-8 mt-7 space-y-3 text-[15px]">
                 {t.features.map(f => (
                   <li key={f} className={cn('flex items-start gap-2.5', t.popular ? 'text-white/85' : 'text-ink-2')}>
-                    <Check className={cn('mt-0.5 h-4 w-4 shrink-0', t.popular ? 'text-accent-light' : 'text-primary')} aria-hidden="true" />
+                    <Check className={cn('mt-0.5 h-4 w-4 shrink-0', t.popular ? 'text-brand-300' : 'text-primary')} aria-hidden="true" />
                     {f}
                   </li>
                 ))}

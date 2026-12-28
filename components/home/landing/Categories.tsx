@@ -16,7 +16,7 @@ const CATS = [
   { slug: 'marketing',   name: 'Marketing',        icon: Megaphone },
   { slug: 'data',        name: 'Data & AI',        icon: BarChart3 },
   { slug: 'finance',     name: 'Finance',          icon: Landmark },
-  { slug: 'operations',  name: 'Customer Support', icon: Headset },
+  { slug: 'operations',  name: 'Operations & Support', icon: Headset },
   { slug: 'hr',          name: 'People & HR',      icon: Users },
   { slug: 'sales',       name: 'Sales',            icon: TrendingUp },
 ];

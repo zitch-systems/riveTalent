@@ -51,7 +51,7 @@ export function CareerTools() {
                 ATS score <span className="text-success-ink">88 / 100</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full w-[88%] rounded-full bg-gradient-to-r from-primary to-accent" />
+                <div className="h-full w-[88%] rounded-full bg-success" />
               </div>
               <ul className="mt-3 space-y-1.5 text-[13px] text-ink-3">
                 <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-success" />Contact details complete</li>
@@ -73,9 +73,9 @@ export function CareerTools() {
               <div className="h-2 w-full rounded-full bg-line" />
               <div className="h-2 w-4/5 rounded-full bg-line" />
               <div className="h-2 w-2/3 rounded-full bg-line" />
-              <div className="flex gap-1.5 pt-2">
+              <div className="flex flex-wrap gap-1.5 pt-2">
                 {['Confident', 'Warm', 'Concise'].map((t, i) => (
-                  <span key={t} className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', i === 0 ? 'bg-navy text-white dark:bg-white dark:text-navy' : 'bg-surface text-ink-3 ring-1 ring-line')}>{t}</span>
+                  <span key={t} className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', i === 0 ? 'bg-navy text-white dark:bg-white dark:text-navy' : 'bg-surface text-ink-3 ring-1 ring-line')}>{t}</span>
                 ))}
               </div>
             </div>
@@ -95,7 +95,7 @@ export function CareerTools() {
               <div className="max-w-md">
                 <div className="flex items-center gap-2">
                   <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-white/10 text-white ring-1 ring-white/15"><Video className="h-5 w-5" /></span>
-                  <AIBadge className="bg-white/10 text-accent-light">Interview prep</AIBadge>
+                  <AIBadge className="bg-white/10 text-accent-light">Interview Prep</AIBadge>
                 </div>
                 <h3 className="mt-5 text-[22px] font-bold tracking-[-0.02em]">Walk into interviews prepared</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-white/75">
@@ -113,11 +113,11 @@ export function CareerTools() {
               </div>
               <div className="hidden w-60 rounded-[14px] border border-white/15 bg-white/10 p-4 backdrop-blur-md md:block" aria-hidden="true">
                 <div className="flex items-center justify-between text-xs text-white/70">
-                  <span>Question 3 of 8</span>
+                  <span>Question 3 of 6</span>
                   <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />01:42</span>
                 </div>
                 <p className="mt-2 text-sm font-semibold leading-snug">Tell us about a project you led end to end.</p>
-                <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[12px]">
                   {[['Clarity', 86], ['Depth', 74], ['Structure', 91]].map(([k, v]) => (
                     <div key={k} className="rounded-md bg-white/10 px-1 py-1.5">
                       <div className="font-bold">{v}</div>
@@ -132,7 +132,7 @@ export function CareerTools() {
 
         <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           <Link href="/register" className={buttonVariants({ size: 'lg' })}>
-            Create your free account <ArrowRight className="h-4 w-4" />
+            Create free account <ArrowRight className="h-4 w-4" />
           </Link>
           <p className="text-sm text-ink-4">Free with your account. Paid plans raise your daily AI limits.</p>
         </div>

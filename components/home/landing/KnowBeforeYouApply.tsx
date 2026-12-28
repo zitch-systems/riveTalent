@@ -22,7 +22,7 @@ export function KnowBeforeYouApply() {
           </div>
           {/* Listing facts card (illustrative) */}
           <div aria-hidden="true" className="absolute -bottom-8 right-4 w-[min(320px,85%)] rounded-[18px] border border-line bg-surface p-5 shadow-float sm:-right-6">
-            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-4">Before you apply</div>
+            <div className="text-[12px] font-bold uppercase tracking-[0.12em] text-ink-4">Before you apply</div>
             <div className="mt-2 text-[15px] font-bold text-ink">Senior Backend Engineer</div>
             <ul className="mt-3 space-y-2 text-[13px]">
               <li className="flex items-start gap-2 text-ink-2"><Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" />Remote · hires in Nigeria, Kenya, Ghana</li>

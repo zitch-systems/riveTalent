@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: 'What do I get with a Day Pass vs Pro?',
-    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Cancel anytime.`,
+    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} for a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Every plan is one payment, with no auto-renew.`,
   },
   {
     q: 'Does remote mean I can apply from any country?',
