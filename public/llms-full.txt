@@ -5,7 +5,7 @@
 RiveTalent AI is a remote job board built specifically for African job seekers, with particular focus on Nigeria. Founded to bridge the gap between global companies posting remote roles and African talent seeking legitimate remote work.
 
 URL: https://www.rivetalent.com
-Contact: hello@remotejobs44.com
+Contact: hello@rivetalent.com
 
 ## Product description
 
@@ -46,7 +46,7 @@ Payment processed via Paystack (supports Nigerian bank cards, USSD, bank transfe
 - Supabase (PostgreSQL database + Auth)
 - Tailwind CSS
 - Deployed on Vercel
-- Domain: remotejobs44.com
+- Domain: rivetalent.com
 
 ## Sitemap
 
