@@ -12,15 +12,22 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Zap, CheckCircle, XCircle, RefreshCw,
-  Download, Trash2, Play, Pause, ChevronDown, ChevronRight, Search,
+  Download, Trash2, Play, Pause, ChevronDown, ChevronRight,
   Database, History, Clock, Layers,
   CloudUpload,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Badge, Container, EmptyState, PageHeader } from '@/components/ui/primitives';
+import { Button, Spinner } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Field';
+import { DocumentArt, SearchArt } from '@/components/brand/Illustrations';
+import {
+  Count, SearchInput, SectionCard, Segmented, SegmentedButton, StatTile, TableCard, ToolbarSelect,
+} from '../_components/admin-ui';
 // Import from the client-safe detection module — lib/ats-engine pulls in
 // puppeteer-core / @sparticuz/chromium for its server-side render fallback,
 // which would bloat the admin bundle and break webpack on the browser.
 import { detectATSFromUrl, type ATSPlatform } from '@/lib/ats-detect';
+import { useUIStore } from '@/lib/store';
 
 type DetectStatus = 'pending' | 'detecting' | 'ready' | 'fetching' | 'done' | 'error' | 'skipped';
 
@@ -83,62 +90,62 @@ async function readJsonResponse(res: Response): Promise<any> {
   }
 }
 
-const PLATFORM_META: Record<string, { label: string; color: string }> = {
-  greenhouse:      { label: 'Greenhouse',      color: 'text-brand-700 bg-brand-50 dark:text-brand-400 dark:bg-brand-900/20' },
-  lever:           { label: 'Lever',           color: 'text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20' },
-  ashby:           { label: 'Ashby',           color: 'text-purple-700 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20' },
-  workable:        { label: 'Workable',        color: 'text-cyan-700 bg-cyan-50 dark:text-cyan-400 dark:bg-cyan-900/20' },
-  recruitee:       { label: 'Recruitee',       color: 'text-orange-700 bg-orange-50 dark:text-orange-400 dark:bg-orange-900/20' },
-  workday:         { label: 'Workday',         color: 'text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-900/20' },
-  smartrecruiters: { label: 'SmartRecruiters', color: 'text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20' },
+const PLATFORM_META: Record<string, { label: string }> = {
+  greenhouse:      { label: 'Greenhouse' },
+  lever:           { label: 'Lever' },
+  ashby:           { label: 'Ashby' },
+  workable:        { label: 'Workable' },
+  recruitee:       { label: 'Recruitee' },
+  workday:         { label: 'Workday' },
+  smartrecruiters: { label: 'SmartRecruiters' },
   // ── "20 more" batch ──────────────────────────────────────────────────
-  personio:        { label: 'Personio',        color: 'text-violet-700 bg-violet-50 dark:text-violet-400 dark:bg-violet-900/20' },
-  bamboohr:        { label: 'BambooHR',        color: 'text-lime-700 bg-lime-50 dark:text-lime-400 dark:bg-lime-900/20' },
-  jazzhr:          { label: 'JazzHR',          color: 'text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20' },
-  breezy:          { label: 'Breezy',          color: 'text-sky-700 bg-sky-50 dark:text-sky-400 dark:bg-sky-900/20' },
-  comeet:          { label: 'Comeet',          color: 'text-pink-700 bg-pink-50 dark:text-pink-400 dark:bg-pink-900/20' },
-  jobvite:         { label: 'Jobvite',         color: 'text-indigo-700 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-900/20' },
-  icims:           { label: 'iCIMS',           color: 'text-teal-700 bg-teal-50 dark:text-teal-400 dark:bg-teal-900/20' },
-  recruiterbox:    { label: 'Recruiterbox',    color: 'text-fuchsia-700 bg-fuchsia-50 dark:text-fuchsia-400 dark:bg-fuchsia-900/20' },
-  jobscore:        { label: 'JobScore',        color: 'text-yellow-700 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-900/20' },
-  zohorecruit:     { label: 'Zoho Recruit',    color: 'text-red-700 bg-red-50 dark:text-red-400 dark:bg-red-900/20' },
-  teamtailor:      { label: 'Teamtailor',      color: 'text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20' },
-  manatal:         { label: 'Manatal',         color: 'text-green-700 bg-green-50 dark:text-green-400 dark:bg-green-900/20' },
-  pinpoint:        { label: 'Pinpoint',        color: 'text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-900/20' },
-  jobadder:        { label: 'JobAdder',        color: 'text-orange-700 bg-orange-50 dark:text-orange-400 dark:bg-orange-900/20' },
-  talentlyft:      { label: 'TalentLyft',      color: 'text-cyan-700 bg-cyan-50 dark:text-cyan-400 dark:bg-cyan-900/20' },
-  heyrecruit:      { label: 'Heyrecruit',      color: 'text-purple-700 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20' },
-  vivahr:          { label: 'VivaHR',          color: 'text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20' },
-  polymer:         { label: 'Polymer',         color: 'text-slate-700 bg-slate-50 dark:text-slate-400 dark:bg-slate-900/20' },
-  taleo:           { label: 'Taleo',           color: 'text-stone-700 bg-stone-50 dark:text-stone-400 dark:bg-stone-900/20' },
-  successfactors:  { label: 'SuccessFactors',  color: 'text-blue-800 bg-blue-50 dark:text-blue-300 dark:bg-blue-900/20' },
+  personio:        { label: 'Personio' },
+  bamboohr:        { label: 'BambooHR' },
+  jazzhr:          { label: 'JazzHR' },
+  breezy:          { label: 'Breezy' },
+  comeet:          { label: 'Comeet' },
+  jobvite:         { label: 'Jobvite' },
+  icims:           { label: 'iCIMS' },
+  recruiterbox:    { label: 'Recruiterbox' },
+  jobscore:        { label: 'JobScore' },
+  zohorecruit:     { label: 'Zoho Recruit' },
+  teamtailor:      { label: 'Teamtailor' },
+  manatal:         { label: 'Manatal' },
+  pinpoint:        { label: 'Pinpoint' },
+  jobadder:        { label: 'JobAdder' },
+  talentlyft:      { label: 'TalentLyft' },
+  heyrecruit:      { label: 'Heyrecruit' },
+  vivahr:          { label: 'VivaHR' },
+  polymer:         { label: 'Polymer' },
+  taleo:           { label: 'Taleo' },
+  successfactors:  { label: 'SuccessFactors' },
   // ── "25 more" batch ──────────────────────────────────────────────────
-  bullhorn:        { label: 'Bullhorn',        color: 'text-red-700 bg-red-50 dark:text-red-400 dark:bg-red-900/20' },
-  crelate:         { label: 'Crelate',         color: 'text-violet-700 bg-violet-50 dark:text-violet-400 dark:bg-violet-900/20' },
-  newton:          { label: 'Newton',          color: 'text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20' },
-  cornerstone:     { label: 'Cornerstone',     color: 'text-indigo-700 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-900/20' },
-  ukgpro:          { label: 'UKG Pro',         color: 'text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20' },
-  adp:             { label: 'ADP',             color: 'text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-900/20' },
-  paylocity:       { label: 'Paylocity',       color: 'text-cyan-700 bg-cyan-50 dark:text-cyan-400 dark:bg-cyan-900/20' },
-  loxo:            { label: 'Loxo',            color: 'text-orange-700 bg-orange-50 dark:text-orange-400 dark:bg-orange-900/20' },
-  vincere:         { label: 'Vincere',         color: 'text-purple-700 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20' },
-  avature:         { label: 'Avature',         color: 'text-pink-700 bg-pink-50 dark:text-pink-400 dark:bg-pink-900/20' },
-  eightfold:       { label: 'Eightfold',       color: 'text-fuchsia-700 bg-fuchsia-50 dark:text-fuchsia-400 dark:bg-fuchsia-900/20' },
-  phenom:          { label: 'Phenom',          color: 'text-teal-700 bg-teal-50 dark:text-teal-400 dark:bg-teal-900/20' },
-  beamery:         { label: 'Beamery',         color: 'text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20' },
-  hireology:       { label: 'Hireology',       color: 'text-lime-700 bg-lime-50 dark:text-lime-400 dark:bg-lime-900/20' },
-  clearcompany:    { label: 'ClearCompany',    color: 'text-sky-700 bg-sky-50 dark:text-sky-400 dark:bg-sky-900/20' },
-  hrpartner:       { label: 'HrPartner',       color: 'text-yellow-700 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-900/20' },
-  recooty:         { label: 'Recooty',         color: 'text-brand-700 bg-brand-50 dark:text-brand-400 dark:bg-brand-900/20' },
-  skeeled:         { label: 'Skeeled',         color: 'text-green-700 bg-green-50 dark:text-green-400 dark:bg-green-900/20' },
-  hibob:           { label: 'HiBob',           color: 'text-purple-700 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20' },
-  pcrecruiter:     { label: 'PCRecruiter',     color: 'text-stone-700 bg-stone-50 dark:text-stone-400 dark:bg-stone-900/20' },
-  catsone:         { label: 'CATS One',        color: 'text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20' },
-  recruitcrm:      { label: 'Recruit CRM',     color: 'text-blue-800 bg-blue-50 dark:text-blue-300 dark:bg-blue-900/20' },
-  sagepeople:      { label: 'Sage People',     color: 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/20' },
-  workzoom:        { label: 'Workzoom',        color: 'text-indigo-800 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-900/20' },
-  hireserve:       { label: 'Hireserve',       color: 'text-emerald-800 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-900/20' },
-  unknown:         { label: 'Unknown',         color: 'text-stone-500 bg-stone-100 dark:bg-stone-800' },
+  bullhorn:        { label: 'Bullhorn' },
+  crelate:         { label: 'Crelate' },
+  newton:          { label: 'Newton' },
+  cornerstone:     { label: 'Cornerstone' },
+  ukgpro:          { label: 'UKG Pro' },
+  adp:             { label: 'ADP' },
+  paylocity:       { label: 'Paylocity' },
+  loxo:            { label: 'Loxo' },
+  vincere:         { label: 'Vincere' },
+  avature:         { label: 'Avature' },
+  eightfold:       { label: 'Eightfold' },
+  phenom:          { label: 'Phenom' },
+  beamery:         { label: 'Beamery' },
+  hireology:       { label: 'Hireology' },
+  clearcompany:    { label: 'ClearCompany' },
+  hrpartner:       { label: 'HrPartner' },
+  recooty:         { label: 'Recooty' },
+  skeeled:         { label: 'Skeeled' },
+  hibob:           { label: 'HiBob' },
+  pcrecruiter:     { label: 'PCRecruiter' },
+  catsone:         { label: 'CATS One' },
+  recruitcrm:      { label: 'Recruit CRM' },
+  sagepeople:      { label: 'Sage People' },
+  workzoom:        { label: 'Workzoom' },
+  hireserve:       { label: 'Hireserve' },
+  unknown:         { label: 'Unknown' },
 };
 
 // Curated preset of ATS URLs that actually return jobs as of writing.
@@ -177,6 +184,7 @@ https://jobs.lever.co/leadgenius
 https://jobs.lever.co/octopusdeploy`.trim();
 
 export default function CompanyImportPage() {
+  const { toast } = useUIStore();
   const [rawInput, setRawInput] = useState(PRESET_COMPANIES);
   const [entries, setEntries] = useState<CompanyEntry[]>([]);
   const [running, setRunning] = useState(false);
@@ -516,11 +524,12 @@ export default function CompanyImportPage() {
 
       if (failedBatches > 0) {
         const lostJobs = failedBatches * SAVE_BATCH_SIZE;
-        alert(
+        toast(
           `${failedBatches} of ${batches.length} batches failed to save even after a retry ` +
-          `(~${lostJobs} jobs, first error: ${firstBatchError}).\n\n` +
-          `${totalInserted} jobs from the other batches saved fine. Click "Save" again to retry ` +
-          `— already-saved jobs will just be skipped as duplicates.`
+          `(~${lostJobs} jobs, first error: ${firstBatchError}). ` +
+          `${totalInserted} jobs from the other batches saved fine. Click "Save" again to retry; ` +
+          `already-saved jobs are skipped as duplicates.`,
+          'error', 12000,
         );
       }
       // Partial-failure path: show the DB error message so the admin
@@ -528,7 +537,7 @@ export default function CompanyImportPage() {
       // `failed` is the count of rows that errored at the DB — distinct
       // from `skipped`, which is existing postings deduped on apply_url.
       if (firstPartial && totalFailed > 0) {
-        alert(`Imported ${totalInserted}, ${totalFailed} failed at DB. First error: ${firstPartial}`);
+        toast(`Imported ${totalInserted}, ${totalFailed} failed at DB. First error: ${firstPartial}`, 'warning', 12000);
       }
       const result = { inserted: totalInserted, skipped: totalSkipped, failed: totalFailed };
       setSaveResult(result);
@@ -549,7 +558,7 @@ export default function CompanyImportPage() {
         return updated;
       });
     } catch (err: any) {
-      alert(err.message ?? 'Failed to save jobs');
+      toast(err.message ?? 'Failed to save jobs', 'error', 8000);
     } finally {
       setSaving(false);
     }
@@ -623,90 +632,83 @@ export default function CompanyImportPage() {
   const truncated = filtered.length > visible.length;
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-8">
+    <Container size="wide" className="py-6 sm:py-8">
       {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight mb-1 flex items-center gap-2">
-            <CloudUpload className="w-6 h-6 text-brand-600 dark:text-brand-400" />
-            Bulk Company Import
-          </h1>
-          <p className="text-sm text-stone-400 dark:text-stone-500">
-            Paste direct employer career pages or ATS job links to import their public board listings.
-          </p>
-        </div>
-        {/* Tab switcher */}
-        <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-night-900 rounded-xl border border-stone-200 dark:border-night-700">
-          <button onClick={() => setActiveTab('import')}
-            className={cn('flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-colors',
-              activeTab === 'import' ? 'bg-white dark:bg-night-850 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300')}>
-            <Layers className="w-3.5 h-3.5" /> Import
-          </button>
-          <button onClick={() => setActiveTab('history')}
-            className={cn('flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-colors',
-              activeTab === 'history' ? 'bg-white dark:bg-night-850 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300')}>
-            <History className="w-3.5 h-3.5" /> History
-            {history.length > 0 && <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-bold">{history.length}</span>}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Bulk company import"
+        description="Paste direct employer career pages or ATS job links to import their public board listings."
+        actions={
+          /* Tab switcher */
+          <Segmented label="Import view">
+            <SegmentedButton active={activeTab === 'import'} onClick={() => setActiveTab('import')}>
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Import
+            </SegmentedButton>
+            <SegmentedButton active={activeTab === 'history'} onClick={() => setActiveTab('history')}>
+              <History className="h-3.5 w-3.5" aria-hidden="true" /> History
+              {history.length > 0 && <Count active={activeTab === 'history'}>{history.length}</Count>}
+            </SegmentedButton>
+          </Segmented>
+        }
+      />
 
       {/* History Tab */}
       {activeTab === 'history' && (
         <div>
           {history.length === 0 ? (
-            <div className="card p-12 text-center">
-              <History className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-3" />
-              <h3 className="font-bold text-stone-500 dark:text-stone-400 mb-1">No scrape history yet</h3>
-              <p className="text-sm text-stone-400 dark:text-stone-500">Run a scrape and save jobs to DB to see history here.</p>
+            <div className="rounded-lg border border-line bg-surface shadow-card">
+              <EmptyState
+                art={<DocumentArt className="h-24" />}
+                title="No scrape history yet"
+                description="Run a scrape and save jobs to DB to see history here."
+              />
             </div>
           ) : (
             <div className="space-y-3">
-              {history.map(h => (
-                <div key={h.id} className="card p-4">
-                  <div className="flex items-start justify-between gap-4 flex-wrap">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Clock className="w-4 h-4 text-stone-400" />
-                        <span className="text-sm font-bold text-stone-700 dark:text-stone-300">
+              <ul className="space-y-3">
+                {history.map(h => (
+                  <li key={h.id} className="rounded-lg border border-line bg-surface p-4 shadow-card">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <Clock className="h-4 w-4 text-ink-4" aria-hidden="true" />
                           {new Date(h.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </span>
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {Object.entries(h.platforms).map(([p, count]) => count > 0 && (
+                            <Badge key={p} tone="neutral" size="sm">
+                              {PLATFORM_META[p]?.label ?? p}: <span className="tabular">{count}</span>
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {Object.entries(h.platforms).map(([p, count]) => count > 0 && (
-                          <span key={p} className={cn('px-2 py-0.5 rounded-full text-xs font-bold', PLATFORM_META[p]?.color ?? '')}>
-                            {PLATFORM_META[p]?.label ?? p}: {count}
-                          </span>
-                        ))}
-                      </div>
+                      <dl className="grid grid-cols-4 gap-4 text-center sm:gap-6">
+                        <div className="flex flex-col-reverse">
+                          <dt className="text-xs text-ink-3">Companies</dt>
+                          <dd className="text-lg font-bold text-ink tabular">{h.totalCompanies}</dd>
+                        </div>
+                        <div className="flex flex-col-reverse">
+                          <dt className="text-xs text-ink-3">Saved</dt>
+                          <dd className="text-lg font-bold text-success-ink tabular">{h.inserted.toLocaleString()}</dd>
+                        </div>
+                        <div className="flex flex-col-reverse">
+                          <dt className="text-xs text-ink-3">Skipped</dt>
+                          <dd className="text-lg font-bold text-ink-3 tabular">{h.skipped.toLocaleString()}</dd>
+                        </div>
+                        <div className="flex flex-col-reverse">
+                          <dt className="text-xs text-ink-3">Total jobs</dt>
+                          <dd className="text-lg font-bold text-ink tabular">{h.totalJobs.toLocaleString()}</dd>
+                        </div>
+                      </dl>
                     </div>
-                    <div className="flex items-center gap-4 text-sm">
-                      <div className="text-center">
-                        <div className="font-bold text-lg text-stone-900 dark:text-stone-100">{h.totalCompanies}</div>
-                        <div className="text-xs text-stone-400">Companies</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="font-bold text-lg text-brand-600 dark:text-brand-400">{h.inserted.toLocaleString()}</div>
-                        <div className="text-xs text-stone-400">Saved</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="font-bold text-lg text-stone-400">{h.skipped.toLocaleString()}</div>
-                        <div className="text-xs text-stone-400">Skipped</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="font-bold text-lg text-amber-600 dark:text-amber-400">{h.totalJobs.toLocaleString()}</div>
-                        <div className="text-xs text-stone-400">Total jobs</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <button onClick={() => {
+                  </li>
+                ))}
+              </ul>
+              <Button variant="danger" size="sm" onClick={() => {
                 setHistory([]);
                 try { localStorage.removeItem(HISTORY_KEY); } catch {}
-              }} className="text-xs text-red-400 hover:text-red-600 transition-colors mt-2">
-                Clear history
-              </button>
+              }} className="mt-2">
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear history
+              </Button>
             </div>
           )}
         </div>
@@ -717,61 +719,69 @@ export default function CompanyImportPage() {
       {/* Resume prompt — appears when a previous session was interrupted
           (browser closed mid-scrape, refreshed during fetch, etc). */}
       {resumePrompt && entries.length === 0 && (
-        <div className="card p-4 mb-4 flex items-center gap-3 border-amber-200 dark:border-amber-900 bg-amber-50/40 dark:bg-amber-900/10 flex-wrap">
-          <CloudUpload className="w-5 h-5 text-amber-600 shrink-0" />
-          <p className="text-sm text-amber-700 dark:text-amber-400 flex-1 min-w-0">
-            Found an unfinished import — <span className="font-bold">{resumePrompt.count.toLocaleString()} URLs</span> were still in progress.
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4">
+          <CloudUpload className="h-5 w-5 shrink-0 text-warning-ink" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm text-warning-ink">
+            Found an unfinished import — <span className="font-bold tabular">{resumePrompt.count.toLocaleString()} URLs</span> were still in progress.
           </p>
-          <button onClick={resumeFromSnapshot}
-            className="px-3 py-1.5 bg-brand-700 dark:bg-brand-500 text-white text-xs font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Resume
-          </button>
-          <button onClick={discardSnapshot}
-            className="px-3 py-1.5 border border-stone-200 dark:border-night-700 text-stone-500 text-xs font-semibold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-            Discard
-          </button>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={resumeFromSnapshot} className="h-11 sm:h-9">
+              Resume
+            </Button>
+            <Button size="sm" variant="secondary" onClick={discardSnapshot} className="h-11 sm:h-9">
+              Discard
+            </Button>
+          </div>
         </div>
       )}
 
       {/* Input area */}
       {entries.length === 0 && (
-        <div className="card p-5 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-bold text-sm text-stone-900 dark:text-stone-100">Paste career page URLs</h2>
-            <span className="text-xs text-stone-400 dark:text-stone-500">
+        <SectionCard
+          title="Paste career page URLs"
+          icon={<CloudUpload />}
+          iconTone="primary"
+          actions={
+            <span className="text-xs text-ink-3 tabular" aria-live="polite">
               {parseUrls(rawInput).length} URLs parsed
             </span>
-          </div>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mb-2">
+          }
+          className="mb-6"
+        >
+          <p id="import-urls-hint" className="mb-3 text-[13px] leading-relaxed text-ink-3">
             A Greenhouse, Lever or Ashby job link can identify its employer board. Check each role&apos;s
             hiring location before importing: remote does not always mean worldwide.
           </p>
-          <textarea
+          <Textarea
+            id="import-urls"
             value={rawInput}
             onChange={e => setRawInput(e.target.value)}
             rows={12}
+            aria-label="Career page or ATS URLs, one per line"
+            aria-describedby="import-urls-hint"
             placeholder={`Paste employer career pages or ATS job links, one per line:\n\nhttps://boards.greenhouse.io/stripe\nhttps://jobs.lever.co/netflix\nhttps://jobs.ashbyhq.com/scale%20army%20careers/16907f84-05a5-4c06-98f5-eeceef3d1512\nhttps://apply.workable.com/algolia\nhttps://www.anthropic.com/careers\n...(up to ${URL_LIMIT.toLocaleString()} at a time)`}
-            className="input text-xs font-mono leading-relaxed resize-y min-h-[200px] mb-4"
+            className="mb-4 min-h-[200px] resize-y font-mono text-xs leading-relaxed"
           />
-          <div className="flex gap-3 flex-wrap">
-            <button
+          <div className="flex flex-wrap gap-2">
+            <Button
               onClick={detectAll}
               disabled={parseUrls(rawInput).length === 0}
-              className="flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors"
             >
-              <Zap className="w-4 h-4" />
+              <Zap className="h-4 w-4" aria-hidden="true" />
               Detect ATS ({parseUrls(rawInput).length} URLs)
-            </button>
-            <button onClick={() => setRawInput('')}
-              className="px-4 py-2.5 border border-stone-200 dark:border-night-700 text-stone-500 text-sm font-medium rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
+            </Button>
+            <Button variant="secondary" onClick={() => setRawInput('')}>
               Clear
-            </button>
+            </Button>
           </div>
 
           {/* ATS reference */}
-          <div className="mt-5 pt-4 border-t border-stone-100 dark:border-night-700">
-            <p className="text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-3">Supported ATS URL patterns</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <details className="group mt-6 border-t border-line pt-5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-[13px] font-semibold text-ink-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="h-4 w-4 text-ink-4 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+              Supported ATS URL patterns
+            </summary>
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {[
                 { platform: 'greenhouse', pattern: 'boards.greenhouse.io/{company}', example: 'boards.greenhouse.io/stripe', count: '10,000+ companies' },
                 { platform: 'lever', pattern: 'jobs.lever.co/{company}', example: 'jobs.lever.co/netflix', count: '5,000+ companies' },
@@ -829,228 +839,234 @@ export default function CompanyImportPage() {
               ].map(p => {
                 const pm = PLATFORM_META[p.platform];
                 return (
-                  <div key={p.platform} className="p-3 rounded-lg border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850">
-                    <span className={cn('inline-block px-2 py-0.5 rounded-full text-xs font-bold mb-1.5', pm.color)}>{pm.label}</span>
-                    <p className="text-xs font-mono text-stone-500 dark:text-stone-400 mb-0.5">{p.pattern}</p>
-                    <p className="text-xs text-stone-400 dark:text-stone-500">{p.count}</p>
-                  </div>
+                  <li key={p.platform} className="rounded-md border border-line bg-surface-2/50 p-3">
+                    <Badge tone="neutral" size="sm" className="mb-1.5">{pm.label}</Badge>
+                    <p className="mb-0.5 break-all font-mono text-xs text-ink-2">{p.pattern}</p>
+                    <p className="text-xs text-ink-3">{p.count}</p>
+                  </li>
                 );
               })}
-              <div className="p-3 rounded-lg border border-stone-200 dark:border-night-700 bg-stone-50 dark:bg-night-850">
-                <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold mb-1.5 bg-stone-100 dark:bg-stone-800 text-stone-500">Any URL</span>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mb-0.5">e.g. anthropic.com/careers</p>
-                <p className="text-xs text-stone-400 dark:text-stone-500">Page scraped for ATS links</p>
-              </div>
-            </div>
-          </div>
-        </div>
+              <li className="rounded-md border border-dashed border-line-strong p-3">
+                <Badge tone="outline" size="sm" className="mb-1.5">Any URL</Badge>
+                <p className="mb-0.5 text-xs text-ink-2">e.g. anthropic.com/careers</p>
+                <p className="text-xs text-ink-3">Page scraped for ATS links</p>
+              </li>
+            </ul>
+          </details>
+        </SectionCard>
       )}
 
       {/* Results view */}
       {entries.length > 0 && (
         <>
           {/* Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
-            {[
-              { label: 'Total', value: stats.total, color: 'text-stone-700 dark:text-stone-300' },
-              { label: 'Detected', value: stats.detected, color: 'text-brand-600 dark:text-brand-400' },
-              { label: 'Done', value: stats.done, color: 'text-brand-700 dark:text-brand-400' },
-              { label: 'Errors', value: stats.errors, color: 'text-red-500' },
-              { label: 'Jobs found', value: stats.jobs.toLocaleString(), color: 'text-amber-600 dark:text-amber-400' },
-            ].map(s => (
-              <div key={s.label} className="card p-3 text-center">
-                <div className={cn('text-xl font-display font-extrabold', s.color)}>{s.value}</div>
-                <div className="text-xs text-stone-400 dark:text-stone-500">{s.label}</div>
-              </div>
-            ))}
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <StatTile label="Total" value={stats.total} icon={<Layers />} tone="neutral" />
+            <StatTile label="Detected" value={stats.detected} icon={<Zap />} tone="primary" />
+            <StatTile label="Done" value={stats.done} icon={<CheckCircle />} tone="success" />
+            <StatTile label="Errors" value={stats.errors} icon={<XCircle />} tone="danger" />
+            <StatTile label="Jobs found" value={stats.jobs.toLocaleString()} icon={<Database />} tone="primary" className="col-span-2 sm:col-span-1" />
           </div>
 
           {/* Platform breakdown */}
-          <div className="card p-3 mb-4">
-            <div className="flex flex-wrap gap-2 items-center">
-              <span className="text-xs font-semibold text-stone-400 dark:text-stone-500 mr-1">Platforms:</span>
-              {Object.entries(stats.byPlatform).map(([platform, count]) => count > 0 && (
-                <span key={platform} className={cn('px-2 py-0.5 rounded-full text-xs font-bold', PLATFORM_META[platform]?.color ?? '')}>
-                  {PLATFORM_META[platform]?.label ?? platform}: {count}
-                </span>
-              ))}
-            </div>
+          <div className="mb-4 flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface p-3 shadow-card">
+            <span className="mr-1 text-xs font-semibold text-ink-3">Platforms:</span>
+            {Object.entries(stats.byPlatform).map(([platform, count]) => count > 0 && (
+              <Badge key={platform} tone="neutral" size="sm">
+                {PLATFORM_META[platform]?.label ?? platform}: <span className="tabular">{count}</span>
+              </Badge>
+            ))}
           </div>
 
           {/* Progress bar */}
           {running && (
-            <div className="mb-4">
-              <div className="flex items-center justify-between text-xs text-stone-400 dark:text-stone-500 mb-1">
-                <span>Processing… {progress}%</span>
-                <span>{stats.done + stats.errors} / {stats.total}</span>
+            <div className="mb-4 rounded-lg border border-line bg-surface p-4 shadow-card">
+              <div className="mb-2 flex items-center justify-between gap-3 text-[13px] text-ink-3">
+                <span className="flex items-center gap-2">
+                  {paused
+                    ? <Pause className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" />
+                    : <Spinner className="h-3.5 w-3.5 text-primary" />}
+                  <span>Processing… <span className="font-semibold text-ink tabular">{progress}%</span></span>
+                </span>
+                <span className="tabular">{stats.done + stats.errors} / {stats.total}</span>
               </div>
-              <div className="h-2 bg-stone-100 dark:bg-night-850 rounded-full overflow-hidden">
-                <div className="h-full bg-brand-600 dark:bg-brand-500 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Import progress"
+                aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                <div className="h-full rounded-full bg-primary transition-all duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
               </div>
             </div>
           )}
 
           {/* Action buttons */}
-          <div className="flex gap-3 mb-4 flex-wrap items-center">
-            <button onClick={fetchAll}
-              className={cn(
-                'flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-lg transition-colors',
-                running && !paused ? 'bg-amber-500 text-white hover:bg-amber-600'
-                  : 'bg-brand-700 dark:bg-brand-500 text-white hover:bg-brand-600'
-              )}>
-              {running && !paused ? <><Pause className="w-4 h-4" /> Pause</> : running && paused ? <><Play className="w-4 h-4" /> Resume</> : <><Play className="w-4 h-4" /> Fetch All Jobs</>}
-            </button>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Button onClick={fetchAll}
+              variant={running ? (paused ? 'primary' : 'secondary') : (stats.jobs > 0 ? 'secondary' : 'primary')}>
+              {running && !paused ? <><Pause className="h-4 w-4" aria-hidden="true" /> Pause</> : running && paused ? <><Play className="h-4 w-4" aria-hidden="true" /> Resume</> : <><Play className="h-4 w-4" aria-hidden="true" /> Fetch All Jobs</>}
+            </Button>
             {running && (
-              <button onClick={stopAll}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold border border-red-300 text-red-500 rounded-lg hover:bg-red-50 transition-colors">
-                <XCircle className="w-4 h-4" /> Stop
-              </button>
+              <Button variant="danger" onClick={stopAll}>
+                <XCircle className="h-4 w-4" aria-hidden="true" /> Stop
+              </Button>
             )}
 
             {/* Save to Supabase — only shown when there are done entries with jobs */}
             {stats.jobs > 0 && !running && (
-              <button
+              <Button
                 onClick={saveAllToSupabase}
                 disabled={saving}
-                className="flex items-center gap-2 px-5 py-2.5 text-sm font-bold bg-brand-600 dark:bg-brand-500 text-white rounded-lg hover:bg-brand-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                loading={saving}
               >
-                {saving ? (
-                  <><RefreshCw className="w-4 h-4 animate-spin" /> Saving…</>
-                ) : (
-                  <><Database className="w-4 h-4" /> Save {stats.jobs.toLocaleString()} Jobs to DB</>
+                {saving ? 'Saving…' : (
+                  <><Database className="h-4 w-4" aria-hidden="true" /> Save {stats.jobs.toLocaleString()} Jobs to DB</>
                 )}
-              </button>
+              </Button>
             )}
 
             {saveResult && (
-              <div className="flex items-center gap-2 px-4 py-2.5 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-lg text-sm">
-                <CheckCircle className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                <span className="font-semibold text-brand-700 dark:text-brand-400">
+              <div role="status" className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-success/25 bg-success-soft px-3.5 py-2 text-[13px]">
+                <CheckCircle className="h-4 w-4 text-success-ink" aria-hidden="true" />
+                <span className="font-semibold text-success-ink tabular">
                   {saveResult.inserted} saved
                 </span>
                 {/* `skipped` = existing postings deduped on apply_url
                     (migration_v25); `failed` = rows that errored at the DB.
                     Shown separately so a failure never looks like dedup. */}
                 {saveResult.skipped > 0 && (
-                  <span className="text-stone-400 dark:text-stone-500">· {saveResult.skipped} duplicates</span>
+                  <span className="text-ink-3 tabular">· {saveResult.skipped} duplicates</span>
                 )}
                 {saveResult.failed > 0 && (
-                  <span className="text-red-500 dark:text-red-400">· {saveResult.failed} failed</span>
+                  <span className="font-semibold text-danger-ink tabular">· {saveResult.failed} failed</span>
                 )}
               </div>
             )}
 
-            <button onClick={exportCSV}
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-stone-200 dark:border-night-700 rounded-lg text-stone-500 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              <Download className="w-4 h-4" /> Export CSV
-            </button>
-            <button onClick={clearAll}
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-stone-200 dark:border-night-700 rounded-lg text-stone-500 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors ml-auto">
-              <Trash2 className="w-4 h-4" /> Reset
-            </button>
+            <Button variant="secondary" onClick={exportCSV}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+            </Button>
+            <Button variant="danger" onClick={clearAll} className="sm:ml-auto">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Reset
+            </Button>
           </div>
 
-          {/* Filters */}
-          <div className="flex gap-3 mb-4 flex-wrap">
-            <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg">
-              <Search className="w-3.5 h-3.5 text-stone-400" />
-              <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-                placeholder="Search…" className="border-none outline-none bg-transparent text-xs text-stone-900 dark:text-stone-100 w-28" />
-            </div>
-            <select value={filterPlatform} onChange={e => setFilterPlatform(e.target.value)}
-              className="input text-xs py-2 w-auto">
-              <option value="all">All platforms</option>
-              {Object.entries(PLATFORM_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
-            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-              className="input text-xs py-2 w-auto">
-              <option value="all">All status</option>
-              <option value="ready">Ready</option>
-              <option value="done">Done</option>
-              <option value="error">Error</option>
-              <option value="pending">Pending</option>
-            </select>
-          </div>
-
-          <p className="text-xs text-stone-400 dark:text-stone-500 mb-3">
-            {truncated
-              ? <>Showing first <span className="font-bold">{visible.length.toLocaleString()}</span> of {filtered.length.toLocaleString()} matches — refine the search/filter to drill in (total in session: {entries.length.toLocaleString()}).</>
-              : <>{filtered.length.toLocaleString()} of {entries.length.toLocaleString()} entries</>
+          {/* Filters + entry list */}
+          <TableCard
+            toolbar={
+              <>
+                <SearchInput type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
+                  placeholder="Search…" aria-label="Search imported URLs and companies" wrapperClassName="w-full sm:w-64" />
+                <ToolbarSelect value={filterPlatform} onChange={e => setFilterPlatform(e.target.value)} aria-label="Filter by platform">
+                  <option value="all">All platforms</option>
+                  {Object.entries(PLATFORM_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </ToolbarSelect>
+                <ToolbarSelect value={filterStatus} onChange={e => setFilterStatus(e.target.value)} aria-label="Filter by status">
+                  <option value="all">All status</option>
+                  <option value="ready">Ready</option>
+                  <option value="done">Done</option>
+                  <option value="error">Error</option>
+                  <option value="pending">Pending</option>
+                </ToolbarSelect>
+                <p className="w-full text-xs text-ink-3 tabular" aria-live="polite">
+                  {truncated
+                    ? <>Showing first <span className="font-bold text-ink-2">{visible.length.toLocaleString()}</span> of {filtered.length.toLocaleString()} matches — refine the search/filter to drill in (total in session: {entries.length.toLocaleString()}).</>
+                    : <>{filtered.length.toLocaleString()} of {entries.length.toLocaleString()} entries</>
+                  }
+                </p>
+              </>
             }
-          </p>
+          >
+            {visible.length === 0 ? (
+              <EmptyState
+                compact
+                art={<SearchArt className="h-20" />}
+                title="No entries match"
+                description="Try a different search, platform or status."
+                actions={
+                  <Button size="sm" variant="secondary" onClick={() => { setSearchQ(''); setFilterPlatform('all'); setFilterStatus('all'); }}>
+                    Clear filters
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {visible.map(entry => {
+                  const pm = PLATFORM_META[entry.platform] ?? PLATFORM_META.unknown;
+                  const panelId = `import-entry-${entry.id}`;
+                  return (
+                    <li key={entry.id}>
+                      <button type="button"
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
+                        onClick={() => toggleExpand(entry.id)}
+                        aria-expanded={entry.expanded}
+                        aria-controls={panelId}>
+                        {/* Status icon */}
+                        <span className="shrink-0">
+                          {entry.status === 'done' && <CheckCircle className="h-4 w-4 text-success" aria-hidden="true" />}
+                          {entry.status === 'error' && <XCircle className="h-4 w-4 text-danger" aria-hidden="true" />}
+                          {entry.status === 'fetching' && <RefreshCw className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />}
+                          {entry.status === 'ready' && <span className="block h-4 w-4 rounded-full border-2 border-primary/60" aria-hidden="true" />}
+                          {entry.status === 'pending' && <span className="block h-4 w-4 rounded-full border-2 border-line-strong" aria-hidden="true" />}
+                          <span className="sr-only">Status: {entry.status}.</span>
+                        </span>
 
-          {/* Entry list */}
-          <div className="space-y-2">
-            {visible.map(entry => {
-              const pm = PLATFORM_META[entry.platform] ?? PLATFORM_META.unknown;
-              return (
-                <div key={entry.id} className="card overflow-hidden">
-                  <div className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-stone-50 dark:hover:bg-night-850 transition-colors"
-                    onClick={() => toggleExpand(entry.id)}>
-                    {/* Status icon */}
-                    <div className="shrink-0">
-                      {entry.status === 'done' && <CheckCircle className="w-4 h-4 text-brand-500" />}
-                      {entry.status === 'error' && <XCircle className="w-4 h-4 text-red-400" />}
-                      {entry.status === 'fetching' && <RefreshCw className="w-4 h-4 text-brand-600 animate-spin" />}
-                      {entry.status === 'ready' && <div className="w-4 h-4 rounded-full border-2 border-blue-400" />}
-                      {entry.status === 'pending' && <div className="w-4 h-4 rounded-full border-2 border-stone-300 dark:border-stone-600" />}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-xs text-stone-900 dark:text-stone-100 truncate max-w-xs">{entry.url}</span>
-                        <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', pm.color)}>{pm.label}</span>
-                        {entry.slug && <span className="text-xs text-stone-400 font-mono">{entry.slug}</span>}
-                        {entry.status === 'done' && entry.jobCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400">
-                            {entry.jobCount} jobs
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="max-w-xs truncate text-[13px] font-semibold text-ink">{entry.url}</span>
+                            <Badge tone="neutral" size="sm">{pm.label}</Badge>
+                            {entry.slug && <span className="font-mono text-xs text-ink-4">{entry.slug}</span>}
+                            {entry.status === 'done' && entry.jobCount > 0 && (
+                              <Badge tone="primary" size="sm" className="tabular">
+                                {entry.jobCount} jobs
+                              </Badge>
+                            )}
+                            {entry.status === 'error' && (
+                              <span className="truncate text-xs text-danger-ink">{entry.error}</span>
+                            )}
                           </span>
-                        )}
-                        {entry.status === 'error' && (
-                          <span className="text-xs text-red-400 truncate">{entry.error}</span>
-                        )}
-                      </div>
-                    </div>
+                        </span>
 
-                    {entry.expanded ? <ChevronDown className="w-4 h-4 text-stone-400 shrink-0" /> : <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />}
-                  </div>
+                        {entry.expanded
+                          ? <ChevronDown className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
+                          : <ChevronRight className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />}
+                      </button>
 
-                  {entry.expanded && (
-                    <div className="border-t border-stone-100 dark:border-night-700 px-4 py-3 bg-stone-50 dark:bg-night-850 text-xs animate-fade-in">
-                      {entry.apiEndpoint && (
-                        <div className="mb-2">
-                          <span className="text-stone-400 dark:text-stone-500">API: </span>
-                          <span className="font-mono text-brand-700 dark:text-brand-400 break-all">{entry.apiEndpoint}</span>
-                        </div>
-                      )}
-                      {(entry.jobsPreview ?? entry.jobs ?? []).length > 0 && (
-                        <div className="space-y-1 mt-2">
-                          {(entry.jobsPreview ?? entry.jobs ?? []).map((job: any, i: number) => (
-                            <div key={i} className="flex items-center gap-2 py-1 border-b border-stone-100 dark:border-night-700 last:border-0">
-                              <span className="flex-1 font-medium text-stone-700 dark:text-stone-300 truncate">{job.title}</span>
-                              <span className="text-stone-400 shrink-0">{job.location}</span>
+                      {entry.expanded && (
+                        <div id={panelId} className="animate-fade-in border-t border-line bg-surface-2 px-4 py-3 text-xs motion-reduce:animate-none">
+                          {entry.apiEndpoint && (
+                            <div className="mb-2">
+                              <span className="text-ink-3">API: </span>
+                              <span className="break-all font-mono text-primary-ink">{entry.apiEndpoint}</span>
                             </div>
-                          ))}
-                          {entry.jobCount > 10 && (
-                            <p className="text-stone-400 dark:text-stone-500 text-center pt-1">
-                              + {entry.jobCount - 10} more jobs (all will be saved)
-                            </p>
+                          )}
+                          {(entry.jobsPreview ?? entry.jobs ?? []).length > 0 && (
+                            <ul className="mt-2">
+                              {(entry.jobsPreview ?? entry.jobs ?? []).map((job: any, i: number) => (
+                                <li key={i} className="flex items-center gap-2 border-b border-line py-1.5 last:border-0">
+                                  <span className="flex-1 truncate font-medium text-ink-2">{job.title}</span>
+                                  <span className="shrink-0 text-ink-3">{job.location}</span>
+                                </li>
+                              ))}
+                              {entry.jobCount > 10 && (
+                                <li className="pt-1.5 text-center text-ink-3 tabular">
+                                  + {entry.jobCount - 10} more jobs (all will be saved)
+                                </li>
+                              )}
+                            </ul>
+                          )}
+                          {entry.status === 'done' && entry.jobCount === 0 && (
+                            <p className="text-ink-3">No jobs currently listed</p>
                           )}
                         </div>
                       )}
-                      {entry.status === 'done' && entry.jobCount === 0 && (
-                        <p className="text-stone-400 dark:text-stone-500">No jobs currently listed</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </TableCard>
         </>
       )}
       </>)}
-    </div>
+    </Container>
   );
 }
 

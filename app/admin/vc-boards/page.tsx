@@ -2,9 +2,21 @@
 // app/admin/vc-boards/page.tsx — VC board directory (Consider removed)
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Search, CheckCircle, Zap, ChevronDown, ChevronRight } from 'lucide-react';
+import { ExternalLink, CheckCircle2, Zap, ChevronDown, MapPin, Target, Briefcase, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { VC_BOARDS, PLATFORM_META, INGESTION_STATUS_META, TOTAL_APPROX_JOBS, type VCBoard, type IngestionStatus } from '@/lib/vc-boards';
+import { VC_BOARDS, PLATFORM_META, TOTAL_APPROX_JOBS, type IngestionStatus } from '@/lib/vc-boards';
+import { Badge, Container, EmptyState, InlineAlert, PageHeader } from '@/components/ui/primitives';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
+import { SearchInput, StatTile, ToolbarSelect } from '../_components/admin-ui';
+
+// Display tones for ingestion status (labels mirror INGESTION_STATUS_META, without emoji).
+const STATUS_DISPLAY: Record<IngestionStatus, { label: string; tone: 'success' | 'warning' | 'primary'; dot: string }> = {
+  'free-api':   { label: 'Free API',   tone: 'success', dot: 'bg-success' },
+  'key-needed': { label: 'Key needed', tone: 'warning', dot: 'bg-warning' },
+  'js-only':    { label: 'JS only',    tone: 'warning', dot: 'bg-warning' },
+  'rss':        { label: 'RSS feed',   tone: 'primary', dot: 'bg-primary' },
+};
 
 export default function VCBoardsPage() {
   const [q, setQ] = useState('');
@@ -25,125 +37,158 @@ export default function VCBoardsPage() {
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2 flex-wrap">
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">VC Job Board Directory</h1>
-          <span className="px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold">
-            {stats.total} boards · ~{(stats.totalJobs / 1000).toFixed(0)}k jobs
-          </span>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader title="VC job board directory" description="VC portfolio job boards with platform detection and ingestion status.">
+        <div className="mt-3">
+          <Badge tone="primary" className="tabular">
+            {stats.total} boards · ~{(stats.totalJobs / 1000).toFixed(0)}k jobs (est.)
+          </Badge>
         </div>
-        <p className="text-sm text-stone-400 dark:text-stone-500">VC portfolio job boards with platform detection and ingestion status.</p>
+      </PageHeader>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+        <StatTile label="Free API" value={stats.freeApi} icon={<CheckCircle2 />} tone="success"
+          onClick={() => setFilterStatus('free-api')} active={filterStatus === 'free-api'} />
+        <StatTile label="JS only" value={stats.jsOnly} icon={<Zap />} tone="warning"
+          onClick={() => setFilterStatus('js-only')} active={filterStatus === 'js-only'} />
+        <StatTile label="Listed jobs (est.)" value={`~${(stats.totalJobs/1000).toFixed(0)}k`} icon={<Briefcase />} tone="primary"
+          hint="Hand-entered estimates, not a live count" className="col-span-2 md:col-span-1" />
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="card p-4 text-center cursor-pointer hover:border-brand-400 transition-colors" onClick={() => setFilterStatus('free-api')}>
-          <div className="text-2xl font-display font-extrabold text-brand-600 dark:text-brand-400">{stats.freeApi}</div>
-          <div className="text-xs font-semibold text-stone-400 dark:text-stone-500 mt-0.5">✅ Free API</div>
-        </div>
-        <div className="card p-4 text-center cursor-pointer hover:border-amber-400 transition-colors" onClick={() => setFilterStatus('js-only')}>
-          <div className="text-2xl font-display font-extrabold text-amber-600 dark:text-amber-400">{stats.jsOnly}</div>
-          <div className="text-xs font-semibold text-stone-400 dark:text-stone-500 mt-0.5">⚡ JS only</div>
-        </div>
-        <div className="card p-4 text-center">
-          <div className="text-2xl font-display font-extrabold text-brand-700 dark:text-brand-400">~{(stats.totalJobs/1000).toFixed(0)}k</div>
-          <div className="text-xs font-semibold text-stone-400 dark:text-stone-500 mt-0.5">Total jobs</div>
-        </div>
-      </div>
+      <InlineAlert tone="primary" icon={<Zap />} className="mb-6">
+        Most VC portfolio boards (HV Capital, Insight Partners, Antler, EQT, etc.) use <strong>Getro</strong> — a JS-rendered paid platform.{' '}
+        Add individual portfolio company Greenhouse/Lever/Ashby URLs via <Link href="/admin/sources" className="font-semibold underline underline-offset-2">Sources</Link> or use <Link href="/admin/company-import" className="font-semibold underline underline-offset-2">Bulk Import</Link>.
+      </InlineAlert>
 
-      <div className="card p-3 mb-4 border-blue-200 dark:border-blue-900/40 bg-blue-50/30 dark:bg-blue-900/10 flex items-center gap-3">
-        <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-        <p className="text-xs text-blue-700 dark:text-blue-400">
-          Most VC portfolio boards (HV Capital, Insight Partners, Antler, EQT, etc.) use <strong>Getro</strong> — a JS-rendered paid platform. 
-          Add individual portfolio company Greenhouse/Lever/Ashby URLs via <Link href="/admin/sources" className="underline font-semibold">Sources</Link> or use <Link href="/admin/company-import" className="underline font-semibold">Bulk Import</Link>.
-        </p>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="flex-1 flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded-lg focus-within:border-brand-600 transition-colors">
-          <Search className="w-4 h-4 text-stone-400 shrink-0" />
-          <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search boards…" className="flex-1 bg-transparent border-none outline-none text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400" />
-        </div>
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as any)} className="input text-sm sm:w-44">
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row">
+        <SearchInput type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search boards…"
+          aria-label="Search boards by name or focus" wrapperClassName="flex-1" />
+        <ToolbarSelect value={filterStatus} onChange={e => setFilterStatus(e.target.value as any)} aria-label="Filter by ingestion status" className="w-full sm:w-44">
           <option value="all">All boards</option>
-          <option value="free-api">✅ Free API</option>
-          <option value="js-only">⚡ JS only</option>
-        </select>
+          <option value="free-api">Free API</option>
+          <option value="js-only">JS only</option>
+        </ToolbarSelect>
       </div>
 
-      <p className="text-xs text-stone-400 dark:text-stone-500 mb-3">{filtered.length} of {VC_BOARDS.length} boards</p>
+      <p className="mb-3 text-[13px] text-ink-3 tabular" aria-live="polite">{filtered.length} of {VC_BOARDS.length} boards</p>
 
-      <div className="space-y-2">
+      {filtered.length === 0 && (
+        <div className="rounded-lg border border-line bg-surface shadow-card">
+          <EmptyState compact art={<SearchArt className="h-20" />} title="No boards match these filters."
+            actions={<Button size="sm" variant="secondary" onClick={() => { setQ(''); setFilterStatus('all'); }}>Show all boards</Button>} />
+        </div>
+      )}
+
+      <ul className="space-y-2">
         {filtered.map(board => {
           const pm = PLATFORM_META[board.platform];
-          const im = INGESTION_STATUS_META[board.ingestionStatus];
+          const im = STATUS_DISPLAY[board.ingestionStatus];
           const isExpanded = expandedId === board.id;
           return (
-            <div key={board.id} className="card overflow-hidden">
-              <div className="flex items-center gap-3 p-4 cursor-pointer hover:bg-stone-50 dark:hover:bg-night-850 transition-colors" onClick={() => setExpandedId(isExpanded ? null : board.id)}>
-                <div className={cn('w-2 h-2 rounded-full shrink-0', { 'bg-brand-500': board.ingestionStatus === 'free-api', 'bg-amber-400': board.ingestionStatus === 'js-only', 'bg-blue-400': board.ingestionStatus === 'rss' })} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                    <span className="font-semibold text-sm text-stone-900 dark:text-stone-100">{board.name}</span>
-                    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold', pm?.color ?? '')}>{pm?.label}</span>
-                    <span className={cn('text-xs font-semibold', im?.color)}>{im?.label}</span>
+            <li key={board.id} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+              {/* The row is not a click target itself: the details button's hit
+                  area is stretched over it (after:inset-0) and the board link
+                  sits above that, so no control is nested inside another. */}
+              <div className="relative flex items-center gap-3 p-4 transition-colors hover:bg-surface-2">
+                <span className={cn('h-2 w-2 shrink-0 rounded-full', im?.dot ?? 'bg-ink-4/50')} aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-ink">{board.name}</span>
+                    {pm && <Badge tone="neutral" size="sm">{pm.label}</Badge>}
+                    {im && <Badge tone={im.tone} size="sm">{im.label}</Badge>}
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-stone-400 dark:text-stone-500">
-                    <span>📍 {board.hq}</span>
-                    {board.focus && <span>🎯 {board.focus}</span>}
-                    {board.approxJobs && <span>~{(board.approxJobs / 1000).toFixed(1)}k jobs</span>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-4">
+                    <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {board.hq}</span>
+                    {board.focus && <span className="inline-flex items-center gap-1"><Target className="h-3 w-3" aria-hidden="true" /> {board.focus}</span>}
+                    {board.approxJobs && <span className="tabular">~{(board.approxJobs / 1000).toFixed(1)}k jobs</span>}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <a href={board.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="p-1.5 rounded-md text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-night-700 transition-colors"><ExternalLink className="w-3.5 h-3.5" /></a>
-                  {board.ingestionStatus === 'free-api' && (
-                    <button onClick={e => { e.stopPropagation(); }} className="px-3 py-1.5 text-xs font-bold bg-brand-700 dark:bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors">Import</button>
-                  )}
-                  {isExpanded ? <ChevronDown className="w-4 h-4 text-stone-400" /> : <ChevronRight className="w-4 h-4 text-stone-400" />}
+                <div className="flex shrink-0 items-center gap-1">
+                  <a href={board.url} target="_blank" rel="noopener noreferrer"
+                    className="relative z-10 inline-grid h-11 w-11 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink md:h-8 md:w-8"
+                    aria-label={`Open ${board.name} job board (opens in a new tab)`}>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                  <button type="button" onClick={() => setExpandedId(isExpanded ? null : board.id)}
+                    aria-expanded={isExpanded}
+                    aria-controls={isExpanded ? `vc-board-${board.id}` : undefined}
+                    aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${board.name}`}
+                    className="inline-grid h-11 w-11 place-items-center rounded-md text-ink-4 transition-colors after:absolute after:inset-0 hover:bg-surface-2 hover:text-ink md:h-8 md:w-8">
+                    <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', !isExpanded && '-rotate-90')} aria-hidden="true" />
+                  </button>
                 </div>
               </div>
               {isExpanded && (
-                <div className="border-t border-stone-100 dark:border-night-700 px-4 py-4 bg-stone-50 dark:bg-night-850 animate-fade-in text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id={`vc-board-${board.id}`} className="animate-fade-in border-t border-line bg-surface-2 px-4 py-4 text-[13px] motion-reduce:animate-none">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-2">Platform</p>
-                      <div className="text-stone-600 dark:text-stone-300 space-y-1">
+                      <p className="mb-2 text-xs font-semibold text-ink-3">Platform</p>
+                      <div className="space-y-1 text-ink-2">
                         <div>{pm?.label} — {pm?.apiNote}</div>
-                        {board.apiEndpoint && <div className="font-mono text-xs bg-white dark:bg-night-900 border border-stone-200 dark:border-night-700 rounded px-2 py-1 mt-1 break-all">{board.apiEndpoint}</div>}
-                        {board.notes && <div className="text-stone-400 dark:text-stone-500 mt-1">{board.notes}</div>}
+                        {board.apiEndpoint && <div className="mt-1 break-all rounded-sm border border-line bg-surface px-2 py-1 font-mono text-xs">{board.apiEndpoint}</div>}
+                        {board.notes && <div className="mt-1 text-ink-3">{board.notes}</div>}
                       </div>
                     </div>
                     <div>
-                      <p className="font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-2">Ingestion strategy</p>
-                      <div className="text-stone-600 dark:text-stone-300">
-                        {board.ingestionStatus === 'free-api' && <span className="text-brand-700 dark:text-brand-400">✅ Fully automated — click Import to pull jobs now.</span>}
+                      <p className="mb-2 text-xs font-semibold text-ink-3">Ingestion strategy</p>
+                      <div className="text-ink-2">
+                        {board.ingestionStatus === 'free-api' && (
+                          <div className="space-y-1">
+                            <div className="inline-flex items-start gap-1.5 text-success-ink">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Free public API — no key needed.
+                            </div>
+                            <div className="text-ink-3">
+                              There is no one-click import from this page. Add the feed in{' '}
+                              <Link href="/admin/sources" className="font-semibold text-primary-ink underline underline-offset-2">Sources</Link>
+                              {board.platform === 'yc' && <> (use the <span className="font-semibold">YC Hiring</span> preset)</>}
+                              {' '}and the daily ingest picks it up, or press Run now there.
+                            </div>
+                          </div>
+                        )}
                         {board.ingestionStatus === 'js-only' && (
                           <div className="space-y-1">
-                            <div className="text-amber-700 dark:text-amber-400">⚡ JS-rendered — no free API available.</div>
-                            <div className="text-stone-400">Add individual portfolio company Greenhouse/Lever/Ashby URLs via Bulk Import.</div>
+                            <div className="inline-flex items-start gap-1.5 text-warning-ink">
+                              <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> JS-rendered — no free API available.
+                            </div>
+                            <div className="text-ink-3">Add individual portfolio company Greenhouse/Lever/Ashby URLs via Bulk Import.</div>
                           </div>
                         )}
                       </div>
                     </div>
                   </div>
-                  <div className="flex gap-2 mt-4">
-                    <a href={board.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-stone-200 dark:border-night-700 rounded-lg text-stone-500 hover:bg-white dark:hover:bg-night-900 transition-colors"><ExternalLink className="w-3.5 h-3.5" /> Visit board</a>
-                    <Link href="/admin/company-import" className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-brand-600 dark:border-brand-500 rounded-lg text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">Bulk Import →</Link>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <a href={board.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'h-11 md:h-9' })}>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" /> Visit board
+                    </a>
+                    {board.ingestionStatus === 'free-api' && (
+                      <Link href="/admin/sources" className={buttonVariants({ variant: 'soft', size: 'sm', className: 'h-11 md:h-9' })}>
+                        Add in Sources <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    )}
+                    <Link href="/admin/company-import" className={buttonVariants({ variant: 'soft', size: 'sm', className: 'h-11 md:h-9' })}>
+                      Bulk Import <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
                   </div>
                 </div>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      <div className="mt-8 card p-5 bg-stone-50 dark:bg-night-900">
-        <p className="font-bold text-sm text-stone-700 dark:text-stone-300 mb-3">Ingestion Summary</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div><p className="font-semibold text-brand-700 dark:text-brand-400 mb-1">✅ Works now (free)</p><p className="text-stone-500 dark:text-stone-400">YC / workatastartup — 1,400+ hiring companies, ~15k jobs, via yc-oss.github.io public API.</p></div>
-          <div><p className="font-semibold text-amber-700 dark:text-amber-400 mb-1">⚡ Use Bulk Import instead</p><p className="text-stone-500 dark:text-stone-400">HV Capital, Insight Partners, Antler, Atomico, EQT + others on Getro. Add individual Greenhouse/Lever URLs via Bulk Import.</p></div>
+      <section className="mt-8 rounded-lg border border-line bg-surface p-5 shadow-card" aria-labelledby="vc-ingestion-summary">
+        <h2 id="vc-ingestion-summary" className="mb-3 text-[15px] font-bold text-ink">Ingestion summary</h2>
+        <div className="grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+          <div>
+            <p className="mb-1 inline-flex items-center gap-1.5 font-semibold text-success-ink"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Works now (free)</p>
+            <p className="text-ink-3">YC / Work at a Startup, through the free yc-oss.github.io API. Add it as a source (YC Hiring preset) in <Link href="/admin/sources" className="font-semibold text-primary-ink underline underline-offset-2">Sources</Link>.</p>
+          </div>
+          <div>
+            <p className="mb-1 inline-flex items-center gap-1.5 font-semibold text-warning-ink"><Zap className="h-4 w-4" aria-hidden="true" /> Use Bulk Import instead</p>
+            <p className="text-ink-3">HV Capital, Insight Partners, Antler, Atomico, EQT + others on Getro. Add individual Greenhouse/Lever URLs via Bulk Import.</p>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </Container>
   );
 }

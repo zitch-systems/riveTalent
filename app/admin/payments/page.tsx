@@ -1,6 +1,13 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { Receipt, Search, RefreshCw, DollarSign, Users } from 'lucide-react';
+import { Receipt, RefreshCw, Wallet, Users, AlertTriangle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Badge, Container, EmptyState, InlineAlert, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { DocumentArt } from '@/components/brand/Illustrations';
+import {
+  DataTable, LoadError, NoValue, SearchInput, StatTile, TableCard, TableMessageRow, Td, Th, THead, rowClass, validDate,
+} from '../_components/admin-ui';
 
 // Admin Payments — chronological history of successful Paystack charges.
 // Data comes from /api/admin/payments (service-side; the browser never holds
@@ -28,15 +35,9 @@ const PLAN_LABEL: Record<string, string> = {
   daily:        'Day Pass',
 };
 
-const BTN =
-  'inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-xl border ' +
-  'border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 ' +
-  'hover:bg-stone-50 dark:hover:bg-night-950 transition-colors disabled:opacity-50';
-
 function fmtDate(iso: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '—';
+  const d = validDate(iso);
+  if (!d) return '—';
   return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
@@ -53,15 +54,16 @@ export default function PaymentsPage() {
     if (append) setLoadingMore(true); else setLoading(true);
     try {
       const r = await fetch(`/api/admin/payments?page=${p}`, { cache: 'no-store' });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d?.error ?? `The payments service answered ${r.status}.`);
       const txns = (d.transactions ?? []) as Payment[];
       setPayments(prev => (append ? [...prev, ...txns] : txns));
       setHasMore(!!d.hasMore);
       setError(d.error ?? null);
       setPage(p);
-    } catch {
-      if (!append) setPayments([]);
-      setError('Could not load payments.');
+    } catch (err: any) {
+      if (!append) { setPayments([]); setHasMore(false); }
+      setError(err?.message ?? 'Could not load payments.');
     } finally {
       if (append) setLoadingMore(false); else setLoading(false);
     }
@@ -78,99 +80,120 @@ export default function PaymentsPage() {
 
   const totalCollected = payments.reduce((s, p) => s + (p.amount ?? 0), 0);
   const uniquePayers   = new Set(payments.map(p => p.customerEmail ?? p.userId ?? p.reference)).size;
+  // A failed load (the route answers 200 with `error` on a Paystack outage)
+  // leaves nothing to sum: show "unavailable", never "₦0".
+  const unavailable = !loading && !!error && payments.length === 0;
+  const tileValue = (v: string) => loading
+    ? <NoValue reason="Loading payments" />
+    : unavailable ? <span className="text-ink-3">Unavailable</span> : v;
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-8">
-      <div className="mb-7 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight">Payments</h1>
-          <p className="text-sm text-stone-400 mt-1">History of successful charges from Paystack</p>
-        </div>
-        <button onClick={() => load(1, false)} disabled={loading} className={`${BTN} shrink-0`}>
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
-      </div>
+    <Container size="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Payments"
+        description="History of successful charges from Paystack."
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => load(1, false)} disabled={loading} className="h-11 sm:h-9">
+            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" /> Refresh
+          </Button>
+        }
+      />
 
       {/* Summary — over the payments currently loaded */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-7">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
         {[
-          { label: 'Payments shown', value: payments.length.toLocaleString(),            icon: <Receipt className="w-5 h-5" />,    color: 'brand' },
-          { label: 'Total (shown)',  value: `₦${Math.round(totalCollected).toLocaleString()}`, icon: <DollarSign className="w-5 h-5" />, color: 'amber' },
-          { label: 'Unique payers',  value: uniquePayers.toLocaleString(),               icon: <Users className="w-5 h-5" />,      color: 'blue'  },
-        ].map(c => (
-          <div key={c.label} className="card p-4">
-            <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 ${
-              c.color === 'brand' ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400' :
-              c.color === 'blue'  ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' :
-                                    'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400'
-            }`}>{c.icon}</div>
-            <p className="font-display font-extrabold text-xl text-stone-900 dark:text-stone-100">{c.value}</p>
-            <p className="text-xs text-stone-400 mt-0.5">{c.label}</p>
-          </div>
+          { label: 'Payments shown', value: payments.length.toLocaleString(),                   icon: <Receipt />, tone: 'primary' as const },
+          { label: 'Total (shown)',  value: `₦${Math.round(totalCollected).toLocaleString()}`, icon: <Wallet />,  tone: 'success' as const },
+          { label: 'Unique payers',  value: uniquePayers.toLocaleString(),                      icon: <Users />,   tone: 'neutral' as const },
+        ].map((c, i) => (
+          <StatTile key={c.label} label={c.label} value={tileValue(c.value)} icon={c.icon} tone={c.tone}
+            hint={unavailable ? 'Payments could not be loaded' : undefined}
+            className={cn(i === 2 && 'col-span-2 md:col-span-1')} />
         ))}
       </div>
 
-      {error && (
-        <div className="mb-5 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
+      {error && (unavailable ? (
+        <LoadError className="mb-6" title="Couldn’t load payments from Paystack" onRetry={() => load(1, false)} retrying={loading}>
           {error}
-        </div>
-      )}
+        </LoadError>
+      ) : (
+        <InlineAlert tone="warning" className="mb-6" icon={<AlertTriangle />}>
+          {error}
+        </InlineAlert>
+      ))}
 
-      {/* Search */}
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-xl mb-5 max-w-sm">
-        <Search className="w-4 h-4 text-stone-400 shrink-0" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search email, name or reference…"
-          className="flex-1 bg-transparent border-none outline-none text-sm placeholder:text-stone-400 text-stone-900 dark:text-stone-100" />
-      </div>
-
-      <div className="card overflow-x-auto">
-        {loading ? (
-          <div className="p-8 text-center text-stone-400 animate-pulse">Loading payments…</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-12 text-center text-stone-400">{error ? 'No payments to show.' : 'No payments yet'}</div>
-        ) : (
-          <div className="divide-y divide-stone-100 dark:divide-night-700">
-            <div className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3 bg-stone-50 dark:bg-night-950 text-xs font-bold uppercase tracking-wider text-stone-400">
-              <div className="col-span-2">Date</div>
-              <div className="col-span-4">Customer</div>
-              <div className="col-span-2">Plan</div>
-              <div className="col-span-2">Amount</div>
-              <div className="col-span-2">Channel</div>
+      <TableCard
+        toolbar={
+          <SearchInput value={q} onChange={e => setQ(e.target.value)} placeholder="Search email, name or reference…"
+            aria-label="Search payments by email, name or reference" wrapperClassName="w-full sm:max-w-sm" />
+        }
+        footer={
+          // Pagination — disabled while a search filter is active, since
+          // search only spans the rows already loaded.
+          hasMore && !q && !loading ? (
+            <div className="flex justify-center border-t border-line px-4 py-3">
+              <Button variant="secondary" size="sm" onClick={() => load(page + 1, true)} disabled={loadingMore}
+                loading={loadingMore} className="h-11 md:h-9">
+                {loadingMore ? 'Loading…' : 'Load older payments'}
+              </Button>
             </div>
-            {filtered.map(p => (
-              <div key={p.reference || `${p.customerEmail}-${p.paidAt}`}
-                className="grid grid-cols-12 min-w-[720px] gap-2 px-5 py-3.5 items-center hover:bg-stone-50 dark:hover:bg-night-950 transition-colors">
-                <div className="col-span-2 text-xs text-stone-500 dark:text-stone-400">{fmtDate(p.paidAt)}</div>
-                <div className="col-span-4 min-w-0">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{p.customerName || '—'}</p>
-                  <p className="text-xs text-stone-400 truncate">{p.customerEmail || p.reference}</p>
-                </div>
-                <div className="col-span-2">
-                  <span className="badge bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400">
-                    {p.plan ? (PLAN_LABEL[p.plan] ?? p.plan) : '—'}
-                  </span>
-                </div>
-                <div className="col-span-2">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+          ) : undefined
+        }
+      >
+        <DataTable caption="Successful payments">
+          <THead>
+            <tr>
+              <Th className="hidden sm:table-cell">Date</Th>
+              <Th>Customer</Th>
+              <Th>Plan</Th>
+              <Th numeric>Amount</Th>
+              <Th className="hidden md:table-cell">Channel</Th>
+            </tr>
+          </THead>
+          <tbody>
+            {loading ? (
+              [1, 2, 3, 4, 5].map(i => (
+                <tr key={i} className={rowClass}>
+                  <Td colSpan={5}><Skeleton className="h-9" /></Td>
+                </tr>
+              ))
+            ) : filtered.length === 0 ? (
+              <TableMessageRow colSpan={5}>
+                <EmptyState compact
+                  art={<DocumentArt className="h-20" />}
+                  title={q ? 'No loaded payments match that search' : error ? 'Payments could not be loaded' : 'No payments yet'}
+                  description={q ? 'Nothing loaded matches that search. Clear it, or load older payments first.'
+                    : error ? 'This list is empty because the request failed, not because there are no payments.'
+                    : 'Successful Paystack charges will appear here.'}
+                  actions={q ? <Button size="sm" variant="secondary" onClick={() => setQ('')}>Clear search</Button> : undefined}
+                />
+              </TableMessageRow>
+            ) : (
+              filtered.map(p => (
+                <tr key={p.reference || `${p.customerEmail}-${p.paidAt}`} className={rowClass}>
+                  <Td className="hidden whitespace-nowrap text-ink-3 sm:table-cell">{fmtDate(p.paidAt)}</Td>
+                  <Td className="w-full max-w-0">
+                    <p className="truncate font-semibold text-ink">{p.customerName || '—'}</p>
+                    <p className="truncate text-xs text-ink-4">
+                      {p.customerEmail || p.reference}
+                      <span className="sm:hidden"> · {fmtDate(p.paidAt)}</span>
+                    </p>
+                  </Td>
+                  <Td>
+                    <Badge tone="primary" size="sm">
+                      {p.plan ? (PLAN_LABEL[p.plan] ?? p.plan) : '—'}
+                    </Badge>
+                  </Td>
+                  <Td numeric className="font-semibold text-ink">
                     {p.currency === 'NGN' ? '₦' : `${p.currency} `}{(p.amount ?? 0).toLocaleString()}
-                  </p>
-                </div>
-                <div className="col-span-2 text-xs text-stone-400 capitalize">{p.channel || '—'}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Pagination — disabled while a search filter is active, since search
-          only spans the rows already loaded. */}
-      {hasMore && !q && !loading && (
-        <div className="text-center mt-5">
-          <button onClick={() => load(page + 1, true)} disabled={loadingMore} className={BTN}>
-            {loadingMore ? 'Loading…' : 'Load older payments'}
-          </button>
-        </div>
-      )}
-    </div>
+                  </Td>
+                  <Td className="hidden capitalize text-ink-3 md:table-cell">{p.channel || '—'}</Td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </DataTable>
+      </TableCard>
+    </Container>
   );
 }
