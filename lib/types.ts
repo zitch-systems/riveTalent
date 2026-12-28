@@ -38,6 +38,12 @@ export interface Job {
   workplaceType?: 'remote' | 'hybrid' | 'onsite' | 'unknown';
   relocationSupported?: boolean;
   visaSponsorship?: boolean;
+  /** Where the employer hires from: stored by the hiring check, or read from the location. */
+  hiringScope?: 'worldwide' | 'listed' | 'unknown';
+  /** ISO country codes, when hiringScope is 'listed'. */
+  hiringCountries?: string[];
+  /** "United States", "Europe", "Germany, France and 2 more". */
+  hiringLabel?: string | null;
   salaryMin?: number;
   salaryMax?: number;
   currency?: string;

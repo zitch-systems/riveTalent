@@ -4,13 +4,15 @@
     { "path": "/api/cron/daily", "schedule": "0 6 * * *" },
     { "path": "/api/cron/job-alerts", "schedule": "0 7 * * *" },
     { "path": "/api/cron/jobspy", "schedule": "0 * * * *" },
-    { "path": "/api/cron/ats-refresh", "schedule": "*/15 * * * *" }
+    { "path": "/api/cron/ats-refresh", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/hiring", "schedule": "5,20,35,50 * * * *" }
   ],
   "functions": {
     "app/api/cron/daily/route.ts":        { "maxDuration": 120 },
     "app/api/cron/job-alerts/route.ts":   { "maxDuration": 120 },
     "app/api/cron/jobspy/route.ts":       { "maxDuration": 120 },
     "app/api/cron/ats-refresh/route.ts":  { "maxDuration": 120 },
+    "app/api/cron/hiring/route.ts":       { "maxDuration": 120 },
     "app/api/cron/ingest/route.ts":       { "maxDuration": 120 },
     "app/api/cron/expire-daily/route.ts": { "maxDuration": 30 },
     "app/api/paystack/webhook/route.ts":  { "maxDuration": 30 },
