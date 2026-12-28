@@ -4,11 +4,14 @@
 // Used by /jobs/category/[slug], /jobs/country/[slug], /jobs/skill/[slug],
 // /jobs/timezone/[slug], and /jobs/region/[slug].
 import Link from 'next/link';
-import { ArrowRight, MapPin, Building2 } from 'lucide-react';
+import { ArrowRight, MapPin, Building2, Briefcase, ChevronRight, Clock } from 'lucide-react';
 import { formatRelativeDate } from '@/lib/utils';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { FaqJsonLd } from '@/components/seo/FaqJsonLd';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
+import { Card, Container, EmptyState, Eyebrow } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { SearchArt } from '@/components/brand/Illustrations';
 
 interface Job {
   id: string;
@@ -92,98 +95,147 @@ export function SliceListing({
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-10">
+    <>
       {breadcrumbs && breadcrumbs.length > 0 && <BreadcrumbJsonLd items={breadcrumbs} />}
       {faqs && faqs.length > 0 && <FaqJsonLd items={faqs} />}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionPage).replace(/</g, '\\u003c') }}
       />
-      <div className="mb-8">
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">{title}</h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-2 max-w-2xl leading-relaxed">{blurb}</p>
-        <div className="mt-3 flex items-center gap-2 text-sm">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 font-bold">
-            {total.toLocaleString()} open roles
-          </span>
-        </div>
-      </div>
 
-      {jobs.length === 0 ? (
-        <div className="card p-12 text-center">
-          <p className="text-stone-400 mb-4">No matching jobs right now. New listings get added every few hours.</p>
-          <Link href="/jobs" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 dark:bg-brand-500 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition-colors">
-            Browse all jobs <ArrowRight className="w-4 h-4" />
-          </Link>
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
+          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
+          <div className="absolute -right-40 -top-48 h-[560px] w-[560px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
         </div>
-      ) : (
-        <div className="card divide-y divide-stone-100 dark:divide-night-700">
-          {jobs.map(j => (
-            <Link key={j.id} href={`/jobs/${j.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-              <div className="w-10 h-10 shrink-0 rounded-xl bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 flex items-center justify-center text-sm font-black">
-                {j.company[0]?.toUpperCase() ?? '?'}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate">{j.title}</p>
-                <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2 flex-wrap mt-0.5">
-                  <span className="inline-flex items-center gap-1"><Building2 className="w-3 h-3" /><CompanyMask company={j.company} /></span>
-                  {j.location && <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{j.location}</span>}
-                  {j.posted_at && <span>· {formatRelativeDate(j.posted_at)}</span>}
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-stone-300 shrink-0" />
+        <Container className="max-w-[1040px] pb-9 pt-6 sm:pb-12 sm:pt-10">
+          {breadcrumbs && breadcrumbs.length > 0 && (
+            <nav aria-label="Breadcrumb" className="mb-6">
+              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-4">
+                {breadcrumbs.map((crumb, i) => {
+                  const last = i === breadcrumbs.length - 1;
+                  return (
+                    <li key={crumb.href} className="flex items-center gap-1.5">
+                      {i > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {last ? (
+                        <span aria-current="page" className="font-medium text-ink-2">{crumb.name}</span>
+                      ) : (
+                        <Link href={crumb.href} className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{crumb.name}</Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
+          <Eyebrow>Remote job collection</Eyebrow>
+          <h1 className="mt-3 max-w-3xl text-balance text-display-3 font-extrabold text-ink">{title}</h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-3 sm:text-md">{blurb}</p>
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[13px] font-semibold text-ink shadow-xs">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+            </span>
+            <span><span className="tabular">{total.toLocaleString()}</span> open roles</span>
+          </p>
+        </Container>
+      </section>
+
+      <Container className="max-w-[1040px] py-8 sm:py-10">
+        {jobs.length === 0 ? (
+          <Card padding="none" className="shadow-card">
+            <EmptyState
+              headingLevel="h2"
+              art={<SearchArt />}
+              title="No matching jobs right now"
+              description="New listings get added every few hours."
+              actions={
+                <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>
+                  Browse all jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              }
+            />
+          </Card>
+        ) : (
+          <Card as="ul" padding="none" role="list" className="divide-y divide-line overflow-hidden shadow-card">
+            {jobs.map(j => (
+              <li key={j.id}>
+                <Link
+                  href={`/jobs/${j.id}`}
+                  className="group flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-2/70 focus-visible:bg-surface-2/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5"
+                >
+                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-surface-2 text-ink-4 ring-1 ring-inset ring-line">
+                    <Briefcase className="h-5 w-5" strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold tracking-[-0.01em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                      <span className="inline-flex min-w-0 items-center gap-1.5"><Building2 className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" /><CompanyMask company={j.company} /></span>
+                      {j.location && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />{j.location}</span>}
+                      {j.posted_at && <span className="inline-flex items-center gap-1.5 text-ink-4"><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{formatRelativeDate(j.posted_at)}</span>}
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </Card>
+        )}
+
+        {/* An empty slice already offers "Browse all jobs" above; a
+            "See all 0 jobs" link would only repeat the empty count. */}
+        {total > 0 && (
+          <div className="mt-6 flex justify-center">
+            <Link href={browseHref} className={buttonVariants({ variant: jobs.length === 0 ? 'secondary' : 'primary', size: 'lg' })}>
+              See all {total.toLocaleString()} jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-6 text-center">
-        <Link href={browseHref} className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-200 dark:border-night-700 text-stone-600 dark:text-stone-300 text-sm font-bold rounded-lg hover:bg-stone-50 dark:hover:bg-night-850 transition-colors">
-          See all {total.toLocaleString()} jobs <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
-
-      {/* Visible FAQ section — same Q&A pairs as the FAQPage JSON-LD
-          above. Users get the content directly; Google + Perplexity +
-          ChatGPT can extract the rich-result accordion from the schema. */}
-      {faqs && faqs.length > 0 && (
-        <section className="mt-12 pt-8 border-t border-stone-200 dark:border-night-700">
-          <h2 className="font-display font-extrabold text-2xl text-stone-900 dark:text-stone-100 tracking-tight mb-5">
-            Frequently asked
-          </h2>
-          <div className="space-y-5">
-            {faqs.map((faq, i) => (
-              <div key={i}>
-                <h3 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 mb-1.5">
-                  {faq.q}
-                </h3>
-                <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed">
-                  {faq.a}
-                </p>
-              </div>
-            ))}
           </div>
-        </section>
-      )}
+        )}
 
-      {relatedLinks && relatedLinks.length > 0 && (
-        <div className="mt-12 pt-8 border-t border-stone-200 dark:border-night-700">
-          <h2 className="font-display font-bold text-sm uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-4">
-            Browse related
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {relatedLinks.map(link => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-night-850 text-stone-600 dark:text-stone-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-400 transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+        {/* Visible FAQ section — same Q&A pairs as the FAQPage JSON-LD
+            above. Users get the content directly; Google + Perplexity +
+            ChatGPT can extract the rich-result accordion from the schema. */}
+        {faqs && faqs.length > 0 && (
+          <section aria-labelledby="slice-faq-heading" className="mt-14 border-t border-line pt-10">
+            <h2 id="slice-faq-heading" className="text-xl font-bold tracking-[-0.02em] text-ink sm:text-2xl">
+              Frequently asked
+            </h2>
+            <div className="mt-6 grid gap-3 md:grid-cols-2">
+              {faqs.map((faq, i) => (
+                <div key={i} className="rounded-lg border border-line bg-surface p-5 shadow-xs">
+                  <h3 className="text-[15px] font-bold leading-snug text-ink">
+                    {faq.q}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-3">
+                    {faq.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {relatedLinks && relatedLinks.length > 0 && (
+          <nav aria-labelledby="slice-related-heading" className="mt-12 border-t border-line pt-8">
+            <h2 id="slice-related-heading" className="text-xs font-bold uppercase tracking-[0.12em] text-ink-4">
+              Browse related
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {relatedLinks.map(link => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink-2 shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-primary-soft hover:text-primary-soft-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </Container>
+    </>
   );
 }

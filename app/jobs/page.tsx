@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { unstable_cache } from 'next/cache';
-import { Zap, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
@@ -20,6 +20,9 @@ import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-m
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobsFiltersBar, ClearAllButton } from '@/components/jobs/JobsFiltersBar';
+import { Badge, Card, Container, EmptyState, Eyebrow } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { SearchArt, UnlinkedArt } from '@/components/brand/Illustrations';
 import type { Job, JobCategory } from '@/lib/types';
 
 // This page renders dynamically (the plan check reads cookies, and
@@ -370,59 +373,96 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     })),
   };
 
+  const pagerItem = cn(
+    'inline-flex h-11 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-semibold tabular',
+    'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
+    'sm:h-10',
+  );
+  const pagerIdle = 'border-line bg-surface text-ink-2 shadow-xs hover:border-line-strong hover:text-ink';
+
   return (
-    <div className="deep-ocean">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, '\\u003c') }}
       />
 
-      {/* Dark photo hero band — Deep Ocean look. Copy preserved from the
-          prototype; the live search/filter UI lives in JobsFiltersBar below. */}
-      <section className="photoband" style={{ '--pb-img': 'url(/redesign/ig-duo-laptops.jpg)' } as React.CSSProperties}>
-        <div className="wrap wrap--wide">
-          <div className="crumb">
-            <Link href="/">Home</Link>
-            <ChevronRight aria-hidden />
-            <span>Browse jobs</span>
-          </div>
-          <h1>Find your next opportunity</h1>
-          <p className="sub">Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.</p>
-          <div className="bandstats">
-            <span><span className="pulse" />{total.toLocaleString()} live roles</span>
-            <span>Employer location shown when available</span>
-          </div>
+      {/* Search hero: title, honest live count, then the filter island.
+          The live search/filter UI lives in JobsFiltersBar (client). */}
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
+          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
+          <div className="absolute -right-40 -top-48 h-[640px] w-[640px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
         </div>
+        <Container size="wide" className="pb-6 pt-4 sm:pb-10 sm:pt-10">
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-1.5 text-[13px] text-ink-4">
+              <li>
+                <Link href="/" className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Home</Link>
+              </li>
+              <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+              <li aria-current="page" className="font-medium text-ink-2">Browse jobs</li>
+            </ol>
+          </nav>
+
+          <div className="mt-3 flex flex-col gap-3 sm:mt-5 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <Eyebrow>Job search</Eyebrow>
+              <h1 className="mt-2 text-balance text-display-3 font-extrabold text-ink sm:mt-3">Find your next opportunity</h1>
+              {/* Hidden below sm so the first results reach the first screen on
+                  phones; the hiring-country caveat is repeated on every card
+                  and on the job page. */}
+              <p className="mt-3 hidden max-w-xl text-[15px] leading-relaxed text-ink-3 sm:block sm:text-md">
+                Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.
+              </p>
+            </div>
+            <ul className="flex flex-wrap gap-2 text-[13px] lg:justify-end">
+              {fetchError ? (
+                // The query failed, so there is no count to show: no live dot
+                // and no "0 live roles" above the error card.
+                <li className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 font-medium text-ink-3 shadow-xs">
+                  Live count unavailable
+                </li>
+              ) : (
+                <li className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 font-semibold text-ink shadow-xs">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+                  </span>
+                  <span><span className="tabular">{total.toLocaleString()}</span> live roles</span>
+                </li>
+              )}
+              <li className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/90 px-3 py-1.5 text-ink-3 shadow-xs sm:inline-flex">
+                <MapPin className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" />
+                Employer location shown when available
+              </li>
+            </ul>
+          </div>
+
+          {/* Filter UI — client island. URL changes re-run the server fetch above. */}
+          <div className="mt-4 sm:mt-8">
+            <JobsFiltersBar />
+          </div>
+        </Container>
       </section>
 
-      <div className="wrap wrap--wide jobs-listing-body">
-        {/* Filter UI — client island. URL changes re-run the server fetch above. */}
-        <JobsFiltersBar />
-
+      <Container size="wide" className="pb-8 pt-5 sm:py-10">
         {/* Results header / toolbar */}
-        <div className="toolbar">
-          <div>
-            <h2 className="font-display font-bold text-lg text-stone-900 dark:text-stone-100">
+        <div className="mb-4 flex sm:mb-5 flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-[-0.015em] text-ink sm:text-xl">
               {q ? `Results for "${q}"` : category === 'all' ? `${workplaceLabel} opportunities` : `${catMeta.label} Jobs`}
             </h2>
-            <div className="count mt-0.5">
-              <span className="pulse" /><b>{total.toLocaleString()}</b> matching jobs
-              {total > 0 && (
-                <span className="ml-1.5 inline-flex items-center gap-1 text-brand-700 dark:text-brand-400">
-                  <Zap className="w-3 h-3" />
-                  {workplaceLabel}
-                </span>
-              )}
-
-            </div>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3">
+              {fetchError
+                ? <span>Results unavailable</span>
+                : <span><b className="font-bold text-ink tabular">{total.toLocaleString()}</b> matching jobs</span>}
+              {total > 0 && <Badge tone="primary" size="sm">{workplaceLabel}</Badge>}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             {hasActive && <ClearAllButton />}
-            <div className="flex items-center gap-0.5 p-1 rounded-lg border border-stone-200 dark:border-night-700 bg-white dark:bg-night-950">
-              <span aria-label="Grid view" className="p-1.5 rounded-md bg-brand-700 text-white">
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </span>
-            </div>
           </div>
         </div>
 
@@ -433,70 +473,72 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           // don't see "No jobs found" when the actual cause was a query
           // timeout. Refresh works because the next request retries the
           // same SDK call (cold-lambda was the most common cause).
-          <div className="bg-white dark:bg-night-950 border border-amber-300 dark:border-amber-700 rounded-2xl p-12 text-center">
-            <div className="text-5xl mb-3">⚠️</div>
-            <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">Couldn&rsquo;t load jobs</h2>
-            <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">
-              We hit a hiccup talking to the database. Refresh the page to try again.
-            </p>
-            <Link href="/jobs" className="px-6 py-2.5 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-800 transition-colors inline-block">
-              Try again
-            </Link>
-          </div>
+          <Card padding="none" className="border-warning/30 shadow-card">
+            <EmptyState
+              art={<UnlinkedArt />}
+              title="Couldn’t load jobs"
+              description="We hit a hiccup talking to the database. Refresh the page to try again."
+              // Retry the same search: keep every query param (and the page).
+              actions={<Link href={paginationHref(sp, page)} className={buttonVariants({ size: 'lg' })}>Try again</Link>}
+            />
+          </Card>
         ) : (
-        <div className="bg-white dark:bg-night-950 border border-stone-200 dark:border-night-700 rounded-2xl p-16 text-center">
-          <div className="text-5xl mb-4">🔍</div>
-          <h2 className="font-display font-bold text-xl text-stone-900 dark:text-stone-100 mb-2">No jobs found</h2>
-          {salary ? (
-            <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-md mx-auto text-sm">
-              Most jobs on the site don&rsquo;t publish a salary range, so the salary filter
-              excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">Clear the salary filter</Link> to see all matching jobs.
-            </p>
-          ) : (
-            <p className="text-stone-400 dark:text-stone-500 mb-5 max-w-sm mx-auto text-sm">Try different keywords or remove some filters.</p>
-          )}
-          <Link href="/jobs" className="px-6 py-2.5 bg-brand-700 dark:bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-800 transition-colors inline-block">
-            Show all jobs
-          </Link>
-        </div>
+          <Card padding="none" className="shadow-card">
+            <EmptyState
+              art={<SearchArt />}
+              title="No jobs found"
+              description={salary ? (
+                <>
+                  Most jobs on the site don&rsquo;t publish a salary range, so the salary filter
+                  excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="font-semibold text-primary-ink underline-offset-4 hover:underline">Clear the salary filter</Link> to see all matching jobs.
+                </>
+              ) : 'Try different keywords or remove some filters.'}
+              actions={<Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Show all jobs</Link>}
+            />
+          </Card>
         )
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">
+          <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {jobs.map(job => <JobCard key={job.id} job={job} />)}
           </div>
 
-          {/* Pagination — plain <Link>s so it works without JS. Deep Ocean .pager skin. */}
+          {/* Pagination — plain <Link>s so it works without JS. */}
           {pages > 1 && (
-            <div className="pager">
+            <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1.5">
               {page > 1 ? (
-                <Link href={paginationHref(sp, page - 1)} aria-label="Previous page">
-                  <ChevronLeft className="w-4 h-4" />
+                <Link href={paginationHref(sp, page - 1)} aria-label="Previous page" className={cn(pagerItem, pagerIdle)}>
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Link>
               ) : (
-                <span className="disabled" aria-hidden>
-                  <ChevronLeft className="w-4 h-4" />
+                <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>
+                  <ChevronLeft className="h-4 w-4" />
                 </span>
               )}
               {pageWindow(page, pages).map(p => (
-                <Link key={p} href={paginationHref(sp, p)} className={cn(p === page && 'on')}>
+                <Link
+                  key={p}
+                  href={paginationHref(sp, p)}
+                  aria-current={p === page ? 'page' : undefined}
+                  className={cn(pagerItem, p === page ? 'border-primary bg-primary text-white shadow-xs' : pagerIdle)}
+                >
                   {p}
                 </Link>
               ))}
               {page < pages ? (
-                <Link href={paginationHref(sp, page + 1)} aria-label="Next page">
-                  <ChevronRight className="w-4 h-4" />
+                <Link href={paginationHref(sp, page + 1)} aria-label="Next page" className={cn(pagerItem, pagerIdle)}>
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               ) : (
-                <span className="disabled" aria-hidden>
-                  <ChevronRight className="w-4 h-4" />
+                <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>
+                  <ChevronRight className="h-4 w-4" />
                 </span>
               )}
-            </div>
+            </nav>
           )}
         </>
       )}
-      </div>
-    </div>
+      </Container>
+    </>
   );
 }

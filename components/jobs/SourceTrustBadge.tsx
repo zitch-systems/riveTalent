@@ -5,20 +5,23 @@
 // so it works without JS — full description on hover.
 import { CheckCircle2, Globe2, AlertTriangle } from 'lucide-react';
 import { getSourceTrust, describeSourceTrust } from '@/lib/source-trust';
+import { Badge } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
-const TONE_CLASSES: Record<'green' | 'blue' | 'stone', string> = {
-  green: 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 border-brand-200 dark:border-brand-800',
-  blue:  'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800',
-  stone: 'bg-stone-50 dark:bg-night-850 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-night-700',
-};
+const TONES = {
+  green: 'success',
+  blue: 'primary',
+  stone: 'neutral',
+} as const;
 
 export function SourceTrustBadge({
   source,
   size = 'md',
+  className,
 }: {
   source: string | null | undefined;
   size?: 'sm' | 'md';
+  className?: string;
 }) {
   const trust = getSourceTrust(source);
   const meta  = describeSourceTrust(trust);
@@ -27,22 +30,15 @@ export function SourceTrustBadge({
              : trust === 'aggregator' ? Globe2
              : AlertTriangle;
 
-  const sizeClasses = size === 'sm'
-    ? 'text-[10px] px-1.5 py-0.5 gap-0.5'
-    : 'text-xs px-2 py-1 gap-1';
-  const iconClasses = size === 'sm' ? 'w-2.5 h-2.5' : 'w-3 h-3';
-
   return (
-    <span
+    <Badge
       title={meta.tooltip}
-      className={cn(
-        'inline-flex items-center rounded-full border font-bold',
-        sizeClasses,
-        TONE_CLASSES[meta.tone],
-      )}
+      tone={TONES[meta.tone]}
+      size={size}
+      className={cn('cursor-help', className)}
     >
-      <Icon className={iconClasses} />
+      <Icon className={size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5'} aria-hidden="true" />
       {meta.label}
-    </span>
+    </Badge>
   );
 }

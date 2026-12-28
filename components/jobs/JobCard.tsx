@@ -1,8 +1,8 @@
 'use client';
 import { memo, useRef } from 'react';
 import Link from 'next/link';
-import { BookmarkPlus, BookmarkCheck, MapPin, Timer, ArrowUpRight, Banknote, Sparkles, Star, Lock, Zap } from 'lucide-react';
-import { cn, formatRelativeDate, formatSalary, capitalize, CATEGORY_META } from '@/lib/utils';
+import { AlertTriangle, ArrowUpRight, BookmarkCheck, BookmarkPlus, Check, CheckCircle2, Clock, Lock, MapPin, Timer, Zap } from 'lucide-react';
+import { cn, formatRelativeDate, formatSalary, capitalize } from '@/lib/utils';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
 import { applicationsApi } from '@/lib/api';
 import { modalService } from '@/components/ui/Modal';
@@ -11,8 +11,10 @@ import { isSafeOpenUrl, safeWindowOpen } from '@/lib/safe-url';
 import { saveJobRemote, unsaveJobRemote } from '@/lib/saved-jobs-sync';
 import { evaluateFreeTrial } from '@/lib/auth/free-trial';
 import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
-import { SourceTrustBadge } from './SourceTrustBadge';
 import { CompanyLogo } from './CompanyLogo';
+import { Badge } from '@/components/ui/primitives';
+import { buttonVariants } from '@/components/ui/Button';
+import { rememberListingVisit } from './BackToJobsLink';
 import type { Job } from '@/lib/types';
 
 // Check if a string looks like a real UUID (Supabase ID)
@@ -22,7 +24,7 @@ function isRealJobId(id: string): boolean {
 
 // Resolve the URL a card click should navigate to.
 // We always send users to the internal detail page first so they can read
-// the job description on remotejobs44 before deciding to redirect. The
+// the job description on RiveTalent AI before deciding to redirect. The
 // Apply button on the detail page is the only place that opens the
 // external apply URL.
 function cardHref(job: Job) {
@@ -67,7 +69,6 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
   // the guard render-free so it doesn't defeat the memoised per-card selectors.
   const applyingRef = useRef(false);
 
-  const catMeta = CATEGORY_META[job.category as keyof typeof CATEGORY_META] ?? CATEGORY_META['other'];
   const salary  = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
   const locationInfo = hiringLocationDisclosure(job.location, job.remote);
   // Day pass users also see company blurred — revealed when they click Apply
@@ -152,7 +153,7 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
       // succeeds; paid users normally already have it on the job prop.
       const target = applyTarget || safeTarget(app.applyUrl, app.applyEmail);
       if (target) {
-        toast('Application tracked! 🎉', 'success');
+        toast('Application tracked!', 'success');
         safeWindowOpen(target);
       } else {
         toast('Application tracked! No apply link on file for this job.', 'success');
@@ -169,55 +170,81 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
     }
   }
 
+  // ── Presentation helpers (labels only; no behaviour) ─────────────────────
+  const workplace = job.workplaceType === 'remote' ? 'Remote'
+    : job.workplaceType === 'hybrid' ? 'Hybrid'
+    : job.workplaceType === 'onsite' ? 'On-site'
+    : null;
+  const typeLabel = job.type ? capitalize(job.type) : null;
+  const highlight = job.relocationSupported && job.visaSponsorship ? 'Relocation + visa support'
+    : job.relocationSupported ? 'Relocation support'
+    : job.visaSponsorship ? 'Visa sponsorship'
+    : null;
+  const salaryMissing = salary === 'Salary not listed';
+  const locationText = locationInfo.uncertain ? locationInfo.label : job.location;
+  const overlayLink = (
+    <Link
+      href={href}
+      prefetch={false}
+      {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      aria-label={`View ${job.title}`}
+      onClick={() => rememberListingVisit(href)}
+      className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+    />
+  );
+  // Employer names are a Pro (and admin) feature. Say so plainly instead of
+  // showing blurred placeholder words that read like real data.
+  const maskedCompany = (
+    <span className="inline-flex items-start gap-1.5">
+      <Lock className="mt-[0.2em] h-3 w-3 shrink-0" aria-hidden="true" />
+      Employer name with Pro
+    </span>
+  );
+  // Signed-out visitors are sent to log in (they may still have a free
+  // trial), so their locked CTA says that rather than "Subscribe".
+  const lockedLabel = loggedIn ? 'Subscribe to apply' : 'Log in to apply';
+  const saveLabel = `Save job: ${job.title}`;
+
   // ── List mode (compact row) ──────────────────────────────────────────────
   if (listMode) {
     return (
       <article
-        className={cn(
-          'group relative flex items-center gap-3 px-4 py-3 rounded-xl border bg-white dark:bg-night-950 cursor-pointer transition-all duration-200',
-          'hover:shadow-sm hover:border-brand-400 dark:hover:border-brand-600',
-          'border-stone-200 dark:border-night-700',
-        )}
+        className="group relative flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-xs transition-[box-shadow,border-color] duration-200 ease-out hover:border-line-strong hover:shadow-card"
       >
-        <Link
-          href={href}
-          prefetch={false}
-          {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          aria-label={`View ${job.title}`}
-          className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-        />
-        <CompanyLogo src={hideCompany ? undefined : job.logo} company={hideCompany ? 'Company' : job.company} size={36} className="text-sm" />
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors truncate">{job.title}</p>
-          <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
-            {hideCompany ? <span className="blur-[2px] select-none">Company</span> : job.company}
-            {' · '}{locationInfo.uncertain ? locationInfo.label : job.location}{job.timezone ? ` · ${job.timezone}` : ''}
+        {overlayLink}
+        <CompanyLogo src={hideCompany ? undefined : job.logo} company={hideCompany ? 'Company' : job.company} size={40} decorative />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-ink transition-colors group-hover:text-primary-ink">{job.title}</p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-3">
+            {hideCompany ? <span className="inline-flex shrink-0">{maskedCompany}</span> : <span className="truncate">{job.company}</span>}
+            <span aria-hidden="true" className="text-ink-5">·</span>
+            <span className="truncate">{locationText}{job.timezone ? ` · ${job.timezone}` : ''}</span>
           </p>
         </div>
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
-          <span className={cn('badge text-[10px]', catMeta.color)}>{catMeta.label}</span>
-          <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px]">{capitalize(job.type.replace('-', ' '))}</span>
-          {job.workplaceType && job.workplaceType !== 'unknown' && <span className="badge bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-300 text-[10px] capitalize">{job.workplaceType}</span>}
-          {job.relocationSupported && <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px]">Relocation</span>}
-          {job.visaSponsorship && <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-[10px]">Visa sponsorship</span>}
+        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+          {workplace && <Badge size="sm">{workplace}</Badge>}
+          {typeLabel && <Badge size="sm">{typeLabel}</Badge>}
+          {highlight && <Badge size="sm" tone="success" className="hidden lg:inline-flex">{highlight}</Badge>}
         </div>
-        <span className="hidden md:block font-bold text-xs text-brand-700 dark:text-brand-400 shrink-0">{salary}</span>
-        <span className="text-xs text-stone-500 dark:text-stone-500 shrink-0 hidden sm:block">{formatRelativeDate(job.posted)}</span>
+        <span className={cn('hidden shrink-0 text-[13px] md:block', salaryMissing ? 'text-ink-4' : 'font-bold text-ink')}>{salary}</span>
+        <span className="hidden shrink-0 text-xs text-ink-4 sm:block">{formatRelativeDate(job.posted)}</span>
         <button onClick={handleApply} onAuxClick={cancelAux}
-          aria-label={applied ? 'Already applied' : canApplyNow ? 'Apply to this job' : 'Subscribe to apply'}
-          title={applied ? 'Already applied' : canApplyNow ? 'Apply' : 'Subscribe to apply'}
+          aria-label={applied ? 'Already applied' : canApplyNow ? 'Apply to this job' : lockedLabel}
+          title={applied ? 'Already applied' : canApplyNow ? 'Apply' : lockedLabel}
           className={cn(
-            'relative z-10 shrink-0 min-h-11 min-w-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 inline-flex items-center justify-center',
-            applied ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400'
-              : canApplyNow ? 'bg-brand-700 dark:bg-brand-600 text-white hover:bg-brand-800'
-              : 'border border-brand-600 text-brand-700 dark:text-brand-400 hover:bg-brand-50'
+            buttonVariants({ variant: applied ? 'secondary' : canApplyNow ? 'soft' : 'secondary', size: 'sm' }),
+            'relative z-10 h-11 min-w-11 shrink-0 px-3 lg:h-9 lg:min-w-9',
+            applied && 'text-success-ink',
           )}>
-          {applied ? '✓' : canApplyNow ? 'Apply' : '🔒'}
+          {applied ? <Check className="h-4 w-4" aria-hidden="true" /> : canApplyNow ? 'Apply' : <Lock className="h-4 w-4" aria-hidden="true" />}
         </button>
-        <button onClick={handleSave} onAuxClick={cancelAux} aria-label={saved ? 'Unsave' : 'Save job'}
-          className={cn('relative z-10 shrink-0 min-h-11 min-w-11 p-1.5 rounded-lg transition-all duration-150 inline-flex items-center justify-center',
-            saved ? 'text-accent' : 'text-stone-300 dark:text-stone-600 hover:text-stone-500')}>
-          {saved ? <BookmarkCheck className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
+        <button onClick={handleSave} onAuxClick={cancelAux} aria-label={saveLabel} aria-pressed={saved}
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon' }),
+            'relative z-10 shrink-0 lg:h-9 lg:w-9',
+            saved ? 'text-primary-ink' : 'text-ink-4',
+          )}>
+          {saved ? <BookmarkCheck className="h-[18px] w-[18px]" aria-hidden="true" /> : <BookmarkPlus className="h-[18px] w-[18px]" aria-hidden="true" />}
         </button>
       </article>
     );
@@ -227,105 +254,92 @@ function JobCardImpl({ job, listMode = false }: JobCardProps) {
   return (
     <article
       className={cn(
-        'group relative flex flex-col gap-3 p-4 rounded-xl border bg-white dark:bg-night-950 cursor-pointer transition-all duration-200 overflow-hidden',
-        'hover:-translate-y-0.5 hover:shadow-md-brand hover:border-brand-500 dark:hover:border-brand-600',
-        'border-stone-200 dark:border-night-700',
+        'group relative flex h-full flex-col rounded-lg border bg-surface p-5 shadow-card',
+        'transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-raised',
+        'motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        job.featured ? 'border-primary/25' : 'border-line',
       )}
     >
-      <Link
-        href={href}
-        prefetch={false}
-        {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        aria-label={`View ${job.title}`}
-        className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-      />
-      {/* Featured top bar — only rendered on featured jobs, overflow-hidden clips it cleanly */}
-      {job.featured && (
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-xl bg-accent" />
-      )}
+      {overlayLink}
 
-      {/* Header */}
-      <div className="flex items-start gap-3">
-        <CompanyLogo src={hideCompany ? undefined : job.logo} company={hideCompany ? 'Company' : job.company} size={40} className="text-base" />
-        <div className="flex-1 min-w-0">
-          <h3 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
+      {/* Header: logo, title, employer (or mask), status tag */}
+      <div className="flex items-start gap-3.5">
+        <CompanyLogo src={hideCompany ? undefined : job.logo} company={hideCompany ? 'Company' : job.company} size={44} decorative />
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-[15.5px] font-bold leading-snug tracking-[-0.01em] text-ink transition-colors group-hover:text-primary-ink">
             {job.title}
           </h3>
           {hideCompany ? (
-            <p className="text-sm font-medium mt-0.5 flex items-center gap-1 text-stone-400">
-              <Lock className="w-3 h-3 shrink-0" />
-              <span className="blur-[3px] select-none pointer-events-none">{isDaily ? 'Click Apply' : 'Company Name'}</span>
-            </p>
+            <p className="mt-1 text-[13px] font-medium text-ink-3">{maskedCompany}</p>
           ) : (
-            <p className="text-sm text-stone-400 dark:text-stone-500 mt-0.5 font-medium">{job.company}</p>
+            <p className="mt-1 truncate text-[13px] font-medium text-ink-3">{job.company}</p>
           )}
         </div>
-        <button onClick={handleSave} onAuxClick={cancelAux} aria-label={saved ? 'Unsave' : 'Save job'}
-          className={cn('relative z-10 shrink-0 min-h-11 min-w-11 p-1.5 rounded-lg transition-all duration-150 inline-flex items-center justify-center',
-            saved ? 'text-accent' : 'text-stone-300 dark:text-stone-600 hover:text-stone-500 dark:hover:text-stone-400 hover:bg-stone-100 dark:hover:bg-night-900')}>
-          {saved ? <BookmarkCheck className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
-        </button>
+        {job.featured ? <Badge tone="primary" size="sm" className="shrink-0">Featured</Badge>
+          : job.isNew ? <Badge tone="success" size="sm" className="shrink-0">New</Badge>
+          : null}
       </div>
 
-      {/* Badges */}
-      <div className="flex flex-wrap gap-1.5">
-        {job.isNew && (
-          <span className="badge bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 flex items-center gap-1"><Sparkles className="w-3 h-3" /> New</span>
-        )}
-        {job.featured && (
-          <span className="badge bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 flex items-center gap-1"><Star className="w-3 h-3" /> Featured</span>
-        )}
-        <span className={cn('badge', catMeta.color)}>{catMeta.label}</span>
-        <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">
-          {capitalize(job.type.replace('-', ' '))}
+      {/* Where and how */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
+        <span className="inline-flex min-w-0 items-start gap-1.5 break-words" title={locationInfo.detail}>
+          <MapPin className="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />
+          {locationText}
         </span>
-        {job.level && (
-          <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">
-            {capitalize(job.level)}
+        {job.timezone && (
+          <span className="inline-flex items-center gap-1.5">
+            <Timer className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />{job.timezone}
           </span>
         )}
-        {job.workplaceType && job.workplaceType !== 'unknown' && <span className="badge bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-300 capitalize">{job.workplaceType}</span>}
-        {job.relocationSupported && <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">Relocation support</span>}
-        {job.visaSponsorship && <span className="badge bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">Visa sponsorship</span>}
+      </div>
+      {locationInfo.uncertain && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-warning-ink">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Check country eligibility
+        </p>
+      )}
+
+      <div className="mb-auto mt-3 flex flex-wrap gap-1.5">
+        {workplace && <Badge size="sm">{workplace}</Badge>}
+        {typeLabel && <Badge size="sm">{typeLabel}</Badge>}
+        {highlight && <Badge size="sm" tone="success">{highlight}</Badge>}
       </div>
 
-      {/* Meta */}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
-        <span className="inline-flex items-start gap-1 min-w-0 break-words" title={locationInfo.detail}>
-          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          {locationInfo.uncertain ? locationInfo.label : job.location}
-        </span>
-        {job.timezone && <span className="flex items-center gap-1"><Timer className="w-3 h-3" />{job.timezone}</span>}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <SourceTrustBadge source={job.source} size="sm" />
-        {locationInfo.uncertain && <span className="text-amber-700 dark:text-amber-300">Check country eligibility</span>}
-      </div>
-
-      {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-night-700 flex-wrap gap-2 mt-auto">
-        <div>
-          <span className={cn('font-display font-bold text-sm flex items-center gap-1', salary === 'Salary not listed' ? 'text-stone-500 dark:text-stone-400' : 'text-brand-700 dark:text-brand-400')}><Banknote className="w-3.5 h-3.5" />{salary}</span>
-          <p className="text-xs text-stone-500 dark:text-stone-500 mt-0.5">{formatRelativeDate(job.posted)}</p>
+      {/* Pay, age and actions */}
+      <div className="mt-5 border-t border-line pt-4 xs:flex xs:items-end xs:justify-between xs:gap-3">
+        <div className="min-w-0">
+          <p className={cn('text-[13px] leading-snug', salaryMissing ? 'text-ink-4' : 'font-bold text-ink')}>{salary}</p>
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-4">
+            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{formatRelativeDate(job.posted)}
+          </p>
         </div>
-        <button onClick={handleApply} onAuxClick={cancelAux}
-          className={cn(
-            'relative z-10 shrink-0 min-h-11 px-3.5 py-2 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1',
-            applied
-              ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400'
-              : dailyLimitReached
-              ? 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500 cursor-not-allowed'
-              : canApplyNow
-              ? 'bg-brand-700 dark:bg-brand-600 text-white hover:bg-brand-800 shadow-sm'
-              : 'border border-brand-600 dark:border-brand-500 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20'
-          )}>
-          {applied ? <><BookmarkCheck className="w-3 h-3" /> Applied</>
-            : dailyLimitReached ? '10/10 Limit'
-            : isPro ? <><ArrowUpRight className="w-3 h-3" /> Apply</>
-            : freeTrialActive ? <><Zap className="w-3 h-3" /> Apply Free</>
-            : <><Lock className="w-3 h-3" /> Subscribe</>}
-        </button>
+        <div className="relative z-10 mt-3 flex items-center gap-1.5 xs:mt-0 xs:shrink-0">
+          <button onClick={handleSave} onAuxClick={cancelAux} aria-label={saveLabel} aria-pressed={saved}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'icon' }),
+              'lg:h-9 lg:w-9',
+              saved ? 'text-primary-ink' : 'text-ink-4',
+            )}>
+            {saved ? <BookmarkCheck className="h-[18px] w-[18px]" aria-hidden="true" /> : <BookmarkPlus className="h-[18px] w-[18px]" aria-hidden="true" />}
+          </button>
+          <button onClick={handleApply} onAuxClick={cancelAux}
+            className={cn(
+              buttonVariants({
+                // Soft, not solid: a results page carries many cards, and the
+                // page keeps one solid primary action (the detail page's Apply).
+                variant: applied ? 'secondary' : dailyLimitReached ? 'secondary' : canApplyNow ? 'soft' : 'secondary',
+                size: 'sm',
+              }),
+              'h-11 flex-1 gap-1.5 px-3.5 xs:flex-none lg:h-9',
+              applied && 'text-success-ink',
+              dailyLimitReached && !applied && 'cursor-not-allowed text-ink-4',
+            )}>
+            {applied ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Applied</>
+              : dailyLimitReached ? '10/10 Limit'
+              : isPro ? <>Apply <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></>
+              : freeTrialActive ? <><Zap className="h-3.5 w-3.5" aria-hidden="true" /> Apply Free</>
+              : <><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {loggedIn ? 'Subscribe' : 'Log in to apply'}</>}
+          </button>
+        </div>
       </div>
     </article>
   );

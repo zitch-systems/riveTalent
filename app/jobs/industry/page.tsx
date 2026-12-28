@@ -7,7 +7,8 @@
 // each vertical and users can browse them.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Building2, ArrowRight } from 'lucide-react';
+import { Building2, ArrowRight, ChevronRight } from 'lucide-react';
+import { Container, Eyebrow } from '@/components/ui/primitives';
 import { INDUSTRIES } from '@/lib/seo-extra';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
@@ -42,7 +43,7 @@ const ITEMLIST_JSONLD = {
 
 export default function IndustryHub() {
   return (
-    <div className="max-w-[1000px] mx-auto px-5 py-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ITEMLIST_JSONLD).replace(/</g, '\\u003c') }}
@@ -55,31 +56,57 @@ export default function IndustryHub() {
         ]}
       />
 
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <Building2 className="w-3.5 h-3.5" /> By Industry
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
+          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
+          <div className="absolute -right-40 -top-48 h-[560px] w-[560px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
         </div>
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight">
-          Remote Jobs by Industry
-        </h1>
-        <p className="text-stone-500 dark:text-stone-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across {INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.
-        </p>
-      </div>
+        <Container className="max-w-[1040px] pb-9 pt-6 sm:pb-12 sm:pt-10">
+          <nav aria-label="Breadcrumb" className="mb-6">
+            <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-4">
+              <li><Link href="/" className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Home</Link></li>
+              <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+              <li><Link href="/jobs" className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Jobs</Link></li>
+              <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+              <li aria-current="page" className="font-medium text-ink-2">Industry</li>
+            </ol>
+          </nav>
+          <Eyebrow>By industry</Eyebrow>
+          <h1 className="mt-3 text-balance text-display-3 font-extrabold text-ink">
+            Remote Jobs by Industry
+          </h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-3 sm:text-md">
+            Explore remote roles by industry vertical. Each hub aggregates live openings from global companies hiring across {INDUSTRIES.length} sectors — open to candidates in Nigeria, across Africa, and worldwide.
+          </p>
+        </Container>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {INDUSTRIES.map(i => (
-          <Link key={i.slug} href={`/jobs/industry/${i.slug}`} className="card p-5 hover:border-brand-600 dark:hover:border-brand-500 hover:-translate-y-0.5 transition-all group">
-            <h2 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors mb-2">
-              Remote {i.label} Jobs
-            </h2>
-            <p className="text-sm text-stone-500 dark:text-stone-400 line-clamp-2 mb-3">{i.blurb}</p>
-            <span className="inline-flex items-center gap-1 text-xs text-brand-700 dark:text-brand-400 font-bold">
-              Browse {i.label} roles <ArrowRight className="w-3 h-3" />
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
+      <Container className="max-w-[1040px] py-8 sm:py-10">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {INDUSTRIES.map(i => (
+            <li key={i.slug}>
+              <Link
+                href={`/jobs/industry/${i.slug}`}
+                className="group flex h-full items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-card transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-surface-2 text-ink-4 ring-1 ring-inset ring-line">
+                  <Building2 className="h-5 w-5" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[15.5px] font-bold leading-snug tracking-[-0.01em] text-ink transition-colors group-hover:text-primary-ink">
+                    Remote {i.label} Jobs
+                  </h2>
+                  <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-3">{i.blurb}</p>
+                  <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-primary-ink">
+                    Browse {i.label} roles <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </>
   );
 }

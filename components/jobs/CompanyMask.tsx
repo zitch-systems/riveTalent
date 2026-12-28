@@ -24,14 +24,18 @@ export function CompanyMask({ company }: { company: string }) {
   const blurred = !user || plan === 'free' || plan === 'daily';
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 transition-[filter] duration-150',
-        blurred && 'blur-[4px] select-none'
-      )}
-      aria-hidden={blurred || undefined}
-    >
-      {company}
-    </span>
+    <>
+      <span
+        className={cn(
+          'inline-flex items-center gap-1.5 transition-[filter] duration-150',
+          blurred && 'blur-[4px] select-none'
+        )}
+        aria-hidden={blurred || undefined}
+      >
+        {company}
+      </span>
+      {/* The blurred name is hidden from assistive tech; say why instead. */}
+      {blurred && <span className="sr-only">Company name hidden</span>}
+    </>
   );
 }

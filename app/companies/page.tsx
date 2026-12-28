@@ -9,9 +9,12 @@ import type { Metadata } from 'next';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
-import Link from 'next/link';
+import { Building2 } from 'lucide-react';
 import { CompaniesDirectory, type Company } from '@/components/companies/CompaniesDirectory';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
+import { Container } from '@/components/ui/primitives';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
+import { ProGate } from '@/components/marketing/ProGate';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -55,11 +58,9 @@ export default async function CompaniesPage() {
   const plan = await getRequesterPlan(await createServerSupabaseClient());
   if (!canSeeCompanyName(plan)) {
     return (
-      <div className="max-w-[680px] mx-auto px-5 py-20 text-center">
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 mb-3">Employer directory</h1>
-        <p className="text-stone-500 dark:text-stone-400 mb-7">Employer names and company profiles are available with Pro monthly and annual plans.</p>
-        <Link href="/pricing" className="btn btn-primary">View Pro plans</Link>
-      </div>
+      <ProGate title="Employer directory">
+        Employer names and company profiles are available with Pro monthly and annual plans.
+      </ProGate>
     );
   }
   const companies = await fetchCompanies();
@@ -81,7 +82,7 @@ export default async function CompaniesPage() {
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 py-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, '\\u003c') }}
@@ -93,18 +94,19 @@ export default async function CompaniesPage() {
         ]}
       />
 
-      <div className="mb-8">
-        <h1 className="font-display font-extrabold text-3xl text-stone-900 dark:text-stone-100 tracking-tight mb-2">
-          Companies Hiring Remotely
-        </h1>
-        <p className="text-stone-400 dark:text-stone-500">
-          {companies.length > 0
-            ? `${companies.length} companies actively posting remote jobs`
-            : 'Explore companies actively posting remote jobs'}
-        </p>
-      </div>
+      <MarketingHero
+        pill="Employer directory"
+        pillIcon={<Building2 />}
+        title="Companies hiring remotely"
+        lead={companies.length > 0
+          ? `${companies.length} companies actively posting remote jobs`
+          : 'Explore companies actively posting remote jobs'}
+        containerClassName="max-w-[1360px]"
+      />
 
-      <CompaniesDirectory companies={companies} />
-    </div>
+      <Container size="wide" className="pb-20 sm:pb-28">
+        <CompaniesDirectory companies={companies} />
+      </Container>
+    </>
   );
 }
