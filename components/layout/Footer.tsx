@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Mail } from 'lucide-react';
+import { Mail, Pause, Play } from 'lucide-react';
 import { waLink } from '@/lib/whatsapp';
 import { isMemberRoute } from '@/lib/member-routes';
+import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { Logo, LogoMark } from '@/components/brand/Logo';
 import { isHandoffRoute } from './nav-config';
 
@@ -147,6 +148,7 @@ export function Footer() {
   // Signed-in member routes use the MemberShell chrome instead of the
   // marketing footer.
   const pathname = usePathname();
+  const still = useMotionOff();
   // Hidden on member routes, the /admin portal (chromeless, own sidebar) and
   // the mobile app's hand-off pages (/mobile/*, noindex).
   if (isMemberRoute(pathname) || pathname.startsWith('/admin') || isHandoffRoute(pathname)) return null;
@@ -156,8 +158,15 @@ export function Footer() {
   // padding on mobile clears the fixed BottomNav.
   return (
     <footer className="relative overflow-hidden print:hidden bg-navy text-white dark:border-t dark:border-line dark:bg-night-950">
-      {/* Oversized mark as a quiet watermark */}
-      <LogoMark tone="dark" title="" className="pointer-events-none absolute -right-24 -top-10 h-[340px] w-auto opacity-[0.04]" />
+      {/* Oversized mark as a quiet watermark, turning slowly while it is on screen */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 [content-visibility:auto]">
+        <div className="absolute right-0 top-[210px] -translate-y-1/2 translate-x-[34%] opacity-[0.07] lg:translate-x-[22%]">
+          {/* The box turns, not the drawing: phones do that without redrawing. */}
+          <div className="rt-wheel">
+            <LogoMark tone="dark" title="" className="h-[340px] w-auto lg:h-[400px]" />
+          </div>
+        </div>
+      </div>
 
       <div className="relative mx-auto max-w-[1200px] px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 md:pb-10 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:grid-cols-12">
@@ -216,12 +225,18 @@ export function Footer() {
           <p className="text-[13px] text-white/55">
             © {new Date().getFullYear()} RiveTalent AI. All rights reserved.
           </p>
-          <ul className="flex items-center gap-5">
+          <ul className="flex flex-wrap items-center gap-x-5">
             {LEGAL_LINKS.map(l => (
-              <li key={l.href}>
+              <li key={l.href} className="flex">
                 <Link href={l.href} prefetch={false} className="text-[13px] text-white/55 transition-colors hover:text-white">{l.label}</Link>
               </li>
             ))}
+            <li className="flex motion-reduce:hidden">
+              <button type="button" onClick={() => setMotionOff(!still)} className="-my-2 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] text-white/55 transition-colors hover:text-white">
+                {still ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+                {still ? 'Play animations' : 'Pause animations'}
+              </button>
+            </li>
           </ul>
         </div>
       </div>

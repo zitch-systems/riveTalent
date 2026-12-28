@@ -39,6 +39,11 @@ type SvgProps = {
   title?: string;
 };
 
+type LogoProps = SvgProps & {
+  /** Every few seconds the two links part, turn once and lock again. */
+  turning?: boolean;
+};
+
 /** The two-ring symbol on its own (59:39). Size it with a height class. */
 export function LogoMark({ className, tone = 'auto', title = 'RiveTalent AI' }: SvgProps) {
   const f = fills(tone);
@@ -58,19 +63,19 @@ export function LogoMark({ className, tone = 'auto', title = 'RiveTalent AI' }: 
 }
 
 /** Full lockup: mark + "RiveTalent AI" wordmark. Size it with a height class. */
-export function Logo({ className, tone = 'auto', title = 'RiveTalent AI' }: SvgProps) {
+export function Logo({ className, tone = 'auto', title = 'RiveTalent AI', turning = false }: LogoProps) {
   const f = fills(tone);
   return (
     <svg
       viewBox={LOGO_VIEWBOX}
-      className={cn('h-6 w-auto shrink-0', className)}
+      className={cn('h-6 w-auto shrink-0 overflow-visible', className)}
       role={title ? 'img' : undefined}
       aria-label={title || undefined}
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      <path d={LOGO_LEFT} className={f.navy} />
-      <path d={LOGO_RIGHT} className={f.blue} />
+      <path d={LOGO_LEFT} className={cn(f.navy, turning && 'rt-turn-left')} />
+      <path d={LOGO_RIGHT} className={cn(f.blue, turning && 'rt-turn-right')} />
       <path d={LOGO_WORD} className={f.navy} />
       <path d={LOGO_AI} className={f.blue} />
     </svg>

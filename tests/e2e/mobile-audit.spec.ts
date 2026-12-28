@@ -80,6 +80,43 @@ test.describe('320px mobile audit', () => {
     await expect(pause).toHaveCount(0);
   });
 
+  // Whatever keeps moving needs a way to stop it (WCAG 2.2.2).
+  test('one switch stops everything that keeps moving, and the choice is remembered', async ({ page }) => {
+    // On screen only: what is scrolled away stands still and is skipped by the browser.
+    const moving = () => page.evaluate(() => [
+      ...document.getAnimations().filter((one) => {
+        const { target } = one.effect as KeyframeEffect;
+        return one.playState === 'running' && one.effect!.getComputedTiming().iterations === Infinity && target!.checkVisibility({ contentVisibilityAuto: true });
+      }).map((one) => (one as CSSAnimation).animationName),
+      ...[...document.querySelectorAll('video')].filter((video) => !video.paused).map(() => 'video'),
+    ]);
+    await page.goto('/', { waitUntil: 'load' });
+    expect(await moving()).toEqual(expect.arrayContaining(['rtRipple', 'rtTurnLeft', 'rtTurnRight']));
+
+    await page.getByRole('heading', { name: /Keep the view/ }).scrollIntoViewIfNeeded();
+    await expect.poll(moving).toContain('video');
+    await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+    await expect.poll(moving).toContain('rtSpin');
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Pause animations' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Play animations' })).toHaveCount(2);
+    expect(await moving()).toEqual([]);
+
+    await page.reload({ waitUntil: 'load' });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    expect(await moving()).toEqual([]);
+    const play = page.getByRole('region', { name: /Keep the view/ }).getByRole('button', { name: 'Play animations' });
+    await play.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    expect(await moving()).toEqual([]);
+    await play.click();
+    await expect.poll(moving).toContain('video');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'load' });
+    expect(await moving()).toEqual([]);
+  });
+
   test('jobs mobile filters use full-width rows and 44px targets', async ({ page }) => {
     await page.goto('/jobs', { waitUntil: 'domcontentloaded' });
 
