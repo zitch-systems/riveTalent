@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CITIES, cityForTimeZone, cityScene, findCity, ringScene } from '@/components/home/landing/cities';
 import { SUN_AT, darkness, sunHeight } from '@/components/home/landing/sun';
@@ -108,6 +108,22 @@ describe('hero cities', () => {
       const [, , kind, slug] = city.jobs.href.split('/');
       expect(kind === 'country' ? findCountry(slug) : findRegion(slug), city.jobs.href).toBeTruthy();
     }
+  });
+
+  it('say hello in a bubble that fits a small phone, in letters the font has', () => {
+    for (const { slug, hello } of CITIES) {
+      expect(hello.length, slug).toBeGreaterThan(1);
+      expect(new Set(hello).size, slug).toBe(hello.length);
+      for (const words of hello) expect(words, slug).toMatch(/^(?=.{3,11}$)[A-Za-zÀ-ÖØ-öø-ÿ ]+[!?]$/);
+    }
+  });
+
+  it('are greeted by twelve drawn people, with a gap under each so that none shows above another', () => {
+    const sheet = readFileSync(join(process.cwd(), 'public/images/people.svg'), 'utf8');
+    expect(sheet).toContain(`viewBox="0 0 ${4 * 748} ${3 * 748}"`);
+    const heights = [...sheet.matchAll(/<svg width="748" height="(\d+)"/g)].map(([, height]) => Number(height));
+    expect(heights).toHaveLength(12);
+    expect(Math.max(...heights)).toBeLessThanOrEqual(748 - 16);
   });
 
   it('match the visitor by time zone only when one is listed', () => {

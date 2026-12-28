@@ -1,8 +1,9 @@
 # Photo credits
 
-Photography used in the RiveTalent AI interface. All images are from
+Photography used in the RiveTalent AI interface. All photos and videos are from
 [Pexels](https://www.pexels.com) under the Pexels License (free for commercial
-use, no attribution required; credited here as good practice). Photos are
+use, no attribution required; credited here as good practice). Drawings have a
+section of their own below. Photos are
 cropped and compressed; next/image serves AVIF/WebP at runtime. The brand mark
 on the laptop in work/engineering.jpg was retouched out. A file is named after
 a place only when its Pexels page says the photo was taken there.
@@ -112,6 +113,15 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/sunrise-city.jpg | https://www.pexels.com/photo/681368/ | Pexels contributor |
 | scenes/window-desk.jpg | https://www.pexels.com/photo/15599144/ | Dextar Studio |
 | scenes/window-lounge.jpg | https://www.pexels.com/photo/35074089/ | Pexels contributor |
+
+## Drawings
+
+`people.svg` holds the twelve drawn people behind the rings of the landing page,
+three rows of four. Each has a white edge, to stand out on a dark page, and free
+space all around, or a line of one drawing shows above the head of another.
+They come from [Open Peeps](https://www.openpeeps.com) by Pablo Stanley, put in
+the public domain (CC0 1.0, free for any use, no attribution required), were put
+together with [DiceBear](https://www.dicebear.com) and coloured for RiveTalent AI.
 
 ## Video
 

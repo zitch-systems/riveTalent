@@ -5,13 +5,14 @@
 // Everything is worked out in the browser from Intl; the visitor's time zone is
 // only used to pick the first city and is never sent anywhere. Styles:
 // .rt-rings in app/globals.css.
-import { useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { PlacePhoto } from '@/components/jobs/PlaceClock';
 import { cn } from '@/lib/utils';
 import { CITIES, DEFAULT_HERE, DEFAULT_THERE, REGIONS, cityForTimeZone, findCity, ringScene, type City } from './cities';
-import { cityTime, hoursLabel, ringDistance, timeFit } from './time-fit';
+import { RingPeople } from './RingPeople';
+import { cityTime, hoursLabel, lightNow, ringDistance, timeFit } from './time-fit';
 import { useMinute } from './useMinute';
 
 const noStore = () => () => {};
@@ -42,8 +43,9 @@ export function TimeRings({ renderedAt, className }: {
     <div className={className}>
       <div className="rt-rings" style={{ '--d': ringDistance(fit.shared) } as CSSProperties}>
         <div aria-hidden="true">
-          <Window side="right" city={there} renderedAt={renderedAt} />
-          <Window side="left" city={here} renderedAt={renderedAt}>
+          {minute > 0 && <RingPeople here={here} there={there} />}
+          <Window side="right" city={there} night={thereNow.night} renderedAt={renderedAt} />
+          <Window side="left" city={here} night={hereNow.night} renderedAt={renderedAt}>
             <div className="rt-lens" />
           </Window>
           {/* As in the logo: the left ring passes over at the top crossing
@@ -85,11 +87,14 @@ export function TimeRings({ renderedAt, className }: {
   );
 }
 
-function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; city: City; renderedAt: number; children?: React.ReactNode }) {
+function Window({ side, city, night, renderedAt, children }: { side: 'left' | 'right'; city: City; night: number; renderedAt: number; children?: React.ReactNode }) {
+  const photo = ringScene(city);
+  // Solid from the start, or the people behind would show while a photo fades in.
+  const { tint } = (lightNow(night, !!photo.night).afterDark && photo.night) || photo;
   return (
-    <div className={cn('rt-window', side === 'left' ? 'rt-left' : 'rt-right')}>
+    <div className={cn('rt-window', side === 'left' ? 'rt-left' : 'rt-right')} style={{ backgroundColor: tint }}>
       <PlacePhoto
-        photo={ringScene(city)}
+        photo={photo}
         timeZone={city.timeZone}
         renderedAt={renderedAt}
         loading="eager"
@@ -138,6 +143,13 @@ function Clock({ side, now, timeZone, ready }: {
 }
 
 function CityTag({ side, label, value, onChange }: { side: 'left' | 'right'; label: string; value: City; onChange: (slug: string) => void }) {
+  const select = useRef<HTMLSelectElement>(null);
+  // A city picked before the page's code arrived, or kept by the browser on the
+  // way back to this page: React has not heard of it yet.
+  useEffect(() => {
+    const picked = select.current?.value;
+    if (picked && picked !== value.slug) onChange(picked);
+  }, [value.slug, onChange]);
   return (
     <div className={cn('rt-tag', side === 'left' ? 'rt-tag-left' : 'rt-tag-right')}>
       <span aria-hidden="true">
@@ -147,6 +159,7 @@ function CityTag({ side, label, value, onChange }: { side: 'left' | 'right'; lab
       <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-4" />
       {/* The native picker covers the tag, so phones open their own wheel. */}
       <select
+        ref={select}
         aria-label={label}
         value={value.slug}
         onChange={e => onChange(e.target.value)}

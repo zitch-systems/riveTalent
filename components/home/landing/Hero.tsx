@@ -11,7 +11,7 @@ export function Hero({ remoteTotal = 0, renderedAt }: {
 }) {
   return (
     <section aria-labelledby="hero-title" className="overflow-hidden">
-      <Container className="grid gap-y-6 pb-12 pt-5 sm:gap-y-9 sm:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:pb-24 lg:pt-16">
+      <Container className="grid gap-y-6 pb-12 pt-5 sm:gap-y-9 sm:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:pb-20 lg:pt-16">
         <div className="min-w-0 max-w-[600px]">
           <h1 id="hero-title" className="text-hero font-extrabold text-ink lg:text-[clamp(3.5rem,5vw,4.5rem)]">
             <span className="block">Live here. </span>

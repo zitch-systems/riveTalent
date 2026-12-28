@@ -86,6 +86,44 @@ test.describe('320px mobile audit', () => {
     await expect(pause).toHaveCount(0);
   });
 
+  test('people look out from behind the rings and greet the way it is done in the chosen city', async ({ page }) => {
+    // On a slow phone somebody picks a city before the page's code has arrived.
+    let arrive = () => {};
+    const code = new Promise<void>((done) => { arrive = done; });
+    await page.route('**/_next/static/**/*.js', async (route) => { await code; await route.continue(); });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Live in').selectOption('accra');
+    arrive();
+    await expect(page.locator('.rt-person-left .rt-hello')).toHaveText('Akwaaba!');
+    await page.getByLabel('Team in').selectOption('nairobi');
+    await expect(page.locator('.rt-person-right .rt-hello')).toHaveText('Habari!');
+    // Of the two, somebody from the new city is the first to look over the edge.
+    const first = await page.waitForFunction(() => {
+      const edge = document.querySelector('.rt-rings')!.getBoundingClientRect().top - 30;
+      return ['right', 'left'].find((side) => document.querySelector(`.rt-person-${side} .rt-peek`)!.getBoundingClientRect().top < edge);
+    });
+    expect(await first.jsonValue()).toBe('right');
+
+    // The longest greeting stays on the screen and off the search field, whoever says it.
+    const field = (await page.getByRole('search').boundingBox())!;
+    const bubbles = await page.locator('.rt-hello').evaluateAll((all) => all.map((bubble) => {
+      bubble.firstChild!.textContent = 'Apa khabar?';
+      const [saying] = bubble.getAnimations();
+      const { delay, duration } = saying.effect!.getComputedTiming();
+      saying.pause();
+      saying.currentTime = Number(delay) + Number(duration) / 10;
+      const { left, right, top, width } = bubble.getBoundingClientRect();
+      return { left, right, top, width };
+    }));
+    expect(bubbles).toHaveLength(3);
+    for (const { left, right, top, width } of bubbles) {
+      expect(width).toBeGreaterThan(80);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(320);
+      expect(top).toBeGreaterThan(field.y + field.height);
+    }
+  });
+
   // Whatever keeps moving needs a way to stop it (WCAG 2.2.2).
   test('one switch stops everything that keeps moving, and the choice is remembered', async ({ page }) => {
     // On screen only: what is scrolled away stands still and is skipped by the browser.
@@ -96,13 +134,22 @@ test.describe('320px mobile audit', () => {
       }).map((one) => (one as CSSAnimation).animationName),
       ...[...document.querySelectorAll('video')].filter((video) => !video.paused).map(() => 'video'),
     ]);
+    // Standing still, two people look out and one of them says hello.
+    const greeted = async () => {
+      const people = page.locator('.rt-peek').filter({ visible: true });
+      await expect(people).toHaveCount(2);
+      const edge = (await page.locator('.rt-rings').boundingBox())!.y - 30;
+      for (const person of await people.all()) expect((await person.boundingBox())!.y).toBeLessThan(edge);
+      await expect(page.locator('.rt-hello').filter({ visible: true })).toHaveCount(1);
+    };
     await page.goto('/', { waitUntil: 'load' });
-    expect(await moving()).toEqual(expect.arrayContaining(['rtTurnLeft', 'rtTurnRight']));
+    await expect.poll(moving).toEqual(expect.arrayContaining(['rtTurnLeft', 'rtTurnRight', 'rtPeek', 'rtPeekShort', 'rtSay']));
     const otherTab = await page.context().newPage();
     await otherTab.goto('/', { waitUntil: 'load' });
 
     await page.getByRole('heading', { name: /Keep the view/ }).scrollIntoViewIfNeeded();
     await expect.poll(moving).toContain('video');
+    await expect(page.locator('.rt-peek')).toHaveCount(0);
     await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
     await expect.poll(moving).toContain('rtSpin');
     // The switch wraps to its own row on a narrow phone, clear of the links.
@@ -127,6 +174,7 @@ test.describe('320px mobile audit', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
     expect(await moving()).toEqual([]);
+    await greeted();
     const closing = page.getByRole('region', { name: /Keep the view/ });
     const play = closing.getByRole('button', { name: 'Play animations' });
     await play.scrollIntoViewIfNeeded();
@@ -138,6 +186,7 @@ test.describe('320px mobile audit', () => {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/', { waitUntil: 'load' });
+    await greeted();
     expect(await moving()).toEqual([]);
   });
 

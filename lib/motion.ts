@@ -1,7 +1,7 @@
 // One switch for everything on the site that keeps moving: the logo in the bar,
-// the mark behind the footer and the closing sea. CSS reads data-motion on
-// <html>. The choice stays on this device, and app/layout.tsx applies it before
-// the first paint.
+// the people behind the landing page's rings, the closing sea and the mark
+// behind the footer. CSS reads data-motion on <html>. The choice stays on this
+// device, and app/layout.tsx applies it before the first paint.
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'rt-motion';
