@@ -12,7 +12,7 @@
 // which also honours the profiles.suspended kill-switch — so even a hardcoded
 // admin can be revoked without a redeploy.
 const FALLBACK_ADMINS: readonly string[] = [
-  'admin@remotejobs44.com',
+  'admin@rivetalent.com',
 ];
 
 function parseEnvAdmins(raw: string | undefined): string[] {
