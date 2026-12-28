@@ -43,8 +43,7 @@ An account is an admin if **either** is true (see `resolveRole` /
 
 1. **Hardcoded email** — listed in the `HARDCODED_ADMIN_EMAILS` env var
    (comma-separated, server-only) or the compile-time `FALLBACK_ADMINS`
-   (`admin@remotejobs44.com`). Works without any DB row; survives a profile
-   fetch failing.
+   (`admin@rivetalent.com`). Used for role routing. Server admin access still requires a readable, non-suspended profile.
 2. **DB role** — `public.profiles.role = 'admin'`. A "DB-only admin" — works
    only once the profile row is read.
 
@@ -110,8 +109,7 @@ These each cost a production incident. Keep them:
    matcher)
 4. **`getAuthedUserSafe` de-dupes concurrent callers** (one in-flight promise)
    — several components validate auth on the same mount. (`lib/supabase/client.ts`)
-5. **Single canonical host.** Supabase auth cookies are host-only; `www` →
-   apex redirect (`next.config.js`) keeps one cookie jar. Don't add a
+5. **Single canonical host.** Supabase auth cookies are host-only; the `www.rivetalent.com` canonical host keeps one cookie jar. Don't add a
    conflicting platform redirect in the opposite direction.
 6. **The `/admin` gate only bounces to `/dashboard` on a POSITIVELY-read
    non-admin profile** — never on a failed/empty profile fetch. A DB-only
@@ -123,15 +121,15 @@ These each cost a production incident. Keep them:
 
 - [ ] `ADMIN_PORTAL_SLUG` set in Vercel (Production) to your own private,
       hard-to-guess path segment — this is the entrance to the admin area
-      (`https://remotejobs44.com/<slug>`). If unset, a public placeholder
-      default is used and the entrance is guessable. Generate with
+      (`https://www.rivetalent.com/<slug>`). If unset, the entrance fails closed. Generate with
       `openssl rand -hex 8`.
 - [ ] `HARDCODED_ADMIN_EMAILS` set in Vercel (Production) to at least one admin
       you control — your break-glass account.
 - [ ] `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` set for
       Production (a missing URL makes the browser look for the wrong cookie).
-- [ ] One canonical host enforced (apex), `www` → apex redirect live.
+- [ ] One canonical host enforced (`www.rivetalent.com`); legacy public URLs redirect there.
 - [ ] Supabase → Authentication → Attack Protection → **Leaked password
       protection** enabled.
 - [ ] `migration_v31.sql` applied (role-change audit trigger).
+- [ ] `repair_suspended_admin_policy.sql` applied to deny suspended admins at the database policy layer.
 - [ ] At least one working admin exists (`select email,role from profiles where role='admin'`).
