@@ -72,6 +72,18 @@ export function fetchLandingJobs(limit = 80): Promise<LandingJob[]> {
   });
 }
 
+/** The newest remote roles whose source gives no place but "Remote". */
+export function fetchBareRemoteJobs(limit = 40): Promise<LandingJob[]> {
+  return read('jobs without a country', [], async () => {
+    const { data, error } = await retryStatementTimeout(() => remoteJobs(SAFE_COLUMNS)
+      .eq('location', 'Remote')
+      .order('posted_at', { ascending: false })
+      .limit(limit));
+    if (error || !data) throw new Error(error?.message || 'no rows returned');
+    return onePerEmployer(data as any[]).map(toPublicLandingJob);
+  });
+}
+
 /** How many remote roles are open: the number /jobs opens on. The pages leave
  *  the number out when it is 0. */
 export function fetchRemoteTotal(): Promise<number> {
