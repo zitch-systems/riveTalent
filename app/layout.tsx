@@ -14,6 +14,7 @@ import { Header }         from '@/components/layout/Header';
 import { Footer }         from '@/components/layout/Footer';
 import { BottomNav }      from '@/components/layout/BottomNav';
 import { MainShell }      from '@/components/layout/MainShell';
+import { RouteProgress }  from '@/components/layout/RouteProgress';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { ModalRoot }      from '@/components/ui/Modal';
 import { PWAInstall }     from '@/components/ui/PWAInstall';
@@ -192,6 +193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg focus:font-semibold">
               Skip to content
             </a>
+            <RouteProgress />
             <Header />
             {/* app-main (globals.css) reserves the fixed Header height and the
                 safe area above it, so children never sit under the notch. The

@@ -269,6 +269,14 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
   bespoke motion.
 - Loading: `<BrandLoader>` (two rings pulsing in turn) for page-level waits,
   `<Skeleton>` for content placeholders, `<Spinner>` inside buttons.
+- Where a loading screen may go: only beside pages built on request (`/jobs`,
+  a job, `/companies`, the admin area). A `loading.tsx` covers its whole folder,
+  and on a page built ahead React paints it first and holds the finished page
+  back for at least 300 ms. `app/loading-screens.test.ts` keeps the list. For
+  taps that beat the prefetch, `RouteProgress` draws a thin line along the top.
+- The first frame should already be right: the rings carry their photo's base
+  colour, and a few inline lines in `TimeRings` set both clocks before the
+  page's code arrives.
 
 ## 11. Components
 

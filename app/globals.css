@@ -408,6 +408,15 @@
 @keyframes rtLinkRight { from { transform: translateX(calc(var(--d) * 50% + 34%)); } }
 @keyframes rtLinkLens { from { transform: translateX(calc(var(--d) * 100% + 68%)); } }
 
+/* The line along the top edge while the next page loads. It never claims to be
+   finished; the page arriving is what ends it. components/layout/RouteProgress.tsx */
+@keyframes rtProgress { from { transform: scaleX(.06); } 35% { transform: scaleX(.58); } }
+.rt-progress {
+  position: fixed; top: var(--safe-top); left: 0; right: 0; z-index: 90; height: 3px;
+  background: rgb(var(--rt-primary)); transform: scaleX(.92); transform-origin: left; pointer-events: none;
+  animation: rtProgress 9s cubic-bezier(.12, .8, .3, 1);
+}
+
 /* Respect reduced motion everywhere. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -51,6 +51,8 @@ A second round (December 2026) rebuilt the public pages for phones around real p
 | JOB-06 | Resolved | On a 390px phone the first job starts at 409px, inside the first screen. The page is 5,548px long, down from 9,343px. |
 | JOB-09 | Partly resolved | One search field with its button always visible sits on the header, work mode is a single row of tabs. There is still no location field. |
 | JOB-13 | Resolved | Pay leads a plain grid of facts; the photo shows the place the job names, with its local time. |
+| New: first visits | Resolved | Every page used to open on a loading screen, even when it was ready. Pages built ahead now show at once, and loading screens sit only where a page is built on request. |
+| New: moving between pages | Resolved | A new page used to open near its end, glide up for a second and stop with its top under the header. It now opens at its top, and a thin line shows when a tap is waiting on a slow connection. |
 
 ## Findings by lens
 

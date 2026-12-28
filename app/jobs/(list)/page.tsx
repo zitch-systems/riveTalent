@@ -1,5 +1,7 @@
 import { applyWorkplaceFilter, parseWorkplace, WORKPLACE_OPTIONS, type WorkplaceFilter } from '@/lib/jobs/workplace-filter';
-// app/jobs/page.tsx — Jobs listing (Server Component).
+// app/jobs/(list)/page.tsx — Jobs listing (Server Component).
+// The (list) folder keeps loading.tsx to this page: /jobs/country and its
+// siblings are built ahead and must not open on a loading screen.
 //
 // Previously the entire page was `'use client'`, which meant AI/non-JS
 // crawlers (Bing, Perplexity, ClaudeBot, GPTBot) and Google's freshness

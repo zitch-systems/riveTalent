@@ -256,7 +256,7 @@ export function JobsFiltersBar() {
 
   return (
     <div>
-      {/* Sits on the bottom edge of the header photo (see app/jobs/page.tsx). */}
+      {/* Sits on the bottom edge of the header photo (see app/jobs/(list)/page.tsx). */}
       <div className={cn(searchPill, 'lg:max-w-[880px]')}>
         <label htmlFor="jobs-search-input" className="sr-only">Search jobs</label>
         <input

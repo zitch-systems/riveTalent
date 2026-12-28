@@ -1,4 +1,4 @@
-// app/jobs/loading.tsx — route-level loading skeleton.
+// app/jobs/(list)/loading.tsx — route-level loading skeleton.
 //
 // /jobs is a server component running a cold FTS / count over the jobs
 // table that can take a few seconds; with maxDuration=30 and no loading
