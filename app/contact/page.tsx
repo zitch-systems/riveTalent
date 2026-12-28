@@ -41,8 +41,8 @@ export default function ContactPage() {
           <aside className="divide-y divide-line lg:pt-2" aria-label="Other ways to reach us">
             <div className="pb-6">
               <h2 className="text-md font-bold tracking-[-0.015em] text-ink">Email us directly</h2>
-              <a href="mailto:hello@remotejobs44.com" className="mt-1 inline-flex min-h-11 items-center break-all text-base font-semibold text-primary-ink underline-offset-4 hover:underline">
-                hello@remotejobs44.com
+              <a href="mailto:hello@rivetalent.com" className="mt-1 inline-flex min-h-11 items-center break-all text-base font-semibold text-primary-ink underline-offset-4 hover:underline">
+                hello@rivetalent.com
               </a>
             </div>
             <div className="pt-6">
