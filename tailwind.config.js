@@ -133,10 +133,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        // Plus Jakarta Sans for everything: display at 700-800 with tight
+        // Plus Jakarta Sans for everything: headings at 700-800 with tight
         // tracking, UI and body at 400-600.
-        display: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
-        body: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
         sans: ['var(--font-jakarta)', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
@@ -179,7 +177,6 @@ module.exports = {
         card: '0 1px 2px rgba(15,30,56,0.05), 0 1px 3px rgba(15,30,56,0.06)',
         raised: '0 8px 24px -10px rgba(15,30,56,0.18), 0 2px 6px -2px rgba(15,30,56,0.06)',
         float: '0 24px 64px -20px rgba(15,30,56,0.30), 0 8px 20px -8px rgba(15,30,56,0.12)',
-        glow: '0 10px 30px -10px rgba(37,99,235,0.55)',
         'sm-brand': '0 1px 3px rgba(15,30,56,0.07)',
         'md-brand': '0 6px 18px -8px rgba(15,30,56,0.16)',
         'lg-brand': '0 14px 36px -14px rgba(15,30,56,0.22)',
@@ -196,8 +193,6 @@ module.exports = {
         'toast-in': 'toastIn 0.3s cubic-bezier(0.16,1,0.3,1) both',
         shimmer: 'shimmer 1.5s ease infinite',
         'spin-slow': 'spin 2s linear infinite',
-        marquee: 'marquee 40s linear infinite',
-        'float-soft': 'floatSoft 7s ease-in-out infinite',
       },
       keyframes: {
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
@@ -205,8 +200,6 @@ module.exports = {
         modalIn: { from: { transform: 'scale(0.97) translateY(8px)', opacity: '0' }, to: { transform: 'scale(1) translateY(0)', opacity: '1' } },
         toastIn: { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
         shimmer: { '0%': { backgroundPosition: '200% 0' }, '100%': { backgroundPosition: '-200% 0' } },
-        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
-        floatSoft: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
       },
       screens: { xs: '480px' },
     },

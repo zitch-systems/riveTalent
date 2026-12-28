@@ -85,9 +85,6 @@
     /* Motion */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-
-    /* The AI gradient: Blue into the cyan spark. */
-    --rt-ai-gradient: linear-gradient(120deg, #2563EB 0%, #3B82F6 45%, #06B6D4 100%);
   }
 
   .dark {
@@ -360,8 +357,6 @@
 }
 
 @layer utilities {
-  .font-display { font-family: var(--font-jakarta), system-ui, sans-serif; }
-  .font-body { font-family: var(--font-jakarta), system-ui, sans-serif; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -369,26 +364,6 @@
   .pb-safe { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .text-balance { text-wrap: balance; }
   .tabular { font-variant-numeric: tabular-nums; }
-
-  /* Brand gradients */
-  .bg-ai-gradient { background-image: var(--rt-ai-gradient); }
-  .text-ai-gradient {
-    background-image: var(--rt-ai-gradient);
-    -webkit-background-clip: text; background-clip: text;
-    color: transparent; -webkit-text-fill-color: transparent;
-  }
-  /* Faint blueprint grid for hero bands, masked toward the edges. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(var(--rt-ink) / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(var(--rt-ink) / 0.05) 1px, transparent 1px);
-    background-size: 44px 44px;
-  }
-  .mask-fade-b { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-  .mask-radial { -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%); mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%); }
-  .mask-fade-x { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
-  /* Without the marquee the logos sit still and wrap, so no edge fade. */
-  @media (prefers-reduced-motion: reduce) { .mask-fade-x { -webkit-mask-image: none; mask-image: none; } }
 
   /* App chrome offsets (notch and home-indicator safe). Header, <main> and
      the mobile menu read the same vars so they stay in lock-step. */
@@ -401,13 +376,6 @@
   /* No bottom padding: the footer always follows and clears the phone tab
      bar itself, so padding here would only leave a blank strip above it. */
   .app-main { padding-top: calc(var(--app-header-h) + var(--safe-top)); }
-}
-
-/* Scroll reveal: progressive enhancement. Where scroll-driven animations are
-   unsupported the content simply renders, so nothing is ever hidden. */
-@keyframes rtReveal { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-@supports (animation-timeline: view()) {
-  .rt-reveal { animation: rtReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
 }
 
 @keyframes shimmer    { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
@@ -432,7 +400,6 @@
 /* Respect reduced motion everywhere. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .rt-reveal { animation: none !important; opacity: 1 !important; transform: none !important; }
   .rt-link-a, .rt-link-b, .rt-orbit { animation: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
