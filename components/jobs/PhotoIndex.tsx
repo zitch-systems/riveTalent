@@ -1,12 +1,12 @@
 // Index page body for the city and industry hubs: one photo window per page
 // it links to, with the local time where the page is about a place.
-import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { NightShade, PlaceTime } from '@/components/jobs/PlaceClock';
+import { PlacePhoto, PlaceTime } from '@/components/jobs/PlaceClock';
 import { slicePhoto } from '@/components/jobs/slice-photos';
 import { Container } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
+import { renderTime } from '@/lib/render-time';
 
 export function PhotoIndex({ kind, crumb, title, lead, items, nameFor }: {
   kind: 'city' | 'industry';
@@ -17,6 +17,9 @@ export function PhotoIndex({ kind, crumb, title, lead, items, nameFor }: {
   /** The link's full name: the part before and after the label is read out, not shown. */
   nameFor: { before?: string; after?: string };
 }) {
+  // So each photo starts in roughly the right light; the browser corrects it.
+  const renderedAt = renderTime();
+
   return (
     <Container className="pb-14 pt-6 sm:pb-24 sm:pt-12">
       <nav aria-label="Breadcrumb">
@@ -42,19 +45,17 @@ export function PhotoIndex({ kind, crumb, title, lead, items, nameFor }: {
               >
                 <span
                   className={cn('relative block overflow-hidden rounded-md bg-navy sm:aspect-[4/3] sm:rounded-lg', items.length % 2 === 1 && i === 0 ? 'aspect-[16/10]' : 'aspect-[4/5]')}
-                  style={photo && { backgroundColor: photo.tint }}
                 >
                   {photo && (
-                    <Image
-                      src={photo.src}
-                      alt=""
-                      fill
+                    <PlacePhoto
+                      photo={photo}
+                      timeZone={photo.clock?.timeZone}
+                      renderedAt={renderedAt}
                       loading={i < 3 ? 'eager' : 'lazy'}
                       sizes="(min-width: 1200px) 365px, (min-width: 1024px) 30vw, 46vw"
-                      className={cn('object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none', photo.position)}
+                      className="transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                     />
                   )}
-                  {photo?.clock && <NightShade timeZone={photo.clock.timeZone} />}
                   <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/35 via-45% to-transparent to-75%" />
                   <span className="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
                     <h2 className="text-lg font-bold leading-tight tracking-[-0.02em] sm:text-xl">

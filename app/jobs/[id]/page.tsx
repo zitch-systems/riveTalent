@@ -17,7 +17,6 @@
 // The old client-side CSS blur (CompanyMask) hid nothing here: the name
 // sat in the tab title, view-source, and the structured data for everyone.
 import { notFound } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AlertTriangle, ChevronRight, Lock } from 'lucide-react';
@@ -34,7 +33,7 @@ import { BackToJobsLink } from '@/components/jobs/BackToJobsLink';
 import { SourceTrustBadge } from '@/components/jobs/SourceTrustBadge';
 import { CompanyLogo } from '@/components/jobs/CompanyLogo';
 import { JobDescription, InlineMarkdown } from '@/components/jobs/JobDescription';
-import { NightShade, PlaceTime } from '@/components/jobs/PlaceClock';
+import { PlacePhoto, PlaceTime } from '@/components/jobs/PlaceClock';
 import { jobPhoto } from '@/components/jobs/slice-photos';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { StatusScreen } from '@/components/system/StatusScreen';
@@ -44,6 +43,7 @@ import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { companySlug } from '@/lib/company-slug';
 import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
 import type { Job } from '@/lib/types';
+import { renderTime } from '@/lib/render-time';
 
 // NOTE: this route renders dynamically (the plan check reads cookies), so a
 // page-level `revalidate` export has no effect here. The 5-minute caching
@@ -369,18 +369,15 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   // Shown once per screen size: behind the title on phones, above the Apply
   // panel from lg. Same `sizes`, so a browser only ever fetches one file.
   const photo = jobPhoto(job.category, job.location);
+  const renderedAt = renderTime();
   const scene = (eager: boolean) => (
-    <>
-      <Image
-        src={photo.src}
-        alt=""
-        fill
-        {...(eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
-        sizes="(min-width: 1024px) 360px, 100vw"
-        className={cn('object-cover', photo.position)}
-      />
-      {photo.clock && <NightShade timeZone={photo.clock.timeZone} />}
-    </>
+    <PlacePhoto
+      photo={photo}
+      timeZone={photo.clock?.timeZone}
+      renderedAt={renderedAt}
+      {...(eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
+      sizes="(min-width: 1024px) 360px, 100vw"
+    />
   );
 
   return (
@@ -410,7 +407,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               share stay in the JobActionsCard client island, so the paywall
               gating is unchanged. */}
           <header className="relative isolate -mx-5 flex min-h-[236px] flex-col justify-end px-5 pb-5 pt-20 text-white sm:-mx-6 sm:min-h-[300px] sm:px-6 sm:pb-7 lg:mx-0 lg:min-h-0 lg:px-0 lg:pb-8 lg:pt-10 lg:text-ink">
-            <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden lg:hidden" style={{ backgroundColor: photo.tint }}>
+            <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden bg-navy lg:hidden">
               {scene(true)}
               <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.72)_36%,rgb(10_20_40/0.4)_64%,rgb(10_20_40/0.08))]" />
             </div>
@@ -460,7 +457,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           {/* Actions come before the description in reading order; from lg they
               sit in the right column and stay in view. */}
           <aside aria-label="Apply and save" className="pt-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-10 lg:self-start lg:pt-0">
-            <div className="relative hidden h-[170px] overflow-hidden rounded-t-xl lg:block" style={{ backgroundColor: photo.tint }}>
+            <div className="relative hidden h-[170px] overflow-hidden rounded-t-xl bg-navy lg:block">
               {scene(false)}
               {photo.clock && (
                 <p className="tabular absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgb(10_20_40/0.8)] to-transparent px-6 pb-3.5 pt-10 text-md font-semibold text-white">

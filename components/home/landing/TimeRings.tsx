@@ -1,15 +1,16 @@
 'use client';
 // The hero's signature: the logo's two linked rings as windows on two cities,
-// the one you live in and the one the team works in. The more of a 9-to-5 the
+// the one you live in and the one the team works in, each in the light it has
+// there now. The more of a 9-to-5 the
 // two share, the deeper the rings link. Everything is worked out in the
 // browser from Intl; the visitor's time zone is only used to pick the first
 // city and is never sent anywhere. Styles: .rt-rings in app/globals.css.
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
+import { PlacePhoto } from '@/components/jobs/PlaceClock';
 import { cn } from '@/lib/utils';
-import { CITIES, DEFAULT_HERE, DEFAULT_THERE, REGIONS, cityForTimeZone, cityPhoto, findCity, type City } from './cities';
+import { CITIES, DEFAULT_HERE, DEFAULT_THERE, REGIONS, cityForTimeZone, cityScene, findCity, type City } from './cities';
 import { cityTime, hoursLabel, ringDistance, timeFit } from './time-fit';
 import { useMinute } from './useMinute';
 
@@ -41,8 +42,8 @@ export function TimeRings({ renderedAt, className }: {
     <div className={className}>
       <div className="rt-rings" style={{ '--d': ringDistance(fit.shared) } as CSSProperties}>
         <div aria-hidden="true">
-          <Window side="right" city={there} night={minute ? thereNow.night : 0} />
-          <Window side="left" city={here} night={minute ? hereNow.night : 0}>
+          <Window side="right" city={there} renderedAt={renderedAt} />
+          <Window side="left" city={here} renderedAt={renderedAt}>
             <div className="rt-lens" />
           </Window>
           {/* As in the logo: the left ring passes over at the top crossing
@@ -82,21 +83,18 @@ export function TimeRings({ renderedAt, className }: {
   );
 }
 
-function Window({ side, city, night, children }: { side: 'left' | 'right'; city: City; night: number; children?: React.ReactNode }) {
+function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; city: City; renderedAt: number; children?: React.ReactNode }) {
   return (
-    <div className={cn('rt-window', side === 'left' ? 'rt-left' : 'rt-right')} style={{ backgroundColor: city.tint }}>
-      <Image
-        key={city.slug}
-        src={cityPhoto(city.slug)}
-        alt=""
-        fill
+    <div className={cn('rt-window', side === 'left' ? 'rt-left' : 'rt-right')}>
+      <PlacePhoto
+        photo={cityScene(city)}
+        timeZone={city.timeZone}
+        renderedAt={renderedAt}
         loading="eager"
         fetchPriority="high"
         sizes="(min-width: 1024px) 352px, (min-width: 768px) 304px, 57vw"
-        className="animate-fade-in object-cover"
+        className="animate-fade-in"
       />
-      {/* After dark in that city the photo dims to dusk. */}
-      <div className="rt-night" style={{ opacity: night * 0.7 }} />
       <div className={cn('rt-shade', side === 'left' ? 'rt-shade-left' : 'rt-shade-right')} />
       {children}
     </div>
@@ -105,7 +103,7 @@ function Window({ side, city, night, children }: { side: 'left' | 'right'; city:
 
 function Clock({ side, now, ready }: { side: 'left' | 'right'; now: { time: string; period: string }; ready: boolean }) {
   return (
-    <div className={cn('rt-clock', side === 'right' && 'rt-clock-right', ready ? 'opacity-100' : 'opacity-0')}>
+    <div className={cn('rt-clock', side === 'right' && 'rt-clock-right', now.time.length > 4 && 'rt-clock-wide', ready ? 'opacity-100' : 'opacity-0')}>
       <b className="tabular">{now.time}</b>
       <span>{now.period}</span>
     </div>

@@ -1,12 +1,9 @@
 // The photo behind each job listing page and each job. A page about a place
 // shows that place and its local time; a page about a kind of work shows a
 // workplace. Files are in public/images, credits in public/images/CREDITS.md.
-import { CITIES as LANDING_CITIES } from '@/components/home/landing/cities';
+import { CITIES as LANDING_CITIES, cityScene, type PlaceScene } from '@/components/home/landing/cities';
 
-export interface SlicePhoto {
-  src: string;
-  /** Average colour, shown until the photo loads. */
-  tint: string;
+export interface SlicePhoto extends PlaceScene {
   /** An object-position class, where the centre is not the subject. */
   position?: string;
   /** Places only: whose clock to show, and how the sentence names it. */
@@ -15,8 +12,8 @@ export interface SlicePhoto {
 
 export type SliceKind = 'country' | 'city' | 'timezone' | 'region' | 'category' | 'skill' | 'industry';
 
+// Cities on the job pages that are not in the landing page's pickers.
 const CITY_TINTS: Record<string, string> = {
-  ...Object.fromEntries(LANDING_CITIES.map(c => [c.slug, c.tint])),
   'abidjan': '#818883', 'addis-ababa': '#93a3b5', 'algiers': '#3b6e7c', 'buenos-aires': '#7c7e7b', 'casablanca': '#727b82',
   'dakar': '#6b6861', 'dar-es-salaam': '#898781', 'durban': '#92989b', 'gaborone': '#adadad', 'harare': '#7f7a79',
   'johannesburg': '#83858c', 'kampala': '#a59089', 'karachi': '#332925', 'mauritius': '#97a29d', 'mexico-city': '#7a898a',
@@ -33,8 +30,7 @@ const WORK = {
 };
 
 const city = (slug: string, timeZone?: string, place?: string): SlicePhoto => ({
-  src: `/images/cities/${slug}.jpg`,
-  tint: CITY_TINTS[slug],
+  ...cityScene(LANDING_CITIES.find(c => c.slug === slug) ?? { slug, tint: CITY_TINTS[slug] }),
   ...(timeZone && place ? { clock: { timeZone, place } } : {}),
 });
 const scene = (name: keyof typeof SCENES, position?: string): SlicePhoto => ({ src: `/images/scenes/${name}.jpg`, tint: SCENES[name], position });

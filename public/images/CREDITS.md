@@ -7,6 +7,12 @@ cropped and compressed; next/image serves AVIF/WebP at runtime. The brand mark
 on the laptop in work/engineering.jpg was retouched out. A file is named after
 a place only when its Pexels page says the photo was taken there.
 
+cities/night holds the same cities after dark. Lit company signs and adverts
+were painted out of Lagos, Nairobi, Berlin, New York and Toronto. Lagos was
+taken at dusk and graded darker; the highlights in Cape Town were toned down.
+Abuja, Accra and Kigali have no night photo yet, because none was found whose
+page confirms the place: the site dims their day photo instead.
+
 People shown are stock models. Do not pair these images with names, quotes or
 outcomes: they must never be presented as members, customers or testimonials.
 
@@ -49,6 +55,21 @@ outcomes: they must never be presented as members, customers or testimonials.
 | cities/toronto.jpg | https://www.pexels.com/photo/13420120/ | Jeffrey Eisen |
 | cities/victoria-falls.jpg | https://www.pexels.com/photo/35271379/ | Pexels contributor |
 | cities/yaounde.jpg | https://www.pexels.com/photo/17290979/ | Pexels contributor |
+| cities/night/amsterdam.jpg | https://www.pexels.com/photo/36325214/ | Pexels contributor |
+| cities/night/berlin.jpg | https://www.pexels.com/photo/7597950/ | Pexels contributor |
+| cities/night/cairo.jpg | https://www.pexels.com/photo/35739278/ | Mahmoud Zakariya |
+| cities/night/cape-town.jpg | https://www.pexels.com/photo/33622104/ | K |
+| cities/night/dubai.jpg | https://www.pexels.com/photo/14063661/ | Pexels contributor |
+| cities/night/lagos.jpg | https://www.pexels.com/photo/36602313/ | FERA |
+| cities/night/london.jpg | https://www.pexels.com/photo/28486319/ | Pexels contributor |
+| cities/night/manila.jpg | https://www.pexels.com/photo/5237629/ | Ferdie Balean |
+| cities/night/mumbai.jpg | https://www.pexels.com/photo/8218461/ | Pexels contributor |
+| cities/night/nairobi.jpg | https://www.pexels.com/photo/29069329/ | Pexels contributor |
+| cities/night/new-york.jpg | https://www.pexels.com/photo/28381457/ | Pexels contributor |
+| cities/night/san-francisco.jpg | https://www.pexels.com/photo/33572392/ | Pexels contributor |
+| cities/night/sao-paulo.jpg | https://www.pexels.com/photo/40292452/ | Pexels contributor |
+| cities/night/singapore.jpg | https://www.pexels.com/photo/18662417/ | Mark Baldovino |
+| cities/night/toronto.jpg | https://www.pexels.com/photo/17796162/ | Pexels contributor |
 | work/data.jpg | https://www.pexels.com/photo/577210/ | Pexels contributor |
 | work/design.jpg | https://www.pexels.com/photo/16284696/ | Pexels contributor |
 | work/engineering.jpg | https://www.pexels.com/photo/25437425/ | Pexels contributor |

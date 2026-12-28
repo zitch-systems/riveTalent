@@ -3,14 +3,14 @@
 // the first ~30 jobs that match the filter, with a CTA to view all matches.
 // Used by /jobs/category/[slug], /jobs/country/[slug], /jobs/skill/[slug],
 // /jobs/timezone/[slug], and /jobs/region/[slug].
-import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { cn, formatRelativeDate } from '@/lib/utils';
+import { renderTime } from '@/lib/render-time';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { FaqJsonLd } from '@/components/seo/FaqJsonLd';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
-import { NightShade, PlaceTime } from '@/components/jobs/PlaceClock';
+import { PlacePhoto, PlaceTime } from '@/components/jobs/PlaceClock';
 import type { SlicePhoto } from '@/components/jobs/slice-photos';
 import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
@@ -100,6 +100,9 @@ export function SliceListing({
     ...(itemList ? { mainEntity: itemList } : {}),
   };
 
+  // So the photo starts in roughly the right light; the browser corrects it.
+  const renderedAt = renderTime();
+
   return (
     <>
       {breadcrumbs && breadcrumbs.length > 0 && <BreadcrumbJsonLd items={breadcrumbs} />}
@@ -115,19 +118,16 @@ export function SliceListing({
         <header className="grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[1fr_auto] lg:gap-x-14 lg:pt-10">
           {photo && (
             <div
-              className="relative -mx-5 overflow-hidden [grid-area:1/1] sm:-mx-6 lg:mx-0 lg:aspect-[4/3] lg:rounded-xl lg:[grid-area:1/2/3/3]"
-              style={{ backgroundColor: photo.tint }}
+              className="relative -mx-5 overflow-hidden bg-navy [grid-area:1/1] sm:-mx-6 lg:mx-0 lg:aspect-[4/3] lg:rounded-xl lg:[grid-area:1/2/3/3]"
             >
-              <Image
-                src={photo.src}
-                alt=""
-                fill
+              <PlacePhoto
+                photo={photo}
+                timeZone={photo.clock?.timeZone}
+                renderedAt={renderedAt}
                 loading="eager"
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 400px, 100vw"
-                className={cn('object-cover', photo.position)}
               />
-              {photo.clock && <NightShade timeZone={photo.clock.timeZone} />}
               <span
                 aria-hidden="true"
                 className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.7)_32%,rgb(10_20_40/0.36)_60%,rgb(10_20_40/0)_90%)] lg:bg-[linear-gradient(to_top,rgb(10_20_40/0.8),rgb(10_20_40/0)_40%)]"

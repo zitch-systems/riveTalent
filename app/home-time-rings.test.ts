@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { CITIES, cityForTimeZone, cityPhoto, findCity } from '@/components/home/landing/cities';
-import { cityTime, clockLabel, hoursLabel, ringDistance, timeFit, utcOffset, WORKDAY } from '@/components/home/landing/time-fit';
+import { CITIES, cityForTimeZone, cityScene, findCity } from '@/components/home/landing/cities';
+import { cityTime, clockLabel, hoursLabel, lightNow, ringDistance, timeFit, utcOffset, WORKDAY } from '@/components/home/landing/time-fit';
 import { findCountry, findRegion } from '@/lib/seo-slices';
 
 const WINTER = new Date('2026-12-28T15:04:30Z');
@@ -52,10 +52,28 @@ describe('time zone arithmetic for the hero rings', () => {
   });
 });
 
+describe('day and night photos', () => {
+  it('dims the day photo through the evening, then shows the night one', () => {
+    expect(lightNow(0, true)).toEqual({ afterDark: false, dusk: 0 });
+    expect(lightNow(0.4, true)).toEqual({ afterDark: false, dusk: 0.29 });
+    expect(lightNow(0.5, true)).toEqual({ afterDark: true, dusk: 0 });
+    expect(lightNow(1, true)).toEqual({ afterDark: true, dusk: 0 });
+  });
+
+  it('keeps a place without a night photo dim instead', () => {
+    expect(lightNow(1, false)).toEqual({ afterDark: false, dusk: 0.72 });
+  });
+
+  it('has no night photo that is missing or unused', () => {
+    const listed = CITIES.flatMap(c => cityScene(c).night ? [`${c.slug}.jpg`] : []);
+    expect(readdirSync(join(process.cwd(), 'public/images/cities/night')).sort()).toEqual(listed.sort());
+  });
+});
+
 describe('hero cities', () => {
   it('have a photo and a listing page that exists', () => {
     for (const city of CITIES) {
-      expect(existsSync(join(process.cwd(), 'public', cityPhoto(city.slug))), city.slug).toBe(true);
+      expect(existsSync(join(process.cwd(), 'public', cityScene(city).src)), city.slug).toBe(true);
       const [, , kind, slug] = city.jobs.href.split('/');
       expect(kind === 'country' ? findCountry(slug) : findRegion(slug), city.jobs.href).toBeTruthy();
     }

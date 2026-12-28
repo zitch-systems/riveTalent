@@ -85,3 +85,13 @@ export function cityTime(timeZone: string, at: Date): { time: string; period: 'a
   const night = t < 5.5 || t >= 19.5 ? 1 : t < 7 ? (7 - t) / 1.5 : t >= 18 ? (t - 18) / 1.5 : 0;
   return { time: `${h12}:${String(minute).padStart(2, '0')}`, period: hour < 12 ? 'am' : 'pm', night: Number(night.toFixed(2)) };
 }
+
+/**
+ * Which photo of a place suits the light there, and how much dusk to lay over
+ * it. `night` is cityTime's 0 to 1. The day photo dims through the evening,
+ * then the night photo takes over; a place without one just stays dim.
+ */
+export function lightNow(night: number, hasNightPhoto: boolean): { afterDark: boolean; dusk: number } {
+  const afterDark = hasNightPhoto && night >= 0.5;
+  return { afterDark, dusk: afterDark ? 0 : Number((night * 0.72).toFixed(2)) };
+}
