@@ -189,7 +189,7 @@ Real photos of real places are the main visual element. They live in
 | `cities/` | One photo per city, by day | Hero rings, country wall, country, city and timezone pages, job pages |
 | `cities/ring/` | Closer day crops of Lagos and London, with open sky behind the clock | Hero rings only |
 | `cities/night/` | The same cities after dark | The same places, when it is night there |
-| `scenes/` | Workplaces, buildings and views | Page headers, closing scenes, sign-in, status screens |
+| `scenes/` | Workplaces, buildings and views; the whole Earth for roles that hire worldwide | Page headers, closing scenes, sign-in, status screens, worldwide jobs |
 | `work/` | One desk or room per job category | Category wall, category pages, job pages |
 
 **Choosing a photo**
@@ -200,8 +200,9 @@ Real photos of real places are the main visual element. They live in
   logos, adverts and political posters, and say so in the credits.
 - Name a place only when the photo's own page confirms it. If no confirmed
   photo exists, use a neutral workplace instead (Port Harcourt does this).
-- **Never** pair stock photography with a name, quote, job title, salary or
-  outcome. Testimonials require a real, consenting member.
+- **Never** pair a photo of a person with a name, quote, job title, salary or
+  outcome. Testimonials require a real, consenting member. A job may carry a
+  photo of the place it names, or of its kind of work.
 - Do not suggest that a photo is live. The clock is live; the picture is not.
 - UI mock cards layered on photos are illustrations: mark them `aria-hidden`
   or label them "Example listing".
@@ -355,7 +356,14 @@ consistent; prefer the React components in new code.
   where you live and where the team works. Each shows that city's photo and
   clock, and the more of a 9-to-5 the two share, the deeper the rings link.
   This is the one bold element; keep the rest of the page quiet, and do not
-  reuse the device elsewhere.
+  link two rings anywhere else.
+- **Landing role cards:** where the job is comes first. One small blue ring
+  shows the place the listing names, beside its location and local time; a
+  role that hires worldwide shows the Earth. Then title, pay when published,
+  type and age, employer line. `pickRoles()` chooses the six: featured,
+  worldwide, then roles that name a place, one picture each.
+- **Locations** are printed as the listing writes them, but never "Unknown":
+  `statedLocation()` turns placeholders into "Location not stated".
 - **Listing pages:** about a place, the header shows that place and its local
   time; about a kind of work, it shows a workplace.
 - **Job rows:** ruled rows on phones, cards from `md`. Order: status and age,

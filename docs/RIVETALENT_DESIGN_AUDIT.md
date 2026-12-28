@@ -53,6 +53,8 @@ A second round (December 2026) rebuilt the public pages for phones around real p
 | JOB-13 | Resolved | Pay leads a plain grid of facts; the photo shows the place the job names, with its local time. |
 | New: first visits | Resolved | Every page used to open on a loading screen, even when it was ready. Pages built ahead now show at once, and loading screens sit only where a page is built on request. |
 | New: moving between pages | Resolved | A new page used to open near its end, glide up for a second and stop with its top under the header. It now opens at its top, and a thin line shows when a tap is waiting on a slow connection. |
+| LND-02 | Resolved | With live data the hero counted on-site roles as remote, and the "Latest roles" row led with some that gave no location or pay. Both now cover remote roles only. The row is called "Recent remote roles", shows one role per employer, marks featured ones, and leads with roles that hire worldwide or name a place. |
+| New: live listings | Resolved | No page prints "Unknown" as if it were a location. |
 
 ## Findings by lens
 
