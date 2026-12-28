@@ -13,24 +13,27 @@
 // silently-failed write that the next page load reconciles via the
 // GET fetch.
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
+import { publicJobTitle } from '@/lib/jobs/company-mask';
 import { recomputeAndPersistProfileCompletion } from '@/lib/auth/profile-completion-persist';
 import { logError } from '@/lib/log';
 import { waitUntil } from '@vercel/functions';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// GET — list the caller's saved job IDs. Returns just the IDs (no
-// join) because the client already calls /api/jobs?ids=... to hydrate
-// the full Job objects for whatever it actually renders.
+// GET — the caller's saved job IDs, newest first. The client loads the open
+// ones through /api/jobs?ids=... for whatever it renders. That API doesn't
+// return a closed job, so `closed` names those: without it people see a count
+// that matches nothing and have no way to clear it.
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data, error } = await supabase
+  // Service role: members may not read a closed job's row themselves.
+  const { data, error } = await createAdminSupabaseClient()
     .from('saved_jobs')
-    .select('job_id, created_at')
+    .select('job_id, created_at, jobs(title, company, is_active, flagged, expires_at)')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false });
 
@@ -40,8 +43,18 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    savedJobIds: (data ?? []).map((r: { job_id: string }) => r.job_id),
+    userId: user.id, // whose list it is: the browser may have changed accounts since asking
+    savedJobIds: (data ?? []).map((r: any) => r.job_id),
+    closed: (data ?? []).filter((r: any) => !isOpen(r.jobs)).map((r: any) => ({
+      id: r.job_id,
+      title: r.jobs ? publicJobTitle(r.jobs.title, r.jobs.company) : 'Job no longer listed',
+    })),
   });
+}
+
+/** The rule /api/jobs?ids= applies. */
+function isOpen(job: any): boolean {
+  return !!job?.is_active && !job.flagged && (!job.expires_at || Date.parse(job.expires_at) > Date.now());
 }
 
 // POST { jobId } — save a job. UNIQUE on (user_id, job_id) means
@@ -90,8 +103,8 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ saved: true });
 }
 
-// DELETE { jobId } — unsave. Returns the count so the client can
-// distinguish "removed" from "wasn't yours / didn't exist".
+// DELETE ?jobId=a or ?jobId=a,b,c — unsave. Returns the count so the client
+// can distinguish "removed" from "wasn't yours / didn't exist".
 export async function DELETE(req: NextRequest) {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -113,7 +126,8 @@ export async function DELETE(req: NextRequest) {
       jobId = String((body as { jobId?: string })?.jobId ?? '').trim();
     } catch {}
   }
-  if (!UUID_RE.test(jobId)) {
+  const jobIds = jobId.split(',');
+  if (jobIds.length > 100 || !jobIds.every(id => UUID_RE.test(id))) {
     return NextResponse.json({ error: 'Invalid jobId' }, { status: 400 });
   }
 
@@ -121,7 +135,7 @@ export async function DELETE(req: NextRequest) {
     .from('saved_jobs')
     .delete({ count: 'exact' })
     .eq('user_id', user.id)
-    .eq('job_id', jobId);
+    .in('job_id', jobIds);
 
   if (error) {
     logError({ event: 'saved_jobs.delete_failed', user_id: user.id, job_id: jobId, error: error.message });

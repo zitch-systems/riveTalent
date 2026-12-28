@@ -89,7 +89,7 @@ export function canSeeCompanyName(plan: RequesterPlan): boolean {
 
 /**
  * True when the requester may own job alerts — the recurring "new roles
- * matching your search" email sent by /api/cron/daily.
+ * matching your search" email sent by /api/cron/job-alerts.
  *
  * Subscribers only, same shape as canSeeCompanyName: Pro monthly and Pro
  * annual both resolve to plan 'pro', plus staff admins. Day Pass is

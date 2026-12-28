@@ -144,7 +144,7 @@ export const STATUS_META: Record<ApplicationStatus, { label: string; tone: Badge
   screening: { label: 'Screening', tone: 'primary', icon: Eye },
   interview: { label: 'Interview', tone: 'primary', icon: CalendarClock },
   offer:     { label: 'Offer',     tone: 'success', icon: CircleCheck },
-  rejected:  { label: 'Rejected',  tone: 'neutral', icon: CircleX },
+  rejected:  { label: 'Not selected', tone: 'neutral', icon: CircleX },
   withdrawn: { label: 'Withdrawn', tone: 'outline', icon: Undo2 },
 };
 

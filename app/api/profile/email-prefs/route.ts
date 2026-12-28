@@ -25,16 +25,22 @@ const DEFAULT_PREFS: Record<string, boolean> = {
   product_updates: true,
 };
 
+function readFailed(userId: string, error: string) {
+  logError({ event: 'profile.email_prefs.read_failed', user_id: userId, error });
+  return NextResponse.json({ error: 'Could not read your email choices. Please try again.' }, { status: 500 });
+}
+
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data: profile } = await supabase
+  const { data: profile, error: readError } = await supabase
     .from('profiles')
     .select('email_prefs')
     .eq('id', user.id)
     .maybeSingle();
+  if (readError) return readFailed(user.id, readError.message);
 
   const prefs = { ...DEFAULT_PREFS, ...((profile?.email_prefs as Record<string, boolean>) ?? {}) };
   return NextResponse.json({ prefs });
@@ -65,11 +71,13 @@ export async function PATCH(req: NextRequest) {
 
   // Fetch current prefs and merge — supabase doesn't expose a per-key jsonb
   // patch operator from the client SDK, so read-modify-write is the cleanest.
-  const { data: profile } = await supabase
+  const { data: profile, error: readError } = await supabase
     .from('profiles')
     .select('email_prefs')
     .eq('id', user.id)
     .maybeSingle();
+  // Merging into the defaults here would switch every unwanted email back on.
+  if (readError) return readFailed(user.id, readError.message);
 
   const current = { ...DEFAULT_PREFS, ...((profile?.email_prefs as Record<string, boolean>) ?? {}) };
   const next    = { ...current, ...patch };

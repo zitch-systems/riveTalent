@@ -11,8 +11,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Briefcase, Info, RotateCw } from 'lucide-react';
-import { useJobsStore } from '@/lib/store';
+import { Briefcase, RotateCw, X } from 'lucide-react';
+import { syncSavedJobs } from '@/lib/member/sync';
+import { unsaveJobRemote } from '@/lib/saved-jobs-sync';
+import { useJobsStore, useUIStore } from '@/lib/store';
 import { JobCard } from '@/components/jobs/JobCard';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
@@ -31,7 +33,7 @@ async function fetchJobsByIds(ids: string[]): Promise<{ jobs: Job[]; ok: boolean
   let ok = true;
   const results = await Promise.all(
     chunks.map(chunk =>
-      fetch(`/api/jobs?ids=${chunk.join(',')}`)
+      fetch(`/api/jobs?ids=${chunk.join(',')}`, { signal: AbortSignal.timeout(15_000) })
         .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((d: { jobs?: Job[] }) => d.jobs ?? [])
         .catch(() => { ok = false; return [] as Job[]; }),
@@ -42,41 +44,42 @@ async function fetchJobsByIds(ids: string[]): Promise<{ jobs: Job[]; ok: boolean
 
 function SavedContent() {
   const router = useRouter();
-  const savedJobIds    = useJobsStore(s => s.savedJobIds);
-  const setSavedJobIds = useJobsStore(s => s.setSavedJobIds);
+  const { toast } = useUIStore();
+  const { savedJobIds, closedSaves } = useJobsStore();
   const [checked, setChecked]     = useState(false);
   const [jobs, setJobs]           = useState<Job[]>([]);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const failsafe = setTimeout(() => { if (!cancelled) setChecked(true); }, 10000);
     (async () => {
-      let ids: string[] = savedJobIds;
-      // /api/saved-jobs is the auth gate + authoritative set.
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 8000);
-        const res = await fetch('/api/saved-jobs', { cache: 'no-store', signal: ctrl.signal });
-        clearTimeout(t);
-        if (cancelled) return;
-        if (res.status === 401) { router.replace('/login?next=/saved'); return; }
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.savedJobIds)) {
-            ids = data.savedJobIds;
-            setSavedJobIds(ids); // server is source of truth on load (replace)
-          }
-        }
-      } catch {}
+      // Both the auth gate and the authoritative list. If it fails, fall back
+      // to what this browser remembers.
+      const listed = await syncSavedJobs();
       if (cancelled) return;
-      if (ids.length === 0) { setJobs([]); setLoadError(false); setChecked(true); return; }
-      const { jobs: fetched, ok } = await fetchJobsByIds(ids);
-      if (!cancelled) { setJobs(fetched); setLoadError(!ok); setChecked(true); }
+      if (listed === 'signed-out') { router.replace('/login?next=/saved'); return; }
+      const { savedJobIds: ids, closedSaves: closed } = useJobsStore.getState();
+      const { jobs: fetched, ok } = await fetchJobsByIds(ids.filter(id => !closed.some(j => j.id === id)));
+      if (cancelled) return;
+      setJobs(fetched);
+      setLoadError(!ok || (listed === 'failed' && ids.length === 0));
+      setChecked(true);
     })();
-    return () => { cancelled = true; clearTimeout(failsafe); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { cancelled = true; };
+  }, [router]);
+
+  async function remove(ids: string[]) {
+    const before = useJobsStore.getState();
+    before.setSavedJobIds(before.savedJobIds.filter(id => !ids.includes(id)), before.closedSaves);
+    for (let i = 0; i < ids.length; i += 100) {
+      const { ok } = await unsaveJobRemote(ids.slice(i, i + 100));
+      if (ok) continue;
+      before.setSavedJobIds(before.savedJobIds, before.closedSaves);
+      void syncSavedJobs();
+      toast('Couldn’t remove that. Check your connection and try again.', 'error');
+      return;
+    }
+  }
 
   // Filter the fetched details against the live store so an unsave on this
   // page (JobCard's bookmark) removes the card instantly, and keep the
@@ -84,9 +87,6 @@ function SavedContent() {
   const visible = savedJobIds
     .map(id => jobs.find(j => j.id === id))
     .filter((j): j is Job => !!j);
-  // Only count ids as "gone" when the fetch actually succeeded — a failed
-  // chunk must not be reported as a permanently-removed job.
-  const unavailable = loadError ? 0 : savedJobIds.length - visible.length;
 
   if (!checked) return (
     <MemberPage>
@@ -116,7 +116,9 @@ function SavedContent() {
       <VerifyEmailBanner />
       <PageHeader
         title="Saved jobs"
-        description={`${savedJobIds.length} ${savedJobIds.length === 1 ? 'job' : 'jobs'} saved`}
+        description={loadError
+          ? undefined
+          : `${visible.length} open ${visible.length === 1 ? 'job' : 'jobs'}${closedSaves.length ? `, ${closedSaves.length} closed` : ''}`}
         actions={
           <Link href="/jobs" className={buttonVariants({ variant: 'secondary' })}>
             <Briefcase className="h-4 w-4" aria-hidden="true" /> Browse jobs
@@ -124,7 +126,7 @@ function SavedContent() {
         }
       />
 
-      {savedJobIds.length === 0 ? (
+      {savedJobIds.length === 0 && !loadError ? (
         // True empty state — nothing saved.
         <Card padding="none">
           <EmptyState
@@ -137,14 +139,14 @@ function SavedContent() {
         </Card>
       ) : visible.length === 0 ? (
         loadError ? (
-          // Has saved ids, but the detail fetch failed — offer a retry, do
-          // NOT claim the jobs were removed.
+          // The list or the job details failed to load — offer a retry, do
+          // NOT claim there is nothing saved or that the jobs were removed.
           <Card padding="none">
             <EmptyState
               headingLevel="h2"
               art={<UnlinkedArt />}
               title="Couldn’t load your saved jobs"
-              description="We hit a hiccup talking to the server — your saves are safe. Refresh to try again."
+              description="The server didn’t answer. Your saved jobs are safe."
               actions={
                 <Button onClick={() => window.location.reload()}>
                   <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
@@ -153,13 +155,13 @@ function SavedContent() {
             />
           </Card>
         ) : (
-          // Has saved ids, fetch succeeded, but none are still active.
+          // Has saved ids, fetch succeeded, but none are still open.
           <Card padding="none">
             <EmptyState
               headingLevel="h2"
               art={<SearchArt />}
-              title="Your saved jobs are no longer available"
-              description={`The ${savedJobIds.length === 1 ? 'job you saved has' : `${savedJobIds.length} jobs you saved have`} expired or been removed. Browse the latest openings below.`}
+              title={savedJobIds.length === 1 ? 'The job you saved has closed' : 'The jobs you saved have closed'}
+              description="Employers take jobs down once they are filled. New ones are added every day."
               actions={browseJobs}
             />
           </Card>
@@ -170,12 +172,27 @@ function SavedContent() {
           <div className="border-y border-line max-md:divide-y max-md:divide-line md:grid md:grid-cols-2 md:gap-4 md:border-0 xl:grid-cols-3">
             {visible.map(job => <JobCard key={job.id} job={job} />)}
           </div>
-          {unavailable > 0 && (
-            <p className="mt-6 flex items-center justify-center gap-2 text-center text-[13px] text-ink-3">
-              <Info className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
-              {unavailable} saved {unavailable === 1 ? 'job is' : 'jobs are'} no longer available and {unavailable === 1 ? 'was' : 'were'} hidden.
-            </p>
-          )}
+        </section>
+      )}
+
+      {closedSaves.length > 0 && (
+        <section aria-labelledby="closed-list-title" className="mt-10">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 id="closed-list-title" className="text-base font-bold text-ink">Closed jobs</h2>
+            <Button variant="ghost" size="sm" onClick={() => void remove(closedSaves.map(j => j.id))} className="-mr-3 max-sm:h-11">
+              Remove all
+            </Button>
+          </div>
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+            {closedSaves.map(job => (
+              <li key={job.id} className="flex items-center gap-3 py-1 pl-4 pr-1.5 sm:pl-5">
+                <span className="min-w-0 flex-1 truncate text-sm text-ink-3">{job.title}</span>
+                <Button variant="ghost" size="icon" onClick={() => void remove([job.id])} aria-label={`Remove ${job.title}`} className="text-ink-3">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </MemberPage>

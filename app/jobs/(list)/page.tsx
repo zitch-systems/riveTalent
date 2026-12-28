@@ -18,11 +18,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
-import { REGION_TERMS } from '@/lib/jobs/region-terms';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
+import { applyPlaceFilter, applyTimezoneFilter } from '@/lib/jobs/region-terms';
 import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobsFiltersBar, ClearAllButton } from '@/components/jobs/JobsFiltersBar';
+import { PagerPending } from './PagerPending';
 import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { SearchArt, UnlinkedArt } from '@/components/brand/Illustrations';
@@ -117,7 +119,7 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     // Off-site apply channel gated by plan — see lib/auth/requester-plan.
     // Free + anon: stripped (the Apply button on JobCard shows the
     // Subscribe paywall instead of redirecting).
-    applyUrl:     seePaid ? (j.apply_url   ?? undefined) : undefined,
+    applyUrl:     seePaid ? applyPageUrl(j.apply_url) ?? undefined : undefined,
     applyEmail:   seePaid ? (j.apply_email ?? undefined) : undefined,
     posted:       j.posted_at ?? j.created_at ?? new Date().toISOString(),
     expires:      j.expires_at ?? undefined,
@@ -200,13 +202,8 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   if (level) query = query.eq('level', level);
   query = applyWorkplaceFilter(query, workplace);
   if (safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
-  const locFilter = country || region;
-  if (locFilter && REGION_TERMS[locFilter]) {
-    query = query.or(REGION_TERMS[locFilter].map(t => `location.ilike.%${t}%`).join(','));
-  } else if (locFilter) {
-    const safe = locFilter.replace(/[\\%_]/g, '\\$&').slice(0, 100);
-    query = query.ilike('location', `%${safe}%`);
-  }
+  query = applyPlaceFilter(query, country || region);
+  query = applyTimezoneFilter(query, timezone);
   if (salary && /^\d+-\d+$/.test(salary)) {
     query = query.eq('currency', 'USD');
     query = query.or('salary_min.gte.1000,salary_max.gte.1000');
@@ -218,10 +215,6 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
         `and(salary_min.lte.${lo},salary_max.gte.${hi})`,
       ].join(','));
     }
-  }
-  if (timezone) {
-    const safe = timezone.replace(/[\\%_]/g, '\\$&').slice(0, 50);
-    query = query.ilike('timezone', `%${safe}%`);
   }
   if (posted && /^\d+$/.test(posted)) {
     const days = parseInt(posted, 10);
@@ -387,7 +380,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   };
 
   const pagerItem = cn(
-    'inline-flex h-11 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-semibold tabular',
+    'relative inline-flex h-11 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-semibold tabular',
     'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
     'sm:h-10',
   );
@@ -491,6 +484,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               {page > 1 ? (
                 <Link href={paginationHref(sp, page - 1)} aria-label="Previous page" className={cn(pagerItem, pagerIdle)}>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <PagerPending />
                 </Link>
               ) : (
                 <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>
@@ -505,11 +499,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   className={cn(pagerItem, p === page ? 'border-primary bg-primary text-white shadow-xs' : pagerIdle)}
                 >
                   {p}
+                  <PagerPending />
                 </Link>
               ))}
               {page < pages ? (
                 <Link href={paginationHref(sp, page + 1)} aria-label="Next page" className={cn(pagerItem, pagerIdle)}>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  <PagerPending />
                 </Link>
               ) : (
                 <span className={cn(pagerItem, 'pointer-events-none border-line bg-surface text-ink-5 opacity-60')} aria-hidden>

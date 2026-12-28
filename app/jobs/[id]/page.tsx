@@ -14,8 +14,8 @@
 // fetchJob (see canSeeCompanyName + lib/jobs/company-mask.ts): for every
 // other requester the real name never enters the response — not the DOM,
 // not the <head> metadata, not the JSON-LD, not the client-island props.
-// The old client-side CSS blur (CompanyMask) hid nothing here: the name
-// sat in the tab title, view-source, and the structured data for everyone.
+// A blur in the browser would hide nothing: the name would still sit in the
+// tab title, view-source and the structured data for everyone.
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -23,11 +23,13 @@ import { AlertTriangle, ChevronRight, Lock } from 'lucide-react';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { getJobDetailRow, getExpiredJobMeta, getRequesterPlanCached } from '@/lib/jobs/job-detail';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { confirmedSkills } from '@/lib/jobs/skills';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { cn, capitalize, formatRelativeDate, formatSalary, CATEGORY_META } from '@/lib/utils';
 import { normalizeJobDescription, jobDescriptionToHtml } from '@/lib/job-description';
 import { skillSlug } from '@/lib/seo-slices';
-import { getSourceTrust, describeSourceTrust } from '@/lib/source-trust';
+import { getSourceTrust, SOURCE_TRUST, type SourceTrust } from '@/lib/source-trust';
 import { JobActionsCard } from '@/components/jobs/JobActionsCard';
 import { BackToJobsLink } from '@/components/jobs/BackToJobsLink';
 import { SourceTrustBadge } from '@/components/jobs/SourceTrustBadge';
@@ -50,7 +52,7 @@ import { renderTime } from '@/lib/render-time';
 // lives in lib/jobs/job-detail.ts via unstable_cache — that's what stops the
 // job row from being re-fetched per request / per crawler hit.
 
-async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean } | null> {
+async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; trust: SourceTrust } | null> {
   if (!id) return null;
     // Row + plan resolve concurrently:
     //   * row — the SAME cached fetch generateMetadata used this request
@@ -89,9 +91,10 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean } 
         .select('apply_url, apply_email')
         .eq('id', id)
         .maybeSingle();
-      applyUrl   = paid?.apply_url   ?? undefined;
+      applyUrl   = applyPageUrl(paid?.apply_url) ?? undefined;
       applyEmail = paid?.apply_email ?? undefined;
     }
+    const skills = confirmedSkills(data);
     // Map snake_case DB row → camelCase Job. Mirrors transformJob in
     // /api/jobs/route.ts but maps `posted_at → posted` (the field name the
     // Job type and downstream components actually use; the API route's
@@ -116,7 +119,7 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean } 
       timezone:      data.timezone ?? undefined,
       description:   scrub(data.description ?? ''),
       requirements:  Array.isArray(data.requirements) ? data.requirements.map((r: any) => scrub(String(r))) : undefined,
-      skills:        data.skills ?? [],
+      skills:        showCompany ? skills : publicSkills(skills, data.company),
       benefits:      Array.isArray(data.benefits) ? data.benefits.map((b: any) => scrub(String(b))) : undefined,
       applyUrl,
       applyEmail,
@@ -128,7 +131,7 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean } 
       sourceUrl:     showCompany ? (data.source_url ?? undefined) : undefined,
       remote:        data.remote ?? true,
     };
-  return { job, showCompany };
+  return { job, showCompany, trust: getSourceTrust(data.source, data.source_url) };
 }
 
 // applicantLocationRequirements — Google's JobPosting spec REQUIRES that
@@ -243,7 +246,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     }
     notFound();
   }
-  const { job, showCompany } = result;
+  const { job, showCompany, trust } = result;
 
   const catMeta = CATEGORY_META[job.category] ?? CATEGORY_META.other;
   const salary = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
@@ -294,7 +297,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   // valid description for the structured data in that case.
   const jsonLdDescription = descriptionHtml
     || `${job.title} at ${job.company} — a remote ${catMeta.label.toLowerCase()} role`
-       + `${job.location ? ` (${job.location})` : ''}. View details and apply on RemoteJobs44.`;
+       + `${job.location ? ` (${job.location})` : ''}. View details and apply on RiveTalent AI.`;
   const applicantLocations = inferApplicantLocations(job.location);
 
   const jsonLd: Record<string, any> = {
@@ -362,7 +365,6 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     : job.relocationSupported ? 'Relocation support'
     : job.visaSponsorship ? 'Visa sponsorship'
     : undefined;
-  const trustMeta = describeSourceTrust(getSourceTrust(job.source));
   const hasDescription = !!job.description && job.description.trim().length > 40;
 
   // The place the listing names and its local time, or else the kind of work.
@@ -541,8 +543,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
             <div className="mt-10 grid gap-x-12 gap-y-7 border-t border-line pt-7 sm:mt-14 sm:grid-cols-2">
               <section aria-labelledby="job-source">
                 <h2 id="job-source" className="text-md font-bold tracking-[-0.015em] text-ink">Where this listing came from</h2>
-                <div className="mt-2.5"><SourceTrustBadge source={job.source} /></div>
-                <p className="mt-2.5 text-sm leading-relaxed text-ink-3">{trustMeta.tooltip}</p>
+                <div className="mt-2.5"><SourceTrustBadge trust={trust} /></div>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-3">{SOURCE_TRUST[trust].text}</p>
               </section>
 
               {/* "Report this job" — user-driven trust signal. Pre-filling the
@@ -555,7 +557,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 {/* Masked viewers' report emails identify the job by ID/URL
                     only — putting the employer in the subject would leak it. */}
                 <a
-                  href={`mailto:hello@remotejobs44.com?subject=${encodeURIComponent(`Report job: ${job.title}${showCompany ? ` at ${job.company}` : ''}`)}&body=${encodeURIComponent(`Job ID: ${job.id}\nURL: ${baseUrl}/jobs/${job.id}\n\nWhat's wrong with this listing?\n`)}`}
+                  href={`mailto:hello@rivetalent.com?subject=${encodeURIComponent(`Report job: ${job.title}${showCompany ? ` at ${job.company}` : ''}`)}&body=${encodeURIComponent(`Job ID: ${job.id}\nURL: ${baseUrl}/jobs/${job.id}\n\nWhat's wrong with this listing?\n`)}`}
                   className={cn(textLink, 'inline-flex min-h-11 items-center text-base')}
                 >
                   Report this listing

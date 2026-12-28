@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useUIStore } from '@/lib/store';
-import { resolveRole } from '@/lib/auth/redirect';
-import { resolvePlan } from '@/lib/auth/plan';
+import { toClientUser } from '@/lib/auth/client-user';
+import { signOutAndLeave } from '@/lib/auth/sign-out';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
@@ -35,7 +35,6 @@ function ProfileContent() {
   const router   = useRouter();
   const supabase = createClient();
   const { user, setUser, isPro } = useAuthStore();
-  const logoutStore = useAuthStore(s => s.logout);
   const { toast } = useUIStore();
   const fileRef  = useRef<HTMLInputElement>(null);
   // Theme lives here since /settings merged into this page. next-themes is
@@ -61,6 +60,7 @@ function ProfileContent() {
   const [saving,     setSaving]     = useState(false);
   const [uploading,  setUploading]  = useState(false);
   const [cvUrl,      setCvUrl]      = useState<string | null>(null);
+  const [confirmCvDelete, setConfirmCvDelete] = useState(false);
   const [profileCompletion, setProfileCompletion] = useState<number>(20);
 
   const [cvText, setCvText]       = useState('');
@@ -115,32 +115,17 @@ function ProfileContent() {
           : null;
 
       if (profile && authUser) {
-        const role = resolveRole({ profileRole: profile.role, email: authUser.email });
-        // Defense in depth: even though /api/profile applies effectivePlan
-        // server-side, mirror the persisted-plan guard everywhere so a
-        // transient server-side race that returns plan='free' with a
-        // future plan_expires_at can't downgrade an already-paid user.
-        const plan = resolvePlan({
-          role,
-          dbPlan: profile.plan,
-          planExpiresAt: profile.plan_expires_at,
-          currentClientPlan: useAuthStore.getState().user?.plan,
-        });
-        setUser({
-          id: authUser.id,
-          email: authUser.email!,
-          name: profile.name ?? '',
-          plan,
-          role,
-          joinedAt: profile.created_at,
-          profileCompletion: profile.profile_completion ?? 20,
-        });
-        setName(profile.name ?? '');
+        const before = useAuthStore.getState().user;
+        const next = toClientUser(authUser, profile, before?.plan);
+        setUser(next);
+        // The form can be typed in before this arrives, so fill only the
+        // fields nobody has touched.
+        setName(typed => (typed === (before?.name ?? '') ? next.name : typed));
         setProfileCompletion(profile.profile_completion ?? 20);
         // Hydrate the persisted profile-content fields + their baselines so
         // Target Role / Your CV Text survive navigation instead of resetting.
-        setTargetRole(profile.target_role ?? '');
-        setCvText(profile.cv_text ?? '');
+        setTargetRole(typed => typed || (profile.target_role ?? ''));
+        setCvText(typed => typed || (profile.cv_text ?? ''));
         setSavedTargetRole(profile.target_role ?? '');
         setSavedCvText(profile.cv_text ?? '');
 
@@ -160,15 +145,7 @@ function ProfileContent() {
         // /api/profile failed (network) AND there's no persisted user.
         // Render a skeleton from authUser so the page isn't blank.
         // Existing persisted state takes precedence when it exists.
-        setUser({
-          id: authUser.id,
-          email: authUser.email!,
-          name: authUser.email!.split('@')[0],
-          plan: 'free',
-          role: resolveRole({ profileRole: null, email: authUser.email }),
-          joinedAt: new Date().toISOString(),
-          profileCompletion: 20,
-        });
+        setUser(toClientUser(authUser, null));
         setName(authUser.email!.split('@')[0]);
       }
     }
@@ -248,8 +225,8 @@ function ProfileContent() {
   async function handleCvUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast('CV exceeds 5MB. Please compress it first.', 'error');
+    if (file.size > 4 * 1024 * 1024) {
+      toast('That file is over 4 MB. Save it as a smaller PDF and try again.', 'error', 6000);
       return;
     }
     setUploading(true);
@@ -257,53 +234,51 @@ function ProfileContent() {
       const form = new FormData();
       form.append('cv', file);
       const res = await fetch('/api/cv', { method: 'POST', body: form });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error ?? 'Upload failed');
+      const data = await res.json().catch(() => null); // a gateway error is an HTML page
+      if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Your CV was not uploaded. Please try again.');
       setCvUrl(data.url);
-      setProfileCompletion(prev => Math.max(prev, 80));
       toast('CV uploaded', 'success');
     } catch (err: any) {
-      toast(err?.message ?? 'Upload failed', 'error');
+      toast(err instanceof TypeError ? 'Your CV was not uploaded. Check your connection and try again.' : err.message, 'error', 6000);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
   }
 
+  async function handleCvDelete() {
+    setUploading(true);
+    try {
+      const res = await fetch('/api/cv', { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      setCvUrl(null);
+      setConfirmCvDelete(false);
+      toast('CV deleted', 'success');
+    } catch {
+      toast('Your CV was not deleted. Check your connection and try again.', 'error', 6000);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleReview() {
     if (cvText.trim().length < 50) { toast('Paste at least 50 characters of your CV', 'error'); return; }
-    setReviewing(true); setReview(null);
+    setReviewing(true);
     try {
       const r = await fetch('/api/ai/cv-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cv: cvText.trim(), role: targetRole.trim() || 'Remote' }),
       });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Review failed');
+      // A gateway timeout sends an HTML page, not JSON.
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j) throw new Error(j?.error || 'The review service did not respond. Try again in a minute.');
       setReview(j.review);
     } catch (err: any) {
       toast(err.message ?? 'Review failed', 'error');
     } finally {
       setReviewing(false);
     }
-  }
-
-  async function handleLogout() {
-    // Single authoritative cleanup path — store.logout() wipes Zustand
-    // (rj44-auth) and jobs store (rj44-jobs). We also clear any leftover
-    // sb-* / supabase* keys here as belt-and-braces in case Supabase JS
-    // didn't clean up (older versions leak across signout).
-    logoutStore();
-    try {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('sb-') || k.startsWith('supabase')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch {}
-    try { await supabase.auth.signOut(); } catch {}
-    window.location.replace('/');
   }
 
   // `!mounted`: the server renders the skeleton (no user yet), so the first
@@ -334,7 +309,7 @@ function ProfileContent() {
         title="My profile"
         description="Manage your account, CV, and preferences."
         actions={
-          <Button variant="ghost" onClick={handleLogout} className="-ml-3 px-3 sm:ml-0 sm:px-5">
+          <Button variant="ghost" onClick={() => void signOutAndLeave('/')} className="-ml-3 px-3 sm:ml-0 sm:px-5">
             <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
           </Button>
         }
@@ -418,7 +393,7 @@ function ProfileContent() {
           {/* CV */}
           <MemberPanel
             title="Your CV / Resume"
-            description="PDF or Word, max 5MB. Keep it on file so it is ready when you apply."
+            description="PDF or Word, up to 4 MB. Keep it on file so it is ready when you apply."
             icon={<FileText />}
             headingId="profile-cv-title"
             actions={!isPro() ? (
@@ -438,6 +413,16 @@ function ProfileContent() {
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </div>
+                {confirmCvDelete ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmCvDelete(false)} disabled={uploading} className="max-sm:h-11">Keep</Button>
+                    <Button variant="danger" size="sm" onClick={handleCvDelete} loading={uploading} className="max-sm:h-11">Delete CV</Button>
+                  </div>
+                ) : (
+                  <Button variant="ghost" size="icon" onClick={() => setConfirmCvDelete(true)} aria-label="Delete your CV" className="shrink-0 text-ink-3 hover:text-danger-ink">
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong bg-surface-2 px-4 py-3">
@@ -496,7 +481,7 @@ function ProfileContent() {
                   rows={6}
                   maxLength={12000}
                   placeholder="Paste your CV / résumé text here (max 12,000 chars)…"
-                  className="resize-y font-mono text-[13px]"
+                  className="resize-y font-mono text-[16px] md:text-[13px]"
                 />
               </Field>
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -622,10 +607,10 @@ function ProfileContent() {
             <div>
               <GroupLabel className="px-2 pb-1.5">Help</GroupLabel>
               <SettingsLink
-                href="mailto:hello@remotejobs44.com"
+                href="mailto:hello@rivetalent.com"
                 icon={<LifeBuoy />}
                 title="Contact support"
-                sub="hello@remotejobs44.com"
+                sub="hello@rivetalent.com"
               />
             </div>
           </MemberPanel>

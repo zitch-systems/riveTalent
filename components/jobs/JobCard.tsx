@@ -1,31 +1,24 @@
 'use client';
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, BookmarkCheck, BookmarkPlus, CheckCircle2, Lock, MapPin } from 'lucide-react';
 import { cn, formatRelativeDate, formatSalary } from '@/lib/utils';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
-import { applicationsApi } from '@/lib/api';
 import { modalService } from '@/components/ui/Modal';
 import { PaywallModal } from '@/components/jobs/PaywallModal';
-import { isSafeOpenUrl, safeWindowOpen } from '@/lib/safe-url';
 import { saveJobRemote, unsaveJobRemote } from '@/lib/saved-jobs-sync';
 import { evaluateFreeTrial } from '@/lib/auth/free-trial';
 import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
 import { CompanyLogo } from './CompanyLogo';
+import { useApply } from './use-apply';
 import { buttonVariants } from '@/components/ui/Button';
 import { rememberListingVisit } from './BackToJobsLink';
 import type { Job } from '@/lib/types';
 
-// Check if a string looks like a real UUID (Supabase ID)
-function isRealJobId(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-}
-
 // Resolve the URL a card click should navigate to.
 // We always send users to the internal detail page first so they can read
-// the job description on RiveTalent AI before deciding to redirect. The
-// Apply button on the detail page is the only place that opens the
-// external apply URL.
+// the job description on RiveTalent AI before deciding to redirect. Only an
+// Apply button opens the employer's page.
 function cardHref(job: Job) {
   return `/jobs/${job.id}`;
 }
@@ -42,8 +35,6 @@ function JobCardImpl({ job }: JobCardProps) {
   const userPlan        = useAuthStore(s => s.user?.plan);
   const joinedAt        = useAuthStore(s => s.user?.joinedAt);
   const loggedIn        = useAuthStore(s => !!s.user);
-  const dailyAppsUsed   = useAuthStore(s => s.dailyAppsUsed);
-  const incrementDailyApp = useAuthStore(s => s.incrementDailyApp);
   const applicationsCount = useJobsStore(s => s.applications.length);
   // Derived booleans from primitives — re-renders only when underlying
   // primitive flips.
@@ -54,26 +45,19 @@ function JobCardImpl({ job }: JobCardProps) {
   // gate is authoritative; this drives the button affordance only.
   const freeTrialActive = loggedIn && userPlan === 'free'
     && evaluateFreeTrial({ registeredAt: joinedAt, used: applicationsCount }).canApply;
-  // Apply-able right now: a paid plan OR an active free trial.
-  const canApplyNow = isPro || freeTrialActive;
   // Per-job primitive selectors: `saved` flips only when THIS job's id is
   // added/removed from savedJobIds; other cards' subscriptions are noops.
-  const saved   = useJobsStore(s => s.savedJobIds.includes(job.id));
-  const applied = useJobsStore(s => s.applications.some(a => a.jobId === job.id));
-  const toggleSave     = useJobsStore(s => s.toggleSave);
-  const addApplication = useJobsStore(s => s.addApplication);
+  // Signed out, neither shows: the lists may be the last member's.
+  const saved   = useJobsStore(s => s.savedJobIds.includes(job.id)) && loggedIn;
+  const applied = useJobsStore(s => s.applications.some(a => a.jobId === job.id)) && loggedIn;
+  const toggleSave = useJobsStore(s => s.toggleSave);
   const toast = useUIStore(s => s.toast);
-  // Re-entrancy lock for the async apply path. `applied` doesn't flip until the
-  // POST resolves, so a rapid double-tap would otherwise fire two apply POSTs,
-  // double-count the Day Pass quota, and open two tabs. A ref (not state) keeps
-  // the guard render-free so it doesn't defeat the memoised per-card selectors.
-  const applyingRef = useRef(false);
+  const { apply, applying } = useApply(job);
 
   const salary  = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
   const locationInfo = hiringLocationDisclosure(job.location, job.remote);
   // Day pass users also see company blurred — revealed when they click Apply
   const hideCompany = isFree || isDaily;
-  const dailyLimitReached = isDaily && dailyAppsUsed >= 10;
   const href = cardHref(job);
   const isExternal = href.startsWith('http');
 
@@ -102,72 +86,9 @@ function JobCardImpl({ job }: JobCardProps) {
     e.stopPropagation();
   }
 
-  async function handleApply(e: React.MouseEvent) {
+  function handleApply(e: React.MouseEvent) {
     e.preventDefault(); e.stopPropagation();
-    if (applyingRef.current) return; // apply POST already in flight — ignore double-tap
-    if (!loggedIn) { modalService.open(<PaywallModal mode="login" />); return; }
-
-    const safeTarget = (applyUrl?: string, applyEmail?: string): string | null => {
-      const raw = applyUrl || (applyEmail ? `mailto:${applyEmail}` : null);
-      return isSafeOpenUrl(raw) ? raw : null;
-    };
-    const applyTarget = safeTarget(job.applyUrl, job.applyEmail);
-
-    // Existing applications retain their channel even when a free trial or
-    // day pass has since expired. The API verifies the tracked application
-    // belongs to this session before revealing it.
-    if (applied) {
-      applyingRef.current = true;
-      try {
-        const channel = applyTarget ? null : await applicationsApi.getChannel(job.id);
-        const target = applyTarget || safeTarget(channel?.applyUrl, channel?.applyEmail);
-        if (target) safeWindowOpen(target);
-        else toast('No application link available for this job', 'error');
-      } catch (err: any) {
-        toast(err.message ?? 'Could not load the application link', 'error');
-      } finally {
-        applyingRef.current = false;
-      }
-      return;
-    }
-
-    if (!canApplyNow) { modalService.open(<PaywallModal mode="subscribe" />); return; }
-    if (isDaily && dailyLimitReached) {
-      toast('Day Pass limit reached (10/10 applications). Upgrade to Pro for unlimited.', 'error', 5000);
-      return;
-    }
-
-    // No-DB-track path for non-real (mock) job ids: just open the link.
-    if (!isRealJobId(job.id)) {
-      if (applyTarget) safeWindowOpen(applyTarget);
-      else toast('No application link available for this job', 'error');
-      return;
-    }
-
-    applyingRef.current = true;
-    try {
-      const app = await applicationsApi.apply(job.id);
-      addApplication(app);
-      if (isDaily) incrementDailyApp();
-      // Free users receive the channel only after this tracked application
-      // succeeds; paid users normally already have it on the job prop.
-      const target = applyTarget || safeTarget(app.applyUrl, app.applyEmail);
-      if (target) {
-        toast('Application tracked!', 'success');
-        safeWindowOpen(target);
-      } else {
-        toast('Application tracked! No apply link on file for this job.', 'success');
-      }
-    } catch (err: any) {
-      // If DB tracking fails but we have a URL, still let them apply
-      if (applyTarget && err.message?.includes('not found')) {
-        safeWindowOpen(applyTarget);
-      } else {
-        toast(err.message, 'error');
-      }
-    } finally {
-      applyingRef.current = false;
-    }
+    void apply();
   }
 
   // ── Presentation helpers (labels only; no behaviour) ─────────────────────
@@ -261,10 +182,9 @@ function JobCardImpl({ job }: JobCardProps) {
               buttonVariants({ variant: 'ghost', size: 'md' }),
               'gap-1.5 px-3 text-[15px] text-primary-ink hover:text-primary-ink',
               applied && 'text-success-ink hover:text-success-ink',
-              dailyLimitReached && !applied && 'cursor-not-allowed text-ink-4 hover:text-ink-4',
             )}>
-            {applied ? <><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Applied</>
-              : dailyLimitReached ? '10/10 Limit'
+            {applying ? 'Opening…'
+              : applied ? <><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Applied</>
               : isPro ? 'Apply'
               : freeTrialActive ? 'Apply free'
               : lockedLabel}

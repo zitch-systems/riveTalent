@@ -22,6 +22,12 @@ export function describeAuthCallbackError(
   const code = errorCode.toLowerCase();
   const why = (reason ?? '').toLowerCase();
 
+  // Expired or already-used email link. Supabase reports it as access_denied
+  // too, so check this before the cancelled Google sign-in.
+  if (why.includes('expired') || why.includes('otp')) {
+    return 'This email link has expired or was already used. Try logging in, or ask for a new link.';
+  }
+
   // User dismissed the Google consent screen (or the provider denied it).
   if (code.includes('access_denied') || why.includes('access_denied')) {
     return 'Google sign-in was cancelled. Please try again, or sign in with your email and password below.';
@@ -34,13 +40,9 @@ export function describeAuthCallbackError(
     if (why.includes('verifier')) {
       return 'Please finish signing in on the same device and browser you started on, then try again.';
     }
-    // Expired or already-consumed email link / one-time code.
-    if (why.includes('expired') || why.includes('otp') || why.includes('token')) {
-      return 'This sign-in link has expired or was already used. Request a new one and try again.';
-    }
     // No code/token reached the callback, or an invalid flow state — usually a
     // stale/malformed link or an OAuth redirect-URL misconfiguration.
-    if (why.includes('no_code') || why.includes('flow state') || why.includes('invalid')) {
+    if (why.includes('no_code') || why.includes('flow state') || why.includes('invalid') || why.includes('token')) {
       return 'We could not complete sign-in — the link may be incomplete or already used. Please try again, or use your email and password below.';
     }
     return 'We could not complete sign-in. Please try again — if it keeps happening, sign in with your email and password below.';

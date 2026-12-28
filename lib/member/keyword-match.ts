@@ -1,4 +1,4 @@
-// app/(member)/match/keyword-match.ts
+// lib/member/keyword-match.ts
 // Keyword detection for Job Match. Kept out of page.tsx so it can be unit
 // tested (a page module may only export the page).
 

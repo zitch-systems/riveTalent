@@ -9,6 +9,7 @@ import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
 import { resolvePlan } from '@/lib/auth/plan';
 import { describeAuthCallbackError } from '@/lib/auth/callback-error';
 import { setRememberChoice } from '@/lib/auth/remember';
+import { useWithNext } from '@/lib/auth/use-next-param';
 import { ResendVerificationLink } from '@/components/auth/ResendVerificationLink';
 import { AuthScreen, authLeadLink } from '@/components/auth/AuthShell';
 import { AuthDivider, GoogleIcon, PasswordInput } from '@/components/auth/AuthControls';
@@ -27,6 +28,7 @@ function LoginForm() {
   const [loading,  setLoading]  = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [success,  setSuccess]  = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   // Honeypot. Same off-screen pattern as /register + /contact +
   // /forgot-password. Bots that auto-fill every input populate this;
   // real users never see or focus it. On trip we pretend the sign-in
@@ -123,6 +125,7 @@ function LoginForm() {
     setLoading(true);
     setErrorMsg('');
     setSuccess(false);
+    setUnconfirmed(false);
 
     // 15s timer ONLY covers the auth call — profile fetch is best-effort with its own timeout
     let timedOut = false;
@@ -154,26 +157,23 @@ function LoginForm() {
 
       if (error) {
         setLoading(false);
-        // SECURITY: collapse all auth failures to a single generic
-        // message. The previous branches distinguished "email not
-        // confirmed" (proves the email exists) from "wrong password"
-        // (also proves the email exists), making account enumeration
-        // trivial via the response text. Email-not-confirmed users
-        // already get the bounce-back from Supabase's own confirmation
-        // email; they don't need a distinct UX here.
+        // Supabase answers this only after the right password, so saying it
+        // tells nobody else that the account exists.
+        if (error.code === 'email_not_confirmed') { setUnconfirmed(true); return; }
+        // SECURITY: every other failure gets one generic message, so the text
+        // never shows whether an email has an account.
         const msg = error.message.toLowerCase();
-        const isCredOrConfirm =
+        const isCredential =
           msg.includes('invalid') ||
           msg.includes('credentials') ||
           msg.includes('password') ||
-          msg.includes('not confirmed') ||
           msg.includes('not found');
         // Generic, enumeration-safe nudge: accounts created via Google have no
         // password, so a password attempt always fails here. Pointing every
         // failed attempt at "Continue with Google" reveals nothing about which
         // emails exist, but rescues OAuth users who don't realise they never
         // set a password.
-        setErrorMsg(isCredOrConfirm
+        setErrorMsg(isCredential
           ? 'Invalid email or password. If you signed up with Google, use “Continue with Google” above.'
           : 'Sign-in failed. Please try again.');
         return;
@@ -252,12 +252,26 @@ function LoginForm() {
 
   return (
     <>
-      {(success || errorMsg) && (
+      {(success || errorMsg || unconfirmed) && (
         <div className="mb-5 space-y-3">
           {success && (
-            <InlineAlert tone="success" title="Account created!" icon={<CircleCheck />}>
-              Check your email for a confirmation link, then sign in below.
+            // The same words whether or not the address already had an
+            // account: Supabase sends nothing to one that did, and this page
+            // can't say which happened without revealing it.
+            <InlineAlert tone="success" title="Check your email" icon={<CircleCheck />}>
+              Open the confirmation link we sent, then log in below. No email after a few minutes?
+              Look in your spam folder. If you already have an account, log in or{' '}
+              <Link href="/forgot-password" className="font-semibold underline underline-offset-2">reset your password</Link>.
             </InlineAlert>
+          )}
+          {unconfirmed && (
+            <>
+              <InlineAlert tone="warning" title="Confirm your email first" icon={<CircleAlert />}>
+                Your password is right, but the email address isn’t confirmed yet. Open the link in the email we sent
+                you, or get a new one below.
+              </InlineAlert>
+              <ResendVerificationLink initialEmail={email} />
+            </>
           )}
           {errorMsg && (
             <InlineAlert tone="danger" icon={<CircleAlert />}>
@@ -352,14 +366,17 @@ function LoginForm() {
         <Link href="/privacy" className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
       </p>
 
-      <div className="mt-3">
-        <ResendVerificationLink />
-      </div>
+      {!unconfirmed && (
+        <div className="mt-3">
+          <ResendVerificationLink />
+        </div>
+      )}
     </>
   );
 }
 
 export default function LoginPage() {
+  const register = useWithNext('/register');
   return (
     <AuthScreen
       photo="river"
@@ -367,7 +384,7 @@ export default function LoginPage() {
       lead={
         <p>
           New to RiveTalent AI?{' '}
-          <Link href="/register" className={authLeadLink}>Create a free account</Link>
+          <Link href={register} className={authLeadLink}>Create a free account</Link>
         </p>
       }
     >

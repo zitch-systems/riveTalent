@@ -9,6 +9,7 @@ import { useUIStore, useAuthStore } from '@/lib/store';
 import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
 import { validatePassword, friendlyAuthError } from '@/lib/auth/password';
 import { setRememberChoice } from '@/lib/auth/remember';
+import { useWithNext } from '@/lib/auth/use-next-param';
 import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
 import { AuthScreen, authLeadLink } from '@/components/auth/AuthShell';
 import { AuthDivider, GoogleIcon, PasswordInput } from '@/components/auth/AuthControls';
@@ -17,8 +18,12 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/primitives';
 
+/** Where the person was heading when they were asked to sign up. */
+const nextParam = () => new URLSearchParams(window.location.search).get('next');
+
 export default function RegisterPage() {
   const router   = useRouter();
+  const login    = useWithNext('/login');
   const supabase = createClient();
   const { toast } = useUIStore();
   const { setUser } = useAuthStore();
@@ -45,7 +50,7 @@ export default function RegisterPage() {
         const { data: { user: authUser } } = await supabase.auth.getUser();
         if (!authUser) return;
         const role = resolveRole({ profileRole: undefined, email: authUser.email });
-        window.location.replace(destinationForRole(role, null));
+        window.location.replace(destinationForRole(role, nextParam()));
       } catch {}
     })();
   }, []);
@@ -56,7 +61,6 @@ export default function RegisterPage() {
     // Honeypot trip — pretend success, do nothing. Don't surface an error
     // because that tells the bot to retry without the hidden field.
     if (website) {
-      toast('Account created! Check your email to confirm.', 'success', 6000);
       router.push('/login?registered=1');
       return;
     }
@@ -71,6 +75,7 @@ export default function RegisterPage() {
     const passwordError = validatePassword(submittedPassword);
     if (passwordError) { setFormError(passwordError); return; }
     setLoading(true);
+    const next = nextParam();
 
     // Registration has no "Remember me" control. Clear a session-only
     // choice left by a previous account before the confirmation round-trip;
@@ -96,7 +101,7 @@ export default function RegisterPage() {
         password: submittedPassword,
         options: {
           data: { name },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`,
         },
       }));
       clearTimeout(timer);
@@ -165,13 +170,12 @@ export default function RegisterPage() {
       });
 
       toast('Welcome to RiveTalent AI!', 'success', 4000);
-      window.location.replace(destinationForRole(role, null));
+      window.location.replace(destinationForRole(role, next));
       return;
     }
 
     // Confirmation-required path: Supabase will send its own confirmation link.
-    toast('Account created! Check your email to confirm.', 'success', 6000);
-    router.push('/login?registered=1');
+    router.push(`/login?registered=1${next ? `&next=${encodeURIComponent(next)}` : ''}`);
   }
 
   async function handleGoogleSignup() {
@@ -184,7 +188,7 @@ export default function RegisterPage() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextParam() ?? '/dashboard')}` },
       });
       if (error) throw error;
     } catch (err: any) {
@@ -203,7 +207,7 @@ export default function RegisterPage() {
           <p>Make {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.</p>
           <p>
             Already have an account?{' '}
-            <Link href="/login" className={authLeadLink}>Log in</Link>
+            <Link href={login} className={authLeadLink}>Log in</Link>
           </p>
         </>
       }

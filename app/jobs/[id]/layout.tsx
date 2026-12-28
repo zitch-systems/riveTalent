@@ -42,15 +42,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     // visitor while the page body blurred it). Scrub the free-text fields
     // too, since scraped titles/descriptions often open with the name.
     const jobTitle = showCompany ? job.title : scrubCompanyIdentity(job.title, job.company);
+    const kind = { remote: 'Remote Job', hybrid: 'Hybrid Job', onsite: 'On-site Job' }[job.workplace_type as string] ?? 'Job';
     const title = showCompany
       ? `${jobTitle} at ${job.company}`
-      : `${jobTitle} — Remote Job`;
+      : `${jobTitle} — ${kind}`;
     const description = job.description
       ? (showCompany
           ? normalizeJobDescription(job.description)
           : scrubCompanyIdentity(normalizeJobDescription(job.description), job.company)
         ).slice(0, 160).replace(/\s+/g, ' ').trim()
-      : `Apply for ${jobTitle}${showCompany ? ` at ${job.company}` : ''}. Remote job — ${job.location}. Find remote jobs at RemoteJobs44.`;
+      : `Apply for ${jobTitle}${showCompany ? ` at ${job.company}` : ''}. ${kind}, ${job.location}.`;
 
     // Only US-dollar pay goes on the share card (product rule). Build a
     // '$'-prefixed label so the /api/og route — which renders salary only when

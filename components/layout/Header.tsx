@@ -16,7 +16,7 @@ import {
   Sun, Moon, LogOut, User, LayoutDashboard, ClipboardList, Settings, CreditCard, Zap, ChevronDown,
   Megaphone, ArrowRight, X, Menu,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { signOutAndLeave } from '@/lib/auth/sign-out';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,7 @@ export function Header() {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   const { mobileMenuOpen, setMobileMenuOpen } = useUIStore();
-  const { user, isLoggedIn, isAdmin, isAgent, setUser, hydrated } = useAuthStore();
+  const { user, isLoggedIn, isAdmin, isAgent, hydrated } = useAuthStore();
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8);
@@ -118,20 +118,6 @@ export function Header() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen, setMobileMenuOpen]);
-
-  async function handleLogout() {
-    setUser(null);
-    // Clear ALL persisted auth: Zustand + Supabase session tokens
-    try {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('sb-') || k.startsWith('supabase') || k.startsWith('rj44')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch {}
-    try { await createClient().auth.signOut(); } catch {}
-    window.location.replace('/');
-  }
 
   const planLabel = user?.plan === 'daily' ? 'Day Pass' :
                     user?.plan === 'pro'   ? 'Pro' :
@@ -266,7 +252,7 @@ export function Header() {
                       </DropdownMenu.Item>
                     ))}
                     <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
-                    <DropdownMenu.Item onSelect={handleLogout} className={cn(menuItem, 'text-danger-ink data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger-ink')}>
+                    <DropdownMenu.Item onSelect={() => void signOutAndLeave('/')} className={cn(menuItem, 'text-danger-ink data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger-ink')}>
                       <LogOut className="h-4 w-4" /> Log out
                     </DropdownMenu.Item>
                   </div>
@@ -376,7 +362,7 @@ export function Header() {
             {signedIn ? (
               <>
                 <Link href="/dashboard" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>Dashboard</Link>
-                <button type="button" onClick={handleLogout} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>Log out</button>
+                <button type="button" onClick={() => void signOutAndLeave('/')} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>Log out</button>
               </>
             ) : (
               <>
