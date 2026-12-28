@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 import { readCvFiles, wordText } from './read-file';
 
@@ -20,6 +20,9 @@ function pdf(pages: string[]): Uint8Array {
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return strToU8(out);
 }
+
+// The real module, in a form a test can watch.
+vi.mock('unpdf', async real => ({ ...await real<typeof import('unpdf')>() }));
 
 describe('wordText', () => {
   it('reads paragraphs, page header, table cells, tabs and links', () => {
@@ -68,5 +71,20 @@ describe('readCvFiles', () => {
     ['five photos', () => Array.from({ length: 5 }, () => file(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))), /4 photos/],
   ])('explains what to do about %s', async (_name, files, message) => {
     await expect(readCvFiles(files(), false)).rejects.toThrow(message);
+  });
+});
+
+describe('files made to keep the server busy', () => {
+  const quick = (xml: string) => { const t0 = performance.now(); wordText(word({ 'word/document.xml': xml })); return performance.now() - t0; };
+  it.each([['<w:t '], ['<w:br '], ['<mc:Fallback>']])('reads a Word file full of %s in no time', tag => {
+    expect(quick(tag.repeat(300_000))).toBeLessThan(1_500);
+  });
+  it('reads a Word file full of spaces in no time', () => {
+    expect(quick(p(' '.repeat(2_000_000)))).toBeLessThan(1_500);
+  });
+  it('gives a PDF to an AI that reads PDFs without reading its text first', async () => {
+    const text = vi.spyOn(await import('unpdf'), 'extractText');
+    expect((await readCvFiles([file(pdf([body]))], true)).files).toHaveLength(1);
+    expect(text).not.toHaveBeenCalled();
   });
 });

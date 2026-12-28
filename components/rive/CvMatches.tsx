@@ -3,13 +3,15 @@
 // matching jobs follow by themselves. Used by /rive-ai and /match.
 import { useState } from 'react';
 import Link from 'next/link';
-import { FileText, MapPin, RotateCcw, Sparkle, Wrench } from 'lucide-react';
+import { FileText, MapPin, RotateCcw, Sparkle, Trash2, Wrench } from 'lucide-react';
 import { Card, EmptyState } from '@/components/ui/primitives';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { SearchArt } from '@/components/brand/Illustrations';
+import { readCvDraft, type DraftOwner } from '@/lib/member/drafts';
 import { askRive } from '@/lib/rive/client';
-import { useRive } from '@/lib/rive/store';
+import { afterUpload, builderProfile, cvInUse, myProfile } from '@/lib/rive/my-cv';
+import { forgetRive, useRive } from '@/lib/rive/store';
 import type { RiveMatch, RiveProfile } from '@/lib/rive/types';
 import { formatRelativeDate } from '@/lib/utils';
 import { CvUpload } from './CvUpload';
@@ -19,35 +21,43 @@ import { Points, Problem, useRiveTask, Working } from './parts';
 const STEPS = ['Reading your CV', 'Comparing it with open jobs'];
 const COUNTRIES = 'Nigeria,Ghana,Kenya,South Africa,Egypt,Ethiopia,Tanzania,Uganda,Rwanda,Cameroon,Senegal,Ivory Coast,Zambia,Zimbabwe,Botswana,Namibia,Malawi,Mozambique,Morocco,Tunisia,Algeria,Benin,Togo,Sierra Leone,Liberia,Gambia,Mauritius,United Kingdom,Ireland,Germany,Netherlands,France,Spain,Portugal,Poland,United States,Canada,India,Pakistan,Philippines,Brazil,Australia,United Arab Emirates'.split(',');
 
-export function CvMatches({ ownerId, short }: {
-  ownerId: string;
+export function CvMatches({ owner, short }: {
+  owner: DraftOwner;
   /** Shows the best five and links to the rest. */
   short?: boolean;
 }) {
-  const [memory, remember] = useRive(ownerId);
-  const [editing, setEditing] = useState<'cv' | 'country' | null>(null);
-  const { busy, problem, run } = useRiveTask();
-  const { profile, matches, matchedAt } = memory;
+  const [memory, remember] = useRive(owner.id);
+  const [editing, setEditing] = useState<'cv' | 'country' | 'remove' | null>(null);
+  const { busy, problem, run, clear } = useRiveTask();
+  const { matches, matchedAt, matchesAreOld } = memory;
+  // The same CV the letters and interviews work from.
+  const profile = memory.profile && myProfile(owner);
 
   const match = (from: RiveProfile) => run(async () => {
     const answer = await askRive<{ matches: RiveMatch[] }>('match', { profile: from });
-    remember({ matches: answer.matches, matchedAt: new Date().toISOString() });
+    remember({ matches: answer.matches, matchedAt: new Date().toISOString(), matchesAreOld: false });
   });
   const read = (found: RiveProfile) => {
     setEditing(null);
-    remember({ profile: found, matches: null, matchedAt: null });
+    clear();
+    remember(afterUpload(readCvDraft(owner), memory, found));
     if (found.country) void match(found);
   };
   const moveTo = (country: string) => {
-    const moved = { ...profile!, country };
     setEditing(null);
-    remember({ profile: moved });
-    void match(moved);
+    remember({ profile: { ...memory.profile!, country }, matchesAreOld: matches !== null });
+    void match({ ...profile!, country });
   };
 
   if (!profile || editing === 'cv') {
     return (
       <section aria-label="Upload your CV">
+        {!profile && cvInUse(owner) === 'builder' && (
+          <Card padding="none" className="mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="text-[15px] font-semibold leading-snug text-ink">You already have a CV in the CV Builder.</p>
+            <Button variant="secondary" className="shrink-0" onClick={() => remember({ profile: builderProfile(readCvDraft(owner)!, '') })}>Use that one</Button>
+          </Card>
+        )}
         <CvUpload onRead={read} steps={STEPS} />
         {editing && <Button variant="ghost" className="mt-2 w-full sm:w-auto" onClick={() => setEditing(null)}>Keep the CV I have</Button>}
       </section>
@@ -87,9 +97,9 @@ export function CvMatches({ ownerId, short }: {
           <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
               <h2 id="rive-matches" className="text-lg font-bold leading-tight tracking-[-0.015em] text-ink">{found}</h2>
-              {matchedAt && <p className="mt-1 text-[13px] text-ink-3">Found {formatRelativeDate(matchedAt)}</p>}
+              {matchedAt && <p className="mt-1 text-[13px] text-ink-3">Found {formatRelativeDate(matchedAt)}{matchesAreOld && ', before you changed your CV or country'}</p>}
             </div>
-            <Button variant="ghost" size="sm" className="-mr-2 max-sm:h-11" onClick={() => match(profile)}><RotateCcw className="h-4 w-4" aria-hidden="true" /> Search again</Button>
+            <Button variant="ghost" size="sm" className="-mr-2 max-sm:h-11" onClick={() => match(profile)}><RotateCcw className="h-4 w-4" aria-hidden="true" /> {matchesAreOld ? 'Update' : 'Search again'}</Button>
           </div>
           {shown.length > 0 ? <MatchList matches={shown} profile={profile} /> : (
             <Card>
@@ -122,6 +132,19 @@ export function CvMatches({ ownerId, short }: {
           )}
           <Link href="/cv" className={buttonVariants({ variant: 'soft', className: 'sm:col-span-2 sm:justify-self-start' })}>Rebuild my CV</Link>
         </Card>
+      )}
+
+      {editing === 'remove' ? (
+        <Card as="section" padding="none" aria-labelledby="rive-remove" className="p-4 sm:px-6 sm:py-5">
+          <h2 id="rive-remove" className="text-md font-bold leading-snug tracking-[-0.015em] text-ink">Remove what Rive AI knows about you?</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-3">Your CV, the matches, and an open letter or interview leave this browser. The CV Builder and your saved letters stay as they are.</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="danger" onClick={() => { setEditing(null); clear(); forgetRive(owner.id); }}>Remove</Button>
+            <Button variant="ghost" onClick={() => setEditing(null)}>Keep it</Button>
+          </div>
+        </Card>
+      ) : (
+        <Button variant="ghost" size="sm" className="text-ink-3 max-sm:h-11" onClick={() => setEditing('remove')}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove my CV</Button>
       )}
     </div>
   );

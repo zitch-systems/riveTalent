@@ -18,11 +18,11 @@ export const profileSchema = z.object({
   name: line(120), headline: line(160), email: line(160), phone: line(60), location: line(120), country: line(60),
   linkedin: line(200), portfolio: line(200), summary: line(1_500),
   experience: list(z.object({
-    title: line(140), company: line(140), location: line(120), start: line(30), end: line(30), bullets: lines(500, 14),
+    title: line(140), company: line(140), location: line(120), start: line(30), end: line(30), bullets: lines(1_500, 40),
   }), 15),
   education: list(z.object({ qualification: line(200), school: line(160), start: line(30), end: line(30) }), 8),
   projects: list(z.object({ name: line(140), detail: line(500) }), 8),
-  certificates: lines(200, 20), skills: lines(60, 60), languages: lines(60, 10),
+  certificates: lines(200, 20), skills: lines(100, 80), languages: lines(60, 10),
   years: whole(0, 60),
   level: z.enum(['entry', 'mid', 'senior', 'lead', 'executive']),
   field: z.enum(FIELDS),

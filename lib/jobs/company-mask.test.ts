@@ -177,3 +177,11 @@ describe('names stored the way a hiring board spells them', () => {
     expect(scrubCompanyMentions(text, 'runway-ml')).toBe(text);
   });
 });
+
+it('finds a name whose words are held together by a hard space', () => {
+  for (const space of ['&nbsp;', '&#160;', '\u00a0']) {
+    expect(scrubCompanyMentions(`Join Cato${space}Networks today`, 'Catonetworks')).toBe('Join the company today');
+    expect(scrubCompanyMentions(`Join Acme${space}Labs today`, 'Acme Labs')).toBe('Join the company today');
+    expect(scrubCompanyMentions(`Join Big${space}&${space}Co today`, 'Big & Co')).toBe('Join the company today');
+  }
+});

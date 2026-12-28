@@ -21,7 +21,7 @@ export default function JobMatchPage() {
   return (
     <ToolPage className="max-w-[860px]">
       <PageHeader title="Job Match" description="Open remote jobs that fit your CV, with the reasons and what is still missing." />
-      <CvMatches key={user.id} ownerId={user.id} />
+      <CvMatches key={user.id} owner={user} />
       <div className="mt-8 border-t border-line pt-5">
         <p className="text-[14px] text-ink-3">Found a job somewhere else? Compare its ad with your skills. This works without AI, as often as you like.</p>
         <Button variant="secondary" className="mt-3 w-full sm:w-auto" onClick={() => setQuick(true)}>

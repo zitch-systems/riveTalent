@@ -54,14 +54,23 @@ describe('cvPdf', () => {
     expect(text.replace(/\s/g, '')).toContain('a'.repeat(400));
   });
 
-  it('shows ? for a letter without a glyph', async () => {
-    const { text } = await read({ name: 'Test 漢 😀' });
-    expect(text).toContain('Test ? ?');
-  });
-
   it('builds an empty CV', async () => {
     const { pdf, text } = await read({});
     expect(pdf.numPages).toBe(1);
     expect(text.trim()).toBe('');
+  });
+});
+
+describe('letters the PDF font does not have', () => {
+  const withSummary = (summary: string) => ({ ...SAMPLE, summary });
+  it('says so instead of printing question marks', () => {
+    for (const text of ['Опыт работы', 'خبرة في العمل', 'የስራ ልምድ', '漢']) {
+      expect(() => cvPdf(withSummary(text), fonts)).toThrow(expect.objectContaining({ name: 'MissingLetters' }));
+    }
+  });
+  it('leaves out pictures and signs, which nobody misses', async () => {
+    const { text } = await read(withSummary('\u{1F4E7} Answers every email \u27a2 fast'));
+    expect(text).toContain('Answers every email');
+    expect(text).not.toContain('?');
   });
 });

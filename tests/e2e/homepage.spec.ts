@@ -51,6 +51,8 @@ test.describe('Homepage', () => {
     await page.goto('/');
     const themeToggle = page.getByRole('button', { name: /dark|light|theme/i }).first();
     if (await themeToggle.isVisible()) {
+      // The icon appears when the button starts to work.
+      await expect(themeToggle.locator('svg')).toBeVisible();
       await themeToggle.click();
       const html = page.locator('html');
       await expect(html).toHaveClass(/dark/);

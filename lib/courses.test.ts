@@ -26,10 +26,7 @@ describe('course data', () => {
 
 describe('coursesFor', () => {
   it('finds courses by a shared skill', () => {
-    const found = coursesFor(['SQL for reports']);
-    expect(found).toHaveLength(3);
-    for (const c of found) expect(c.skills).toContain('SQL');
-    expect(found[0].id).toBe('cs50-sql');
+    expect(coursesFor(['SQL for reports']).map(c => c.id)).toEqual(['cs50-sql']);
   });
 
   it('respects the limit and puts the best match first', () => {
@@ -49,4 +46,10 @@ it('coursesFor leaves out what the person can do already', () => {
   expect(coursesFor(gaps, 3, known).length).toBeGreaterThan(0);
   expect(coursesFor(gaps, 3, known).every(c => /sql/i.test([c.title, ...c.skills].join(' ')))).toBe(true);
   expect(coursesFor(['Fintech support'], 3, known)).toEqual([]);
+});
+
+it('coursesFor picks one course for each skill, not three for the same one', () => {
+  const picks = coursesFor(['SQL for customer reports', 'Figma'], 3, ['customer']);
+  const teaches = (word: RegExp) => picks.filter(c => word.test([c.title, ...c.skills].join(' '))).length;
+  expect([teaches(/sql/i), teaches(/figma/i)]).toEqual([1, 1]);
 });

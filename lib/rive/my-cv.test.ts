@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sampleProfile } from '@/lib/test/rive';
 import { profileToCv } from './convert';
-import { bestProfile } from './my-cv';
+import { afterUpload, bestProfile, builderProfile } from './my-cv';
+import { NOTHING_YET } from './store';
 
 describe('bestProfile, the CV the tools work from', () => {
   const read = sampleProfile();
@@ -14,5 +15,35 @@ describe('bestProfile, the CV the tools work from', () => {
     expect(bestProfile({ name: 'A', email: 'a@example.test', experience: [{ title: '', company: '', start: '', end: '', desc: '' }] }, read)).toBe(read);
     expect(bestProfile({ ...profileToCv(read), name: 'Ada Obi (example)' }, read)).toBe(read);
   });
+  it('is the uploaded one again when that is the newer of the two', () => {
+    const draft = { ...profileToCv(read), headline: 'An older CV' };
+    expect(bestProfile(draft, read, true)).toBe(read);
+    expect(bestProfile(draft, null, true)).toMatchObject({ headline: 'An older CV' });
+  });
+  it('offers the titles of past jobs as roles for a CV nobody uploaded', () => {
+    expect(bestProfile(profileToCv(read), null)!.roles).toEqual(['Customer support agent', 'Support Agent', 'Front Desk Officer']);
+  });
   it('is nothing without either', () => expect(bestProfile(null, null)).toBeNull());
+});
+
+describe('afterUpload', () => {
+  const found = sampleProfile({ headline: 'New CV' });
+  it('counts as newer than a CV in the builder, and leaves a rebuild of that one alone', () => {
+    expect(afterUpload(profileToCv(sampleProfile()), NOTHING_YET, found)).toEqual({ profile: found, uploadIsNewer: true, matchesAreOld: false });
+  });
+  it('is the only one while the builder is empty', () => {
+    expect(afterUpload(null, NOTHING_YET, found).uploadIsNewer).toBe(false);
+    expect(afterUpload({ name: 'A' }, NOTHING_YET, found).uploadIsNewer).toBe(false);
+  });
+  it('keeps the matches there are, marked as old', () => {
+    const news = afterUpload(null, { ...NOTHING_YET, matches: [] }, found);
+    expect(news).not.toHaveProperty('matches');
+    expect(news.matchesAreOld).toBe(true);
+  });
+});
+
+it('builderProfile mixes nothing from an uploaded CV into the builder’s, only the country', () => {
+  const mine = builderProfile(profileToCv(sampleProfile({ years: 9 })), 'Ghana');
+  expect(mine).toMatchObject({ country: 'Ghana', strengths: [], searches: [] });
+  expect(mine.years).toBeLessThan(9);
 });

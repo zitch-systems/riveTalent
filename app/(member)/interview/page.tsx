@@ -16,10 +16,10 @@ import { Button, buttonVariants } from '@/components/ui/Button';
 import { Field, Textarea } from '@/components/ui/Field';
 import { Card, MatchRing, PageHeader } from '@/components/ui/primitives';
 import { JobPicker, useJobChoice, useJobLabel } from '@/components/rive/JobPicker';
-import { Points, Problem, useRiveTask, Working } from '@/components/rive/parts';
+import { CvInUse, Points, Problem, useKeep, useRiveTask, Working } from '@/components/rive/parts';
 import { askRive, jobInput } from '@/lib/rive/client';
 import { myProfile } from '@/lib/rive/my-cv';
-import { useRive, type RiveInterview } from '@/lib/rive/store';
+import { readRive, useRive, type RiveInterview } from '@/lib/rive/store';
 import { INTERVIEW_QUESTIONS, MAX_ANSWER, type RiveFeedback, type RiveInterviewStep, type RiveTurn } from '@/lib/rive/types';
 import { cn } from '@/lib/utils';
 import { ToolPage } from '../cv/_components/tool-ui';
@@ -44,12 +44,18 @@ function MockInterview({ owner, onQuick }: { owner: User; onQuick: () => void })
 
   const ask = (talk: RiveInterview, turns: RiveTurn[]) => task.run(async () => {
     const step = await askRive<RiveInterviewStep>('mock-interview', { profile: myProfile(owner), job: jobInput(talk.job), turns });
-    remember({ interview: { ...talk, turns: turns.map((turn, i) => i === turns.length - 1 ? { ...turn, feedback: step.feedback } : turn), next: step.next, report: step.report } });
+    remember({ interview: { ...talk, draft: '', turns: turns.map((turn, i) => i === turns.length - 1 ? { ...turn, feedback: step.feedback } : turn), next: step.next, report: step.report } });
   });
-  const start = () => ask({ job, label, turns: [], next: null, report: null }, []);
+  const [fresh, setFresh] = useState(false);
+  const start = () => { setFresh(true); void ask({ job, label, turns: [], next: null, report: null }, []); };
+  // Only while it is still the same question: the answer may have been sent.
+  const keepDraft = (question: string, draft: string) => {
+    const { interview: now } = readRive(owner.id);
+    if (now?.next?.question === question) remember({ interview: { ...now, draft } });
+  };
 
   if (interview?.next || interview?.report) {
-    return <Conversation interview={interview} task={task} onAnswer={turns => ask(interview, turns)} onEnd={() => { task.clear(); remember({ interview: null }); }} withoutAi={withoutAi} />;
+    return <Conversation interview={interview} task={task} fresh={fresh} onDraft={keepDraft} onAnswer={turns => ask(interview, turns)} onEnd={() => { task.clear(); remember({ interview: null }); }} withoutAi={withoutAi} />;
   }
   return (
     <ToolPage className="max-w-[760px]">
@@ -60,6 +66,7 @@ function MockInterview({ owner, onQuick }: { owner: User; onQuick: () => void })
           <JobPicker id="interview-job" ownerId={owner.id} value={job} onChange={setJob} none="Pick a job" label="Which job is the interview for?" />
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={start} disabled={!jobInput(job)}>Start the interview</Button>
           <p className="mt-3 text-[13px] leading-relaxed text-ink-3">It takes about 15 minutes. You can stop and go on later in this browser.</p>
+          <CvInUse owner={owner} className="mt-1" />
         </Card>
       )}
       <div className="mt-8 border-t border-line pt-5">
@@ -70,12 +77,16 @@ function MockInterview({ owner, onQuick }: { owner: User; onQuick: () => void })
   );
 }
 
-function Conversation({ interview: { label, turns, next, report }, task, onAnswer, onEnd, withoutAi }: {
-  interview: RiveInterview; task: ReturnType<typeof useRiveTask>; onAnswer: (turns: RiveTurn[]) => void; onEnd: () => void; withoutAi: React.ReactNode;
+function Conversation({ interview: { label, turns, next, report, draft }, task, fresh, onDraft, onAnswer, onEnd, withoutAi }: {
+  interview: RiveInterview; task: ReturnType<typeof useRiveTask>;
+  /** It has just begun, not come back after a reload. */
+  fresh: boolean; onDraft: (question: string, draft: string) => void; onAnswer: (turns: RiveTurn[]) => void; onEnd: () => void; withoutAi: React.ReactNode;
 }) {
-  const [answer, setAnswer] = useState('');
+  const [answer, setAnswer] = useState(draft ?? '');
+  const [ending, setEnding] = useState(false);
+  useKeep(answer, text => { if (next) onDraft(next.question, text); });
   const now = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
+  const first = useRef(!fresh);
   const number = turns.length + 1;
 
   // A new question or the report starts at the top of the screen.
@@ -160,7 +171,15 @@ function Conversation({ interview: { label, turns, next, report }, task, onAnswe
           </Card>
         </section>
       )}
-      {!report && <Button variant="ghost" className="mt-6 w-full text-ink-3 sm:w-auto" onClick={onEnd} disabled={task.busy}>End this interview</Button>}
+      {!report && (ending ? (
+        <Card as="section" padding="none" aria-label="End this interview" className="mt-6 p-4 sm:px-6 sm:py-5">
+          <p className="text-[15px] font-semibold leading-snug text-ink">End it now? Your answers and the feedback will be gone.</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="danger" onClick={onEnd}>End it</Button>
+            <Button variant="ghost" onClick={() => setEnding(false)}>Go on</Button>
+          </div>
+        </Card>
+      ) : <Button variant="ghost" className="mt-6 w-full text-ink-3 sm:w-auto" onClick={() => turns.length > 0 ? setEnding(true) : onEnd()} disabled={task.busy}>End this interview</Button>)}
     </ToolPage>
   );
 }

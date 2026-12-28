@@ -5,7 +5,7 @@
 import { useId, useState } from 'react';
 import { Check, Copy, PenLine, Save, Trash2 } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
-import { MAX_LETTERS, readLetters, saveLetters, type SavedLetter } from '@/lib/member/drafts';
+import { MAX_LETTERS, readCvDraft, readLetters, saveLetters, type SavedLetter } from '@/lib/member/drafts';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
@@ -14,9 +14,9 @@ import { Field, Textarea } from '@/components/ui/Field';
 import { Card, PageHeader } from '@/components/ui/primitives';
 import { CvUpload } from '@/components/rive/CvUpload';
 import { JobPicker, useJobChoice, useJobLabel } from '@/components/rive/JobPicker';
-import { Problem, useRiveTask, Working } from '@/components/rive/parts';
+import { CvInUse, Problem, useKeep, useRiveTask, Working } from '@/components/rive/parts';
 import { askRive, jobInput } from '@/lib/rive/client';
-import { myProfile } from '@/lib/rive/my-cv';
+import { afterUpload, myProfile } from '@/lib/rive/my-cv';
 import { useRive } from '@/lib/rive/store';
 import { LETTER_TONES, type RiveLetter } from '@/lib/rive/types';
 import { cn, formatRelativeDate } from '@/lib/utils';
@@ -36,18 +36,26 @@ export default function CoverLetterPage() {
 function CoverLetters({ owner, onQuick }: { owner: User; onQuick: () => void }) {
   const id = useId();
   const { toast } = useUIStore();
-  const [, remember] = useRive(owner.id);
+  const [memory, remember] = useRive(owner.id);
   const profile = myProfile(owner);
   const [job, setJob] = useJobChoice();
   const label = useJobLabel(job, owner.id);
   const [tone, setTone] = useState<(typeof LETTER_TONES)[number]>('Professional');
-  const [letter, setLetter] = useState<{ role: string; company: string; text: string } | null>(null);
+  const [letter, setLetter] = useState(memory.letter);
+  useKeep(letter, next => remember({ letter: next }));
   const [letters, setLetters] = useState<SavedLetter[]>(() => readLetters(owner));
   const [copied, setCopied] = useState(false);
   const { busy, problem, run } = useRiveTask();
 
+  const entry = ({ role, company, text }: NonNullable<typeof letter>): SavedLetter =>
+    ({ role, company, manager: '', tone, points: '', text, savedAt: new Date().toISOString() });
   const write = () => run(async () => {
     const answer = await askRive<{ letter: RiveLetter }>('cover-letter', { profile, job: jobInput(job), tone });
+    // The letter it replaces goes to the saved ones. A free member gets one a day.
+    if (letter && letters.every(l => l.text !== letter.text)) {
+      const next = [entry(letter), ...letters];
+      if (saveLetters(owner.id, next)) setLetters(next.slice(0, MAX_LETTERS));
+    }
     setLetter({ role: label || answer.letter.subject, company: job.from === 'text' ? job.company.trim() : '', text: answer.letter.text });
   });
   async function copy() {
@@ -70,7 +78,7 @@ function CoverLetters({ owner, onQuick }: { owner: User; onQuick: () => void }) 
       {!profile ? (
         <section aria-label="Upload your CV">
           <h2 className="mb-3 text-lg font-bold tracking-[-0.015em] text-ink">First, the CV to write from</h2>
-          <CvUpload onRead={found => remember({ profile: found, matches: null, matchedAt: null })} />
+          <CvUpload onRead={found => remember(afterUpload(readCvDraft(owner), memory, found))} />
         </section>
       ) : busy ? <Card padding="none"><Working steps={['Writing your letter']} hint="This takes a few seconds." /></Card> : (
         <Card as="section" padding="none" aria-label="The job" className="p-4 sm:p-6">
@@ -90,6 +98,7 @@ function CoverLetters({ owner, onQuick }: { owner: User; onQuick: () => void }) 
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={write} disabled={!jobInput(job)}>
             <PenLine className="h-4 w-4" aria-hidden="true" /> {letter ? 'Write a new letter' : 'Write my letter'}
           </Button>
+          <CvInUse owner={owner} className="mt-3" />
         </Card>
       )}
 
@@ -102,7 +111,7 @@ function CoverLetters({ owner, onQuick }: { owner: User; onQuick: () => void }) 
           </Field>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
             <Button onClick={copy}>{copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {copied ? 'Copied' : 'Copy letter'}</Button>
-            <Button variant="secondary" onClick={() => store([{ role: letter.role, company: letter.company, manager: '', tone, points: '', text: letter.text, savedAt: new Date().toISOString() }, ...letters], 'Letter saved in this browser')}>
+            <Button variant="secondary" onClick={() => store([entry(letter), ...letters], 'Letter saved in this browser')}>
               <Save className="h-4 w-4" aria-hidden="true" /> Save
             </Button>
           </div>

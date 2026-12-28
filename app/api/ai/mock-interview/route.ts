@@ -16,7 +16,7 @@ export const POST = riveRoute<{ profile: RiveProfile | null; job: RiveJob; turns
     const last = turns?.at(-1);
     if (!turns || turns.slice(0, -1).some(t => !t.feedback) || (last && !last.answer)) throw new RiveError('Write your answer first.');
     const { data: profile } = profileSchema.safeParse(body.profile);
-    return { profile: profile ?? null, job: await loadJob(job, context), turns };
+    return { profile: profile ?? null, job: await loadJob(job, context, turns.length > 0), turns };
   },
   isLaterStep: ({ turns }) => turns.length > 0,
   // A few more than the questions, for an answer sent twice on a bad connection.

@@ -28,7 +28,11 @@ export class RiveError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
 }
 
-export type RiveContext = { userId: string; config: AiConfig; seePaid: boolean; seeCompany: boolean };
+export type RiveContext = {
+  userId: string; config: AiConfig; seePaid: boolean; seeCompany: boolean;
+  /** Gives the turn back when nothing had to be done. */
+  refund: () => Promise<void>;
+};
 
 const NAMES: Record<RiveTool, [one: string, many: string]> = {
   read: ['CV upload', 'CV uploads'], match: ['job match', 'job matches'], rebuild: ['CV rebuild', 'CV rebuilds'],
@@ -64,13 +68,13 @@ export function riveRoute<T>(tool: RiveTool, steps: {
         logError({ event: 'rive.no_provider', tool });
         return refuse('Rive AI is switched off at the moment. Please try again later.', 503);
       }
-      const context = { userId: user.id, config, seePaid: canSeePaidFields(plan), seeCompany: canSeeCompanyName(plan) };
+      const context = { userId: user.id, config, seePaid: canSeePaidFields(plan), seeCompany: canSeeCompanyName(plan), refund: () => refund() };
       const input = await steps.read(req, context);
 
       const network = rateLimit(`ai:rive:ip:${getIP(req)}`, PER_NETWORK, DAY);
       if (!network.success) {
         logWarn({ event: 'rive.ip_cap_hit', ip: getIP(req) });
-        return refuse('Too many requests from this network today. Please try again tomorrow.', 429, { retryAt: network.resetAt });
+        return refuse('Too many requests from this network today. Please try again tomorrow.', 429, { retryAt: new Date(network.resetAt).toISOString() });
       }
       const later = steps.isLaterStep?.(input) === true;
       const limit = RIVE_LIMITS[tool][paid ? 'paid' : 'free'];
@@ -80,7 +84,7 @@ export function riveRoute<T>(tool: RiveTool, steps: {
         return refuse(paid
           ? `That was today’s last ${one}: your plan includes ${limit} a day. Try again tomorrow.`
           : `You have used today’s free ${limit === 1 ? one : many}. Come back tomorrow, or get ${RIVE_LIMITS[tool].paid} a day with a Day Pass or Pro.`,
-        429, { retryAt: turn.resetAt, upgrade: !paid });
+        429, { retryAt: new Date(turn.resetAt).toISOString(), upgrade: !paid });
       }
       refund = turn.refund;
       return NextResponse.json(await steps.run(input, context));
@@ -99,12 +103,12 @@ export async function jsonBody(req: NextRequest): Promise<Record<string, unknown
   return body;
 }
 
-/** The job as this member may see it. */
-export async function loadJob(input: RiveJobInput, { seeCompany }: RiveContext): Promise<RiveJob> {
+/** The job as this member may see it. `evenClosed`: for work that began while
+ *  it was open. */
+export async function loadJob(input: RiveJobInput, { seeCompany }: RiveContext, evenClosed = false): Promise<RiveJob> {
   if (!('id' in input)) return { ...input, location: '' };
-  const { data: job, error } = await createAdminSupabaseClient().from('jobs')
-    .select('title, company, location, description')
-    .eq('id', input.id).eq('is_active', true).or(notExpired()).or(NOT_FLAGGED).maybeSingle();
+  const found = createAdminSupabaseClient().from('jobs').select('title, company, location, description').eq('id', input.id).or(NOT_FLAGGED);
+  const { data: job, error } = await (evenClosed ? found : found.eq('is_active', true).or(notExpired())).maybeSingle();
   if (error) throw new Error(error.message);
   if (!job) throw new RiveError('This job is no longer open. Pick another one.', 404);
   const show = (text: string) => seeCompany ? text : scrubCompanyIdentity(text, job.company);

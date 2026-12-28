@@ -16,6 +16,7 @@ import { applyTextSearch, searchText } from '@/lib/jobs/text-search';
 import { anyWord, REGION_TERMS, wordPattern } from '@/lib/jobs/region-terms';
 import { transformRecommendedJob } from '@/lib/jobs/recommendation-transform';
 import { retryStatementTimeout } from '@/lib/jobs/read-retry';
+import { scrubCompanyIdentity } from '@/lib/jobs/company-mask';
 import { normalizeJobDescription } from '@/lib/job-description';
 import { profileText } from './facts';
 import { rankingSchema } from './schemas';
@@ -61,19 +62,35 @@ function placesOf(country: string): { own: string[]; continents: string[] } {
 
 const names = (location: string, terms: string[]) => new RegExp(wordPattern(terms), 'i').test(location);
 const JUST_REMOTE = '^ *(fully |100% )?remote *$';
+const ALL_COUNTRIES = COUNTRY_KEYS.flatMap(key => REGION_TERMS[key]);
+const ALL_CONTINENTS = CONTINENTS.flatMap(([terms]) => terms);
+/** "Bakersfield, CA" */
+const US_TOWN = /[a-z], (?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/;
 
-/** Whether a job's location is open to someone in this country: it says so,
- *  it names no place at all, or it names other places. */
-export function hiringLocation(location: string | null | undefined, country: string): 'stated' | 'unclear' | 'closed' {
+/** Whether a text names this country or its continent, or only other places. */
+function placeNamed(text: string, { own, continents }: { own: string[]; continents: string[] }): 'here' | 'elsewhere' | 'nowhere' {
+  if (own.length > 0 && names(text, own)) return 'here';
+  // South Africa is not all of Africa.
+  const rest = text.replace(new RegExp(wordPattern(ALL_COUNTRIES), 'gi'), ' ');
+  if (continents.length > 0 && names(rest, continents)) return 'here';
+  return rest !== text || names(rest, ALL_CONTINENTS) ? 'elsewhere' : 'nowhere';
+}
+
+/** Whether a job is open to someone in this country: it says so, it names no
+ *  place at all, or it names other places. */
+export function hiringLocation(location: string | null | undefined, country: string, title = ''): 'stated' | 'unclear' | 'closed' {
   const text = location?.trim() ?? '';
-  if (!text || new RegExp(JUST_REMOTE, 'i').test(text)) return 'unclear';
-  const { own, continents } = placesOf(country);
-  if (own.length > 0 && names(text, own)) return 'stated';
-  // South Africa is not all of Africa, and "Anywhere in the US" is not anywhere.
-  const others = COUNTRY_KEYS.flatMap(key => REGION_TERMS[key]);
-  const rest = text.replace(new RegExp(wordPattern(others), 'gi'), ' ');
-  if (continents.length > 0 && names(rest, continents)) return 'stated';
-  return rest === text && names(text, ANYWHERE) ? 'stated' : 'closed';
+  const places = placesOf(country);
+  const elsewhere = US_TOWN.test(title) && !places.own.includes('us');
+  if (!text || new RegExp(JUST_REMOTE, 'i').test(text)) {
+    // "Support Specialist, US Tier 1": the title says it. In "join us" it doesn't.
+    const named = placeNamed(title.replace(/\b[a-z]{2,3}\b/g, ' '), places);
+    return named === 'here' ? 'stated' : named === 'elsewhere' || elsewhere ? 'closed' : 'unclear';
+  }
+  const named = placeNamed(text, places);
+  if (named === 'here') return 'stated';
+  // "Anywhere in the US" is not anywhere.
+  return named === 'nowhere' && names(text, ANYWHERE) && !elsewhere ? 'stated' : 'closed';
 }
 
 // ── Finding and shortlisting ───────────────────────────────────────────
@@ -107,7 +124,7 @@ export function shortlist(jobs: any[], profile: RiveProfile): any[] {
   const wanted = phrases(profile).map(x => [...words(x)]);
   const skills = profile.skills.map(s => s.toLowerCase());
   const scored = jobs.flatMap(job => {
-    const place = hiringLocation(job.location, profile.country);
+    const place = hiringLocation(job.location, profile.country, job.title ?? '');
     if (place === 'closed') return [];
     const title = words(job.title ?? '');
     const text = `${job.title} ${(job.skills ?? []).join(' ')} ${job.description ?? ''}`.toLowerCase();
@@ -159,7 +176,7 @@ If the employer's name is hidden, do not guess it. Answer for every job, using i
 
 export async function matchJobs(
   profile: RiveProfile,
-  { userId, seePaid, seeCompany, config }: { userId: string; seePaid: boolean; seeCompany: boolean; config: AiConfig },
+  { userId, seePaid, seeCompany, config, refund }: { userId: string; seePaid: boolean; seeCompany: boolean; config: AiConfig; refund?: () => Promise<void> },
 ): Promise<RiveMatch[]> {
   const [found, applied] = await Promise.all([
     findJobs(profile, seeCompany),
@@ -168,13 +185,16 @@ export async function matchJobs(
   const done = new Set((applied.data ?? []).map((a: { job_id: string }) => a.job_id));
   const jobs = shortlist(found.filter(job => !done.has(job.id)), profile)
     // An ad without a location must not be passed off as worldwide.
-    .map(job => ({ ...transformRecommendedJob(job, seePaid, seeCompany), location: job.location?.trim() || 'Remote' }));
-  if (jobs.length === 0) return [];
+    .map(job => ({
+      ...transformRecommendedJob(job, seePaid, seeCompany), location: job.location?.trim() || 'Remote',
+      hide: (text: string) => seeCompany ? text : scrubCompanyIdentity(text, job.company),
+    }));
+  if (jobs.length === 0) { await refund?.(); return []; }
 
   const cv = quoted(profileText(profile)).slice(0, 9_000);
   const batches = Array.from({ length: Math.ceil(jobs.length / BATCH) }, (_, i) => jobs.slice(i * BATCH, (i + 1) * BATCH));
   const answers = await Promise.allSettled(batches.map(async (batch, b) => {
-    const ads = batch.map((job, i) => `<job n="${b * BATCH + i + 1}">\nTitle: ${quoted(job.title)}\nLevel: ${job.level}. Type: ${job.type}. Location: ${quoted(job.location)}.\n${quoted(keyParts(job.description))}\n</job>`);
+    const ads = batch.map((job, i) => `<job n="${b * BATCH + i + 1}">\nTitle: ${quoted(job.title)}\nLevel: ${job.level}. Type: ${job.type}. Location: ${quoted(job.location)}.\n${quoted(job.hide(keyParts(job.description)))}\n</job>`);
     const { jobs: scored } = await completeJson({
       tool: 'match', system: SYSTEM, schema: rankingSchema, config, maxTokens: 6_000, timeoutMs: 60_000,
       prompt: `<cv>\n${cv}\nLives in: ${quoted(profile.country || 'not stated')}\n</cv>\n\n${ads.join('\n\n')}\n\nScore these ${batch.length} jobs.`,
@@ -193,10 +213,10 @@ export async function matchJobs(
     if (score < WORTH_SHOWING) return [];
     return [{
       id: job.id, title: job.title, company: job.company, companyHidden: !seeCompany, logo: job.logo,
-      location: job.location, locationStated: hiringLocation(job.location, profile.country) === 'stated',
+      location: job.location, locationStated: hiringLocation(job.location, profile.country, job.title ?? '') === 'stated',
       type: job.type, level: job.level, category: job.category,
       salaryMin: job.salaryMin, salaryMax: job.salaryMax, currency: job.currency, posted: job.posted,
-      score, why: s.why, gaps: s.gaps,
+      score, why: s.why.map(job.hide), gaps: s.gaps.map(job.hide),
     }];
   }).sort((a, b) => b.score - a.score).slice(0, SHOWN);
 }

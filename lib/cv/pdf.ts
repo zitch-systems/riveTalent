@@ -62,16 +62,22 @@ function readFont(data: Uint8Array, name: string) {
   const width = (glyph: number) => Math.round(u16(hmtx + 4 * Math.min(glyph, metrics - 1)) * scale);
   /** Glyph number to the character it stands for, for the ones written. */
   const used = new Map<number, number>();
-  const encode = (text: string) => [...text].map((char) => {
-    let code = char.codePointAt(0)!;
-    if (!glyphs.get(code)) code = 63; // "?"
-    const glyph = glyphs.get(code)!;
+  /** Letters the font doesn't have. */
+  const missing = new Set<string>();
+  const encode = (text: string) => [...text].flatMap((char) => {
+    const code = char.codePointAt(0)!;
+    const glyph = glyphs.get(code);
+    if (!glyph) {
+      // A picture or an unusual bullet can go. A letter can't.
+      if (/[\p{L}\p{M}\p{N}]/u.test(char)) missing.add(char);
+      return [];
+    }
     if (!used.has(glyph)) used.set(glyph, code);
-    return glyph;
+    return [glyph];
   });
 
   return {
-    data, name, used, width, encode,
+    data, name, used, missing, width, encode,
     measure: (text: string, size: number) => encode(text).reduce((sum, g) => sum + width(g), 0) * size / 1000,
     bbox: [36, 38, 40, 42].map((at) => Math.round(i16(head + at) * scale)),
     ascent: Math.round(i16(hhea + 4) * scale),
@@ -205,6 +211,8 @@ function paginate(lines: Line[], fonts: Font[]): Page[] {
 export function cvPdf(cv: CvDraft, files: CvFonts): Uint8Array {
   const fonts = [readFont(files.regular, 'NotoSans-Regular'), readFont(files.bold, 'NotoSans-Bold')];
   const pages = paginate(layout(cvBlocks(cv), fonts), fonts);
+  const missing = [...new Set(fonts.flatMap((f) => [...f.missing]))];
+  if (missing.length > 0) throw Object.assign(new Error(missing.slice(0, 8).join(' ')), { name: 'MissingLetters' });
 
   const encoder = new TextEncoder();
   const objects: (Uint8Array[])[] = [];

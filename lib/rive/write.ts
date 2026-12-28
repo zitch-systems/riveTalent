@@ -3,7 +3,7 @@
 // checks the answer against the CV (see facts.ts).
 import { completeJson } from '@/lib/ai/json';
 import type { AiConfig } from '@/lib/ai/provider';
-import { factsOnly, profileText, sentencesWithFacts, skillsInCv } from './facts';
+import { factsOnly, pointsMissing, profileText, sentencesWithFacts, skillsInCv } from './facts';
 import type { CvSource } from './read-file';
 import { firstQuestionSchema, letterSchema, nextQuestionSchema, readingSchema, rebuildSchema, reportSchema } from './schemas';
 import { INTERVIEW_QUESTIONS, type RiveInterviewStep, type RiveLetter, type RiveProfile, type RiveRebuild, type RiveTurn } from './types';
@@ -13,7 +13,7 @@ import { quoted, VOICE } from './voice';
 export type RiveJob = { title: string; company: string; location: string; description: string };
 
 const cvTag = (p: RiveProfile) => `<cv>\n${quoted(JSON.stringify({
-  name: p.name, headline: p.headline, summary: p.summary, lives_in: p.location || p.country, years_of_experience: p.years,
+  name: p.name, headline: p.headline, summary: p.summary, lives_in: p.location || p.country, years_of_experience: p.years || undefined,
   experience: p.experience.map((e, i) => ({ n: i + 1, ...e })),
   education: p.education, projects: p.projects, certificates: p.certificates, skills: p.skills, languages: p.languages,
 }, null, 1))}\n</cv>`;
@@ -67,7 +67,7 @@ export async function rebuildCv(profile: RiveProfile, job: RiveJob | null, confi
     prompt: `${cvTag(profile)}\n\n${job ? `${jobTag(job)}\n\nRebuild the CV for this job.` : 'Rebuild the CV for the kind of work this person does. There is no particular job.'}`,
   });
   const source = profileText(profile);
-  const points = new Map(answer.experience.map(e => [e.n, factsOnly(e.bullets, source)]));
+  const points = new Map(answer.experience.map(e => [e.n, e.bullets]));
   const [summary] = factsOnly([answer.summary], source);
   const skills = skillsInCv(answer.skills, source);
   const listed = new Set(skills.map(s => s.toLowerCase()));
@@ -75,8 +75,11 @@ export async function rebuildCv(profile: RiveProfile, job: RiveJob | null, confi
     headline: answer.headline || profile.headline,
     summary: summary || profile.summary,
     experience: profile.experience.map((job, i) => {
-      const rewritten = points.get(i + 1);
-      return { bullets: rewritten?.length ? rewritten : job.bullets };
+      const written = points.get(i + 1) ?? [];
+      const honest = factsOnly(written, source);
+      if (honest.length === 0) return { bullets: job.bullets };
+      // A point that goes may have been the only one about something true.
+      return { bullets: honest.length === written.length ? honest : [...honest, ...pointsMissing(job.bullets, honest)] };
     }),
     // Ordering skills must not lose one.
     skills: [...skills, ...profile.skills.filter(s => !listed.has(s.toLowerCase()))],

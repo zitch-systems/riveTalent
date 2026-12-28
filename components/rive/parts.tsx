@@ -1,14 +1,16 @@
 'use client';
 // components/rive/parts.tsx — what every Rive AI screen shares: running a
 // request, the waiting state and the message when something went wrong.
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Check } from 'lucide-react';
 import { BrandLoader } from '@/components/ui/BrandLoader';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import { InlineAlert } from '@/components/ui/primitives';
+import type { DraftOwner } from '@/lib/member/drafts';
 import { RiveProblem, whenAgain } from '@/lib/rive/client';
+import { cvInUse } from '@/lib/rive/my-cv';
 import { cn } from '@/lib/utils';
 
 /** Runs one request at a time and keeps the reason when it fails. */
@@ -26,6 +28,40 @@ export function useRiveTask() {
     finally { running.current = false; setBusy(false); }
   }, []);
   return { busy, problem, run, clear: useCallback(() => setProblem(null), []) };
+}
+
+/** Saves what somebody is typing: a moment after they stop, and at once when
+ *  they leave. Phones close pages in the background without asking. */
+export function useKeep<T>(value: T, save: (value: T) => void) {
+  const now = useRef({ value, save, kept: value });
+  useEffect(() => { now.current = { ...now.current, value, save }; });
+  const keep = useCallback(() => {
+    const { value, save, kept } = now.current;
+    if (value === kept) return;
+    now.current.kept = value;
+    save(value);
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(keep, 600);
+    return () => clearTimeout(timer);
+  }, [value, keep]);
+  useEffect(() => {
+    window.addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', keep);
+    return () => { window.removeEventListener('pagehide', keep); document.removeEventListener('visibilitychange', keep); keep(); };
+  }, [keep]);
+}
+
+/** Says which CV a tool works from, because a member can have two here. */
+export function CvInUse({ owner, className }: { owner: DraftOwner; className?: string }) {
+  const from = cvInUse(owner);
+  return (
+    <p className={cn('text-[13px] leading-relaxed text-ink-3', className)}>
+      {from === 'builder' ? <>Rive AI works from the CV in your <Link href="/cv" className="font-semibold text-primary-ink underline underline-offset-2">CV Builder</Link>.</>
+        : from === 'upload' ? <>Rive AI works from the <Link href="/rive-ai" className="font-semibold text-primary-ink underline underline-offset-2">CV you uploaded</Link>.</>
+        : <><Link href="/rive-ai" className="font-semibold text-primary-ink underline underline-offset-2">Upload your CV</Link> first and the questions fit your own experience.</>}
+    </p>
+  );
 }
 
 /** The wait, with the step it is on. Says how long it takes because it takes long. */

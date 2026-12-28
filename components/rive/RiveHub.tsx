@@ -33,7 +33,7 @@ export function RiveHub({ visitor }: { visitor: ReactNode }) {
         </div>
       </header>
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0"><CvMatches key={user.id} ownerId={user.id} short /></div>
+        <div className="min-w-0"><CvMatches key={user.id} owner={user} short /></div>
         <div className="space-y-8">
           <Rows title="Tools" items={CAREER_TOOLS.filter(tool => tool.href !== '/match')} />
           <Rows title="More for your search" items={MORE} />

@@ -1,14 +1,20 @@
 // Reads a CV (file, photos or pasted text) into a profile. The file is not stored.
 import { CvFileError, readCvFiles, type CvSource } from '@/lib/rive/read-file';
 import { jsonBody, RiveError, riveRoute } from '@/lib/rive/request';
+import { sharedRateLimit } from '@/lib/rate-limit-shared';
 import { MAX_CV_TEXT, MIN_CV_TEXT } from '@/lib/rive/types';
 import { readProfile } from '@/lib/rive/write';
 
 export const maxDuration = 180;
+/** Files one member may send a day, the ones we can't read included. */
+const MAX_FILES = 40;
 
 export const POST = riveRoute<CvSource>('read', {
-  async read(req, { config }) {
+  async read(req, { config, userId }) {
     if (req.headers.get('content-type')?.startsWith('multipart/form-data')) {
+      // Opening a file is work too, so it is counted before it is opened.
+      const tries = await sharedRateLimit(`ai:read-try:${userId}`, MAX_FILES, 24 * 60 * 60 * 1000);
+      if (!tries.success) throw new RiveError('That was a lot of files for one day. Try again tomorrow, or paste the text of your CV.', 429);
       const form = await req.formData().catch(() => { throw new RiveError('The upload stopped halfway. Please try again.'); });
       const files = form.getAll('file').filter((f): f is File => typeof f !== 'string');
       try {

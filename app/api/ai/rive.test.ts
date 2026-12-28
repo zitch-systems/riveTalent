@@ -5,7 +5,7 @@ import { sampleProfile } from '@/lib/test/rive';
 
 // Every test is a new member on a new network, so the real limits start fresh.
 let seq = 0;
-let user: any; let member: any; let openJob: any; let config: any;
+let user: any; let member: any; let openJob: any; let config: any; let closed = false;
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabaseClient: async () => {
     const client: any = makeSupabaseMock(() => ({ data: member }));
@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/server', () => ({
     return client;
   },
   // No rpc: the shared limit falls back to memory.
-  createAdminSupabaseClient: () => makeSupabaseMock(ctx => ({ data: ctx.table === 'jobs' ? openJob : null })),
+  createAdminSupabaseClient: () => makeSupabaseMock(ctx => ({ data: ctx.table !== 'jobs' || (closed && ctx.eq.is_active) ? null : openJob })),
 }));
 vi.mock('@/lib/log', () => ({ logError: () => {}, logWarn: () => {}, logInfo: () => {} }));
 vi.mock('@/lib/ai/provider', () => ({ loadActiveAiConfig: async () => config }));
@@ -46,7 +46,7 @@ const valid = {
 };
 
 beforeEach(() => {
-  seq += 1;
+  seq += 1; closed = false;
   user = { id: `rive-${seq}`, email: 'member@example.test', email_confirmed_at: '2026-01-01T00:00:00Z' };
   member = { plan: 'free', role: 'user', plan_expires_at: null, suspended: false };
   openJob = { id: JOB, title: 'Support Lead', company: 'Acme', location: 'Worldwide', description: 'Join Acme. Apply at https://acme.example' };
@@ -76,6 +76,9 @@ describe('daily limits', () => {
     const second = await post('letter', valid.letter);
     expect(second.status).toBe(429);
     expect(second.body.error).toMatch(/Day Pass|Pro/);
+    // A date as text, the form lib/rive/client.ts reads.
+    expect(second.body.retryAt).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
+    expect(Date.parse(second.body.retryAt)).toBeGreaterThan(Date.now());
     expect((await post('rebuild', valid.rebuild)).status).toBe(200);
   });
   it('lets a paying member go on', async () => {
@@ -110,6 +113,19 @@ describe('the job a tool works towards', () => {
     await post('letter', { ...valid.letter, job: { id: JOB } });
     expect(tools.writeLetter.mock.calls[0][1].company).toBe('Acme');
   });
+  it('lets an interview go on when the job closes halfway', async () => {
+    closed = true;
+    const turn = { question: 'Tell me about yourself?', focus: 'Opening', answer: 'Hello there', feedback: null };
+    expect((await post('interview', { ...valid.interview, job: { id: JOB } })).status).toBe(404);
+    expect((await post('interview', { ...valid.interview, job: { id: JOB }, turns: [turn] })).status).toBe(200);
+    expect(tools.interviewStep.mock.calls[0][1].title).toBe('Support Lead');
+  });
+  it('gives the turn back when there was no job to compare', async () => {
+    tools.matchJobs.mockImplementationOnce(async (_profile: unknown, context: any) => { await context.refund(); return []; });
+    expect((await post('match', valid.match)).status).toBe(200);
+    expect((await post('match', valid.match)).status).toBe(200);
+    expect((await post('match', valid.match)).status).toBe(429);
+  });
   it('says when the job has closed, without using up a turn', async () => {
     openJob = null;
     expect((await post('letter', { ...valid.letter, job: { id: JOB } })).status).toBe(404);
@@ -118,6 +134,13 @@ describe('the job a tool works towards', () => {
 });
 
 describe('reading a CV', () => {
+  it('stops someone who sends one broken file after the other', async () => {
+    const broken = () => { const form = new FormData(); form.append('file', new File(['not a CV'], 'cv.pdf')); return form; };
+    const seen: number[] = [];
+    for (let i = 0; i < 45; i += 1) seen.push((await post('read', broken())).status);
+    expect(seen.slice(0, 20)).toEqual(Array(20).fill(400));
+    expect(seen.at(-1)).toBe(429);
+  });
   it('takes a file', async () => {
     const form = new FormData();
     form.append('file', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'cv.jpg'));

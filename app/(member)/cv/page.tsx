@@ -250,10 +250,10 @@ function CvBuilder({ owner }: { owner: User }) {
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [cv, setCv] = useState<CvData>(() => {
     const draft = readCvDraft(owner);
-    const mine = draft ? inBuilder(draft, owner) : blankCv(owner);
-    // An empty builder starts with the CV Rive AI has read, if there is one.
+    if (draft) return inBuilder(draft, owner);
+    // A new builder starts with the CV Rive AI has read, if there is one.
     const { profile } = readRive(owner.id);
-    return profile && isBlank(mine) ? inBuilder(profileToCv(profile), owner) : mine;
+    return profile ? inBuilder(profileToCv(profile), owner) : blankCv(owner);
   });
 
   // Saved a moment after the last change, and at once when they leave.
@@ -312,6 +312,10 @@ function CvBuilder({ owner }: { owner: User }) {
     try {
       await downloadCv(latest.current, format);
     } catch (err) {
+      if ((err as Error).name === 'MissingLetters') {
+        toast('The PDF can’t show all the letters in your CV yet. Download the Word file, it has them.', 'error');
+        return;
+      }
       console.error(err);
       toast('We couldn’t make the file. Check your connection and try again.', 'error');
     } finally {

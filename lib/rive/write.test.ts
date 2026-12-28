@@ -32,10 +32,16 @@ describe('rebuildCv', () => {
     experience: [{ n: 2, bullets: ['Served guests at the front desk'] }, { n: 1, bullets: ['Answer 40 tickets a day in Zendesk', 'Raised satisfaction to 98%'] }],
     skills: ['Live chat', 'Zendesk', 'Salesforce'], changes: ['Shorter points'], questions: [{ about: 'Example Telecom', ask: 'How fast do you reply?' }], missing: ['Salesforce'], ...more,
   });
+  it('leaves the years out when nobody knows them', async () => {
+    ai.answers = [answer()];
+    await rebuildCv(sampleProfile({ years: 0, summary: 'Support agent.' }), null, config);
+    expect(ai.calls.at(-1).prompt).not.toMatch(/years/);
+  });
+  // The invented point is replaced by the member's own one that would be lost with it.
   it('puts each set of points under its own job and leaves out what was invented', async () => {
     ai.answers = [answer()];
     const cv = await rebuildCv(sampleProfile(), job, config);
-    expect(cv.experience).toEqual([{ bullets: ['Answer 40 tickets a day in Zendesk'] }, { bullets: ['Served guests at the front desk'] }]);
+    expect(cv.experience).toEqual([{ bullets: ['Answer 40 tickets a day in Zendesk', 'Train new agents'] }, { bullets: ['Served guests at the front desk'] }]);
     expect(cv.missing).toEqual(['Salesforce']);
   });
   it('keeps the skills the AI forgot and drops the ones it added', async () => {

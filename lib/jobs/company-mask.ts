@@ -36,6 +36,9 @@ function proseReplacement(whole: string, offset: number): string {
   return SENTENCE_START.test(whole.slice(0, offset)) ? 'The company' : PROSE_REPLACEMENT;
 }
 
+/** A space that doesn't break, as job ads in HTML write it. */
+const HARD_SPACE = '&nbsp;|&#0*160;|&#x0*a0;';
+
 const LEGAL_SUFFIX = /[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i;
 
 /** What follows the name itself: " - Linkedin", " / Labs" or " (SSG)". */
@@ -110,11 +113,12 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
     const isName = (match: string) => !needsCapital || match === variant || /^\p{Lu}/u.test(match);
     const letters = variant.replace(/[\s-]+/g, '');
     const spelled = letters.length >= 6 && /^[a-z0-9]+$/i.test(letters)
-      ? [...letters].join('[ \\t-]?')
+      ? [...letters].join(`(?:[ \\t\\u00a0-]|${HARD_SPACE})?`)
       : null;
     const escaped = spelled ?? variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       .replace(/['\u2018\u2019]/g, "(?:['\u2018\u2019]|&#0*39;|&#x0*27;|&apos;|&rsquo;|&lsquo;)")
-      .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)');
+      .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)')
+      .replace(/ /g, `(?: |\\u00a0|${HARD_SPACE})`);
     const lead = /^\w/.test(variant) ? '\\b' : '';
     const tail = /\w$/.test(variant) ? '\\b' : '';
     out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (match: string, offset: number, whole: string) =>

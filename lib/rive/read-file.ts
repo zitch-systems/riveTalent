@@ -28,6 +28,12 @@ const decode = (xml: string) => xml.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi,
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
 });
 
+/** Word writes a text box twice; Fallback is the copy for old versions. */
+function withoutFallbacks(xml: string): string {
+  const [first, ...rest] = xml.split('<mc:Fallback>');
+  return first + rest.map(part => part.slice(part.indexOf('</mc:Fallback>') + 1 || part.length)).join('');
+}
+
 /** The text of a .docx, with its page headers and footers, where many CVs keep
  *  the name and phone number, and the addresses behind its links. */
 export function wordText(bytes: Uint8Array): string {
@@ -41,22 +47,26 @@ export function wordText(bytes: Uint8Array): string {
   });
   if (!parts['word/document.xml']) throw new Error('not a Word file');
   const read = (kind: RegExp) => Object.keys(parts).filter(name => kind.test(name)).sort().map(name =>
-    // Word writes a text box twice; Fallback is the copy for old versions.
-    [...strFromU8(parts[name]).replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '')
-      .matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:(?:br|cr)\b[^>]*\/>|<\/w:p>/g)]
+    // No pattern may look past the next "<": a file made of open tags would
+    // otherwise keep the server busy for minutes.
+    [...withoutFallbacks(strFromU8(parts[name]))
+      .matchAll(/<w:t(?:\s[^<>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:(?:br|cr)\b[^<>]*\/>|<\/w:p>/g)]
       .map(([tag, text]) => text !== undefined ? decode(text) : tag === '<w:tab/>' ? '\t' : '\n').join(''));
   const rels = parts['word/_rels/document.xml.rels'];
   const links = rels ? [...strFromU8(rels).matchAll(/Target="(https?:[^"]+)"/g)].map(m => decode(m[1])) : [];
   return [...read(/header/), ...read(/document\.xml$/), ...read(/footer/), ...new Set(links)]
-    .join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    .join('\n').split('\n').map(row => row.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-async function pdfText(bytes: Uint8Array): Promise<string> {
+/** Opens it, which finds a password or damage, and reads its text unless the
+ *  AI does that. */
+async function pdfText(bytes: Uint8Array, readsPdf: boolean): Promise<string> {
   // Loaded on demand: the reader is large, and most requests don't need it.
   const { extractText, getDocumentProxy } = await import('unpdf');
   // It takes the bytes over, so it gets a copy.
   const pdf = await getDocumentProxy(bytes.slice());
   if (pdf.numPages > MAX_PAGES) throw new CvFileError(`This file has ${pdf.numPages} pages. Upload only your CV, up to ${MAX_PAGES} pages.`);
+  if (readsPdf) return '';
   const { text } = await extractText(pdf, { mergePages: true });
   return text.trim();
 }
@@ -86,7 +96,7 @@ export async function readCvFiles(files: File[], readsPdf: boolean): Promise<CvS
 
   let text: string;
   try {
-    text = mime === MIME_DOCX ? wordText(bytes) : await pdfText(bytes);
+    text = mime === MIME_DOCX ? wordText(bytes) : await pdfText(bytes, readsPdf);
   } catch (err) {
     if (err instanceof CvFileError) throw err;
     throw new CvFileError('We could not open this file. It may be damaged or locked with a password. Try saving it again, or paste the text of your CV.');

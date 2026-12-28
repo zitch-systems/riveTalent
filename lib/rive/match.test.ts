@@ -37,6 +37,19 @@ describe('hiringLocation, for someone in Nigeria', () => {
     expect(hiringLocation('Africa', 'Nigeria')).toBe('stated');
     expect(hiringLocation('South Africa or anywhere in Africa', 'Nigeria')).toBe('stated');
   });
+  it('reads the title when the location only says remote', () => {
+    const open = (title: string, location = 'Remote', country = 'Nigeria') => hiringLocation(location, country, title);
+    expect(open('Support Specialist, US Tier 1')).toBe('closed');
+    expect(open('Support Specialist, APAC Tier 1')).toBe('closed');
+    expect(open('Support Specialist, EMEA')).toBe('stated');
+    expect(open('Support Specialist (Nigeria)')).toBe('stated');
+    expect(open('Come and support us in Sales')).toBe('unclear');
+    expect(open('Support Specialist, US Tier 1', 'Remote', 'United States')).toBe('stated');
+    // The ad says it hires anywhere, so a US client or market is fine; a US town is not.
+    expect(open('US Tax Preparer', 'Worldwide')).toBe('stated');
+    expect(open('Service Representative in Bakersfield, CA - Earn Competitive Pay', 'Anywhere')).toBe('closed');
+    expect(open('Service Representative in Bakersfield, CA', 'Anywhere', 'United States')).toBe('stated');
+  });
   it('knows other countries', () => {
     expect(hiringLocation('Remote, US', 'United States')).toBe('stated');
     expect(hiringLocation('Remote, UK', 'England')).toBe('stated');
@@ -76,6 +89,15 @@ describe('matchJobs', () => {
     expect(free.companyHidden).toBe(true);
     expect(JSON.stringify(free) + ai.prompts.join()).not.toMatch(/acme/i);
     expect((await match(true))[0].company).toBe('Acme 1');
+  });
+
+  it('hides the employer in ads stored as HTML, and in what the AI writes', async () => {
+    db.jobs = [job(1, { company: 'Catonetworks', description: '<p>Join Cato&nbsp;Networks today.</p>' })];
+    ai.answer = prompt => ({ jobs: topMarks(prompt).jobs.map(j => ({ ...j, why: ['Cato Networks needs your Zendesk work'], gaps: ['Products of Catonetworks'] })) });
+    const [free] = await match(false);
+    expect(ai.prompts.join()).not.toMatch(/cato/i);
+    expect(free.why).toEqual(['The company needs your Zendesk work']);
+    expect(JSON.stringify(free)).not.toMatch(/cato/i);
   });
 
   it('does not call a job without a location worldwide', async () => {
