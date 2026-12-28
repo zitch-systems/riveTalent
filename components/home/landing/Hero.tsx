@@ -4,9 +4,9 @@ import { TimeRings } from './TimeRings';
 
 // Landing hero. The headline is the two halves of the logo read aloud: the
 // left ring is "here", the right ring is "there".
-export function Hero({ totalRoles = 0, renderedAt }: {
-  /** Sum of the headline categories: a floor on the live total, shown as "N+". */
-  totalRoles?: number;
+export function Hero({ remoteTotal = 0, renderedAt }: {
+  /** Open remote roles, the number /jobs opens on. 0 leaves it out. */
+  remoteTotal?: number;
   renderedAt: number;
 }) {
   return (
@@ -19,7 +19,7 @@ export function Hero({ totalRoles = 0, renderedAt }: {
           </h1>
           <p className="mt-3 max-w-[44ch] text-fluid-lead leading-normal text-ink-3 sm:mt-6">
             Remote jobs from employer boards and feeds worldwide.
-            {totalRoles > 0 && <>{' '}<b className="whitespace-nowrap font-semibold text-ink">{totalRoles.toLocaleString('en-US')}+ open now.</b></>}
+            {remoteTotal > 0 && <>{' '}<b className="whitespace-nowrap font-semibold text-ink">{remoteTotal.toLocaleString('en-US')} open now.</b></>}
           </p>
           <HeroSearch className="mt-[18px] sm:mt-8" />
         </div>

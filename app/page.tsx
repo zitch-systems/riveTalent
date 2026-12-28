@@ -1,6 +1,6 @@
 // app/page.tsx — RiveTalent AI landing, wired to real jobs.
 import type { Metadata } from 'next';
-import { fetchLandingJobs, fetchCategoryCounts } from '@/components/home/deep-ocean/data';
+import { fetchLandingJobs, fetchRemoteTotal, fetchCategoryCounts } from '@/components/home/deep-ocean/data';
 import { Hero }               from '@/components/home/landing/Hero';
 import { CareerTools }        from '@/components/home/landing/CareerTools';
 import { Categories, CATEGORY_SLUGS } from '@/components/home/landing/Categories';
@@ -22,21 +22,20 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [jobs, categoryCounts] = await Promise.all([
-    fetchLandingJobs(40),
+  const [jobs, remoteTotal, categoryCounts] = await Promise.all([
+    fetchLandingJobs(),
+    fetchRemoteTotal(),
     fetchCategoryCounts(CATEGORY_SLUGS),
   ]);
   // The hero compares time zones and the photos follow local daylight. The
   // server's moment keeps the first client render identical, then the browser
   // clock takes over.
   const renderedAt = renderTime();
-  // Sum of the headline categories: a floor on the live total, shown as "N+".
-  const categoryTotal = Object.values(categoryCounts).reduce((a, b) => a + b, 0);
 
   return (
     <>
-      <Hero totalRoles={categoryTotal} renderedAt={renderedAt} />
-      <FreshRoles jobs={jobs} totalRoles={categoryTotal} />
+      <Hero remoteTotal={remoteTotal} renderedAt={renderedAt} />
+      <FreshRoles jobs={jobs} remoteTotal={remoteTotal} renderedAt={renderedAt} />
       <Categories counts={categoryCounts} />
       <KnowBeforeYouApply />
       <Countries renderedAt={renderedAt} />

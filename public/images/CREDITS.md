@@ -87,6 +87,7 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/accra.jpg | https://www.pexels.com/photo/20131678/ | Axel Dagrou |
 | scenes/blue-desks.jpg | https://www.pexels.com/photo/6794966/ | Pexels contributor |
 | scenes/cape-town.jpg | https://www.pexels.com/photo/28452011/ | Mareike Mgwelo |
+| scenes/earth.jpg | https://www.pexels.com/photo/41953/ | Pixabay |
 | scenes/evening-terrace.jpg | https://www.pexels.com/photo/11823240/ | Emma Benitez |
 | scenes/glass-corner.jpg | https://www.pexels.com/photo/35758419/ | Alexander Tisko |
 | scenes/glass-fins.jpg | https://www.pexels.com/photo/19784799/ | Jan van der Wolf |

@@ -20,7 +20,7 @@ const CITY_TINTS: Record<string, string> = {
 
 const SCENES = {
   'blue-desks': '#878f9a', 'glass-fins': '#66a3cf', 'glass-office': '#726b63', 'glass-roof': '#6898c4', 'home-study-wide': '#99897b',
-  'kigali-boulevard': '#7a8b8f', 'library': '#8a756a', 'meeting-room': '#949291', 'office-night': '#335459', 'sea-desk': '#9aa6b3', 'window-desk': '#9e9d91',
+  'earth': '#4c4e5c', 'kigali-boulevard': '#7a8b8f', 'library': '#8a756a', 'meeting-room': '#949291', 'office-night': '#335459', 'sea-desk': '#9aa6b3', 'window-desk': '#9e9d91',
 };
 
 const WORK = {
@@ -170,17 +170,21 @@ const NAMES: Record<string, string[]> = {
   'uae': ['united arab emirates', 'uae'],
   'ivory-coast': ['ivory coast', 'cote divoire'],
   'new-york': ['new york city', 'new york ny', 'new york', 'nyc'],
-  'san-francisco': ['san francisco bay area', 'san francisco california', 'san francisco ca', 'san francisco'],
-  'toronto': ['toronto ontario', 'toronto on', 'toronto'],
+  'san-francisco': ['san francisco bay area ca', 'san francisco bay area', 'san francisco california', 'san francisco ca', 'san francisco'],
+  'toronto': ['toronto ontario', 'toronto on', 'toronto', 'ontario'],
 };
 
 // Words that can stand beside a place without naming a second one.
-const AROUND = new Set('remote hybrid onsite on site only based in the anywhere within from office hq state city greater metro area utc gmt'.split(' '));
+const AROUND = new Set('remote hybrid onsite on site only based in the anywhere within from home office hq state city greater metro area england utc gmt'.split(' '));
 
 const CITY_PHOTOS: Record<string, SlicePhoto> = {
   ...Object.fromEntries(LANDING_CITIES.map(c => [c.slug, city(c.slug, c.timeZone, c.name)])),
   ...PHOTOS.city,
 };
+
+/** Every role that states it hires worldwide shows the whole Earth. */
+export const EARTH = scene('earth', 'object-[50%_38%]');
+const WORLDWIDE = /^(remote )?(worldwide|(work from )?anywhere)( remote)?$/;
 
 /**
  * The place a listing names, when it names exactly one we have a photo of.
@@ -188,7 +192,8 @@ const CITY_PHOTOS: Record<string, SlicePhoto> = {
  * Mexico") means no match, so a job never shows the wrong place or clock.
  */
 function placePhoto(location: string): SlicePhoto | undefined {
-  let rest = location.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ');
+  let rest = location.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+  if (WORLDWIDE.test(rest)) return EARTH;
   const take = (slug: string) => (NAMES[slug] ?? [slug.replace(/-/g, ' ')]).some(name => {
     const without = rest.replace(new RegExp(`\\b${name}\\b`, 'g'), ' ');
     const found = without !== rest;

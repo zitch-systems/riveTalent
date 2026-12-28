@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { jobPhoto, slicePhoto, type SliceKind } from '@/components/jobs/slice-photos';
+import { EARTH, jobPhoto, slicePhoto, type SliceKind } from '@/components/jobs/slice-photos';
 import { SUN_AT } from '@/components/home/landing/sun';
 import { cityTime } from '@/components/home/landing/time-fit';
 import { CATEGORIES, COUNTRIES, REGIONS, SKILLS, TIMEZONES } from '@/lib/seo-slices';
@@ -49,6 +49,12 @@ describe('photo for one job', () => {
     ['São Paulo, Brazil', 'cities/sao-paulo', 'São Paulo'],
     ['U.K.', 'cities/london', 'the UK'],
     ['Kenya (UTC+3)', 'cities/nairobi', 'Kenya'],
+    ['Remote Home Office - United States', 'cities/new-york', 'New York'],
+    ['Anywhere in the United States', 'cities/new-york', 'New York'],
+    ['U.S. (Remote)', 'cities/new-york', 'New York'],
+    ['San Francisco Bay Area, CA', 'cities/san-francisco', 'San Francisco'],
+    ['London, England, United Kingdom', 'cities/london', 'London'],
+    ['Canada; Canada, Ontario - Remote', 'cities/toronto', 'Toronto'],
   ])('shows the place for %s', (location, file, place) => {
     const photo = jobPhoto('design', location);
     expect(photo.src).toBe(`/images/${file}.jpg`);
@@ -57,14 +63,21 @@ describe('photo for one job', () => {
   });
 
   it.each([
-    '', 'Remote', 'Worldwide', 'Anywhere (UTC±4)', 'EMEA', 'Africa', 'Europe, Africa', 'Kenya or Ghana', 'London, Ontario', 'Lagos, Portugal',
+    '', 'Remote', 'Unknown', 'Anywhere (UTC±4)', 'Worldwide except US', 'EMEA', 'Africa', 'Europe, Africa', 'Kenya or Ghana', 'London, Ontario', 'Lagos, Portugal',
     'New Mexico, US', 'Indiana', 'Australia', 'Nigeria, Kenya, South Africa', 'UTC−1 to UTC+3',
+    'Ottawa, Ontario', 'New England, US', 'Nashville, TN (Onsite) or Remote', 'Berlin, Germany / Remote; London, United Kingdom',
   ])('shows the kind of work, with no clock, for "%s"', location => {
     expect(jobPhoto('design', location)).toEqual(slicePhoto('category', 'design'));
   });
 
+  it.each(['Worldwide', 'Anywhere', 'Work from anywhere', 'Remote - Worldwide', 'Worldwide (Remote)'])('shows the whole Earth for "%s"', location => {
+    expect(jobPhoto('design', location)).toBe(EARTH);
+    expect(EARTH.clock).toBeUndefined();
+    expect(existsSync(join(process.cwd(), 'public', EARTH.src))).toBe(true);
+  });
+
   it('has a photo for a category it does not know', () => {
-    const photo = jobPhoto('other', 'Worldwide');
+    const photo = jobPhoto('other', 'Remote');
     expect(existsSync(join(process.cwd(), 'public', photo.src))).toBe(true);
     expect(photo.clock).toBeUndefined();
   });
