@@ -10,9 +10,9 @@
 import { createHmac, createHash, randomInt, timingSafeEqual } from 'crypto';
 
 // The mailbox the login code is sent to (a fixed admin inbox, NOT the
-// individual admin's address — matches the "mail to admin@remotejobs44.com"
+// individual admin's address — matches the "mail to admin@rivetalent.com"
 // requirement). Overridable via env for other environments.
-export const ADMIN_2FA_EMAIL = process.env.ADMIN_2FA_EMAIL || 'admin@remotejobs44.com';
+export const ADMIN_2FA_EMAIL = process.env.ADMIN_2FA_EMAIL || 'admin@rivetalent.com';
 
 export const CODE_LENGTH       = 6;
 export const CODE_TTL_MS       = 10 * 60 * 1000;       // code valid 10 minutes
