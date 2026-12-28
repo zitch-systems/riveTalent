@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slicePhoto, type SliceKind } from '@/components/jobs/slice-photos';
+import { jobPhoto, slicePhoto, type SliceKind } from '@/components/jobs/slice-photos';
 import { cityTime } from '@/components/home/landing/time-fit';
 import { CATEGORIES, COUNTRIES, REGIONS, SKILLS, TIMEZONES } from '@/lib/seo-slices';
 import { CITIES, INDUSTRIES } from '@/lib/seo-extra';
@@ -33,5 +33,37 @@ describe('photos for the job listing pages', () => {
     expect(cityTime(slicePhoto('country', 'kenya')!.clock!.timeZone, at)).toMatchObject({ time: '3:00', period: 'pm' });
     expect(cityTime(slicePhoto('city', 'accra')!.clock!.timeZone, at)).toMatchObject({ time: '12:00', period: 'pm' });
     expect(cityTime(slicePhoto('timezone', 'pst')!.clock!.timeZone, at)).toMatchObject({ time: '4:00', period: 'am' });
+  });
+});
+
+describe('photo for one job', () => {
+  it.each([
+    ['Lagos, Nigeria', 'cities/lagos', 'Lagos'],
+    ['Lagos, Lagos State, Nigeria', 'cities/lagos', 'Lagos'],
+    ['Nigeria (Remote)', 'cities/lagos', 'Nigeria'],
+    ['Remote - US only', 'cities/new-york', 'New York'],
+    ['New York, NY, United States', 'cities/new-york', 'New York'],
+    ['San Francisco, CA', 'cities/san-francisco', 'San Francisco'],
+    ['São Paulo, Brazil', 'cities/sao-paulo', 'São Paulo'],
+    ['U.K.', 'cities/london', 'the UK'],
+    ['Kenya (UTC+3)', 'cities/nairobi', 'Kenya'],
+  ])('shows the place for %s', (location, file, place) => {
+    const photo = jobPhoto('design', location);
+    expect(photo.src).toBe(`/images/${file}.jpg`);
+    expect(photo.clock?.place).toBe(place);
+    expect(existsSync(join(process.cwd(), 'public', photo.src))).toBe(true);
+  });
+
+  it.each([
+    '', 'Remote', 'Worldwide', 'Anywhere (UTC±4)', 'EMEA', 'Africa', 'Europe, Africa', 'Kenya or Ghana', 'London, Ontario', 'Lagos, Portugal',
+    'New Mexico, US', 'Indiana', 'Australia', 'Nigeria, Kenya, South Africa', 'UTC−1 to UTC+3',
+  ])('shows the kind of work, with no clock, for "%s"', location => {
+    expect(jobPhoto('design', location)).toEqual(slicePhoto('category', 'design'));
+  });
+
+  it('has a photo for a category it does not know', () => {
+    const photo = jobPhoto('other', 'Worldwide');
+    expect(existsSync(join(process.cwd(), 'public', photo.src))).toBe(true);
+    expect(photo.clock).toBeUndefined();
   });
 });

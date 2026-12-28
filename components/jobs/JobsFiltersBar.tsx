@@ -15,6 +15,7 @@ import { parseWorkplace, WORKPLACE_OPTIONS } from '@/lib/jobs/workplace-filter';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
 import { Field, Select } from '@/components/ui/Field';
+import { searchPill, searchPillButton, searchPillInput } from '@/components/ui/search-pill';
 import type { JobCategory, JobType, JobLevel } from '@/lib/types';
 
 const CATEGORIES: (JobCategory | 'all')[] = ['all','engineering','design','marketing','finance','sales','data','hr','product','legal','operations','other'];
@@ -256,7 +257,7 @@ export function JobsFiltersBar() {
   return (
     <div>
       {/* Sits on the bottom edge of the header photo (see app/jobs/page.tsx). */}
-      <div className="flex items-center rounded-full border border-line-control bg-surface p-1.5 pl-5 shadow-raised transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/35 sm:pl-6 lg:max-w-[880px]">
+      <div className={cn(searchPill, 'lg:max-w-[880px]')}>
         <label htmlFor="jobs-search-input" className="sr-only">Search jobs</label>
         <input
           id="jobs-search-input"
@@ -277,7 +278,7 @@ export function JobsFiltersBar() {
           placeholder="Job title, skill, or company…"
           autoComplete="off"
           enterKeyHint="search"
-          className="h-12 w-0 min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-0 sm:text-md"
+          className={searchPillInput}
         />
         {searchInput && (
           <button
@@ -289,11 +290,7 @@ export function JobsFiltersBar() {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
-        <button
-          type="button"
-          onClick={handleSearch}
-          className="ml-1 inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-[14px] text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:px-6"
-        >
+        <button type="button" onClick={handleSearch} className={searchPillButton}>
           {isPending ? <Spinner className="h-5 w-5" /> : <Search className="h-5 w-5" aria-hidden="true" />}
           <span className="sr-only sm:not-sr-only">{isPending ? 'Searching…' : 'Search'}</span>
         </button>

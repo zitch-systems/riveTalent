@@ -17,16 +17,14 @@ const MARK_RIGHT = 'M32.094 1.461A19.5 19.5 0 1 1 22.494 9.959A10 10 0 0 1 28.09
 // whether or not the app's global stylesheet happens to still be loaded.
 const CSS = `
 .rt-ge-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 20px;box-sizing:border-box;
-  background:#070E1C radial-gradient(ellipse 70% 55% at 50% -10%,rgba(37,99,235,.32),rgba(37,99,235,0) 70%);color:#EEF2F7;
+  background:#070E1C;color:#EEF2F7;
   font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-align:center}
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .rt-ge-main{width:100%;max-width:520px}
-.rt-ge-tile{display:inline-flex;align-items:center;justify-content:center;width:88px;height:88px;border-radius:24px;background:#0F1E38;
-  border:1px solid #1E3150;box-shadow:0 24px 64px -20px rgba(0,0,0,.55),0 0 0 10px rgba(37,99,235,.08)}
-.rt-ge-eyebrow{margin:32px 0 0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7DB2FF}
-.rt-ge-title{margin:12px 0 0;font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.025em;color:#FFFFFF}
-.rt-ge-text{margin:14px auto 0;max-width:420px;font-size:16px;line-height:1.6;color:#B6C2D4}
-.rt-ge-actions{margin-top:32px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.rt-ge-mark{display:block;width:76px;height:auto}
+.rt-ge-title{margin:28px 0 0;font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.025em;color:#FFFFFF}
+.rt-ge-text{margin:14px 0 0;max-width:440px;font-size:17px;line-height:1.6;color:#B6C2D4}
+.rt-ge-actions{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
 .rt-ge-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;height:48px;padding:0 24px;
   border-radius:10px;font:inherit;font-size:15px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;
   transition:background-color .15s ease,border-color .15s ease}
@@ -39,11 +37,9 @@ const CSS = `
 .rt-ge-btn:focus-visible{outline:2px solid #7DB2FF;outline-offset:3px}
 .rt-ge-title:focus{outline:none}
 .rt-ge-title:focus-visible{outline:2px solid #7DB2FF;outline-offset:6px;border-radius:6px}
-.rt-ge-ref{margin:28px 0 0;font-size:12px;color:#8090A7}
+.rt-ge-ref{margin:28px 0 0;font-size:13px;color:#8090A7}
 .rt-ge-ref code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#B6C2D4}
-@media (max-width:480px){.rt-ge-title{font-size:27px}.rt-ge-actions{flex-direction:column}.rt-ge-btn{width:100%}}
-@media (prefers-reduced-motion:no-preference){.rt-ge-main{animation:rt-ge-in .45s cubic-bezier(.16,1,.3,1) both}}
-@keyframes rt-ge-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (max-width:480px){.rt-ge-title{font-size:32px}.rt-ge-actions{flex-direction:column}.rt-ge-btn{width:100%}}
 `;
 
 // Next 16.3+ passes retry() (re-fetch, then re-render) as well as reset()
@@ -73,13 +69,10 @@ export default function GlobalError({
       <body className="rt-ge-body">
         <style>{CSS}</style>
         <main className="rt-ge-main">
-          <span className="rt-ge-tile">
-            <svg viewBox="0 0 59 39" width="54" height="36" role="img" aria-label="RiveTalent AI" focusable="false">
-              <path d={MARK_LEFT} fill="#FFFFFF" />
-              <path d={MARK_RIGHT} fill="#2563EB" />
-            </svg>
-          </span>
-          <p className="rt-ge-eyebrow">Unexpected error</p>
+          <svg className="rt-ge-mark" viewBox="0 0 59 39" width="76" height="50" role="img" aria-label="RiveTalent AI" focusable="false">
+            <path d={MARK_LEFT} fill="#FFFFFF" />
+            <path d={MARK_RIGHT} fill="#2563EB" />
+          </svg>
           <h1 ref={titleRef} tabIndex={-1} className="rt-ge-title">Something went wrong</h1>
           <p className="rt-ge-text">
             An unexpected error occurred. Try again, or head back to the homepage.

@@ -1,10 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/Button';
-import { UnlinkedArt } from '@/components/brand/Illustrations';
 import { StatusScreen } from '@/components/system/StatusScreen';
+import officeNight from '@/public/images/scenes/office-night.jpg';
 
 const TITLE_ID = 'error-boundary-title';
 
@@ -31,28 +30,19 @@ export default function Error({ error, reset, retry }: {
 
   return (
     <StatusScreen
-      art={<UnlinkedArt className="h-[120px]" />}
-      eyebrow="Unexpected error"
+      photo={officeNight}
       title="Something went wrong"
       titleId={TITLE_ID}
       description="An unexpected error stopped this page from loading. Try again, or come back in a moment."
       actions={
         <>
-          <Button size="lg" onClick={() => (retry ?? reset)()}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Try again
-          </Button>
-          <Link href="/" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-            Go home
-          </Link>
-          <Link href="/jobs" className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
-            Browse jobs
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <Button size="lg" onClick={() => (retry ?? reset)()}>Try again</Button>
+          <Link href="/jobs" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>Browse jobs</Link>
+          <Link href="/" className={buttonVariants({ variant: 'ghost', size: 'lg' })}>Go home</Link>
         </>
       }
     >
-      <p className="mt-10 max-w-md text-[13px] leading-relaxed text-ink-3">
+      <p className="mt-8 max-w-[54ch] text-sm leading-relaxed text-ink-3">
         Still not working?{' '}
         <Link href="/contact" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Contact support
@@ -60,9 +50,8 @@ export default function Error({ error, reset, retry }: {
         {error.digest ? ' and quote the reference below.' : '.'}
       </p>
       {error.digest && (
-        <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-ink-4">
-          Reference
-          <code className="font-mono text-[12px] text-ink-2">{error.digest}</code>
+        <p className="mt-2 text-sm text-ink-3">
+          Reference <code className="font-mono text-ink">{error.digest}</code>
         </p>
       )}
     </StatusScreen>

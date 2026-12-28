@@ -1,6 +1,6 @@
-// The photo behind each job listing page. A page about a place shows that
-// place and its local time; a page about a kind of work shows a workplace.
-// Files are in public/images, credits in public/images/CREDITS.md.
+// The photo behind each job listing page and each job. A page about a place
+// shows that place and its local time; a page about a kind of work shows a
+// workplace. Files are in public/images, credits in public/images/CREDITS.md.
 import { CITIES as LANDING_CITIES } from '@/components/home/landing/cities';
 
 export interface SlicePhoto {
@@ -156,4 +156,59 @@ const PHOTOS: Record<SliceKind, Record<string, SlicePhoto>> = {
 
 export function slicePhoto(kind: SliceKind, slug: string): SlicePhoto | undefined {
   return PHOTOS[kind][slug];
+}
+
+/* ── One job ────────────────────────────────────────────────────────────── */
+
+// The country each photographed city is in, by country slug.
+const COUNTRY_OF: Record<string, string> = {
+  'lagos': 'nigeria', 'abuja': 'nigeria', 'accra': 'ghana', 'nairobi': 'kenya', 'mombasa': 'kenya', 'kigali': 'rwanda', 'kampala': 'uganda',
+  'cape-town': 'south-africa', 'johannesburg': 'south-africa', 'durban': 'south-africa', 'cairo': 'egypt', 'casablanca': 'morocco',
+  'addis-ababa': 'ethiopia', 'dar-es-salaam': 'tanzania', 'london': 'uk', 'berlin': 'germany', 'amsterdam': 'netherlands',
+  'new-york': 'usa', 'san-francisco': 'usa', 'toronto': 'canada', 'sao-paulo': 'brazil', 'dubai': 'uae', 'mumbai': 'india',
+  'singapore': 'singapore', 'manila': 'philippines',
+};
+
+// How listings write a place, longest first, where it is not simply the slug.
+const NAMES: Record<string, string[]> = {
+  'usa': ['united states of america', 'united states', 'usa', 'us'],
+  'uk': ['united kingdom', 'great britain', 'uk'],
+  'uae': ['united arab emirates', 'uae'],
+  'ivory-coast': ['ivory coast', 'cote divoire'],
+  'new-york': ['new york city', 'new york ny', 'new york', 'nyc'],
+  'san-francisco': ['san francisco bay area', 'san francisco california', 'san francisco ca', 'san francisco'],
+  'toronto': ['toronto ontario', 'toronto on', 'toronto'],
+};
+
+// Words that can stand beside a place without naming a second one.
+const AROUND = new Set('remote hybrid onsite on site only based in the anywhere within from office hq state city greater metro area utc gmt'.split(' '));
+
+const CITY_PHOTOS: Record<string, SlicePhoto> = {
+  ...Object.fromEntries(LANDING_CITIES.map(c => [c.slug, city(c.slug, c.timeZone, c.name)])),
+  ...PHOTOS.city,
+};
+
+/**
+ * The place a listing names, when it names exactly one we have a photo of.
+ * Anything else in the text ("London, Ontario", "Kenya or Ghana", "New
+ * Mexico") means no match, so a job never shows the wrong place or clock.
+ */
+function placePhoto(location: string): SlicePhoto | undefined {
+  let rest = location.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ');
+  const take = (slug: string) => (NAMES[slug] ?? [slug.replace(/-/g, ' ')]).some(name => {
+    const without = rest.replace(new RegExp(`\\b${name}\\b`, 'g'), ' ');
+    const found = without !== rest;
+    rest = without;
+    return found;
+  });
+  const citySlug = Object.keys(COUNTRY_OF).find(take);
+  const countrySlug = citySlug ? undefined : Object.keys(PHOTOS.country).find(slug => slug !== 'worldwide' && take(slug));
+  if (citySlug) take(COUNTRY_OF[citySlug]);
+  if (rest.split(' ').some(word => word && !AROUND.has(word))) return undefined;
+  return citySlug ? CITY_PHOTOS[citySlug] : countrySlug ? PHOTOS.country[countrySlug] : undefined;
+}
+
+/** The photo for one job: the place it names, else its kind of work. */
+export function jobPhoto(category: string, location = ''): SlicePhoto {
+  return placePhoto(location) ?? PHOTOS.category[category] ?? scene('sea-desk');
 }
