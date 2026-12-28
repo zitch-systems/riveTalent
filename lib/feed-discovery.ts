@@ -111,7 +111,7 @@ export async function tryDiscoveredFeeds(html: string, pageUrl: string): Promise
     try {
       const res = await fetch(v.url.toString(), {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; RemoteJobs44/1.0; +https://remotejobs44.com)',
+          'User-Agent': 'Mozilla/5.0 (compatible; RiveTalentAI/1.0; +https://www.rivetalent.com)',
           'Accept': 'application/rss+xml, application/xml, text/xml, application/atom+xml, application/json, */*',
         },
         signal: AbortSignal.timeout(CANDIDATE_TIMEOUT_MS),
