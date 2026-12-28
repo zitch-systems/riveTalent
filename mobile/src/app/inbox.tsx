@@ -5,8 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Bell, BellRing, ClipboardList, Info } from 'lucide-react-native';
-import { EmptyState, IconButton, Txt } from '@/components/ui';
+import { ArrowLeft, Bell, BellRing, ClipboardList, Info, TriangleAlert } from 'lucide-react-native';
+import { EmptyState, IconButton, TextButton, Txt } from '@/components/ui';
 import { BrandLoader } from '@/components/BrandLoader';
 import { useAppStore } from '@/store/app';
 import { useNotifications } from '@/store/notifications';
@@ -20,6 +20,7 @@ export default function Inbox() {
   const userId = useAppStore((s) => s.userId);
   const items = useNotifications((s) => s.items);
   const loading = useNotifications((s) => s.loading);
+  const error = useNotifications((s) => s.error);
   const load = useNotifications((s) => s.load);
   const markRead = useNotifications((s) => s.markRead);
   const markAllRead = useNotifications((s) => s.markAllRead);
@@ -73,7 +74,20 @@ export default function Inbox() {
           contentContainerStyle={{ paddingHorizontal: spacing.screenX, paddingTop: spacing[4], paddingBottom: spacing[10], gap: spacing[2] }}
           refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load(userId)} tintColor={colors.primary} colors={[colors.primary]} />}
         >
-          {items.length === 0 ? (
+          {error && items.length > 0 ? (
+            <Txt center variant="meta" color={colors.fg3}>
+              Couldn&apos;t refresh. Pull down to try again.
+            </Txt>
+          ) : null}
+          {error && items.length === 0 ? (
+            <EmptyState
+              style={{ paddingVertical: spacing[12] }}
+              icon={<TriangleAlert size={18} color={colors.warnText} />}
+              title="Couldn't load notifications"
+              description="Check your connection, then try again."
+              action={<TextButton label="Try again" onPress={() => load(userId)} />}
+            />
+          ) : items.length === 0 ? (
             <EmptyState
               style={{ paddingVertical: spacing[12] }}
               icon={<Bell size={18} color={colors.primaryInk} />}

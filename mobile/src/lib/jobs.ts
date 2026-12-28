@@ -101,7 +101,8 @@ export interface JobRow {
   workplaceType?: Job['workplaceType'];
   relocationSupported?: boolean;
   visaSponsorship?: boolean;
-  source?: string | null;
+  /** Where the listing came from, worked out on the server. */
+  trust?: 'company' | 'feed' | 'team';
 }
 
 export function rowToJob(r: JobRow): Job {
@@ -124,8 +125,7 @@ export function rowToJob(r: JobRow): Job {
     grad: gradFor(r.company ?? r.id),
     match,
     category: r.category ?? 'Other',
-    // This is source provenance, not a claim that we verified the employer.
-    verified: ['greenhouse', 'lever', 'ashby', 'workable'].includes((r.source ?? '').toLowerCase()),
+    companyBoard: r.trust === 'company',
     salary: r.salaryText?.trim() || salaryLabel(r.salaryMin, r.salaryMax, r.currency ?? 'USD'),
     per: r.salaryText?.trim() ? '' : '/yr',
     time: timeAgo(r.posted ?? null),
@@ -191,8 +191,9 @@ export async function fetchJobs(query: JobQuery = {}, opts: { limit?: number; of
 export async function fetchJobById(id: string): Promise<Job | null> {
   const response = await apiFetch(`/api/jobs?id=${encodeURIComponent(id)}`);
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error ?? `Failed to load job (${response.status})`);
-  if (!body?.job) return null;
+  // An unreadable body is a failed load, not a job that has gone.
+  if (!response.ok || !body) throw new Error(body?.error ?? `Failed to load job (${response.status})`);
+  if (!body.job) return null;
   const [job] = cacheJobs([rowToJob(body.job as JobRow)]);
   return job;
 }
@@ -479,12 +480,13 @@ export function useRecommendedJobs(limit = 30): { jobs: Job[]; loading: boolean;
 
 /** Single job by id. Paints instantly from the cache (the list the user just
  *  tapped), then refreshes from the server in the background. */
-export function useJob(id?: string): { job: Job | null; loading: boolean } {
+export function useJob(id?: string): { job: Job | null; loading: boolean; error: boolean; reload: () => void } {
   // Seed from the in-memory cache so opening a role from a list is instant.
   // Configured builds revalidate before painting. Cached Pro rows can include
   // employer identity and the profile plan may have changed since navigation.
   const cached = isSupabaseConfigured ? null : SEED_JOBS.find((j) => j.id === id) ?? null;
-  const [state, setState] = useState<{ job: Job | null; loading: boolean }>({
+  // `error` marks a failed request, as opposed to the server saying there is no such job.
+  const [state, setState] = useState<{ job: Job | null; loading: boolean; error?: boolean }>({
     job: cached,
     // Only show a loader when we have nothing to display yet.
     loading: Boolean(isSupabaseConfigured && id && !cached),
@@ -499,7 +501,7 @@ export function useJob(id?: string): { job: Job | null; loading: boolean } {
       const job = await fetchJobById(id);
       if (reqId === reqRef.current) setState({ job, loading: false });
     } catch {
-      if (reqId === reqRef.current) setState({ job: null, loading: false });
+      if (reqId === reqRef.current) setState({ job: null, loading: false, error: true });
     }
   }, [id]);
 
@@ -532,5 +534,5 @@ export function useJob(id?: string): { job: Job | null; loading: boolean } {
     void loadJob();
   }), [loadJob]);
 
-  return state;
+  return { job: state.job, loading: state.loading, error: state.error === true, reload: () => void loadJob() };
 }

@@ -8,6 +8,10 @@ describe('applyTarget', () => {
     expect(applyTarget(job({ applyUrl: 'https://acme.com/jobs/1' }))).toEqual({ type: 'url', value: 'https://acme.com/jobs/1' });
     expect(applyTarget(job({ applyUrl: 'http://acme.com/jobs/1', applyEmail: 'jobs@acme.com' }))).toEqual({ type: 'url', value: 'http://acme.com/jobs/1' });
   });
+  it('opens the public page of a SmartRecruiters posting, not its API record', () => {
+    expect(applyTarget(job({ applyUrl: 'https://api.smartrecruiters.com/v1/companies/Acme-Inc/postings/744000012345678' })))
+      .toEqual({ type: 'url', value: 'https://jobs.smartrecruiters.com/Acme-Inc/744000012345678' });
+  });
   it('falls back to a valid email', () => {
     expect(applyTarget(job({ applyEmail: 'careers@acme.com' }))).toEqual({ type: 'email', value: 'careers@acme.com' });
   });

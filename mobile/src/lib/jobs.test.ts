@@ -6,7 +6,7 @@ jest.mock('./supabase', () => ({
 }));
 
 import { apiFetch } from './api';
-import { fetchTrackedApplyChannel, filterDemoJobs, rowToJob, scheduleAfterAuth } from './jobs';
+import { fetchJobById, fetchJobs, fetchTrackedApplyChannel, filterDemoJobs, rowToJob, scheduleAfterAuth } from './jobs';
 import { SEED_JOBS } from './seed';
 
 const mockApiFetch = apiFetch as jest.MockedFunction<typeof apiFetch>;
@@ -24,7 +24,7 @@ describe('trusted jobs API adapter', () => {
       salaryMin: 100000, salaryMax: 140000, currency: 'USD', remote: false,
       featured: true, posted: '2026-10-01T00:00:00.000Z',
       workplaceType: 'onsite', relocationSupported: true, visaSponsorship: true,
-      source: 'greenhouse',
+      trust: 'company',
     });
 
     expect(job.salary).toBe('$100k–$140k');
@@ -32,7 +32,7 @@ describe('trusted jobs API adapter', () => {
     expect(job.workplaceType).toBe('onsite');
     expect(job.relocationSupported).toBe(true);
     expect(job.visaSponsorship).toBe(true);
-    expect(job.verified).toBe(true);
+    expect(job.companyBoard).toBe(true);
     expect(job.company).toBe('Hidden Company');
   });
 
@@ -42,11 +42,11 @@ describe('trusted jobs API adapter', () => {
       category: null, type: null, level: null, location: 'Worldwide', description: null,
       requirements: null, skills: null, salaryMin: null, salaryMax: null, currency: null,
       remote: true, featured: false, posted: null, workplaceType: 'remote',
-      source: 'manual',
+      trust: 'team',
     });
     expect(job.location).toBe('Remote · Worldwide');
     expect(job.applyUrl).toBeUndefined();
-    expect(job.verified).toBe(false);
+    expect(job.companyBoard).toBe(false);
   });
 });
 
@@ -76,6 +76,33 @@ describe('demo job filtering', () => {
     expect(filterDemoJobs(SEED_JOBS, { workplace: 'onsite' })).toEqual([]);
     expect(filterDemoJobs(SEED_JOBS, { postedWithinDays: 1 })).toEqual([]);
     expect(filterDemoJobs(SEED_JOBS, { text: 'Engineer', postedWithinDays: 3 }).map((job) => job.id)).toEqual(['1']);
+  });
+});
+
+describe('fetchJobs', () => {
+  beforeEach(() => mockApiFetch.mockReset());
+
+  it('sends the work arrangement the Remote filter sets', async () => {
+    mockApiFetch.mockResolvedValueOnce(json({ jobs: [] }));
+    await fetchJobs({ workplace: 'remote' });
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/jobs?page=1&perPage=20&workplace=remote');
+  });
+});
+
+describe('fetchJobById', () => {
+  beforeEach(() => mockApiFetch.mockReset());
+
+  it('returns null only when the API says there is no such job', async () => {
+    mockApiFetch.mockResolvedValueOnce(json({ job: null }));
+    await expect(fetchJobById('j1')).resolves.toBeNull();
+  });
+
+  it.each([
+    ['a server error', json({ error: 'Failed' }, 500)],
+    ['an unreadable answer', { ok: true, status: 200, json: async () => { throw new Error('not JSON'); } } as unknown as Response],
+  ])('throws on %s', async (_label, response) => {
+    mockApiFetch.mockResolvedValueOnce(response);
+    await expect(fetchJobById('j1')).rejects.toThrow();
   });
 });
 

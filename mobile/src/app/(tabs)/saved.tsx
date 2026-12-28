@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bookmark } from 'lucide-react-native';
+import { Bookmark, TriangleAlert } from 'lucide-react-native';
 import { JobCard } from '@/components/JobCard';
 import { BrandLoader } from '@/components/BrandLoader';
 import { Button, EmptyState, Screen, Txt } from '@/components/ui';
@@ -18,19 +18,21 @@ import { useAppStore } from '@/store/app';
 import { spacing, useTheme } from '@/theme';
 import type { Job } from '@/lib/types';
 
-function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; refresh: () => void } {
+function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; failed: boolean; refresh: () => void } {
   const userId = useAppStore((s) => s.userId);
   const savedIds = useAppStore((s) => s.saved);
   const [fetched, setFetched] = useState<Job[]>([]);
   const [fetchedFor, setFetchedFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(isSupabaseConfigured && userId));
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0);
   const reqRef = useRef(0);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !userId) {
       ++reqRef.current;
+      setFailed(false);
       setFetched([]);
       setFetchedFor(null);
       setLoading(false);
@@ -40,6 +42,7 @@ function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; r
     const reqId = ++reqRef.current;
     setFetched([]);
     setFetchedFor(null);
+    setFailed(false);
     setLoading(true);
     fetchSavedJobs(userId)
       .then((jobs) => {
@@ -47,7 +50,9 @@ function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; r
         setFetched(jobs);
         setFetchedFor(userId);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (reqId === reqRef.current) setFailed(true);
+      })
       .finally(() => {
         if (reqId === reqRef.current) {
           setLoading(false);
@@ -86,6 +91,7 @@ function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; r
     jobs,
     loading,
     refreshing,
+    failed,
     refresh: () => {
       setRefreshing(true);
       setNonce((n) => n + 1);
@@ -96,14 +102,14 @@ function useSavedJobs(): { jobs: Job[]; loading: boolean; refreshing: boolean; r
 export default function Saved() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { jobs, loading, refreshing, refresh } = useSavedJobs();
+  const { jobs, loading, refreshing, failed, refresh } = useSavedJobs();
 
   return (
     <Screen scroll refreshing={refreshing} onRefresh={refresh} contentStyle={{ gap: spacing[4], paddingTop: spacing[2] }}>
       <View>
         <Txt variant="screenTitle">Saved</Txt>
         <Txt variant="meta" color={colors.fg3} style={{ marginTop: 2 }}>
-          {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'} saved
+          {failed ? 'Not loaded' : `${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} saved`}
         </Txt>
       </View>
 
@@ -111,6 +117,14 @@ export default function Saved() {
         <View style={{ paddingVertical: spacing[16], alignItems: 'center' }}>
           <BrandLoader label="Loading saved jobs…" />
         </View>
+      ) : failed ? (
+        <EmptyState
+          style={{ paddingVertical: spacing[12] }}
+          icon={<TriangleAlert size={18} color={colors.warnText} />}
+          title="Couldn't load saved jobs"
+          description="Check your connection, then try again."
+          action={<Button label="Try again" full={false} onPress={refresh} style={{ alignSelf: 'center' }} />}
+        />
       ) : jobs.length === 0 ? (
         <EmptyState
           style={{ paddingVertical: spacing[12] }}

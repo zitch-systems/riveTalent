@@ -167,12 +167,12 @@ export default function Feed() {
 
   // Server-side query: search + all filters run across the whole table, not just
   // the loaded page (so Home search/filter actually find everything).
-  const jobQuery: JobQuery = useMemo(() => {
+  const jobQuery = useMemo((): JobQuery => {
     return {
       text: debouncedQuery || undefined,
       type: TYPE_OPTIONS.find((o) => o.label === type)?.value,
       level: level === 'Any' ? undefined : level,
-      remoteOnly: remoteOnly || undefined,
+      workplace: remoteOnly ? 'remote' : undefined,
       location: debouncedLocation || undefined,
       postedWithinDays,
     };

@@ -12,7 +12,7 @@ import { SearchSuggestions } from '@/components/SearchSuggestions';
 import { FilterSheet, type JobType, type SortBy } from '@/components/FilterSheet';
 import { useJobs, type JobQuery } from '@/lib/jobs';
 import { activeFilterCount, CATEGORY_OPTIONS, DATE_OPTIONS, TYPE_OPTIONS, type ExperienceLevel, type WorkplaceFilter } from '@/lib/filters';
-import { isEmptySearch, sameCriteria, searchLabel, type SearchCriteria } from '@/lib/saved-search';
+import { extraFilters, isEmptySearch, sameCriteria, searchLabel, type SearchCriteria } from '@/lib/saved-search';
 import { useSearchHistory } from '@/store/search';
 import { useSavedSearches } from '@/store/saved-searches';
 import { fonts, palette, radii, shadows, spacing, touch, useTheme } from '@/theme';
@@ -107,7 +107,7 @@ export default function Jobs() {
   };
 
   // Saved searches persist the category list as a comma-joined string.
-  const criteria: SearchCriteria = { query, category: categories.join(', '), type, level, sort };
+  const criteria: SearchCriteria = { query, category: categories.join(', '), type, level, sort, workplace, location, date: dateLabel };
   const canSave = !isEmptySearch(criteria) && !savedSearches.some((s) => sameCriteria(s, criteria));
   const applySaved = (s: SearchCriteria) => {
     setQuery(s.query);
@@ -115,9 +115,10 @@ export default function Jobs() {
     setType(s.type as JobType);
     setLevel(s.level as ExperienceLevel);
     setSort(s.sort as SortBy);
-    setWorkplace('all');
-    setDateLabel('Any time');
-    setLocation('');
+    const extra = extraFilters(s);
+    setWorkplace(extra.workplace as WorkplaceFilter);
+    setDateLabel(extra.date);
+    setLocation(extra.location);
   };
 
   const header = (

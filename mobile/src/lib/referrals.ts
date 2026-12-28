@@ -7,7 +7,7 @@
 // The app must never invent a code: `referral_code` isn't in the columns the
 // app may update (migration_v9), so a locally made-up code would never exist
 // server-side and every friend who used it would go unattributed. When there's
-// no real code (or it can't be read), the invite screen hides sharing instead.
+// no real code (or it can't be read), the invite screen shares the plain site.
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { useAppStore } from '@/store/app';

@@ -67,9 +67,9 @@ export function JobDetailBody({
               {job.role}
             </Txt>
             <Txt variant="meta" color={colors.fg3}>{job.company}</Txt>
-            {job.verified ? (
+            {job.companyBoard ? (
               <Txt variant="meta" color={colors.fg3}>
-                Direct ATS source
+                Company hiring board
               </Txt>
             ) : null}
           </View>

@@ -13,6 +13,7 @@ import { clearPushTokens } from './push';
 import { captureError } from './sentry';
 import { settleWithin } from './promise-timeout';
 import { clearAuthSession } from './auth-signout';
+import { clearAccountData, isAccountSwitch } from './account-data';
 import { useAppStore } from '@/store/app';
 import { useRecentJobs } from '@/store/recent-jobs';
 
@@ -52,7 +53,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (active) setLoading(false);
       });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      // Also covers sessions ended elsewhere, which never reach signOut() below.
+      if (event === 'SIGNED_OUT') clearAccountData();
       setSession(next);
     });
     return () => {
@@ -69,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isSupabaseConfigured && previousUserId !== userId) {
       useRecentJobs.getState().clear();
     }
+    if (isAccountSwitch(previousUserId, userId)) clearAccountData();
     useAppStore.getState().setUserId(userId);
     if (!isSupabaseConfigured || !userId) return;
     let active = true;
@@ -103,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Recently viewed is device-local and may belong to a different
           // account even though its employer fields are stored masked.
           useRecentJobs.getState().clear();
+          clearAccountData();
           // Remove this device's push token while still authenticated (RLS),
           // so a shared device stops delivering their alerts after sign-out.
           // Errors are checked and retried; if it still fails, the next account

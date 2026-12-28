@@ -12,7 +12,6 @@ export interface RecentJob {
   logoUrl?: string;
   salary: string;
   per: string;
-  verified: boolean;
 }
 
 export const RECENT_CAP = 12;
@@ -54,7 +53,6 @@ export function toRecent(j: Job, maskEmployer = false): RecentJob {
       grad: MASKED_RECENT_GRADIENT,
       salary: j.salary,
       per: j.per,
-      verified: j.verified,
     };
   }
   return {
@@ -66,7 +64,6 @@ export function toRecent(j: Job, maskEmployer = false): RecentJob {
     logoUrl: j.logoUrl,
     salary: j.salary,
     per: j.per,
-    verified: j.verified,
   };
 }
 

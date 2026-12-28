@@ -18,12 +18,11 @@ const rj = (id: string): RecentJob => ({
   grad: ['#000', '#111'],
   salary: '$1k',
   per: '/yr',
-  verified: true,
 });
 
 describe('toRecent', () => {
   it('extracts the compact snapshot from a Job', () => {
-    const job = { id: 'a', role: 'Backend', company: 'Acme', logo: 'A', grad: ['#000', '#fff'], logoUrl: 'http://x/y.png', salary: '$100k', per: '/yr', verified: true } as Job;
+    const job = { id: 'a', role: 'Backend', company: 'Acme', logo: 'A', grad: ['#000', '#fff'], logoUrl: 'http://x/y.png', salary: '$100k', per: '/yr' } as Job;
     expect(toRecent(job)).toEqual({
       id: 'a',
       role: 'Backend',
@@ -33,7 +32,6 @@ describe('toRecent', () => {
       logoUrl: 'http://x/y.png',
       salary: '$100k',
       per: '/yr',
-      verified: true,
     });
   });
 
@@ -41,7 +39,7 @@ describe('toRecent', () => {
     const job = {
       id: 'a', role: 'Backend Engineer at Acme (Acme platform)', company: 'Acme Inc.',
       logo: 'A', grad: ['#000', '#fff'], logoUrl: 'https://acme.test/logo.png',
-      salary: '$100k', per: '/yr', verified: true,
+      salary: '$100k', per: '/yr',
     } as Job;
 
     expect(toRecent(job, true)).toEqual({
@@ -52,7 +50,6 @@ describe('toRecent', () => {
       grad: MASKED_RECENT_GRADIENT,
       salary: '$100k',
       per: '/yr',
-      verified: true,
     });
   });
 });

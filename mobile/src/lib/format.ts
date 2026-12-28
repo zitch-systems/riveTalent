@@ -42,20 +42,28 @@ export function salaryLabel(min: number | null, max: number | null, currency: st
   return 'Salary not listed';
 }
 
+function decodeEntities(value: string): string {
+  return value.replace(/&(?:nbsp|amp|lt|gt|quot|apos);|&#(?:x[0-9a-f]+|\d+);/gi, (entity) => {
+    const named: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+    if (named[entity.toLowerCase()] !== undefined) return named[entity.toLowerCase()];
+    const hex = entity.slice(2, 3).toLowerCase() === 'x';
+    const code = parseInt(entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+  });
+}
+
+// Many listings are stored as escaped HTML. Only a real tag name counts, so
+// "latency &lt;100ms" is not mistaken for markup and stripped.
+const ESCAPED_TAG = /&lt;\/?(div|p|h[1-6]|ul|ol|li|br|span|strong|em|b|i|a|table|section)\b/i;
+
 /** Readable native text from employer-provided HTML; never executes markup. */
 export function plainJobText(value: string): string {
-  return value
+  const html = ESCAPED_TAG.test(value) ? decodeEntities(value) : value;
+  const text = html
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<\/(p|div|li|h[1-6])\s*>|<br\s*\/?\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(?:nbsp|amp|lt|gt|quot|apos);|&#(?:x[0-9a-f]+|\d+);/gi, (entity) => {
-      const named: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
-      if (named[entity.toLowerCase()] !== undefined) return named[entity.toLowerCase()];
-      const hex = entity.slice(2, 3).toLowerCase() === 'x';
-      const code = parseInt(entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10);
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
-    })
-    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n').trim();
+    .replace(/<[^>]*>/g, '');
+  return decodeEntities(text).replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n').trim();
 }
 
 // Product rule: pay is only surfaced on cards when it's quoted in US dollars.

@@ -1,28 +1,22 @@
 // src/app/job/[id].tsx — phone job-detail route: header + shared body + fixed
 // apply bar + success burst (handoff §3). Content lives in <JobDetailBody/>.
 import React, { useEffect, useState } from 'react';
-import { Alert, Animated, Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import * as Haptics from 'expo-haptics';
-import { ArrowLeft, BadgeCheck, Bookmark, Check, Clock, ExternalLink, MapPin, SearchX, Share2, Zap } from 'lucide-react-native';
+import { ArrowLeft, Bookmark, Building2, Check, Clock, ExternalLink, MapPin, SearchX, Share2, TriangleAlert, Zap } from 'lucide-react-native';
 import { EmptyState, ResponsiveGradientBackground, TextButton, Txt } from '@/components/ui';
 import { getReduceMotion, useReduceMotion } from '@/components/motion';
 import { CompanyLogo } from '@/components/CompanyLogo';
 import { BrandLoaderScreen } from '@/components/BrandLoader';
 import { JobDetailBody } from '@/components/JobDetailBody';
 import { SimilarRoles } from '@/components/SimilarRoles';
-import { useJob, fetchApplyChannel, fetchTrackedApplyChannel } from '@/lib/jobs';
-import { applyTarget, type ApplyTarget } from '@/lib/apply';
-import { useProfile } from '@/lib/profile';
-import { canApply, freeTrialBlockedMessage, isPaid } from '@/lib/entitlements';
-import { evaluateFreeTrial } from '@/lib/free-trial';
+import { useJob } from '@/lib/jobs';
+import { useApply } from '@/lib/use-apply';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useLightStatusBarOnFocus } from '@/lib/status-bar';
 import { useAppStore } from '@/store/app';
 import { useRecentJobs } from '@/store/recent-jobs';
-import { toast } from '@/store/toast';
 import { darkColors, fonts, lightColors, palette, radii, shadows, spacing, useTheme } from '@/theme';
 
 // Translucent white icon button for the dark detail hero (§5.4).
@@ -61,17 +55,6 @@ function HeroMeta({ icon, label }: { icon?: React.ReactNode; label: string }) {
   );
 }
 
-// Hand the user to the employer: open the company site, or compose the email.
-// Dismissing the browser (or having no mail app) isn't an error worth surfacing.
-async function openApplyTarget(target: ApplyTarget, role: string): Promise<void> {
-  try {
-    if (target.type === 'url') await WebBrowser.openBrowserAsync(target.value);
-    else await Linking.openURL(`mailto:${target.value}?subject=${encodeURIComponent(`Application: ${role}`)}`);
-  } catch {
-    /* user dismissed / no handler */
-  }
-}
-
 export default function JobDetail() {
   useLightStatusBarOnFocus();
   const { colors } = useTheme();
@@ -79,28 +62,16 @@ export default function JobDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { job, loading } = useJob(id);
+  const { job, loading, error, reload } = useJob(id);
   const saved = useAppStore((s) => (job ? s.saved.includes(job.id) : false));
-  const applied = useAppStore((s) => (job ? job.id in s.applied : false));
   const toggleSaved = useAppStore((s) => s.toggleSaved);
-  const applyTo = useAppStore((s) => s.applyTo);
+  const { apply, applied, target, gateLoading, applying } = useApply(job);
 
   const addRecent = useRecentJobs((s) => s.add);
-  const { profile, loading: profileLoading } = useProfile();
-  // Real, server-hydrated count of the user's applications — the free-trial
-  // allowance is measured against this (not a tamperable per-day counter).
-  const usedApplications = useAppStore((s) => Object.keys(s.applied).length);
-  const appliedHydrated = useAppStore((s) => s.hydrated);
-  // Until the profile (registeredAt/plan) and applied rows have loaded, the
-  // trial state is unknown — don't let an exhausted user start a doomed apply
-  // that the server would reject with a confusing "sent → couldn't send".
-  const gateLoading = isSupabaseConfigured && (profileLoading || !appliedHydrated);
 
   const [burst, setBurst] = useState(false);
   // Reduce Motion: the success check only fades in (no zoom, no spring).
   const reduceMotion = useReduceMotion() === true;
-  // True while an apply that has to track-then-fetch the link is in flight.
-  const [applying, setApplying] = useState(false);
   // One Animated.Value for the screen's lifetime (state, not a ref, so it can be read in render).
   const [burstAnim] = useState(() => new Animated.Value(0));
 
@@ -108,20 +79,6 @@ export default function JobDetail() {
   useEffect(() => {
     if (job) addRecent(job);
   }, [job?.id, addRecent]);
-
-  // Paid-only apply channel: apply_url/apply_email are no longer in the public
-  // job row (server-side paywall, migration_v65) — entitled users fetch them
-  // via the plan-checked RPC. Free users keep the in-app one-tap apply.
-  const [channel, setChannel] = useState<{ applyUrl?: string; applyEmail?: string } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    if (job && isPaid(profile.plan)) {
-      fetchApplyChannel(job.id).then((c) => { if (alive) setChannel(c); }).catch(() => {});
-    } else {
-      setChannel(null);
-    }
-    return () => { alive = false; };
-  }, [job?.id, profile.plan]);
 
   useEffect(() => {
     if (!burst) return;
@@ -137,6 +94,24 @@ export default function JobDetail() {
     return <BrandLoaderScreen label="Loading role…" />;
   }
 
+  if (!job && error) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center', padding: spacing.screenX }}>
+        <EmptyState
+          icon={<TriangleAlert size={18} color={colors.warnText} />}
+          title="Couldn't load this role"
+          description="Check your connection, then try again."
+          action={
+            <View style={{ flexDirection: 'row', gap: spacing[3] }}>
+              <TextButton label="Try again" onPress={reload} />
+              <TextButton label="Go back" tone="neutral" onPress={() => router.back()} />
+            </View>
+          }
+        />
+      </SafeAreaView>
+    );
+  }
+
   if (!job) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center', padding: spacing.screenX }}>
@@ -150,56 +125,9 @@ export default function JobDetail() {
     );
   }
 
-  const target = applyTarget({
-    applyUrl: job.applyUrl ?? channel?.applyUrl,
-    applyEmail: job.applyEmail ?? channel?.applyEmail,
-  });
-
   async function onApply() {
-    if (applied || !job || gateLoading || applying) return;
-    // Free plan: 3 applications within the first week, then subscribe (paid
-    // is unlimited). Mirrors the web free-trial gate.
-    const trialCtx = { registeredAt: profile.registeredAt, used: usedApplications };
-    if (isSupabaseConfigured && !canApply(profile.plan, trialCtx)) {
-      const trial = evaluateFreeTrial(trialCtx);
-      Alert.alert(
-        trial.windowExpired ? 'Free trial ended' : 'Free limit reached',
-        freeTrialBlockedMessage(trial),
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Subscribe', onPress: () => router.push('/profile/plans') },
-        ],
-      );
-      return;
-    }
-    if (target) {
-      // External application: open the company site / email, then track it.
-      await openApplyTarget(target, job.role);
-      void applyTo(job); // applyTo now bumps the daily counter itself (new applies only)
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      toast('Tracked in your applications.', 'success');
-      return;
-    }
-    // No link in hand: a free-plan user (the apply channel is a paid field), or
-    // a paid user whose channel hasn't loaded yet. The employer's link is only
-    // released for a job the user has already tracked, so track first, then
-    // ask for it — the order the web uses.
-    setApplying(true);
-    try {
-      const tracked = await applyTo(job);
-      if (!tracked) return; // the store has already told the user why
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      const channel = isSupabaseConfigured ? await fetchTrackedApplyChannel(job.id) : null;
-      const next = applyTarget({ applyUrl: channel?.applyUrl, applyEmail: channel?.applyEmail });
-      if (next) {
-        await openApplyTarget(next, job.role);
-        toast('Tracked in your applications.', 'success');
-      } else {
-        setBurst(true);
-      }
-    } finally {
-      setApplying(false);
-    }
+    // Demo roles without a link still get the success check.
+    if ((await apply()) === 'not-opened' && !isSupabaseConfigured) setBurst(true);
   }
 
   async function onShare() {
@@ -219,7 +147,7 @@ export default function JobDetail() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: spacing.screenX, paddingBottom: 130 + insets.bottom, gap: spacing[4] }}
       >
-        {/* Dark hero (§5.4): actions + logo + role + verified + meta chips,
+        {/* Dark hero (§5.4): actions + logo + role + source + meta chips,
             bled full-width and reaching under the status bar. */}
         <View
           style={{
@@ -263,10 +191,10 @@ export default function JobDetail() {
               <Txt numberOfLines={1} style={{ fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19, color: darkColors.fg2, marginTop: 4 }}>
                 {job.company}
               </Txt>
-              {job.verified ? (
+              {job.companyBoard ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(22,163,74,0.18)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.32)' }}>
-                  <BadgeCheck size={13} color={darkColors.successText} />
-                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12, color: darkColors.successText }}>Direct ATS source</Txt>
+                  <Building2 size={13} color={darkColors.successText} />
+                  <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 12, color: darkColors.successText }}>Company hiring board</Txt>
                 </View>
               ) : null}
             </View>
@@ -323,9 +251,10 @@ export default function JobDetail() {
 
         <Pressable
           onPress={onApply}
-          disabled={applied || gateLoading || applying}
+          disabled={applying || (gateLoading && !applied)}
           accessibilityRole="button"
-          accessibilityState={{ disabled: applied || gateLoading || applying, busy: gateLoading || applying }}
+          accessibilityLabel={applied ? 'Applied. Open application link' : undefined}
+          accessibilityState={{ disabled: applying || (gateLoading && !applied), busy: applying || (gateLoading && !applied) }}
           style={({ pressed }) => [
             {
               flex: 1,
@@ -337,15 +266,15 @@ export default function JobDetail() {
               gap: spacing[2],
               // Darker green fill keeps the white label above 4.5:1.
               backgroundColor: applied ? lightColors.successText : colors.primary,
-              opacity: gateLoading && !applied ? 0.55 : 1,
+              opacity: applying || (gateLoading && !applied) ? 0.55 : 1,
             },
             applied ? undefined : shadows.primary,
-            pressed && { backgroundColor: palette.brand700 },
+            pressed && (applied ? { opacity: 0.9 } : { backgroundColor: palette.brand700 }),
           ]}
         >
           {applied ? <Check size={18} color={palette.white} /> : target ? <ExternalLink size={18} color={palette.white} /> : <Zap size={18} color={palette.white} fill={palette.white} />}
           <Txt style={{ fontFamily: fonts.displaySemibold, fontSize: 15, color: palette.white }}>
-            {applied ? 'Applied' : gateLoading ? 'Checking…' : target ? 'Apply on company site' : 'Apply in one tap'}
+            {applied ? 'Open application link' : gateLoading ? 'Checking…' : target ? 'Apply on company site' : 'Apply in one tap'}
           </Txt>
         </Pressable>
       </View>

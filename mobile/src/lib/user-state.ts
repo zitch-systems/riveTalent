@@ -87,7 +87,7 @@ export function unavailableApplicationJob(jobId: string, storedTitle: string | n
   const role = candidate && !/https?:\/\/|www\.|\S+@\S+/i.test(candidate) ? candidate : 'Archived role';
   return {
     id: jobId, role, company: 'Hidden Company', logo: '?', grad: ['#475569', '#64748b'],
-    match: 0, category: 'Archived', verified: false, salary: 'Unavailable', per: '/yr',
+    match: 0, category: 'Archived', companyBoard: false, salary: 'Unavailable', per: '/yr',
     time: 'unavailable', location: 'Listing unavailable', type: 'Archived', level: 'Not specified',
     workplaceType: 'unknown', relocationSupported: false, visaSponsorship: false,
     tags: [], about: 'This job is no longer available, but your application remains in the tracker.',

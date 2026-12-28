@@ -3,6 +3,15 @@
 // app uses its in-app one-tap apply. Kept pure for unit testing.
 import type { Job } from './types';
 
+// SmartRecruiters' feed gives the address of a posting's API record, which a
+// browser shows as raw data. Same rule as lib/jobs/apply-url.ts on the website.
+function applyPageUrl(url: string): string {
+  return url.replace(
+    /^https:\/\/api\.smartrecruiters\.com\/v1\/companies\/([^/?#]+)\/postings\/([^/?#]+).*$/i,
+    'https://jobs.smartrecruiters.com/$1/$2',
+  );
+}
+
 export type ApplyTarget = { type: 'url'; value: string } | { type: 'email'; value: string };
 
 // One plain address and nothing else: the value is spliced straight into a
@@ -15,7 +24,7 @@ const EMAIL_RE = /^[A-Za-z0-9._+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
 
 /** Prefer a valid http(s) apply URL, then a valid apply email, else null. */
 export function applyTarget(job: Pick<Job, 'applyUrl' | 'applyEmail'>): ApplyTarget | null {
-  const url = (job.applyUrl ?? '').trim();
+  const url = applyPageUrl((job.applyUrl ?? '').trim());
   if (/^https?:\/\//i.test(url)) return { type: 'url', value: url };
   const email = (job.applyEmail ?? '').trim();
   if (EMAIL_RE.test(email)) return { type: 'email', value: email };

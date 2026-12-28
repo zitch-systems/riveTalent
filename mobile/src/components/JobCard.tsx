@@ -9,7 +9,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BadgeCheck, Bookmark } from 'lucide-react-native';
+import { Bookmark } from 'lucide-react-native';
 import type { Job } from '@/lib/types';
 import { useAppStore } from '@/store/app';
 import { fonts, radii, spacing, useTheme } from '@/theme';
@@ -67,7 +67,6 @@ function JobCardImpl({ job }: { job: Job }) {
                 >
                   {job.company}
                 </Txt>
-                {job.verified ? <BadgeCheck size={14} color={colors.success} /> : null}
               </View>
             </View>
           </View>

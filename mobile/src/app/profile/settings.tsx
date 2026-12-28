@@ -89,8 +89,8 @@ export default function Settings() {
   };
 
   const contactSupport = () => {
-    Linking.openURL('mailto:hello@remotejobs44.com?subject=RiveTalent AI%20app').catch(() =>
-      toast('No email app found. Email hello@remotejobs44.com', 'error'),
+    Linking.openURL('mailto:hello@rivetalent.com?subject=RiveTalent%20AI%20app').catch(() =>
+      toast('No email app found. Email hello@rivetalent.com', 'error'),
     );
   };
 
@@ -102,7 +102,7 @@ export default function Settings() {
       router.replace('/(auth)/sign-in');
     } catch {
       setDeleting(false);
-      toast('Could not delete your account. Email hello@remotejobs44.com', 'error');
+      toast('Could not delete your account. Email hello@rivetalent.com', 'error');
     }
   };
 
