@@ -125,7 +125,7 @@ describe('resolveRole', () => {
     // so this can't go flaky if HARDCODED_ADMIN_EMAILS overrides the
     // compile-time fallback in some environment. The point is that resolveRole
     // is wired to the hardcoded list, and is case-insensitive.
-    const email = 'admin@remotejobs44.com';
+    const email = 'admin@rivetalent.com';
     const expected = isHardcodedAdmin(email) ? 'admin' : 'user';
     expect(resolveRole({ profileRole: undefined, email })).toBe(expected);
     expect(resolveRole({ profileRole: undefined, email: email.toUpperCase() })).toBe(expected);
@@ -142,7 +142,7 @@ describe('resolveRole', () => {
   it('admin signal still wins over an agent DB role', () => {
     // A hardcoded-admin email tagged 'agent' in the DB is treated as admin —
     // the platform owner promoting their own account shouldn't lose /admin.
-    const email = 'admin@remotejobs44.com';
+    const email = 'admin@rivetalent.com';
     const expected = isHardcodedAdmin(email) ? 'admin' : 'agent';
     expect(resolveRole({ profileRole: 'agent', email })).toBe(expected);
   });

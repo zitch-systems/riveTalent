@@ -26,7 +26,7 @@ vi.mock('@/lib/auth/admin-2fa-server', () => ({
 
 const { getAdminUser } = await import('./auth');
 
-const ALLOWLISTED_EMAIL = 'admin@remotejobs44.com';
+const ALLOWLISTED_EMAIL = 'admin@rivetalent.com';
 
 function authenticate(email: string) {
   state.authResult = {

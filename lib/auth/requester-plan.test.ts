@@ -142,7 +142,7 @@ describe('getRequesterPlan', () => {
     expect(supabase.auth.getUser).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['user@example.com', 'admin@remotejobs44.com'])('treats suspended %s as anonymous', async (email) => {
+  it.each(['user@example.com', 'admin@rivetalent.com'])('treats suspended %s as anonymous', async (email) => {
     const supabase = {
       auth: {
         getSession: vi.fn().mockResolvedValue({ data: { session: { access_token: 'x' } } }),
