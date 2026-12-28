@@ -21,7 +21,7 @@ export type JobCategory =
   | 'engineering' | 'design' | 'marketing' | 'finance'
   | 'sales' | 'data' | 'hr' | 'product' | 'legal' | 'operations' | 'other';
 
-export type JobType = 'full-time' | 'part-time' | 'contract' | 'freelance';
+export type JobType = 'full-time' | 'part-time' | 'contract' | 'freelance' | 'internship';
 export type JobSource = 'rss' | 'scrape' | 'manual' | 'embedded-rss' | 'custom-rss' | 'api' | 'ai-discovery';
 export type JobLevel = 'entry' | 'mid' | 'senior' | 'lead' | 'executive';
 
@@ -53,6 +53,8 @@ export interface Job {
   expires?: string;
   featured: boolean;
   isNew: boolean;
+  /** The source did not name the employer, so Pro cannot show it either. */
+  unnamed?: boolean;
   source: JobSource;
   sourceUrl?: string;
   views?: number;

@@ -27,6 +27,10 @@ describe('normalizeJobDescription', () => {
     expect(normalizeJobDescription(`<p>Builds things.</p><p>Second part.</p>${cut}`)).toBe('Builds things.\n\nSecond part.');
   });
 
+  it('drops feed markers that an old import left in the text', () => {
+    expect(normalizeJobDescription('<p>Builds things.</p>\n]]>')).toBe('Builds things.');
+  });
+
   it('keeps a less-than sign at the end of plain text', () => {
     expect(normalizeJobDescription('Keep latency <x ms')).toBe('Keep latency <x ms');
   });

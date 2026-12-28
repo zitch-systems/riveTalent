@@ -6,11 +6,12 @@
 // HIDDEN_COMPANY_LABEL instead of a name it withholds (lib/jobs/company-mask.ts),
 // so nothing here has to hide a name that already reached the browser.
 import { Lock } from 'lucide-react';
-import { HIDDEN_COMPANY_LABEL } from '@/lib/jobs/company-mask';
+import { HIDDEN_COMPANY_LABEL, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
 import { useAuthStore } from '@/lib/store';
 
 export function EmployerName({ company = HIDDEN_COMPANY_LABEL }: { company?: string }) {
   const plan = useAuthStore(s => s.user?.plan);
+  if (company === UNNAMED_COMPANY) return <>Employer not named</>;
   if (company !== HIDDEN_COMPANY_LABEL) return <>{company}</>;
   // Pages that are the same for everyone never carry the name, so Pro members
   // read it on the job itself.

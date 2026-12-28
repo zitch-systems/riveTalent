@@ -23,11 +23,11 @@ import { AlertTriangle, ChevronRight, Lock } from 'lucide-react';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { getJobDetailRow, getExpiredJobMeta, getRequesterPlanCached } from '@/lib/jobs/job-detail';
-import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
 import { confirmedSkills } from '@/lib/jobs/skills';
 import { applyPageUrl } from '@/lib/jobs/apply-url';
-import { cn, capitalize, formatRelativeDate, formatSalary, CATEGORY_META } from '@/lib/utils';
-import { normalizeJobDescription, jobDescriptionToHtml } from '@/lib/job-description';
+import { cn, capitalize, formatRelativeDate, formatSalary, isNewJob, CATEGORY_META } from '@/lib/utils';
+import { normalizeJobDescription, jobDescriptionToHtml, plainLine } from '@/lib/job-description';
 import { skillSlug } from '@/lib/seo-slices';
 import { getSourceTrust, SOURCE_TRUST, type SourceTrust } from '@/lib/source-trust';
 import { JobActionsCard } from '@/components/jobs/JobActionsCard';
@@ -52,7 +52,7 @@ import { renderTime } from '@/lib/render-time';
 // lives in lib/jobs/job-detail.ts via unstable_cache — that's what stops the
 // job row from being re-fetched per request / per crawler hit.
 
-async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; trust: SourceTrust } | null> {
+async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; named: boolean; trust: SourceTrust } | null> {
   if (!id) return null;
     // Row + plan resolve concurrently:
     //   * row — the SAME cached fetch generateMetadata used this request
@@ -75,8 +75,10 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; t
     // any channel. scrub() additionally strips in-prose mentions ("About
     // Acme, Inc: …") from the free-text fields, and source_url is withheld
     // because ATS URLs spell the employer in their path/host.
-    const showCompany = canSeeCompanyName(requesterPlan);
-    const scrub = (t: string): string => (showCompany ? t : scrubCompanyIdentity(t, data.company));
+    const seeCompany = canSeeCompanyName(requesterPlan);
+    const named = data.company !== UNNAMED_COMPANY;
+    const showCompany = seeCompany && named;
+    const scrub = (t: string): string => (seeCompany ? t : scrubCompanyIdentity(t, data.company));
 
     // Paywall: apply_url/apply_email are NEVER in the shared cache (it
     // stores SAFE_JOB_COLUMNS only — see the invariant note in
@@ -101,7 +103,7 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; t
     // `postedAt` aliasing was a latent bug producing Invalid Date strings).
     const job: Job = {
       id:            data.id,
-      title:         scrub(data.title),
+      title:         scrub(plainLine(data.title)),
       company:       showCompany ? data.company : HIDDEN_COMPANY_LABEL,
       companyId:     showCompany ? (data.company_id ?? undefined) : undefined,
       logo:          showCompany ? (data.logo ?? (data.company?.[0]?.toUpperCase() ?? '?')) : '?',
@@ -119,19 +121,19 @@ async function fetchJob(id: string): Promise<{ job: Job; showCompany: boolean; t
       timezone:      data.timezone ?? undefined,
       description:   scrub(data.description ?? ''),
       requirements:  Array.isArray(data.requirements) ? data.requirements.map((r: any) => scrub(String(r))) : undefined,
-      skills:        showCompany ? skills : publicSkills(skills, data.company),
+      skills:        seeCompany ? skills : publicSkills(skills, data.company),
       benefits:      Array.isArray(data.benefits) ? data.benefits.map((b: any) => scrub(String(b))) : undefined,
       applyUrl,
       applyEmail,
       posted:        data.posted_at ?? data.created_at ?? new Date().toISOString(),
       expires:       data.expires_at ?? undefined,
       featured:      data.featured ?? false,
-      isNew:         data.is_new ?? false,
+      isNew:         isNewJob(data.posted_at),
       source:        data.source ?? 'manual',
-      sourceUrl:     showCompany ? (data.source_url ?? undefined) : undefined,
+      sourceUrl:     seeCompany ? (data.source_url ?? undefined) : undefined,
       remote:        data.remote ?? true,
     };
-  return { job, showCompany, trust: getSourceTrust(data.source, data.source_url) };
+  return { job, showCompany, named, trust: getSourceTrust(data.source, data.source_url) };
 }
 
 // applicantLocationRequirements — Google's JobPosting spec REQUIRES that
@@ -240,13 +242,13 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         <ExpiredJobView
           title={expired.title}
           company={expired.company}
-          showCompany={canSeeCompanyName(await getRequesterPlanCached())}
+          showCompany={expired.company !== UNNAMED_COMPANY && canSeeCompanyName(await getRequesterPlanCached())}
         />
       );
     }
     notFound();
   }
-  const { job, showCompany, trust } = result;
+  const { job, showCompany, named, trust } = result;
 
   const catMeta = CATEGORY_META[job.category] ?? CATEGORY_META.other;
   const salary = job.salaryText || formatSalary(job.salaryMin, job.salaryMax, job.currency) || 'Salary not listed';
@@ -316,6 +318,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                   : job.type === 'part-time' ? 'PART_TIME'
                   : job.type === 'contract'  ? 'CONTRACTOR'
                   : job.type === 'freelance' ? 'TEMPORARY'
+                  : job.type === 'internship' ? 'INTERN'
                   : 'OTHER',
     ...(job.remote ? { jobLocationType: 'TELECOMMUTE' } : {}),
     // Only emit when we resolved real Country values; omitting it for a
@@ -437,12 +440,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                     <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
                     {job.company}
                   </span>
-                ) : (
+                ) : named ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                     Employer name with Pro
                   </span>
-                )}
+                ) : <span>Employer not named</span>}
                 {photo.clock && <span className="tabular lg:hidden"><PlaceTime {...photo.clock} /></span>}
               </div>
             </div>

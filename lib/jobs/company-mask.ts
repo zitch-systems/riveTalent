@@ -14,9 +14,13 @@
 // The deliberate SEO cost: crawlers are anonymous, so public copies of the
 // page carry the masked name too — same trade the OG share image already
 // made (see app/jobs/[id]/layout.tsx), now applied consistently.
+import { plainLine } from '@/lib/job-description';
 
 /** Display label rendered in place of the employer name for masked viewers. */
 export const HIDDEN_COMPANY_LABEL = 'Hidden Company';
+
+/** What the importers store when a source does not name the employer. */
+export const UNNAMED_COMPANY = 'Unknown';
 
 /** Replacement for in-prose mentions, where a neutral noun reads naturally. */
 const PROSE_REPLACEMENT = 'the company';
@@ -55,7 +59,7 @@ function proseReplacement(whole: string, offset: number): string {
 export function scrubCompanyMentions(text: string, company: string | null | undefined): string {
   if (!text) return text;
   const name = (company ?? '').trim();
-  if (name.length < 3) return text;
+  if (name.length < 3 || name === UNNAMED_COMPANY) return text;
 
   const variants = new Set<string>([name]);
   const base = name.replace(/[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i, '').trim();
@@ -128,7 +132,7 @@ export function scrubCompanyIdentity(text: string, company: string | null | unde
 /** A job title that is safe on a page everyone sees. Unlike running text, a
  *  title also loses a one- or two-letter employer name. */
 export function publicJobTitle(title: string, company: string | null | undefined): string {
-  const scrubbed = scrubCompanyIdentity(title, company);
+  const scrubbed = scrubCompanyIdentity(plainLine(title), company);
   const name = (company ?? '').trim();
   if (!name || name.length >= 3) return scrubbed;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

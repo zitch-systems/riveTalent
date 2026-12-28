@@ -49,7 +49,7 @@ export function plainLine(raw: string): string {
 export function normalizeJobDescription(raw: string): string {
   // Two-pass decode: some scrapers double-encode (`&amp;lt;` → `&lt;`
   // after the first pass → `<` after the second).
-  let s = decodeEntities(decodeEntities(raw));
+  let s = decodeEntities(decodeEntities(raw)).replace(/<!\[CDATA\[|\]\]>/g, '');
   if (!/<\w/.test(s)) return s; // already plaintext, nothing to strip
   const isHtml = /<\/\w+>/.test(s);
 

@@ -29,6 +29,12 @@ describe('transformRecommendedJob', () => {
     expect(scrubCompanyMentions(row.description, row.company)).toMatch(/greenhouse\.io|@/);
   });
 
+  it('goes by the posting date for "New" and shows a readable title', () => {
+    const old = { ...row, is_new: true, posted_at: new Date(Date.now() - 18 * 86_400_000).toISOString(), title: 'Sales &amp;  Support ' };
+    expect(transformRecommendedJob(old, true, true)).toMatchObject({ isNew: false, title: 'Sales & Support' });
+    expect(transformRecommendedJob({ ...old, posted_at: new Date().toISOString() }, true, true).isNew).toBe(true);
+  });
+
   it('leaves everything intact for callers who may see the company and apply channel', () => {
     const out = transformRecommendedJob(row, true, true);
     expect(out.company).toBe('Acme');

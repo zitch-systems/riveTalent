@@ -88,7 +88,7 @@ const NOT_REALLY = /\b(?:do\s+not|don['’]t|never)\s+(?:hesitate|wait|miss|dela
 const WARNING = /\b(?:never[^.\n]{0,40}:|scam|fraud|fake|impersonat|beware|phishing|pretend)/i;
 
 function isWarning(text: string, start: number, end: number): boolean {
-  const before = text.slice(Math.max(0, start - 200), start).replace(NOT_REALLY, '');
+  const before = text.slice(Math.max(0, start - 200), start).replace(NOT_REALLY, ' ');
   const match = text.slice(start, end);
   const after = text.slice(end, end + 120).split(/[.!?\n]/)[0];
   const sentence = before.split(/[.!?\n]/).pop() + match;

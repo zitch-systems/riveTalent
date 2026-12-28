@@ -109,6 +109,23 @@ describe('parseXMLFeed', () => {
     expect(r.jobs[0].title).toBe('Senior Engineer & Lead');
   });
 
+  it('unwraps CDATA with space around it or in several parts', () => {
+    const xml = `<rss><channel>
+  <item>
+    <title>
+      <![CDATA[Community Manager]]>
+    </title>
+    <link>https://example.com/jobs/4</link>
+    <description>
+      <![CDATA[<p>Plan the week.</p>]]><![CDATA[<p>Answer comments.</p>]]>
+    </description>
+  </item>
+</channel></rss>`;
+    const { jobs } = parseXMLFeed(xml, SOURCE);
+    expect(jobs[0].title).toBe('Community Manager');
+    expect(jobs[0].description).toBe('Plan the week.\n\nAnswer comments.');
+  });
+
   it('skips items missing title or link', () => {
     const xml = `<rss><channel>
   <item><title>Has title</title><link>https://example.com/1</link></item>
@@ -184,6 +201,26 @@ describe('feedJobToDbRow', () => {
     // explicit flag keys keep batch columns uniform — see feedJobToDbRow
     expect(row.flagged).toBe(false);
     expect(row.flagged_reason).toBeNull();
+  });
+
+  it('reads the employer and the place from the title when the feed has no field for them', () => {
+    const from = (title: string, company = '') => feedJobToDbRow({ ...job, title, company, location: 'England' }, SOURCE)!;
+    expect(from('Executive Producer, Social - The Guardian - City of London, England, United Kingdom, Remote')).toMatchObject({
+      title: 'Executive Producer, Social', company: 'The Guardian', logo: 'T',
+      location: 'City of London, England, United Kingdom, Remote', remote: true,
+    });
+    // More dashes in the role, and a job that is not remote.
+    expect(from('Marketing &amp; Content Intern - Nescafé - Nestlé - Taguig City, Metro Manila, Philippines')).toMatchObject({
+      title: 'Marketing & Content Intern - Nescafé', company: 'Nestlé',
+      location: 'Taguig City, Metro Manila, Philippines', remote: false,
+    });
+  });
+
+  it('leaves other titles with dashes alone', () => {
+    const title = 'Engineer - Payments - Austin, Texas, United States';
+    expect(feedJobToDbRow({ ...job, title }, SOURCE)).toMatchObject({ title, company: 'Acme', location: 'Worldwide', remote: true });
+    expect(feedJobToDbRow({ ...job, title: 'Sales - North - Austin, TX', company: '' }, SOURCE))
+      .toMatchObject({ title: 'Sales - North - Austin, TX', company: 'Unknown', location: 'Worldwide', remote: true });
   });
 
   it('returns null without a usable http(s) apply URL', () => {

@@ -10,6 +10,8 @@ import { getSourceTrust } from '@/lib/source-trust';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName, SAFE_JOB_COLUMNS } from '@/lib/auth/requester-plan';
 import { getBearerRequesterPlan } from '@/lib/auth/bearer-requester-plan';
 import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { plainLine } from '@/lib/job-description';
+import { isNewJob } from '@/lib/utils';
 import { confirmedSkills } from '@/lib/jobs/skills';
 import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { applyPlaceFilter, applyTimezoneFilter, REGION_TERMS } from '@/lib/jobs/region-terms';
@@ -744,7 +746,7 @@ function transformJob(j: any, seePaid: boolean = true, seeCompany: boolean = tru
   const skills = confirmedSkills(j);
   return {
     id:           j.id,
-    title:        scrub(j.title ?? ''),
+    title:        scrub(plainLine(j.title ?? '')),
     company:      seeCompany ? j.company : HIDDEN_COMPANY_LABEL,
     companyId:    seeCompany ? (j.company_id ?? null) : null,
     logo:         seeCompany ? (j.logo ?? (j.company?.[0]?.toUpperCase() ?? '?')) : '?',
@@ -779,7 +781,7 @@ function transformJob(j: any, seePaid: boolean = true, seeCompany: boolean = tru
     expires:      j.expires_at ?? null,
     expiresAt:    j.expires_at ?? null,
     featured:     j.featured ?? false,
-    isNew:        j.is_new ?? false,
+    isNew:        isNewJob(j.posted_at),
     source:       j.source ?? 'manual',
     sourceUrl:    seeCompany ? (j.source_url ?? null) : null,
     trust:        getSourceTrust(j.source, j.source_url),

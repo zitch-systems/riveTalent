@@ -21,8 +21,9 @@ import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/aut
 import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { applyPlaceFilter, applyTimezoneFilter } from '@/lib/jobs/region-terms';
 import { applyTextSearch, searchNamesEmployer, searchText } from '@/lib/jobs/text-search';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
-import { cn, CATEGORY_META } from '@/lib/utils';
+import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, UNNAMED_COMPANY } from '@/lib/jobs/company-mask';
+import { cn, CATEGORY_META, isNewJob } from '@/lib/utils';
+import { plainLine } from '@/lib/job-description';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobsFiltersBar, ClearAllButton } from '@/components/jobs/JobsFiltersBar';
 import { PagerPending } from './PagerPending';
@@ -77,7 +78,7 @@ const JOBS_PER_PAGE = 24;
 const JOB_CARD_COLUMNS =
   'id,title,company,company_id,logo,category,type,level,location,timezone,' +
   'salary_min,salary_max,currency,salary_text,workplace_type,relocation_supported,visa_sponsorship,' +
-  'remote,featured,is_new,source,source_url,posted_at,expires_at,created_at';
+  'remote,featured,source,source_url,posted_at,expires_at,created_at';
 
 interface SearchParams {
   q?:           string;
@@ -100,8 +101,9 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     seeCompany ? text : scrubCompanyIdentity(text, j.company);
   return {
     id:           j.id,
-    title:        scrub(j.title ?? ''),
+    title:        scrub(plainLine(j.title ?? '')),
     company:      seeCompany ? j.company : HIDDEN_COMPANY_LABEL,
+    unnamed:      j.company === UNNAMED_COMPANY,
     companyId:    seeCompany ? (j.company_id ?? undefined) : undefined,
     logo:         seeCompany ? (j.logo ?? (j.company?.[0]?.toUpperCase() ?? '?')) : '?',
     category:     j.category ?? 'other',
@@ -125,7 +127,7 @@ function transform(j: any, seePaid: boolean, seeCompany: boolean): Job {
     posted:       j.posted_at ?? j.created_at ?? new Date().toISOString(),
     expires:      j.expires_at ?? undefined,
     featured:     j.featured ?? false,
-    isNew:        j.is_new ?? false,
+    isNew:        isNewJob(j.posted_at),
     source:       j.source ?? 'manual',
     sourceUrl:    seeCompany ? (j.source_url ?? undefined) : undefined,
     remote:       j.remote ?? true,

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { formatSalary } from './utils';
+import { formatSalary, isNewJob } from './utils';
+
+describe('isNewJob', () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+  it('goes by the posting date', () => {
+    expect(isNewJob(daysAgo(0))).toBe(true);
+    expect(isNewJob(daysAgo(6.9))).toBe(true);
+    expect(isNewJob(daysAgo(7.1))).toBe(false);
+    expect(isNewJob(daysAgo(18))).toBe(false);
+  });
+
+  it('is not new when nobody knows the date', () => {
+    expect(isNewJob(null)).toBe(false);
+    expect(isNewJob('soon')).toBe(false);
+  });
+});
 
 describe('formatSalary', () => {
   it('formats ranges with their supplied currency and annual period', () => {

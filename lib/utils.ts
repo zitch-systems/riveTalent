@@ -29,6 +29,11 @@ export function formatRelativeDate(dateStr: string): string {
   }
 }
 
+/** Posted in the last seven days. */
+export function isNewJob(posted: string | null | undefined): boolean {
+  return !!posted && Date.now() - Date.parse(posted) < 7 * 86_400_000;
+}
+
 export function formatDate(dateStr: string, fmt = 'MMM d, yyyy'): string {
   try {
     return format(new Date(dateStr), fmt);

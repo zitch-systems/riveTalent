@@ -10,6 +10,7 @@ import { saveJobRemote, unsaveJobRemote } from '@/lib/saved-jobs-sync';
 import { evaluateFreeTrial } from '@/lib/auth/free-trial';
 import { hiringLocationDisclosure } from '@/lib/jobs/location-disclosure';
 import { CompanyLogo } from './CompanyLogo';
+import { EmployerName } from './EmployerName';
 import { useApply } from './use-apply';
 import { buttonVariants } from '@/components/ui/Button';
 import { rememberListingVisit } from './BackToJobsLink';
@@ -142,7 +143,7 @@ function JobCardImpl({ job }: JobCardProps) {
       {!hideCompany && (
         <div className="mt-2.5 flex min-w-0 items-center gap-2.5 text-[15px] font-semibold text-ink-2">
           <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
-          <span className="truncate">{job.company}</span>
+          <span className="truncate"><EmployerName company={job.company} /></span>
         </div>
       )}
 
@@ -152,12 +153,12 @@ function JobCardImpl({ job }: JobCardProps) {
           {locationText}
         </span>
         {job.timezone && <span>{job.timezone}</span>}
-        {hideCompany && (
+        {hideCompany && (job.unnamed ? <span className="text-ink-4">Employer not named</span> : (
           <span className="inline-flex items-start gap-1.5 text-ink-4">
             <Lock className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Employer name with Pro
           </span>
-        )}
+        ))}
       </div>
       {highlight && <p className="mt-1.5 text-sm font-semibold text-success-ink">{highlight}</p>}
       {locationInfo.uncertain && (

@@ -13,7 +13,7 @@
 // Returns the same shape /api/rss produces, so the existing route can
 // just call into here.
 import { normalizeJob } from '@/lib/ingestion';
-import { normalizeJobDescription } from '@/lib/job-description';
+import { normalizeJobDescription, plainLine } from '@/lib/job-description';
 
 export interface ParsedFeed {
   jobs:    Array<Record<string, any>>;
@@ -127,9 +127,19 @@ function extractTag(xml: string, tag: string): string | undefined {
   // Callers can still pass an explicit prefix ('dc:creator') verbatim.
   const t = `(?:[A-Za-z][\\w.-]*:)?${tag}`;
   const m =
-    xml.match(new RegExp(`<${t}\\b[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/${t}\\s*>`, 'i'))
+    xml.match(new RegExp(`<${t}\\b[^>]*>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*<\\/${t}\\s*>`, 'i'))
     ?? xml.match(new RegExp(`<${t}\\b[^>]*>([\\s\\S]*?)<\\/${t}\\s*>`, 'i'));
-  return m ? m[1].trim() : undefined;
+  // Long texts can come in several CDATA parts.
+  return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : undefined;
+}
+
+/** Some boards have no field for the employer and write
+ *  "Role - Employer - City, Region, Country" as the title. */
+function splitTitle(title: string): { title: string; company: string; location: string } | null {
+  const parts = title.split(' - ');
+  if (parts.length < 3 || !/,.*,/.test(parts[parts.length - 1])) return null;
+  const [company, location] = parts.splice(-2);
+  return { title: parts.join(' - '), company, location };
 }
 
 // Map the camelCase Partial<Job> that parseXMLFeed/parseJSONFeed emit
@@ -142,16 +152,19 @@ export function feedJobToDbRow(job: Record<string, any>, sourceUrl: string): Rec
   const applyUrl = typeof job.applyUrl === 'string' && /^https?:\/\//i.test(job.applyUrl)
     ? job.applyUrl
     : null;
-  if (!applyUrl || !String(job.title ?? '').trim()) return null;
-  const company = String(job.company ?? '').trim() || 'Unknown';
+  const title = plainLine(String(job.title ?? ''));
+  if (!applyUrl || !title) return null;
+  const named = String(job.company ?? '').trim();
+  const fromTitle = named ? null : splitTitle(title);
+  const company = named || fromTitle?.company || 'Unknown';
   return {
-    title:       String(job.title ?? '').trim(),
+    title:       fromTitle?.title ?? title,
     company,
     logo:        company[0]?.toUpperCase() ?? 'U',
     category:    job.category ?? 'other',
     type:        job.type ?? 'full-time',
     level:       job.level ?? null,
-    location:    job.location || 'Worldwide',
+    location:    fromTitle?.location ?? (job.location || 'Worldwide'),
     description: job.description ?? '',
     salary_min:  Number.isFinite(job.salaryMin) ? Math.round(job.salaryMin) : null,
     salary_max:  Number.isFinite(job.salaryMax) ? Math.round(job.salaryMax) : null,
@@ -161,7 +174,7 @@ export function feedJobToDbRow(job: Record<string, any>, sourceUrl: string): Rec
     posted_at:   job.posted ?? new Date().toISOString(),
     source:      job.source ?? 'rss',
     source_url:  sourceUrl,
-    remote:      true,
+    remote:      fromTitle ? /\bremote\b/i.test(fromTitle.location) : true,
     featured:    false,
     is_new:      true,
     is_active:   true,
