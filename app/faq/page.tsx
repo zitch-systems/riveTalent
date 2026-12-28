@@ -1,13 +1,13 @@
 // app/faq/page.tsx — FAQ with JSON-LD FAQPage schema (rich Google result).
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HelpCircle, ArrowRight, Plus, Wallet, Globe2, FileText, Building2, Mail } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import glassRoof from '@/public/images/scenes/glass-roof.jpg';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { Card, IconBadge } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
-import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { ChipRow } from '@/components/marketing/ChipRow';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -91,11 +91,11 @@ const FAQS: { q: string; a: string; topic: Topic }[] = [
   },
 ];
 
-const TOPICS: { id: Topic; label: string; icon: LucideIcon }[] = [
-  { id: 'pricing', label: 'Plans and payments', icon: Wallet },
-  { id: 'remote-work', label: 'Finding remote work', icon: Globe2 },
-  { id: 'career-tools', label: 'Career tools', icon: FileText },
-  { id: 'about-us', label: 'About us', icon: Building2 },
+const TOPICS: { id: Topic; label: string }[] = [
+  { id: 'pricing', label: 'Plans and payments' },
+  { id: 'remote-work', label: 'Finding remote work' },
+  { id: 'career-tools', label: 'Career tools' },
+  { id: 'about-us', label: 'About us' },
 ];
 
 export default function FaqPage() {
@@ -115,79 +115,57 @@ export default function FaqPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
       <MarketingHero
-        pill="Frequently asked questions"
-        pillIcon={<HelpCircle />}
         title="Common questions, honest answers"
         lead="Plans and payments, how jobs are sourced, the career tools and working remotely from Africa."
+        image={glassRoof}
       />
 
-      <MarketingSection className="pt-4 sm:pt-6">
-        <div className="grid gap-12 lg:grid-cols-[260px_1fr] lg:gap-16">
-          {/* Topic index + contact, sticky beside the answers on desktop */}
+      <Container className="pb-14 pt-6 sm:pb-24 sm:pt-12">
+        <div className="lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-16">
+          {/* Topic index, sticky beside the answers on desktop */}
           <aside className="lg:sticky lg:top-28 lg:self-start">
-            <nav aria-label="FAQ topics">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-4">Topics</p>
-              <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-1">
-                {TOPICS.map(({ id, label, icon: Icon }) => (
+            <ChipRow label="FAQ topics" className="lg:hidden" items={TOPICS.map(t => ({ href: `#${t.id}`, label: t.label }))} />
+            <nav aria-label="FAQ topics" className="hidden lg:block">
+              <ul className="border-l border-line">
+                {TOPICS.map(({ id, label }) => (
                   <li key={id}>
-                    <a
-                      href={`#${id}`}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-md border border-line bg-surface px-3 text-sm font-semibold text-ink-2 transition-colors hover:border-line-strong hover:text-ink lg:border-transparent lg:bg-transparent lg:hover:bg-surface-2"
-                    >
-                      <Icon className="h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
-                      <span className="min-w-0">{label}</span>
+                    <a href={`#${id}`} className="-ml-px flex min-h-[44px] items-center border-l-2 border-transparent pl-4 text-base font-semibold text-ink-3 transition-colors hover:border-primary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                      {label}
                     </a>
                   </li>
                 ))}
               </ul>
             </nav>
-
-            <Card padding="md" className="mt-8 hidden lg:block">
-              <IconBadge tone="primary" size="sm"><Mail /></IconBadge>
-              <p className="mt-4 font-bold text-ink">Question not answered?</p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-3">Send us a message and we&rsquo;ll get back to you.</p>
-              <Link href="/contact" className={buttonVariants({ variant: 'secondary', size: 'md', block: true, className: 'mt-4' })}>
-                Contact us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Card>
           </aside>
 
-          <div className="min-w-0 space-y-14">
-            {TOPICS.map(({ id, label, icon: Icon }) => (
+          <div className="mt-8 min-w-0 space-y-11 sm:space-y-14 lg:mt-0">
+            {TOPICS.map(({ id, label }) => (
               <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28">
-                <h2 id={`${id}-title`} className="flex items-center gap-3 text-xl font-extrabold tracking-[-0.02em] text-ink">
-                  <IconBadge tone="neutral" size="sm"><Icon /></IconBadge>
-                  {label}
-                </h2>
-                <div className="mt-4 divide-y divide-line border-y border-line">
+                <h2 id={`${id}-title`} className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">{label}</h2>
+                <div className="mt-2 divide-y divide-line sm:mt-4">
                   {FAQS.filter(f => f.topic === id).map(f => (
                     <details key={f.q} className="group">
-                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-5 text-left text-[17px] font-semibold tracking-[-0.01em] text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-5 rounded-sm py-4 text-left text-md font-semibold leading-snug tracking-[-0.01em] text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:py-5 [&::-webkit-details-marker]:hidden">
                         {f.q}
-                        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-ink-3 transition-[transform,background-color,color] duration-200 group-open:rotate-45 group-open:bg-navy group-open:text-white motion-reduce:transition-none dark:group-open:bg-primary">
-                          <Plus className="h-4 w-4" />
-                        </span>
+                        <Plus aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
                       </summary>
-                      <p className="max-w-2xl pb-6 pr-4 text-[15px] leading-relaxed text-ink-3 sm:pr-12">{f.a}</p>
+                      <p className="max-w-[66ch] pb-6 pr-4 text-base leading-relaxed text-ink-3 sm:pr-12">{f.a}</p>
                     </details>
                   ))}
                 </div>
               </section>
             ))}
 
-            {/* Contact prompt (mobile and tablet; desktop shows it in the sidebar) */}
-            <Card padding="lg" className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between lg:hidden">
+            <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-bold text-ink">Question not answered?</p>
-                <p className="mt-1 text-sm text-ink-3">Send us a message and we&rsquo;ll get back to you.</p>
+                <p className="text-lg font-bold tracking-[-0.015em] text-ink">Question not answered?</p>
+                <p className="mt-1 text-base text-ink-3">Send us a message and we&rsquo;ll get back to you.</p>
               </div>
-              <Link href="/contact" className={buttonVariants({ variant: 'primary', size: 'md', className: 'w-full sm:w-auto' })}>
-                Contact us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Card>
+              <Link href="/contact" className={buttonVariants({ size: 'lg', className: 'self-start sm:self-auto' })}>Contact us</Link>
+            </div>
           </div>
         </div>
-      </MarketingSection>
+      </Container>
     </>
   );
 }

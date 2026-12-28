@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
+import cover from '@/public/images/scenes/lagos-lagoon.jpg';
 import { BlogPostShell } from '@/components/marketing/BlogPostShell';
 import { headingIds } from '@/components/marketing/ArticleToc';
 
@@ -54,6 +55,8 @@ export default function Post() {
         author={POST.author}
         datePublished={POST.datePublished}
         readingTime={POST.readingTime}
+        image={cover}
+        imageClassName="object-[50%_40%]"
         cta={{
           title: 'Ready to start your remote career?',
           description: `Browse remote jobs for free. Access from ${PLAN_PRICE.dayPass}.`,

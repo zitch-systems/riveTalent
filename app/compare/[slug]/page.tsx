@@ -4,11 +4,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Check, Minus, ArrowRight, Scale } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { COMPETITORS, type Competitor } from '@/lib/seo-extra';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
 import { PLAN_AMOUNTS_KOBO } from '@/lib/paystack/plans';
-import { Card, Container, IconBadge } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { LogoMark } from '@/components/brand/Logo';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
@@ -89,90 +89,76 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
       <MarketingHero
         size="md"
         back={{ href: '/compare', label: 'All comparisons' }}
-        pill="Comparison"
-        pillIcon={<Scale />}
         title={`RiveTalent AI vs ${c.name}`}
         lead={`${c.oneLiner} Below: side-by-side on the features that matter most for African remote job seekers.`}
         containerClassName="max-w-[1000px]"
       />
 
-      <Container className="max-w-[1000px] space-y-6 pb-16 sm:pb-24">
+      <Container className="max-w-[1000px] space-y-11 pb-14 sm:space-y-16 sm:pb-20">
         {/* Comparison table (tablet and up) */}
-        <Card padding="none" className="hidden overflow-hidden sm:block">
-          <table className="w-full text-sm">
-            <caption className="sr-only">RiveTalent AI compared with {c.name}</caption>
-            <thead>
-              <tr className="border-b border-line">
-                <th scope="col" className="w-[30%] bg-surface-2 px-6 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-ink-4">Feature</th>
-                <th scope="col" className="w-[37%] bg-primary-soft px-6 py-4 text-left">
-                  <span className="inline-flex items-center gap-2 text-[13px] font-extrabold text-primary-soft-ink">
-                    <LogoMark title="" className="h-3.5" />
-                    RiveTalent AI
-                  </span>
-                </th>
-                <th scope="col" className="bg-surface-2 px-6 py-4 text-left text-[13px] font-extrabold text-ink-2">{c.name}</th>
+        <table className="hidden w-full text-base sm:table">
+          <caption className="sr-only">RiveTalent AI compared with {c.name}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="w-[24%] border-b border-line-strong py-4 pr-6 text-left text-sm font-medium text-ink-3">Feature</th>
+              <th scope="col" className="w-[44%] rounded-t-lg border-b border-line-strong bg-primary-soft px-6 py-4 text-left">
+                <span className="inline-flex items-center gap-2 text-md font-bold tracking-[-0.015em] text-ink">
+                  <LogoMark title="" className="h-3.5" />
+                  RiveTalent AI
+                </span>
+              </th>
+              <th scope="col" className="border-b border-line-strong py-4 pl-6 text-left text-md font-bold tracking-[-0.015em] text-ink">{c.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {RJ44_ROWS.map(row => (
+              <tr key={row.feature} className="group">
+                <th scope="row" className="border-b border-line py-4 pr-6 text-left align-top font-semibold text-ink group-last:border-b-0">{row.feature}</th>
+                <td className="border-b border-line bg-primary-soft px-6 py-4 align-top text-ink group-last:rounded-b-lg group-last:border-b-0">{row.us}</td>
+                <td className="border-b border-line py-4 pl-6 align-top text-ink-3 group-last:border-b-0">{themValue(row)}</td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {RJ44_ROWS.map(row => (
-                <tr key={row.feature}>
-                  <th scope="row" className="px-6 py-4 text-left font-bold text-ink">{row.feature}</th>
-                  <td className="bg-primary-soft/40 px-6 py-4 font-medium text-ink">{row.us}</td>
-                  <td className="px-6 py-4 text-ink-3">{themValue(row)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+            ))}
+          </tbody>
+        </table>
 
-        {/* Comparison list (mobile) */}
-        <ul className="space-y-3 sm:hidden" aria-label={`RiveTalent AI compared with ${c.name}`}>
+        {/* Comparison list (phones) */}
+        <ul className="divide-y divide-line border-y border-line sm:hidden" aria-label={`RiveTalent AI compared with ${c.name}`}>
           {RJ44_ROWS.map(row => (
-            <li key={row.feature} className="rounded-lg border border-line bg-surface p-4 shadow-xs">
-              <p className="text-[13px] font-bold text-ink">{row.feature}</p>
-              <dl className="mt-3 grid gap-2 text-sm">
-                <div className="flex gap-3 rounded-md bg-primary-soft/60 px-3 py-2">
-                  <dt className="w-24 shrink-0 font-semibold text-primary-soft-ink">RiveTalent AI</dt>
-                  <dd className="min-w-0 font-medium text-ink">{row.us}</dd>
-                </div>
-                <div className="flex gap-3 px-3 py-1">
-                  <dt className="w-24 shrink-0 break-words font-semibold text-ink-3">{c.name}</dt>
-                  <dd className="min-w-0 text-ink-3">{themValue(row)}</dd>
-                </div>
+            <li key={row.feature} className="py-4">
+              <p className="text-md font-bold tracking-[-0.015em] text-ink">{row.feature}</p>
+              <dl className="mt-1.5 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-base leading-snug">
+                <dt className="font-semibold text-primary-ink">RiveTalent AI</dt>
+                <dd className="text-ink">{row.us}</dd>
+                <dt className="break-words text-ink-3">{c.name}</dt>
+                <dd className="text-ink-3">{themValue(row)}</dd>
               </dl>
             </li>
           ))}
         </ul>
 
         {/* Pros / cons */}
-        <div className="grid gap-5 md:grid-cols-2">
-          <Card padding="lg">
-            <h2 className="flex items-center gap-3 text-[17px] font-bold tracking-[-0.015em] text-ink">
-              <IconBadge tone="success" size="sm"><Check /></IconBadge>
-              {c.name} — strengths
-            </h2>
-            <ul className="mt-5 space-y-3">
+        <div className="grid gap-10 md:grid-cols-2 md:gap-16">
+          <section aria-labelledby="strengths-title">
+            <h2 id="strengths-title" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Where {c.name} is strong</h2>
+            <ul className="mt-4 space-y-3">
               {c.pros.map((p, i) => (
-                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+                <li key={i} className="flex gap-3 text-base leading-relaxed text-ink-2">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-success" aria-hidden="true" />{p}
                 </li>
               ))}
             </ul>
-          </Card>
-          <Card padding="lg">
-            <h2 className="flex items-center gap-3 text-[17px] font-bold tracking-[-0.015em] text-ink">
-              <IconBadge tone="primary" size="sm"><Check /></IconBadge>
-              Where RiveTalent AI fits better
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink-3">Gaps in {c.name} for African job seekers:</p>
-            <ul className="mt-4 space-y-3">
+          </section>
+          <section aria-labelledby="fit-title">
+            <h2 id="fit-title" className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">Where RiveTalent AI fits better</h2>
+            <p className="mt-2 text-base text-ink-3">Gaps in {c.name} for African job seekers:</p>
+            <ul className="mt-3 space-y-3">
               {c.cons.map((co, i) => (
-                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+                <li key={i} className="flex gap-3 text-base leading-relaxed text-ink-2">
                   <Minus className="mt-1 h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />{co}
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         </div>
       </Container>
 
@@ -181,12 +167,8 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
         description={`Browse remote jobs free. A ${PLAN_PRICE.dayPass} Day Pass unlocks apply links for 24 hours; the career tools come with every account.`}
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/register" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
-              Create free account
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/register" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>Create free account</Link>
           </>
         }
       />

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { PLAN_PRICE } from '@/lib/plan-display';
+import cover from '@/public/images/scenes/window-desk.jpg';
 import { BlogPostShell } from '@/components/marketing/BlogPostShell';
 
 const POST = {
@@ -49,6 +50,8 @@ export default function Post() {
         author={POST.author}
         datePublished={POST.datePublished}
         readingTime={POST.readingTime}
+        image={cover}
+        imageClassName="object-[46%_60%]"
         cta={{
           title: 'Find jobs worth interviewing for',
           description: `Browse remote jobs for free. Apply from ${PLAN_PRICE.dayPass}.`,

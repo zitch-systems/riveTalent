@@ -2,18 +2,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Clock, Calendar } from 'lucide-react';
 import { ARTICLES, findArticle } from '@/lib/resources';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
-import { LogoMark } from '@/components/brand/Logo';
+import { Byline } from '@/components/marketing/Byline';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingCta } from '@/components/marketing/MarketingCta';
 import { ArticleToc, headingIds } from '@/components/marketing/ArticleToc';
-import { resourceCategory } from '@/components/marketing/resourceCategories';
+import { GUIDE_PHOTOS, resourceCategory } from '@/components/marketing/resourceCategories';
 
 const BASE = 'https://www.rivetalent.com';
 
@@ -61,7 +60,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const url = `${BASE}/resources/${a.slug}`;
   const category = resourceCategory(a.category);
-  const CategoryIcon = category.icon;
+  const photo = GUIDE_PHOTOS[a.slug];
   const ids = headingIds(a.sections.map(s => s.heading));
   const related = ARTICLES.filter(o => o.category === a.category && o.slug !== a.slug).slice(0, 3);
 
@@ -87,33 +86,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <MarketingHero
         size="md"
         containerClassName="max-w-[1080px]"
-        back={{ href: '/resources', label: 'All resources' }}
-        pill={category.label}
-        pillIcon={<CategoryIcon />}
+        back={{ href: '/resources', label: 'All guides' }}
+        label={category.label}
         title={a.title}
         lead={a.description}
+        image={photo?.wide}
+        imageClassName={photo?.position}
       >
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-ink-3">
-          <span className="inline-flex items-center gap-2.5">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-navy dark:bg-surface-3">
-              <LogoMark tone="dark" title="" className="h-[11px]" />
-            </span>
-            <span>
-              By{' '}
-              <a href="/about#editorial" className="font-semibold text-ink underline-offset-4 hover:text-primary-ink hover:underline">
-                {AUTHOR_DISPLAY_NAME}
-              </a>
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-ink-4" aria-hidden="true" /> {a.readMinutes} min read</span>
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-4 w-4 text-ink-4" aria-hidden="true" />
-            Updated <time dateTime={a.updated}>{new Date(a.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time>
-          </span>
-        </div>
+        <Byline author={AUTHOR_DISPLAY_NAME} className={photo ? 'mt-6' : 'mt-5'}>
+          <span>Updated <time dateTime={a.updated}>{new Date(a.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time></span>
+          <span>{a.readMinutes} min read</span>
+        </Byline>
       </MarketingHero>
 
-      <Container className="max-w-[1080px] pb-16 sm:pb-24">
+      <Container className="max-w-[1080px] pb-14 pt-8 sm:pb-20 sm:pt-12">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-16">
           <ArticleToc
             items={a.sections.map((s, i) => ({ id: ids[i], label: s.heading }))}
@@ -131,30 +117,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </div>
 
         {related.length > 0 && (
-          <section aria-labelledby="related-title" className="mt-16 border-t border-line pt-12 sm:mt-20">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 id="related-title" className="text-xl font-extrabold tracking-[-0.02em] text-ink">More in {category.label.toLowerCase()}</h2>
-              <Link href="/resources" className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-primary-ink hover:underline sm:min-h-0">
-                All resources <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-labelledby="related-title" className="mt-12 border-t border-line pt-9 sm:mt-16 sm:pt-12">
+            <h2 id="related-title" className="text-xl font-extrabold tracking-[-0.025em] text-ink">More in {category.label}</h2>
+            <ul className="mt-2 divide-y divide-line sm:mt-4">
               {related.map(r => (
-                <Link
-                  key={r.slug}
-                  href={`/resources/${r.slug}`}
-                  className="group flex flex-col rounded-lg border border-line bg-surface p-5 shadow-card transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:hover:translate-y-0"
-                >
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-4">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {r.readMinutes} min read
-                  </p>
-                  <h3 className="mt-3 line-clamp-2 text-base font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{r.title}</h3>
-                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-[13px] font-semibold text-primary-ink">
-                    Read guide <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </span>
-                </Link>
+                <li key={r.slug}>
+                  <Link href={`/resources/${r.slug}`} className="group flex flex-col gap-x-8 gap-y-1 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-baseline sm:justify-between">
+                    <h3 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{r.title}</h3>
+                    <p className="tabular shrink-0 text-sm text-ink-4">{r.readMinutes} min read</p>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
+            <Link href="/resources" className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-primary-ink underline-offset-4 hover:underline">See all guides</Link>
           </section>
         )}
       </Container>
@@ -164,12 +139,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         description={`Browse remote jobs for free. Apply from ${PLAN_PRICE.dayPass} with a Day Pass.`}
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/interview-prep" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
-              AI Interview Prep
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/interview-prep" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>AI Interview Prep</Link>
           </>
         }
       />

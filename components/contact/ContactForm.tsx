@@ -4,7 +4,7 @@
 // Form-only client island. The page shell (heading, description,
 // "email us directly" footer) is now server-rendered.
 import { useEffect, useRef, useState } from 'react';
-import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Card, IconBadge, InlineAlert } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
@@ -94,7 +94,8 @@ export function ContactForm() {
   const sending = status === 'sending';
 
   return (
-    <Card as="form" padding="lg" onSubmit={handleSubmit} className="relative space-y-5">
+    // Flat on phones, so the fields get the full width; a card from sm up.
+    <Card as="form" padding="none" onSubmit={handleSubmit} className="relative max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:p-8">
       {/* Honeypot — off-screen, aria-hidden, tabIndex=-1. Real users
           never see or focus this; auto-fillers fill any
           <input name="website"> they encounter. */}
@@ -111,66 +112,63 @@ export function ContactForm() {
         </label>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
-        <Field id="contact-name" label="Name">
+      <div className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+          <Field id="contact-name" label="Name">
+            <Input
+              id="contact-name"
+              type="text" name="name" value={form.name} onChange={handleChange} required
+              placeholder="Your name"
+              disabled={sending}
+            />
+          </Field>
+          <Field id="contact-email" label="Email">
+            <Input
+              id="contact-email"
+              type="email" name="email" value={form.email} onChange={handleChange} required
+              placeholder="you@example.com"
+              disabled={sending}
+            />
+          </Field>
+        </div>
+
+        <Field id="contact-subject" label="Subject" optional>
           <Input
-            id="contact-name"
-            type="text" name="name" value={form.name} onChange={handleChange} required
-            placeholder="Your name"
+            id="contact-subject"
+            type="text" name="subject" value={form.subject} onChange={handleChange}
+            placeholder="What's this about?"
             disabled={sending}
           />
         </Field>
-        <Field id="contact-email" label="Email">
-          <Input
-            id="contact-email"
-            type="email" name="email" value={form.email} onChange={handleChange} required
-            placeholder="you@example.com"
+
+        <Field id="contact-message" label="Message">
+          <Textarea
+            id="contact-message"
+            name="message" value={form.message} onChange={handleChange} required
+            rows={5}
+            className="resize-y"
+            placeholder="How can we help?"
             disabled={sending}
+            maxLength={2000}
+            aria-describedby="contact-message-count"
           />
+          <p id="contact-message-count" className="mt-1.5 text-right text-xs text-ink-4 tabular">
+            {form.message.length}/2000
+          </p>
         </Field>
-      </div>
 
-      <Field id="contact-subject" label="Subject" optional>
-        <Input
-          id="contact-subject"
-          type="text" name="subject" value={form.subject} onChange={handleChange}
-          placeholder="What's this about?"
-          disabled={sending}
-        />
-      </Field>
+        {status === 'error' && (
+          <InlineAlert tone="danger" icon={<AlertCircle />}>
+            {error}
+          </InlineAlert>
+        )}
 
-      <Field id="contact-message" label="Message">
-        <Textarea
-          id="contact-message"
-          name="message" value={form.message} onChange={handleChange} required
-          rows={5}
-          className="resize-y"
-          placeholder="How can we help?"
-          disabled={sending}
-          maxLength={2000}
-          aria-describedby="contact-message-count"
-        />
-        <p id="contact-message-count" className="mt-1.5 text-right text-xs text-ink-4 tabular">
-          {form.message.length}/2000
-        </p>
-      </Field>
-
-      {status === 'error' && (
-        <InlineAlert tone="danger" icon={<AlertCircle />}>
-          {error}
-        </InlineAlert>
-      )}
-
-      <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-4">All fields are required unless marked optional.</p>
-        <Button type="submit" size="lg" loading={sending} className="w-full sm:w-auto">
-          {sending ? 'Sending…' : (
-            <>
-              <Send className="h-4 w-4" aria-hidden="true" />
-              Send message
-            </>
-          )}
-        </Button>
+        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-ink-4">All fields are required unless marked optional.</p>
+          <Button type="submit" size="lg" loading={sending} className="w-full sm:w-auto">
+            {sending ? 'Sending…' : 'Send message'}
+          </Button>
+        </div>
       </div>
     </Card>
   );

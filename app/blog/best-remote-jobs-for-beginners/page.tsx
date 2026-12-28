@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { Badge } from '@/components/ui/primitives';
+import cover from '@/public/images/scenes/home-study-wide.jpg';
 import { BlogPostShell } from '@/components/marketing/BlogPostShell';
 
 const POST = {
@@ -51,6 +52,8 @@ export default function Post() {
         author={POST.author}
         datePublished={POST.datePublished}
         readingTime={POST.readingTime}
+        image={cover}
+        imageClassName="object-[34%_60%] lg:object-[50%_55%]"
         cta={{
           title: 'Start your remote job search today',
           description: `Browse free. Apply from ${PLAN_PRICE.dayPass}.`,

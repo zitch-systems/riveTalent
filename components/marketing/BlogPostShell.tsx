@@ -2,11 +2,11 @@
 // a readable narrow column for the body, and the closing call to action.
 // Each post keeps its own metadata and Article JSON-LD. Server-safe.
 import Link from 'next/link';
+import type { StaticImageData } from 'next/image';
 import type { ReactNode } from 'react';
-import { ArrowRight, Calendar, Clock, Newspaper } from 'lucide-react';
 import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
-import { LogoMark } from '@/components/brand/Logo';
+import { Byline } from './Byline';
 import { MarketingHero } from './MarketingHero';
 import { MarketingCta } from './MarketingCta';
 
@@ -21,6 +21,8 @@ export function BlogPostShell({
   author,
   datePublished,
   readingTime,
+  image,
+  imageClassName,
   cta,
   children,
 }: {
@@ -30,6 +32,9 @@ export function BlogPostShell({
   author: string;
   datePublished: string;
   readingTime: string;
+  /** The post's cover, as shown on the blog index. */
+  image: StaticImageData;
+  imageClassName?: string;
   cta: { title: ReactNode; description: ReactNode };
   children: ReactNode;
 }) {
@@ -39,35 +44,19 @@ export function BlogPostShell({
         narrow
         size="md"
         back={{ href: '/blog', label: 'Back to blog' }}
-        pill={category}
-        pillIcon={<Newspaper />}
+        label={category}
         title={title}
         lead={lead}
+        image={image}
+        imageClassName={imageClassName}
       >
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6 text-sm text-ink-3">
-          <span className="inline-flex items-center gap-2.5">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-navy dark:bg-surface-3">
-              <LogoMark tone="dark" title="" className="h-[11px]" />
-            </span>
-            <span>
-              By{' '}
-              <a href="/about#editorial" className="font-semibold text-ink underline-offset-4 hover:text-primary-ink hover:underline">
-                {author}
-              </a>
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-4 w-4 text-ink-4" aria-hidden="true" />
-            <time dateTime={datePublished}>{formatPostDate(datePublished)}</time>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-ink-4" aria-hidden="true" />
-            {readingTime}
-          </span>
-        </div>
+        <Byline author={author} className="mt-6">
+          <time dateTime={datePublished}>{formatPostDate(datePublished)}</time>
+          <span>{readingTime}</span>
+        </Byline>
       </MarketingHero>
 
-      <Container size="narrow" className="pb-16 sm:pb-24">
+      <Container size="narrow" className="pb-14 pt-8 sm:pb-20 sm:pt-12">
         {children}
       </Container>
 
@@ -76,12 +65,8 @@ export function BlogPostShell({
         description={cta.description}
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/register" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
-              Create free account
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/register" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>Create free account</Link>
           </>
         }
       />

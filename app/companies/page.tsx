@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
-import { Building2 } from 'lucide-react';
+import glassCorner from '@/public/images/scenes/glass-corner.jpg';
 import { CompaniesDirectory, type Company } from '@/components/companies/CompaniesDirectory';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { Container } from '@/components/ui/primitives';
@@ -95,16 +95,15 @@ export default async function CompaniesPage() {
       />
 
       <MarketingHero
-        pill="Employer directory"
-        pillIcon={<Building2 />}
         title="Companies hiring remotely"
         lead={companies.length > 0
           ? `${companies.length} companies actively posting remote jobs`
           : 'Explore companies actively posting remote jobs'}
-        containerClassName="max-w-[1360px]"
+        image={glassCorner}
+        imageClassName="object-[60%_40%]"
       />
 
-      <Container size="wide" className="pb-20 sm:pb-28">
+      <Container className="pb-14 pt-6 sm:pb-24 sm:pt-12">
         <CompaniesDirectory companies={companies} />
       </Container>
     </>

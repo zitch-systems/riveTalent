@@ -1,12 +1,12 @@
 // app/salary-guide/page.tsx — Hub for per-role salary benchmarks.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, TrendingUp, Code2, Palette, Boxes, BarChart3, Megaphone, Handshake, LifeBuoy, Banknote } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import nairobiTowers from '@/public/images/scenes/nairobi-towers.jpg';
 import { SALARY_ROLES } from '@/lib/seo-extra';
-import { IconBadge } from '@/components/ui/primitives';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
+import { ChipRow } from '@/components/marketing/ChipRow';
+import { RangeBar } from '@/components/marketing/RangeBar';
 import { MarketingCta } from '@/components/marketing/MarketingCta';
 
 const BASE = 'https://www.rivetalent.com';
@@ -30,84 +30,57 @@ const CAT_LABEL: Record<string, string> = {
   data: 'Data & Analytics', marketing: 'Marketing', sales: 'Sales', ops: 'Operations & Success',
 };
 
-const CAT_ICON: Record<string, LucideIcon> = {
-  engineering: Code2, design: Palette, product: Boxes,
-  data: BarChart3, marketing: Megaphone, sales: Handshake, ops: LifeBuoy,
-};
+const usd = (n: number) => `$${Math.round(n / 1000)}k`;
 
 export default function SalaryGuideHub() {
   const grouped: Record<string, typeof SALARY_ROLES[number][]> = {};
   for (const r of SALARY_ROLES) (grouped[r.category] ||= []).push(r);
 
+  // One scale for every bar, so roles can be compared at a glance.
+  const top = Math.max(...SALARY_ROLES.map(r => r.bands[r.bands.length - 1].usdHigh));
+
   return (
     <>
       <MarketingHero
-        pill="2026 salary guide"
-        pillIcon={<TrendingUp />}
         title="Remote salary benchmarks"
-        lead={`Indicative USD salary ranges for ${SALARY_ROLES.length} remote roles by experience level, with Naira equivalents on each role page. They’re estimates, not live data, so always check the pay published on each listing.`}
+        lead={`Indicative yearly pay for ${SALARY_ROLES.length} remote roles in 2026, with Naira equivalents on each role page. They’re estimates, not live data, so always check the pay published on each listing.`}
+        image={nairobiTowers}
+        imageClassName="object-[74%_40%] lg:object-[50%_35%]"
       >
-        <nav aria-label="Salary guide categories" className="mt-8">
-          <ul className="flex flex-wrap gap-2">
-            {Object.keys(grouped).map(cat => {
-              const Icon = CAT_ICON[cat] ?? Banknote;
-              return (
-                <li key={cat}>
-                  <a
-                    href={`#${cat}`}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface/90 px-4 text-sm font-semibold text-ink-2 shadow-xs transition-colors hover:border-primary/40 hover:text-ink sm:min-h-[40px]"
-                  >
-                    <Icon className="h-4 w-4 text-primary-ink" aria-hidden="true" />
-                    {CAT_LABEL[cat] ?? cat}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <ChipRow label="Salary guide categories" className="mt-6 sm:mt-10" items={Object.keys(grouped).map(cat => ({ href: `#${cat}`, label: CAT_LABEL[cat] ?? cat }))} />
       </MarketingHero>
 
       <MarketingSection className="pt-6 sm:pt-10">
-        <div className="space-y-14 sm:space-y-16">
-          {Object.entries(grouped).map(([cat, roles]) => {
-            const Icon = CAT_ICON[cat] ?? Banknote;
-            return (
-              <section key={cat} id={cat} aria-labelledby={`${cat}-title`} className="scroll-mt-28">
-                <div className="flex items-center gap-3 border-b border-line pb-4">
-                  <IconBadge tone="primary" size="sm"><Icon /></IconBadge>
-                  <h2 id={`${cat}-title`} className="text-xl font-extrabold tracking-[-0.02em] text-ink">{CAT_LABEL[cat] ?? cat}</h2>
-                  <span className="ml-auto text-sm font-medium text-ink-4">{roles.length} {roles.length === 1 ? 'role' : 'roles'}</span>
-                </div>
-                <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {roles.map(r => (
-                    <Link
-                      key={r.slug}
-                      href={`/salary-guide/${r.slug}`}
-                      className="group flex flex-col rounded-lg border border-line bg-surface p-5 shadow-card transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:hover:translate-y-0 sm:p-6"
-                    >
-                      <h3 className="text-[17px] font-bold tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{r.role}</h3>
-                      <p className="mb-5 mt-2 line-clamp-2 text-sm leading-relaxed text-ink-3">{r.blurb}</p>
-                      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-4">Range, all levels</p>
-                          <p className="mt-1 text-lg font-extrabold tracking-[-0.02em] text-ink tabular">
-                            ${(r.bands[0].usdLow/1000).toFixed(0)}k – ${(r.bands[r.bands.length-1].usdHigh/1000).toFixed(0)}k <span className="text-xs font-semibold tracking-normal text-ink-4">USD</span>
-                          </p>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-primary-ink">
-                          See salary bands <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                        </span>
+        <p className="max-w-[80ch] text-pretty text-sm leading-relaxed text-ink-4">
+          Yearly pay in US dollars, from junior to the most senior level. Every bar runs on the same scale, $0 to {usd(top)}.
+        </p>
+        {Object.entries(grouped).map(([cat, roles]) => (
+          <section key={cat} id={cat} aria-labelledby={`${cat}-title`} className="scroll-mt-20 pt-8 sm:pt-12 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14">
+            <h2 id={`${cat}-title`} className="text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">{CAT_LABEL[cat] ?? cat}</h2>
+            <ul className="mt-1 divide-y divide-line sm:mt-3 lg:-mt-4">
+              {roles.map(r => {
+                const low = r.bands[0].usdLow;
+                const high = r.bands[r.bands.length - 1].usdHigh;
+                return (
+                  <li key={r.slug}>
+                    <Link href={`/salary-guide/${r.slug}`} className="group block rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:py-5">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{r.role}</h3>
+                        <p className="tabular shrink-0 text-base font-semibold text-ink-2">{usd(low)} to {usd(high)}</p>
                       </div>
+                      <RangeBar low={low} high={high} max={top} className="mt-2.5" />
+                      <p className="mt-2.5 hidden text-base leading-relaxed text-ink-3 sm:block">{r.blurb}</p>
                     </Link>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </MarketingSection>
 
       <MarketingCta
+        scene="lagos"
         title="Put the numbers to work"
         description="Browse remote roles for free, save the ones worth a closer look and apply when you’re ready."
       />

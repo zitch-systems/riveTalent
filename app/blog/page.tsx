@@ -1,17 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image, { type StaticImageData } from 'next/image';
-import { ArrowRight, Clock, Newspaper } from 'lucide-react';
-import developerImg from '@/public/images/talent-developer.jpg';
-import interviewImg from '@/public/images/interview-call.jpg';
-import homeOfficeImg from '@/public/images/home-office.jpg';
+import lagosLagoon from '@/public/images/scenes/lagos-lagoon.jpg';
+import windowDesk from '@/public/images/scenes/window-desk.jpg';
+import homeStudy from '@/public/images/scenes/home-study-wide.jpg';
 import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { Badge } from '@/components/ui/primitives';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
 import { MarketingCta } from '@/components/marketing/MarketingCta';
 import { formatPostDate } from '@/components/marketing/BlogPostShell';
-import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Blog — Remote Work & Job Search Guides for African Professionals',
@@ -78,9 +75,9 @@ const BLOG_JSONLD = {
 // Decorative cover photos (stock, see public/images/CREDITS.md). They
 // illustrate the topic only and are never presented as members.
 const COVERS: Record<string, StaticImageData> = {
-  'how-to-find-remote-jobs-in-nigeria': developerImg,
-  'remote-job-interview-tips': interviewImg,
-  'best-remote-jobs-for-beginners': homeOfficeImg,
+  'how-to-find-remote-jobs-in-nigeria': lagosLagoon,
+  'remote-job-interview-tips': windowDesk,
+  'best-remote-jobs-for-beginners': homeStudy,
 };
 
 export default function BlogPage() {
@@ -92,18 +89,15 @@ export default function BlogPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BLOG_JSONLD).replace(/</g, '\\u003c') }}
       />
 
-      <MarketingHero
-        pill="RiveTalent AI blog"
-        pillIcon={<Newspaper />}
-        title="Remote work blog"
-        lead="Tips, guides, and resources for landing your remote career."
-      />
+      <MarketingHero title="Remote work blog" lead="Tips, guides, and resources for landing your remote career." />
 
-      <MarketingSection className="pt-4 sm:pt-6">
-        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-          {featured && <PostCard post={featured} featured className="lg:col-span-2" />}
-          {rest.map(post => <PostCard key={post.slug} post={post} />)}
-        </div>
+      <MarketingSection className="pt-0 sm:pt-0">
+        {featured && <FeaturedPost post={featured} />}
+        <ul className="mt-9 grid gap-9 sm:mt-14 sm:grid-cols-2 sm:gap-x-8">
+          {rest.map(post => (
+            <li key={post.slug}><PostRow post={post} /></li>
+          ))}
+        </ul>
       </MarketingSection>
 
       <MarketingCta
@@ -114,52 +108,66 @@ export default function BlogPage() {
   );
 }
 
-function PostCard({ post, featured = false, className }: { post: typeof POSTS[number]; featured?: boolean; className?: string }) {
-  const cover = COVERS[post.slug];
+type Post = typeof POSTS[number];
+
+function PostMeta({ post, className }: { post: Post; className?: string }) {
   return (
-    <article
-      className={cn(
-        'group flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-card transition-[box-shadow,border-color] duration-200 hover:border-line-strong hover:shadow-raised',
-        featured && 'lg:grid lg:grid-cols-[1.1fr_1fr]',
-        className,
-      )}
-    >
-      {cover && (
-        <Link href={`/blog/${post.slug}`} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden bg-mist">
-          <Image
-            src={cover}
-            alt=""
-            placeholder="blur"
-            sizes={featured ? '(min-width: 1024px) 620px, 100vw' : '(min-width: 1024px) 560px, 100vw'}
-            className={cn(
-              'h-auto w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
-              featured ? 'aspect-[16/9] lg:aspect-auto lg:h-full' : 'aspect-[16/9]',
-            )}
-          />
-        </Link>
-      )}
-      <div className={cn('flex flex-1 flex-col p-6 sm:p-7', featured && 'lg:justify-center lg:p-10')}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-ink-4">
-          <Badge tone="primary">{post.category}</Badge>
-          <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden="true" />{post.readTime}</span>
-        </div>
-        <h2 className={cn('mt-4 font-extrabold tracking-[-0.02em] text-ink', featured ? 'text-display-3' : 'text-xl leading-snug')}>
-          <Link href={`/blog/${post.slug}`} className="transition-colors hover:text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <p className={className}>
+      <span className="font-semibold">{post.category}</span>
+      <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+      <span>{post.readTime}</span>
+    </p>
+  );
+}
+
+// The newest post: its cover with the title on it. Edge to edge on phones.
+function FeaturedPost({ post }: { post: Post }) {
+  return (
+    <article className="group relative isolate -mx-5 flex min-h-[400px] flex-col justify-end overflow-hidden bg-navy text-white sm:mx-0 sm:min-h-[460px] sm:rounded-xl">
+      <Image
+        src={COVERS[post.slug]}
+        alt=""
+        placeholder="blur"
+        fill
+        loading="eager"
+        fetchPriority="high"
+        sizes="(min-width: 1200px) 1136px, (min-width: 640px) 94vw, 170vw"
+        className="-z-10 object-cover object-[52%_center] transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+      />
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0a1428]/95 via-[#0a1428]/65 via-45% to-transparent to-85%" />
+      <div className="p-5 pt-40 sm:p-9">
+        <PostMeta post={post} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90" />
+        <h2 className="mt-2 max-w-[22ch] text-balance text-display-2 font-extrabold">
+          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">
             {post.cardTitle ?? post.title}
           </Link>
         </h2>
-        <p className={cn('mt-3 leading-relaxed text-ink-3', featured ? 'text-fluid-lead' : 'text-[15px]')}>
-          {post.excerpt}
-        </p>
-        <Link
-          href={`/blog/${post.slug}`}
-          className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 self-start text-sm font-semibold text-primary-ink hover:underline sm:min-h-0"
-        >
-          Read article <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-        </Link>
+        <p className="mt-3 max-w-[62ch] text-pretty text-base leading-relaxed text-white/85 sm:text-md">{post.excerpt}</p>
       </div>
+    </article>
+  );
+}
+
+function PostRow({ post }: { post: Post }) {
+  return (
+    <article className="group relative">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-surface-3">
+        <Image
+          src={COVERS[post.slug]}
+          alt=""
+          placeholder="blur"
+          fill
+          sizes="(min-width: 1200px) 552px, (min-width: 640px) 46vw, 92vw"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+        />
+      </div>
+      <PostMeta post={post} className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-4" />
+      <h2 className="mt-1.5 text-balance text-xl font-extrabold leading-snug tracking-[-0.025em] text-ink transition-colors group-hover:text-primary-ink">
+        <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-canvas">
+          {post.cardTitle ?? post.title}
+        </Link>
+      </h2>
+      <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-ink-3">{post.excerpt}</p>
     </article>
   );
 }

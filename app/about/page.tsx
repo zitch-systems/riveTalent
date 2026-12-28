@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Globe2, Wallet, Zap, Lock, PenLine, ArrowRight } from 'lucide-react';
-import homeOfficeImg from '@/public/images/home-office.jpg';
+import { Globe2, Wallet, Zap, Lock } from 'lucide-react';
+import kigaliBoulevard from '@/public/images/scenes/kigali-boulevard.jpg';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
-import { Card, IconBadge, SectionHeading, Eyebrow } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
-import { LogoMark } from '@/components/brand/Logo';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
 import { MarketingCta } from '@/components/marketing/MarketingCta';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'About RiveTalent AI — Remote Jobs for African Professionals',
@@ -82,28 +81,28 @@ export default async function AboutPage() {
   return (
     <>
       <MarketingHero
-        pill="About RiveTalent AI"
+        size="md"
         title={<>We&rsquo;re building the world&rsquo;s most accessible remote job platform</>}
-        lead="RiveTalent AI was built for job seekers everywhere — especially those in markets where US-dollar subscriptions aren’t realistic."
-        image={homeOfficeImg}
-        imageClassName="aspect-[4/3] lg:aspect-[4/5]"
+        lead="RiveTalent AI was built for job seekers everywhere, especially those in markets where US-dollar subscriptions aren’t realistic."
+        image={kigaliBoulevard}
+        imageClassName="object-[52%_40%]"
       >
-        {/* Stats — live from DB, refreshed hourly */}
-        <dl className="mt-10 grid grid-cols-2 gap-3 sm:gap-4">
-          {stats.map(s => (
-            <div key={s.label} className="rounded-lg border border-line bg-surface/90 p-4 shadow-xs backdrop-blur sm:p-5">
-              <dt className="text-xs font-semibold text-ink-4">{s.label}</dt>
-              <dd className="mt-1.5 text-[26px] font-extrabold leading-none tracking-[-0.02em] text-ink tabular sm:text-[30px]">{s.value}</dd>
+        {/* Stats: live from the database, refreshed hourly */}
+        <dl className="mt-8 grid grid-cols-2 border-y border-line sm:mt-12 lg:grid-cols-4">
+          {stats.map((s, i) => (
+            <div key={s.label} className={cn('py-5 sm:py-7', i % 2 === 1 && 'border-l border-line pl-5 sm:pl-8', i > 1 && 'border-t border-line lg:border-t-0', i === 2 && 'lg:border-l lg:pl-8')}>
+              <dd className="tabular text-[30px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[38px]">{s.value}</dd>
+              <dt className="mt-2 text-sm text-ink-3">{s.label}</dt>
             </div>
           ))}
         </dl>
       </MarketingHero>
 
       {/* Story */}
-      <MarketingSection>
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <SectionHeading eyebrow="Why we exist" title="Our story" />
-          <div className="space-y-5 text-[17px] leading-[1.75] text-ink-2">
+      <MarketingSection aria-labelledby="story-title" className="pb-10 pt-12 sm:pb-16 sm:pt-20">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+          <h2 id="story-title" className="text-display-2 font-extrabold text-ink">Our story</h2>
+          <div className="max-w-[62ch] space-y-5 text-md leading-[1.7] text-ink-2">
             <p>
               Remote work exploded in 2020, but paid remote-job services were mostly priced in US dollars — out of reach for many job seekers in Nigeria, Kenya, India, and dozens of other markets where remote work could be truly life-changing.
             </p>
@@ -118,42 +117,29 @@ export default async function AboutPage() {
       </MarketingSection>
 
       {/* Values */}
-      <MarketingSection tone="surface">
-        <SectionHeading eyebrow="Our principles" title="What we stand for" />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 sm:gap-5">
+      <MarketingSection aria-labelledby="values-title" className="py-10 sm:py-16">
+        <h2 id="values-title" className="text-display-2 font-extrabold text-ink">What we stand for</h2>
+        <ul className="mt-4 divide-y divide-line sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-x-14 sm:gap-y-10 sm:divide-y-0">
           {VALUES.map(({ icon: Icon, title, desc }) => (
-            <Card key={title} padding="lg" className="flex flex-col gap-4 sm:flex-row sm:gap-5">
-              <IconBadge tone="primary" size="lg"><Icon /></IconBadge>
+            <li key={title} className="flex gap-4 py-5 sm:py-0">
+              <Icon className="mt-0.5 h-6 w-6 shrink-0 text-primary dark:text-primary-ink" strokeWidth={1.9} aria-hidden="true" />
               <div>
-                <h3 className="text-lg font-bold tracking-[-0.015em] text-ink">{title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-3">{desc}</p>
+                <h3 className="text-md font-bold tracking-[-0.015em] text-ink sm:text-lg">{title}</h3>
+                <p className="mt-1.5 max-w-[52ch] text-base leading-relaxed text-ink-3">{desc}</p>
               </div>
-            </Card>
+            </li>
           ))}
-        </div>
+        </ul>
       </MarketingSection>
 
       {/* Editorial section — author bylines on /blog/* and /resources/*
           link here, so the byline lands on real context about who's
           writing rather than a generic Organization page. */}
-      <MarketingSection id="editorial">
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div className="flex flex-col gap-4">
-            <Eyebrow>Who writes our guides</Eyebrow>
-            <h2 className="max-w-3xl text-display-2 font-extrabold text-ink">RiveTalent AI Editorial</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Link href="/blog" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
-                Read the blog
-              </Link>
-              <Link href="/resources" className={buttonVariants({ variant: 'ghost', size: 'md' })}>
-                Career guides <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <Card padding="lg" className="relative overflow-hidden">
-            <LogoMark title="" className="pointer-events-none absolute -right-6 -top-6 h-24 opacity-[0.06]" />
-            <IconBadge tone="navy" size="md"><PenLine /></IconBadge>
-            <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-ink-2">
+      <MarketingSection id="editorial" aria-labelledby="editorial-title" className="pt-10 sm:pt-16">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+          <h2 id="editorial-title" className="text-display-2 font-extrabold text-ink">RiveTalent AI Editorial</h2>
+          <div>
+            <div className="max-w-[62ch] space-y-5 text-md leading-[1.7] text-ink-2">
               <p>
                 The Editorial team writes the blog posts and resource articles you find on RiveTalent AI. We&rsquo;re the small team based in Nigeria that builds and runs RiveTalent AI, and we write these guides to help people find and land remote work.
               </p>
@@ -164,21 +150,21 @@ export default async function AboutPage() {
                 Spot something wrong or out-of-date? <a href="mailto:hello@remotejobs44.com" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Tell us</a> — we&rsquo;ll update the article and note the correction.
               </p>
             </div>
-          </Card>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/blog" className={buttonVariants({ variant: 'secondary', size: 'md' })}>Read the blog</Link>
+              <Link href="/resources" className={buttonVariants({ variant: 'secondary', size: 'md' })}>Career guides</Link>
+            </div>
+          </div>
         </div>
       </MarketingSection>
 
       <MarketingCta
         title="Ready to find your remote job?"
-        description={`Browse free. Apply from ${PLAN_PRICE.dayPass}. Work from anywhere.`}
+        description={`Browse free. Apply from ${PLAN_PRICE.dayPass}.`}
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/register" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
-              Create free account
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/register" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>Create free account</Link>
           </>
         }
       />

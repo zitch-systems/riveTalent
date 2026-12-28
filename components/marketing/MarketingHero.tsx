@@ -1,53 +1,21 @@
-// Hero band shared by the marketing and content pages (about, for-employers,
-// guides, salary guide, blog, compare, legal). It reuses the landing hero
-// backdrop (mist wash, blueprint grid, soft brand glow) so every content page
-// opens like the home page. Server-safe: no hooks.
+// Page opener shared by the marketing and content pages. With a photo it is a
+// full-bleed scene: on phones the title sits on the picture and the rest of
+// the copy follows on the page, on desktop the whole block sits on the photo.
+// Without one it is a plain heading on the canvas. Server-safe: no hooks.
 import Link from 'next/link';
 import Image, { type StaticImageData } from 'next/image';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Container } from '@/components/ui/primitives';
-import { LogoMark } from '@/components/brand/Logo';
 import { cn } from '@/lib/utils';
 
-export function HeroBackdrop({ className }: { className?: string }) {
-  return (
-    <div aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10', className)}>
-      <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
-      <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
-      {/* Glows fade out before the band ends, so short heroes get no hard edge. */}
-      <div className="absolute inset-0 mask-fade-b">
-        <div className="absolute -right-40 -top-48 h-[560px] w-[560px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
-        <div className="absolute -left-40 top-40 h-[380px] w-[380px] rounded-full bg-accent-light/20 blur-[120px] dark:bg-accent/10" />
-      </div>
-    </div>
-  );
-}
-
-/** Rounded label above a hero title. Shows the brand mark unless an icon is given. */
-export function HeroPill({ children, icon, className }: { children: ReactNode; icon?: ReactNode; className?: string }) {
-  return (
-    <span className={cn('inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-ink-2 shadow-xs backdrop-blur', className)}>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-white dark:bg-surface-3',
-          icon && '[&_svg]:h-3.5 [&_svg]:w-3.5',
-        )}
-      >
-        {icon ?? <LogoMark tone="dark" title="" className="h-[9px]" />}
-      </span>
-      <span className="min-w-0 truncate">{children}</span>
-    </span>
-  );
-}
-
-export function BackLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+export function BackLink({ href, children, onPhoto, className }: { href: string; children: ReactNode; onPhoto?: boolean; className?: string }) {
   return (
     <Link
       href={href}
       className={cn(
-        'group inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-sm font-semibold text-ink-3 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[36px]',
+        'group inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 sm:min-h-[36px]',
+        onPhoto ? 'text-white/90 hover:text-white focus-visible:ring-white' : 'text-ink-3 hover:text-ink focus-visible:ring-primary',
         className,
       )}
     >
@@ -58,34 +26,31 @@ export function BackLink({ href, children, className }: { href: string; children
 }
 
 export function MarketingHero({
-  pill,
-  pillIcon,
+  label,
   back,
   title,
   lead,
   actions,
   children,
   image,
-  imageAlt = '',
   imageClassName,
-  align = 'left',
   size = 'lg',
   narrow = false,
   className,
   containerClassName,
 }: {
-  pill?: ReactNode;
-  pillIcon?: ReactNode;
+  /** The article's category. Only for information the title does not carry. */
+  label?: ReactNode;
   back?: { href: string; label: ReactNode };
   title: ReactNode;
   lead?: ReactNode;
   actions?: ReactNode;
+  /** Shown under the scene, on the page background. */
   children?: ReactNode;
-  /** Optional photo from public/images (static import), shown beside the copy on desktop. */
+  /** Scene from public/images/scenes or public/images/cities. Decorative, so it has no alt text. */
   image?: StaticImageData;
-  imageAlt?: string;
+  /** Usually an object-position, to keep the subject in the phone crop. */
   imageClassName?: string;
-  align?: 'left' | 'center';
   /** lg: display-1 title for hub pages. md: display-2 for articles and detail pages. */
   size?: 'lg' | 'md';
   /** Use the narrow (max-w-3xl) column, for articles. */
@@ -94,68 +59,68 @@ export function MarketingHero({
   /** Extra classes for the inner Container, e.g. a custom max width to line up with the body. */
   containerClassName?: string;
 }) {
-  const centered = align === 'center' && !image;
-  return (
-    <section className={cn('relative isolate overflow-hidden', className)}>
-      <HeroBackdrop />
-      <Container
-        size={narrow ? 'narrow' : 'default'}
-        className={cn(
-          'pb-12 pt-6 sm:pb-16 sm:pt-10 lg:pt-14',
-          image && 'grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:pb-20',
-          containerClassName,
-        )}
-      >
-        <div className={cn('min-w-0', centered ? 'mx-auto max-w-3xl text-center' : image ? 'max-w-[640px]' : 'max-w-3xl')}>
-          {back && <BackLink href={back.href} className="mb-5 -ml-0.5">{back.label}</BackLink>}
-          {pill && (
-            <div>
-              <HeroPill icon={pillIcon}>{pill}</HeroPill>
-            </div>
-          )}
-          <h1
-            className={cn(
-              'text-balance font-extrabold text-ink',
-              size === 'lg' ? 'text-display-1' : 'text-display-2',
-              pill ? 'mt-6' : back ? 'mt-1' : '',
-            )}
-          >
-            {title}
-          </h1>
-          {lead && (
-            <p className={cn('mt-5 text-fluid-lead text-ink-3', centered ? 'mx-auto max-w-2xl' : 'max-w-[600px]')}>{lead}</p>
-          )}
-          {actions && (
-            <div className={cn('mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap', centered && 'sm:justify-center')}>{actions}</div>
-          )}
-          {children}
-        </div>
+  const column = narrow ? 'narrow' : 'default';
+  const heading = (
+    <>
+      {back && <BackLink href={back.href} onPhoto={!!image} className="-ml-0.5 mb-2">{back.label}</BackLink>}
+      {label && <p className={cn('mb-2 text-sm font-semibold', image ? 'text-white/90' : 'text-primary-ink')}>{label}</p>}
+      <h1 className={cn('max-w-[20ch] text-balance font-extrabold', size === 'lg' ? 'text-display-1' : 'max-w-[24ch] text-display-2', !image && 'text-ink')}>
+        {title}
+      </h1>
+    </>
+  );
 
-        {image && (
-          <div className="relative mx-auto w-full max-w-[520px] lg:mr-0">
-            <svg
-              viewBox="0 0 520 520"
-              aria-hidden="true"
-              className="absolute -inset-[8%] -z-10 hidden h-[116%] w-[116%] text-primary/15 sm:block dark:text-primary/20"
-              fill="none"
-            >
-              <circle cx="260" cy="260" r="250" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 8" />
-              <circle cx="260" cy="260" r="200" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-            <div className="relative overflow-hidden rounded-[28px] border border-white/60 bg-mist shadow-float ring-1 ring-navy/5 dark:border-line dark:ring-white/5">
-              <Image
-                src={image}
-                alt={imageAlt}
-                placeholder="blur"
-                loading="eager"
-                sizes="(min-width: 1024px) 480px, (min-width: 640px) 80vw, 92vw"
-                className={cn('aspect-[4/3] h-auto w-full object-cover', imageClassName)}
-              />
-              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-navy/30 to-transparent" />
-            </div>
+  if (!image) {
+    return (
+      <section className={className}>
+        <Container size={column} className={cn('pb-9 pt-7 sm:pb-14 sm:pt-14', containerClassName)}>
+          {heading}
+          {lead && <p className="mt-4 max-w-[60ch] text-pretty text-fluid-lead text-ink-3 sm:mt-5">{lead}</p>}
+          {actions && <div className="mt-6 flex flex-wrap gap-3 sm:mt-8">{actions}</div>}
+          {children}
+        </Container>
+      </section>
+    );
+  }
+
+  const below = lead || actions;
+  return (
+    <section className={className}>
+      <div className="relative isolate lg:flex lg:min-h-[460px] lg:flex-col lg:justify-center lg:py-16">
+        <div className="relative lg:static">
+          <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden bg-navy">
+            <Image
+              src={image}
+              alt=""
+              placeholder="blur"
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="(min-width: 640px) 100vw, 120vw"
+              className={cn('object-cover', imageClassName)}
+            />
+            <div
+              className={cn(
+                'absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.72)_30%,rgb(10_20_40/0.42)_58%,rgb(10_20_40/0)_88%)]',
+                // The narrow column sits nearer the middle, so its shade reaches further.
+                narrow
+                  ? 'lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.92),rgb(10_20_40/0.82)_60%,rgb(10_20_40/0.42)_80%,rgb(10_20_40/0.08))]'
+                  : 'lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.95),rgb(10_20_40/0.78)_45%,rgb(10_20_40/0.34)_70%,rgb(10_20_40/0.04))]',
+              )}
+            />
           </div>
+          <Container size={column} className={cn('flex min-h-[300px] flex-col items-start justify-end pb-6 pt-24 text-white sm:min-h-[340px] sm:pb-9 lg:block lg:min-h-0 lg:pb-0 lg:pt-0', containerClassName)}>
+            {heading}
+          </Container>
+        </div>
+        {below && (
+          <Container size={column} className={cn('pt-5 sm:pt-7 lg:pt-5', containerClassName)}>
+            {lead && <p className="max-w-[56ch] text-pretty text-fluid-lead text-ink-2 lg:max-w-[48ch] lg:text-white/90">{lead}</p>}
+            {actions && <div className="mt-5 flex flex-wrap gap-3 lg:mt-7">{actions}</div>}
+          </Container>
         )}
-      </Container>
+      </div>
+      {children && <Container size={column} className={containerClassName}>{children}</Container>}
     </section>
   );
 }

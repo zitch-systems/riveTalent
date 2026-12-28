@@ -1,9 +1,8 @@
 // app/for-employers/page.tsx — Employer-targeted landing page.
 import type { Metadata } from 'next';
-import { Users, Globe2, FileCheck2, Send, ArrowRight, CheckCircle2, MessageCircle, Briefcase } from 'lucide-react';
-import interviewImg from '@/public/images/interview-call.jpg';
+import { Users, Globe2, FileCheck2, Send, MessageCircle } from 'lucide-react';
+import windowLounge from '@/public/images/scenes/window-lounge.jpg';
 import { waLink } from '@/lib/whatsapp';
-import { Card, IconBadge, SectionHeading } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
@@ -42,16 +41,13 @@ export default function ForEmployers() {
   return (
     <>
       <MarketingHero
-        pill="For employers"
-        pillIcon={<Briefcase />}
         title="Hire remote talent from Africa"
-        lead="African remote professionals across engineering, design, product, marketing and customer success. Direct ATS integration, no data fragmentation, no fee for basic listing."
-        image={interviewImg}
+        lead="African remote professionals across engineering, design, product, marketing and customer success. Applicants land in your own ATS, and a basic listing is free."
+        image={windowLounge}
+        imageClassName="object-[62%_20%] lg:object-[50%_38%]"
         actions={
           <>
-            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-              Email us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
             <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </a>
@@ -60,39 +56,35 @@ export default function ForEmployers() {
       />
 
       {/* Benefits */}
-      <MarketingSection tone="surface">
-        <SectionHeading eyebrow="Why list with us" title="Reach remote-ready talent without changing your pipeline" />
-        <div className="mt-12 grid gap-4 md:grid-cols-2 md:gap-5">
+      <MarketingSection aria-labelledby="benefits-title" className="pb-10 pt-12 sm:pb-16 sm:pt-20">
+        <h2 id="benefits-title" className="max-w-[24ch] text-balance text-display-2 font-extrabold text-ink">Reach remote-ready talent without changing your pipeline</h2>
+        <ul className="mt-4 divide-y divide-line sm:mt-10 md:grid md:grid-cols-2 md:gap-x-14 md:gap-y-11 md:divide-y-0">
           {BENEFITS.map(({ icon: Icon, title, body }) => (
-            <Card key={title} padding="lg">
-              <IconBadge tone="primary" size="lg"><Icon /></IconBadge>
-              <h3 className="mt-5 text-lg font-bold tracking-[-0.015em] text-ink">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-3">{body}</p>
-            </Card>
+            <li key={title} className="flex gap-4 py-5 md:py-0">
+              <Icon className="mt-0.5 h-6 w-6 shrink-0 text-primary dark:text-primary-ink" strokeWidth={1.9} aria-hidden="true" />
+              <div>
+                <h3 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink sm:text-lg">{title}</h3>
+                <p className="mt-1.5 max-w-[56ch] text-base leading-relaxed text-ink-3">{body}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </MarketingSection>
 
       {/* How to get listed */}
-      <MarketingSection>
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+      <MarketingSection aria-labelledby="listing-title" className="pt-10 sm:pt-16">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
           <div>
-            <SectionHeading eyebrow="Get listed" title="How to list your roles" />
-            <div className="mt-8 rounded-lg border border-success/25 bg-success-soft p-5 text-success-ink">
-              <p className="flex items-start gap-2.5 text-[15px] font-semibold">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>Basic listing is free. Featured placement and direct sourcing services available — email for pricing.</span>
-              </p>
-            </div>
+            <h2 id="listing-title" className="text-display-2 font-extrabold text-ink">How to list your roles</h2>
+            <p className="mt-4 max-w-[46ch] text-md leading-relaxed text-ink-3">
+              Basic listing is free. Featured placement and direct sourcing are paid services; email us for pricing.
+            </p>
           </div>
-
-          <ol className="relative space-y-4">
+          <ol className="mt-4 divide-y divide-line sm:mt-8 lg:-mt-6">
             {STEPS.map((s, i) => (
-              <li key={i} className="relative flex items-start gap-5 rounded-lg border border-line bg-surface p-5 shadow-card sm:p-6">
-                <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-navy text-[15px] font-extrabold text-white shadow-raised dark:bg-brand-600" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <p className="pt-2 text-[15px] leading-relaxed text-ink-2">
+              <li key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-5 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-6 sm:py-6">
+                <span aria-hidden="true" className="tabular text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em] text-primary sm:text-[50px] sm:leading-[0.85] dark:text-primary-ink">{i + 1}</span>
+                <p className="max-w-[56ch] text-md leading-relaxed text-ink-2">
                   <span className="sr-only">Step {i + 1}: </span>{s}
                 </p>
               </li>
@@ -102,11 +94,12 @@ export default function ForEmployers() {
       </MarketingSection>
 
       <MarketingCta
+        scene="lagos"
         title="Questions about hiring?"
         description={
           <>
             Email{' '}
-            <a href="mailto:hello@remotejobs44.com" className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+            <a href="mailto:hello@remotejobs44.com" className="font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current">
               hello@remotejobs44.com
             </a>{' '}
             or message us on WhatsApp.
@@ -114,10 +107,8 @@ export default function ForEmployers() {
         }
         actions={
           <>
-            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Email us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
+            <a href="mailto:hello@remotejobs44.com?subject=Employer%20inquiry" className={buttonVariants({ size: 'lg' })}>Email us</a>
+            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </a>
           </>

@@ -10,16 +10,15 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Briefcase, ChevronRight, Clock, MapPin } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { getRequesterPlan, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { companySlug } from '@/lib/company-slug';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { formatRelativeDate, formatSalary } from '@/lib/utils';
-import { Badge, Container } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
-import { BackLink, HeroBackdrop } from '@/components/marketing/MarketingHero';
+import { BackLink } from '@/components/marketing/MarketingHero';
 import { ProGate } from '@/components/marketing/ProGate';
 
 const BASE = 'https://www.rivetalent.com';
@@ -175,56 +174,36 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         ]}
       />
 
-      {/* Header */}
-      <section className="relative isolate overflow-hidden">
-        <HeroBackdrop />
-        <Container className="max-w-[960px] pb-10 pt-6 sm:pb-14 sm:pt-10">
-          <BackLink href="/companies" className="mb-6 -ml-0.5">All companies</BackLink>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[22px] bg-navy text-[34px] font-extrabold text-white shadow-raised ring-8 ring-surface/70 dark:bg-brand-600 dark:ring-white/5" aria-hidden="true">
-              {name[0]?.toUpperCase() ?? '?'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-display-2 font-extrabold text-ink [overflow-wrap:anywhere]">
-                {name}
-              </h1>
-              <p className="mt-3 inline-flex items-center gap-2 text-[15px] font-medium text-ink-3">
-                <Briefcase className="h-4 w-4 text-primary-ink" aria-hidden="true" /> {total} open remote {total === 1 ? 'role' : 'roles'}
-              </p>
-            </div>
+      <Container className="max-w-[960px] pb-14 pt-5 sm:pb-24 sm:pt-10">
+        <BackLink href="/companies" className="-ml-0.5">All companies</BackLink>
+        <div className="mt-4 flex items-center gap-4 sm:mt-6 sm:gap-6">
+          <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-navy text-[28px] font-extrabold text-white sm:h-20 sm:w-20 sm:text-[34px] dark:bg-surface-3">
+            {name[0]?.toUpperCase() ?? '?'}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-display-2 font-extrabold text-ink [overflow-wrap:anywhere]">{name}</h1>
+            <p className="tabular mt-1 text-md text-ink-3 sm:mt-2">{total} open remote {total === 1 ? 'role' : 'roles'}</p>
           </div>
-        </Container>
-      </section>
+        </div>
 
-      <Container className="max-w-[960px] pb-20 sm:pb-28">
         {/* Job list */}
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+        <ul className="mt-8 divide-y divide-line border-y border-line sm:mt-12">
           {jobs.map(j => {
             const salary = formatSalary(j.salary_min ?? undefined, j.salary_max ?? undefined, j.currency ?? 'USD');
             return (
               <li key={j.id}>
                 <Link href={`/jobs/${j.id}`}
-                  className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none sm:px-6 sm:py-5">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold text-ink transition-colors group-hover:text-primary-ink">{j.title}</p>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                      {j.location && (
-                        <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" /><span className="truncate">{j.location}</span></span>
-                      )}
-                      {j.posted_at && (
-                        <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" />{formatRelativeDate(j.posted_at)}</span>
-                      )}
-                      {salary && (
-                        <span className="font-semibold text-success-ink md:hidden">{salary}</span>
-                      )}
-                    </p>
+                  className="group flex flex-col gap-x-8 gap-y-1 rounded-sm py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-baseline sm:justify-between sm:py-5">
+                  <div className="min-w-0">
+                    <h2 className="text-pretty text-md font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">{j.title}</h2>
+                    {(j.location || j.posted_at) && (
+                      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-3">
+                        {j.location && <span className="min-w-0">{j.location}</span>}
+                        {j.posted_at && <span className="text-ink-4">{formatRelativeDate(j.posted_at)}</span>}
+                      </p>
+                    )}
                   </div>
-                  {salary && (
-                    <Badge tone="success" className="hidden shrink-0 tabular md:inline-flex">
-                      {salary}
-                    </Badge>
-                  )}
-                  <ChevronRight className="h-5 w-5 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
+                  {salary && <p className="tabular shrink-0 text-base font-semibold text-ink-2">{salary}</p>}
                 </Link>
               </li>
             );
@@ -232,11 +211,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         </ul>
 
         {/* Footer nav back into the SEO surface */}
-        <nav aria-labelledby="explore-more" className="mt-14 border-t border-line pt-10">
-          <h2 id="explore-more" className="text-xl font-extrabold tracking-[-0.02em] text-ink">
-            Explore more
-          </h2>
-          <div className="mt-5 flex flex-wrap gap-2">
+        <nav aria-labelledby="explore-more" className="mt-11 sm:mt-14">
+          <h2 id="explore-more" className="text-xl font-extrabold tracking-[-0.025em] text-ink">Explore more</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/companies" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
               All companies
             </Link>
@@ -246,8 +223,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             <Link href="/jobs/category/design" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
               Remote Design Jobs
             </Link>
-            <Link href="/jobs" className={buttonVariants({ variant: 'soft', size: 'md' })}>
-              Browse all jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link href="/jobs" className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+              Browse all jobs
             </Link>
           </div>
         </nav>

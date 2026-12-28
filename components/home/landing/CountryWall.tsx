@@ -49,7 +49,7 @@ export function CountryWall() {
               <span className="absolute inset-x-0 bottom-0 p-2.5 text-white sm:p-3.5">
                 <span className="block text-sm font-bold leading-tight sm:text-md">{name}</span>
                 <span className="tabular mt-0.5 block text-xs leading-tight text-white/85 sm:text-[13px]">
-                  {now ? <>{now.time} {now.period}<span className="hidden sm:inline"> in {city.name}</span></> : ' '}
+                  {now ? <>{now.time} {now.period}<span className="hidden sm:inline"> in {city.name}</span></> : '\u00a0'}
                 </span>
               </span>
             </Link>

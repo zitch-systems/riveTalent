@@ -1,10 +1,9 @@
 // app/how-it-works/page.tsx — Explains the platform end-to-end.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Search, Filter, Send, FileText, Brain, CreditCard, ArrowRight, Route } from 'lucide-react';
-import onTheGoImg from '@/public/images/on-the-go.jpg';
+import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { AIBadge, SectionHeading } from '@/components/ui/primitives';
+import { AIBadge } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
@@ -23,75 +22,59 @@ export const metadata: Metadata = {
 // `ai` marks the two steps that call an AI model (CV review and interview
 // prep); nothing else on this page is labelled AI.
 const STEPS = [
-  { n: 1, icon: Search,     title: 'Browse for free', body: 'Search remote jobs from public job feeds and direct company ATS boards, refreshed automatically several times a day. No signup required to browse.' },
-  { n: 2, icon: Filter,     title: 'Filter aggressively', body: 'Filter by category, level, country, region, timezone, salary and posting date. Save roles to revisit, or turn a search into a job alert on Pro.' },
-  { n: 3, icon: CreditCard, title: 'Unlock apply links', body: `A free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, a ${PLAN_PRICE.dayPass} Day Pass gives 24 hours of apply links with up to ${DAY_PASS_APPLICATIONS} applications, or go Pro for unlimited applications, company names and job alerts.` },
-  { n: 4, icon: Brain,      title: 'AI CV review', ai: true, body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords and rewrite tips. Free accounts get 1 review a day; Day Pass and Pro get 20.' },
-  { n: 5, icon: FileText,   title: 'AI interview prep', ai: true, body: 'Type a role and level, get behavioural, technical and remote-specific questions with answer outlines. Free accounts get 1 prep a day; Day Pass and Pro get 20.' },
-  { n: 6, icon: Send,       title: 'Track applications', body: 'Every application you make here is saved to your tracker, grouped into active, offers and closed, so you can see where each one stands.' },
+  { n: 1, title: 'Browse for free', body: 'Search remote jobs from public job feeds and direct company ATS boards, refreshed automatically several times a day. No signup required to browse.' },
+  { n: 2, title: 'Filter aggressively', body: 'Filter by category, level, country, region, timezone, salary and posting date. Save roles to revisit, or turn a search into a job alert on Pro.' },
+  { n: 3, title: 'Unlock apply links', body: `A free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, a ${PLAN_PRICE.dayPass} Day Pass gives 24 hours of apply links with up to ${DAY_PASS_APPLICATIONS} applications, or go Pro for unlimited applications, company names and job alerts.` },
+  { n: 4, title: 'AI CV review', ai: true, body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords and rewrite tips. Free accounts get 1 review a day; Day Pass and Pro get 20.' },
+  { n: 5, title: 'AI interview prep', ai: true, body: 'Type a role and level, get behavioural, technical and remote-specific questions with answer outlines. Free accounts get 1 prep a day; Day Pass and Pro get 20.' },
+  { n: 6, title: 'Track applications', body: 'Every application you make here is saved to your tracker, grouped into active, offers and closed, so you can see where each one stands.' },
 ];
 
 export default function HowItWorks() {
   return (
     <>
       <MarketingHero
-        pill="How it works"
-        pillIcon={<Route />}
         title="From browsing to landing a remote job"
-        lead={<>RiveTalent AI takes you from &ldquo;where do I even start&rdquo; to &ldquo;I got the offer&rdquo; — with honest Naira pricing and career tools that come with every account.</>}
-        image={onTheGoImg}
-        imageClassName="object-[60%_center]"
+        lead="Browsing is free, prices are in Naira, and the career tools come with every account."
+        image={officeWalk}
+        imageClassName="object-[26%_center] lg:object-[50%_45%]"
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/pricing" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-              See pricing
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/pricing" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>See pricing</Link>
           </>
         }
       />
 
-      <MarketingSection tone="surface">
-        <SectionHeading
-          align="center"
-          eyebrow="Six steps"
-          title="Everything from first search to final interview"
-        />
-        <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {STEPS.map(({ n, icon: Icon, title, body, ai }) => (
-            <li key={n} className="relative flex flex-col rounded-lg border border-line bg-canvas p-6 sm:p-7 dark:bg-night-850">
-              <div className="flex items-start justify-between gap-3">
-                <span className="relative grid h-14 w-14 place-items-center rounded-[16px] bg-navy text-white shadow-raised dark:bg-brand-600">
-                  <Icon className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-primary text-xs font-bold text-white ring-4 ring-canvas dark:bg-accent dark:text-navy dark:ring-night-850" aria-hidden="true">
-                    {n}
-                  </span>
-                </span>
-                {ai && <AIBadge size="sm" className="mt-1" />}
-              </div>
-              <h3 className="mt-6 text-lg font-bold tracking-[-0.015em] text-ink">
-                <span className="sr-only">Step {n}: </span>{title}
-              </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-3">{body}</p>
-            </li>
-          ))}
-        </ol>
+      <MarketingSection aria-labelledby="steps-title" className="pt-12 sm:pt-20">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+          <h2 id="steps-title" className="max-w-[14ch] text-balance text-display-2 font-extrabold text-ink lg:sticky lg:top-28 lg:self-start">
+            Six steps, first search to follow-up
+          </h2>
+          <ol className="mt-4 divide-y divide-line sm:mt-8 lg:-mt-8">
+            {STEPS.map(({ n, title, body, ai }) => (
+              <li key={n} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-6 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-6 sm:py-8">
+                <span aria-hidden="true" className="tabular text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em] text-primary sm:text-[50px] sm:leading-[0.85] dark:text-primary-ink">{n}</span>
+                <div>
+                  <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-lg font-bold leading-snug tracking-[-0.015em] text-ink">
+                    <span><span className="sr-only">Step {n}: </span>{title}</span>
+                    {ai && <AIBadge size="sm" />}
+                  </h3>
+                  <p className="mt-2 max-w-[58ch] text-base leading-relaxed text-ink-3">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </MarketingSection>
 
       <MarketingCta
-        className="pt-16 sm:pt-24"
         title="Ready to start?"
         description={`Browse free, then unlock with a ${PLAN_PRICE.dayPass} Day Pass when you find roles worth applying to.`}
         actions={
           <>
-            <Link href="/jobs" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
-              Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/pricing" className={buttonVariants({ variant: 'outline-light', size: 'xl' })}>
-              See pricing
-            </Link>
+            <Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Browse jobs</Link>
+            <Link href="/pricing" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>See pricing</Link>
           </>
         }
       />

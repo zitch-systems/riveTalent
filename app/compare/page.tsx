@@ -1,10 +1,9 @@
 // app/compare/page.tsx — Hub for competitor comparisons.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Scale } from 'lucide-react';
+import glassTowers from '@/public/images/scenes/glass-towers.jpg';
 import { COMPETITORS } from '@/lib/seo-extra';
 import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { LogoMark } from '@/components/brand/Logo';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
 import { MarketingCta } from '@/components/marketing/MarketingCta';
@@ -23,36 +22,25 @@ export default function CompareHub() {
   return (
     <>
       <MarketingHero
-        pill="Comparisons"
-        pillIcon={<Scale />}
         title="RiveTalent AI vs other job boards"
         lead="Side-by-side comparisons of plans, career tools and fit for African remote workers. Where we can’t confirm a detail about another board, we point you to its site."
+        image={glassTowers}
+        imageClassName="object-[50%_35%]"
       />
 
-      <MarketingSection className="pt-4 sm:pt-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <MarketingSection className="pt-6 sm:pt-10">
+        <ul className="grid sm:grid-cols-2 sm:gap-x-12">
           {COMPETITORS.map(c => (
-            <Link key={c.slug} href={`/compare/${c.slug}`}
-              className="group flex flex-col rounded-lg border border-line bg-surface p-6 shadow-card transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:hover:translate-y-0">
-              <div className="flex items-center gap-2" aria-hidden="true">
-                <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-navy dark:bg-surface-3">
-                  <LogoMark tone="dark" title="" className="h-[13px]" />
-                </span>
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-ink-4">vs</span>
-                <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-surface-2 text-base font-extrabold text-ink-2 ring-1 ring-inset ring-line">
-                  {c.name[0]}
-                </span>
-              </div>
-              <h2 className="mt-5 text-lg font-bold tracking-[-0.015em] text-ink transition-colors group-hover:text-primary-ink">
-                vs {c.name}
-              </h2>
-              <p className="mb-5 mt-2 line-clamp-2 text-sm leading-relaxed text-ink-3">{c.oneLiner}</p>
-              <span className="mt-auto inline-flex items-center gap-1 text-[13px] font-semibold text-primary-ink">
-                See comparison <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-              </span>
-            </Link>
+            <li key={c.slug} className="border-t border-line first:border-t-0 sm:first:border-t">
+              <Link href={`/compare/${c.slug}`} className="group block rounded-sm py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:py-7">
+                <h2 className="text-xl font-extrabold tracking-[-0.025em] text-ink transition-colors group-hover:text-primary-ink">
+                  <span className="sr-only">RiveTalent AI </span>vs {c.name}
+                </h2>
+                <p className="mt-1.5 max-w-[52ch] text-pretty text-base leading-relaxed text-ink-3">{c.oneLiner}</p>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </MarketingSection>
 
       <MarketingCta
