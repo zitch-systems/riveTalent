@@ -40,4 +40,20 @@ test.describe('Loading', () => {
     await page.waitForTimeout(300);
     await expect(line).toHaveCount(0);
   });
+
+  test('the hero clocks are right before any of the page\'s code has loaded', async ({ page }) => {
+    await page.route('**/_next/static/chunks/**/*.js', route => route.abort());
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const timeIn = (timeZone: string) => new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
+      .format(new Date()).replace(/\s/g, '').toLowerCase();
+    const clocks = page.locator('.rt-clock');
+    await expect(clocks).toHaveCount(2);
+    // Either side of a minute's turn is fine.
+    for (const [i, zone] of ['Africa/Lagos', 'Europe/London'].entries()) {
+      const before = timeIn(zone);
+      const shown = (await clocks.nth(i).innerText()).replace(/\s/g, '').toLowerCase();
+      expect([before, timeIn(zone)]).toContain(shown);
+      await expect(clocks.nth(i)).toHaveCSS('opacity', '1');
+    }
+  });
 });

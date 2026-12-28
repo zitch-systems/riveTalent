@@ -1,10 +1,10 @@
 'use client';
 // The hero's signature: the logo's two linked rings as windows on two cities,
 // the one you live in and the one the team works in, each in the light it has
-// there now. The more of a 9-to-5 the
-// two share, the deeper the rings link. Everything is worked out in the
-// browser from Intl; the visitor's time zone is only used to pick the first
-// city and is never sent anywhere. Styles: .rt-rings in app/globals.css.
+// there now. The more of a 9-to-5 the two share, the deeper the rings link.
+// Everything is worked out in the browser from Intl; the visitor's time zone is
+// only used to pick the first city and is never sent anywhere. Styles:
+// .rt-rings in app/globals.css.
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
@@ -52,8 +52,10 @@ export function TimeRings({ renderedAt, className }: {
           <span className="rt-ring rt-right" />
           <span className="rt-ring rt-left rt-over" />
 
-          <Clock side="left" now={hereNow} ready={minute > 0} />
-          <Clock side="right" now={thereNow} ready={minute > 0} />
+          <Clock side="left" now={hereNow} timeZone={here.timeZone} ready={minute > 0} />
+          <Clock side="right" now={thereNow} timeZone={there.timeZone} ready={minute > 0} />
+          {/* Only in the server HTML: React never runs a script it adds itself. */}
+          {minute === 0 && <script dangerouslySetInnerHTML={{ __html: EARLY_CLOCKS }} />}
           <div className="rt-lens-label">
             <b className="tabular">{hours}h</b>
             <span>shared</span>
@@ -92,8 +94,10 @@ function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; 
         renderedAt={renderedAt}
         loading="eager"
         fetchPriority="high"
-        sizes="(min-width: 1024px) 352px, (min-width: 768px) 304px, 57vw"
-        className="animate-fade-in"
+        sizes="(min-width: 1024px) 352px, (min-width: 768px) 304px, 54vw"
+        // The first photos are in the server HTML: show their base colour at
+        // once. A city chosen later fades in over the one before.
+        className={city.slug === DEFAULT_HERE || city.slug === DEFAULT_THERE ? undefined : 'animate-fade-in'}
       />
       {/* What keeps the white clock readable: blue sky by day, shadow by night. */}
       <div className="rt-sky" style={{ '--sky': city.sky } as CSSProperties} />
@@ -103,11 +107,32 @@ function Window({ side, city, renderedAt, children }: { side: 'left' | 'right'; 
   );
 }
 
-function Clock({ side, now, ready }: { side: 'left' | 'right'; now: { time: string; period: string }; ready: boolean }) {
+// Sets both clocks the moment their HTML is parsed. React takes over once the
+// page's code has loaded, which on a slow phone is seconds later.
+const EARLY_CLOCKS = `for (const c of document.querySelectorAll('.rt-clock')) {
+  const part = {};
+  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: c.dataset.zone, hour: 'numeric', minute: '2-digit' }).formatToParts(new Date())) part[p.type] = p.value;
+  const time = part.hour + ':' + part.minute;
+  c.firstElementChild.textContent = time;
+  c.lastElementChild.textContent = part.dayPeriod.toLowerCase();
+  c.classList.toggle('rt-clock-wide', time.length > 4);
+  c.classList.replace('opacity-0', 'opacity-100');
+}`;
+
+function Clock({ side, now, timeZone, ready }: {
+  side: 'left' | 'right';
+  now: { time: string; period: string };
+  timeZone: string;
+  ready: boolean;
+}) {
   return (
-    <div className={cn('rt-clock', side === 'right' && 'rt-clock-right', now.time.length > 4 && 'rt-clock-wide', ready ? 'opacity-100' : 'opacity-0')}>
-      <b className="tabular">{now.time}</b>
-      <span>{now.period}</span>
+    <div
+      className={cn('rt-clock', side === 'right' && 'rt-clock-right', now.time.length > 4 && 'rt-clock-wide', ready ? 'opacity-100' : 'opacity-0')}
+      data-zone={timeZone}
+      suppressHydrationWarning
+    >
+      <b className="tabular" suppressHydrationWarning>{now.time}</b>
+      <span suppressHydrationWarning>{now.period}</span>
     </div>
   );
 }
