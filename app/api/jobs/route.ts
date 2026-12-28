@@ -13,6 +13,7 @@ import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity } from '@/lib/
 import { confirmedSkills } from '@/lib/jobs/skills';
 import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { applyPlaceFilter, applyTimezoneFilter, REGION_TERMS } from '@/lib/jobs/region-terms';
+import { applyTextSearch, searchNamesEmployer, searchText } from '@/lib/jobs/text-search';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { logError, logWarn } from '@/lib/log';
@@ -262,7 +263,7 @@ export async function GET(req: NextRequest) {
     // (migration v17) does FTS + ts_rank ordering inside Postgres so we
     // don't have to ship ranking columns over the wire. Falls back to
     // the listing path below when q is empty.
-    const safeQ = q.replace(/[\\"]/g, ' ').trim().slice(0, 200);
+    const safeQ = searchText(q);
     if (safeQ && !workplace && categories.length <= 1) {
       // Reuse REGION_TERMS to map a region/country slug to a single
       // location keyword for the RPC's ILIKE filter. The first term is
@@ -380,7 +381,7 @@ export async function GET(req: NextRequest) {
     }
     // Country takes priority over region (more specific).
     if (workplace) query = applyWorkplaceFilter(query, workplace);
-    if ((workplace || categories.length > 1) && safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
+    query = applyTextSearch(query, safeQ, seeCompany);
     query = applyPlaceFilter(query, country || region);
     query = applyTimezoneFilter(query, timezone);
     // Salary range key like "60-100" → user wants jobs paying within
@@ -428,20 +429,19 @@ export async function GET(req: NextRequest) {
     // filtered listings arrive together. Retry that one database condition
     // once, with the identical query, so filters, visibility and count remain
     // exact. Every other error and a second timeout still surface as a 500.
-    const { data: jobs, count, error } = await retryStatementTimeout(() => query);
-    if (error || !jobs) throw new Error(error?.message ?? 'Query failed');
-    const total = count ?? 0;
-
-    if (jobs.length > 0) {
-      return jobsJson({
-        jobs: jobs.map((j: any) => transformJob(j, seePaid, seeCompany)),
-        total,
-        page, perPage,
-        pages: Math.max(1, Math.ceil(total / perPage)),
-      });
-    }
-
-    return jobsJson({ jobs: [], total, page, perPage, pages: Math.max(1, Math.ceil(total / perPage)) });
+    const { data, count, error } = await retryStatementTimeout(() => query);
+    // A page past the last one is refused, with the number of jobs in the text.
+    const past = error?.code === 'PGRST103' ? Number(/only (\d+) rows/.exec(error.details ?? '')?.[1] ?? 0) : null;
+    if (past === null && (error || !data)) throw new Error(error?.message ?? 'Query failed');
+    const found: any[] = data ?? [];
+    const jobs = seeCompany ? found : found.filter(j => !searchNamesEmployer(safeQ, j.company));
+    const total = past ?? (count ?? 0) - (found.length - jobs.length);
+    return jobsJson({
+      jobs: jobs.map(j => transformJob(j, seePaid, seeCompany)),
+      total,
+      page, perPage,
+      pages: Math.max(1, Math.ceil(total / perPage)),
+    });
   } catch (err: any) {
     // Previously returned an empty `{ jobs: [] }` on any thrown error,
     // which made a real DB outage look identical to "your filters

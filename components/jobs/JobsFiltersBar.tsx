@@ -278,7 +278,7 @@ export function JobsFiltersBar() {
               handleSearch();
             }
           }}
-          placeholder="Job title, skill, or company…"
+          placeholder="Job title, skill or keyword"
           autoComplete="off"
           enterKeyHint="search"
           className={searchPillInput}

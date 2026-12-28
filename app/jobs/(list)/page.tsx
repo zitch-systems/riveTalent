@@ -20,6 +20,7 @@ import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
 import { applyPageUrl } from '@/lib/jobs/apply-url';
 import { applyPlaceFilter, applyTimezoneFilter } from '@/lib/jobs/region-terms';
+import { applyTextSearch, searchNamesEmployer, searchText } from '@/lib/jobs/text-search';
 import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { JobCard } from '@/components/jobs/JobCard';
@@ -190,7 +191,7 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   const cols = seePaid ? `${JOB_CARD_COLUMNS},apply_url,apply_email` : JOB_CARD_COLUMNS;
 
   // Use one indexed query for search, workplace filters, count and pagination.
-  const safeQ = q.replace(/[\\"]/g, ' ').trim().slice(0, 200);
+  const safeQ = searchText(q);
   let query = supabase
     .from('jobs')
     .select(cols, { count: 'exact' })
@@ -201,7 +202,7 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   if (type)  query = query.eq('type', type);
   if (level) query = query.eq('level', level);
   query = applyWorkplaceFilter(query, workplace);
-  if (safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
+  query = applyTextSearch(query, safeQ, seeCompany);
   query = applyPlaceFilter(query, country || region);
   query = applyTimezoneFilter(query, timezone);
   if (salary && /^\d+-\d+$/.test(salary)) {
@@ -245,8 +246,11 @@ async function queryJobsListing(p: ListingParams, seePaid: boolean, seeCompany: 
   if (error && !outOfRange) {
     console.error('[fetchJobs] no-q SELECT failed:', error.message);
   }
-  const jobs = (data ?? []).map((j: any) => transform(j, seePaid, seeCompany));
-  const total = count ?? jobs.length;
+  const found: any[] = data ?? [];
+  const jobs = found
+    .filter(j => seeCompany || !searchNamesEmployer(safeQ, j.company))
+    .map(j => transform(j, seePaid, seeCompany));
+  const total = (count ?? found.length) - (found.length - jobs.length);
   const result: FetchJobsResult = {
     jobs,
     total,
@@ -269,7 +273,7 @@ const queryJobsListingCached = unstable_cache(
   { revalidate: 60, tags: ['jobs', 'jobs-listing'] },
 );
 
-async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult> {
+async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult & { seeCompany: boolean }> {
   const params = normalizeParams(sp);
   // Plan resolution stays per-request (it reads the session cookie); for
   // anonymous traffic getRequesterPlan short-circuits without hitting the
@@ -278,11 +282,11 @@ async function fetchJobs(sp: SearchParams): Promise<FetchJobsResult> {
   const seePaid = canSeePaidFields(requesterPlan);
   const seeCompany = canSeeCompanyName(requesterPlan);
   try {
-    return await queryJobsListingCached(params, seePaid, seeCompany);
+    return { ...await queryJobsListingCached(params, seePaid, seeCompany), seeCompany };
   } catch (err) {
-    if (err instanceof ListingQueryError) return err.result;
+    if (err instanceof ListingQueryError) return { ...err.result, seeCompany };
     console.error('[fetchJobs] listing query threw:', err instanceof Error ? err.message : String(err));
-    return { jobs: [], total: 0, page: params.page, pages: 1, error: true };
+    return { jobs: [], total: 0, page: params.page, pages: 1, error: true, seeCompany };
   }
 }
 
@@ -320,7 +324,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // (`paginationHref(sp, …)` is functionally identical to passing the
   // raw object that previously came in synchronously).
   const sp = await searchParams;
-  const { jobs, total, page, pages, error: fetchError, outOfRange } = await fetchJobs(sp);
+  const { jobs, total, page, pages, error: fetchError, outOfRange, seeCompany } = await fetchJobs(sp);
 
   // PostgREST returns PGRST103 before it gives us a count when an offset is
   // beyond the result set. Recover to page one instead of presenting a fake
@@ -465,6 +469,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 <>
                   Most jobs on the site don&rsquo;t publish a salary range, so the salary filter
                   excludes them. <Link href={paginationHref({ ...sp, salary: '' }, 1)} className="font-semibold text-primary-ink underline-offset-4 hover:underline">Clear the salary filter</Link> to see all matching jobs.
+                </>
+              ) : q && !seeCompany ? (
+                <>
+                  Try a job title or a skill, or remove some filters. Searching by employer name comes with{' '}
+                  <Link href="/pricing" className="font-semibold text-primary-ink underline-offset-4 hover:underline">Pro</Link>.
                 </>
               ) : 'Try different keywords or remove some filters.'}
               actions={<Link href="/jobs" className={buttonVariants({ size: 'lg' })}>Show all jobs</Link>}
