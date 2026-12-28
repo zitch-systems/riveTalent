@@ -19,18 +19,15 @@
 //   * admin-gated end-to-end via requireAdmin
 //   * test sends bypass the audience filter so an admin can
 //     QA the template against their own inbox first
-//   * a single broadcast is hard-capped at 5,000 recipients to keep
-//     Resend quota usage bounded and to leave room for a confirm
-//     prompt on the UI side; anything bigger needs to be split
-//   * 4s pause between 100-row chunks so we never exceed Resend's
-//     free-tier 100 emails/sec ceiling
-//   * always writes a settings.broadcast_sent audit row with counts
-//     so the action is traceable
+//   * a single broadcast is capped at MAX_RECIPIENTS, and says how
+//     many people that left out
+//   * always writes a broadcast.send audit row with counts so the
+//     action is traceable
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { recordAdminAction } from '@/lib/admin/audit';
-import { sendEmail } from '@/lib/email/send';
+import { sendEmail, sendEmails } from '@/lib/email/send';
 import { unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { logError, logInfo, logWarn } from '@/lib/log';
 
@@ -48,22 +45,18 @@ function unsubscribeFooter(userId: string): string {
   // can read is the one that turns into a spam complaint.
   return `<hr style="border:none;border-top:1px solid #e7e5e4;margin:32px 0">
 <p style="margin:0;color:#78716c;font-size:12px;line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
-You're receiving this because you have a RemoteJobs44 account.
+You're receiving this because you have a RiveTalent AI account.
 <a href="${url}" style="color:#78716c;text-decoration:underline">Unsubscribe from marketing emails</a>.
 </p>`;
 }
 
-// 500 recipients × 1.1s inter-chunk pause × 100/chunk = ~5.5s of
-// scheduled pauses, plus the actual sendEmail latency. Fits well
-// inside the 60s Vercel ceiling. The previous 5,000 cap would have
-// timed out hard at ~55s of pauses alone before any send landed.
-// Anything bigger needs a background worker, not a longer lambda.
+// 2,000 recipients are 20 requests of 100 messages, one after another. That
+// fits inside a minute; anything bigger needs a background worker.
 export const maxDuration = 60;
 
 const ALLOWED_PLANS = new Set(['all', 'free', 'daily', 'pro']);
-const MAX_RECIPIENTS = 500;
-const CHUNK_SIZE     = 100;
-const CHUNK_PAUSE_MS = 1100;
+const MAX_RECIPIENTS = 2000;
+const PAGE_SIZE      = 1000; // the most rows one query returns
 const EMAIL_RE       = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
 interface Body {
@@ -102,7 +95,7 @@ export async function POST(req: NextRequest) {
     if (!EMAIL_RE.test(testTo)) {
       return NextResponse.json({ error: 'Invalid testTo address' }, { status: 400 });
     }
-    const ok = await sendEmail({ to: testTo, subject: `[TEST] ${subject}`, html });
+    const ok = await sendEmail({ to: testTo, subject: `[TEST] ${subject}`, html: html + unsubscribeFooter(auth.adminId) });
     await recordAdminAction({
       adminId: auth.adminId, adminEmail: auth.adminEmail,
       action: 'broadcast.test_send', targetType: null, targetId: null,
@@ -114,29 +107,6 @@ export async function POST(req: NextRequest) {
 
   // ── Audience resolve ─────────────────────────────────────────────
   const supabase = createAdminSupabaseClient();
-  // email_prefs and suspended are selected because the filter below has to
-  // honour them. Neither was read before: a user who switched "Marketing
-  // emails" off at /profile still received every broadcast, and so did
-  // suspended accounts. An ignored opt-out is what turns an unsubscribe into
-  // a spam complaint, and complaint rate is domain-wide — it degrades the
-  // signup confirmation and password-reset mail too.
-  //
-  // The bounce/complaint exclusion is applied HERE rather than in the
-  // post-query filter below because of the LIMIT: rows we're going to throw
-  // away regardless would otherwise consume the recipient cap, silently
-  // shrinking the real audience. Both columns are written only by
-  // /api/webhooks/resend.
-  let q = supabase
-    .from('profiles')
-    .select('id, email, name, plan, email_prefs, suspended')
-    .not('email', 'is', null)
-    .or('suspended.is.null,suspended.eq.false')
-    .is('email_bounced_at', null)
-    .is('email_complained_at', null)
-    .limit(MAX_RECIPIENTS + 1); // +1 so we can detect the cap was hit
-
-  if (plan !== 'all') q = q.eq('plan', plan);
-
   // Confirmed-only filter requires a join against auth.users. The
   // profiles table doesn't carry email_confirmed_at, but profiles.id
   // = auth.users.id, so we resolve the auth set first and intersect.
@@ -149,7 +119,6 @@ export async function POST(req: NextRequest) {
   // MAX_PAGES_TOTAL × PAGE_SIZE auth users.
   let confirmedIds: Set<string> | null = null;
   if (onlyConfirmed) {
-    const PAGE_SIZE       = 1000;
     const MAX_PAGES_TOTAL = 10; // up to 10k auth users
     const acc = new Set<string>();
     for (let page = 1; page <= MAX_PAGES_TOTAL; page++) {
@@ -174,27 +143,42 @@ export async function POST(req: NextRequest) {
     confirmedIds = acc;
   }
 
-  const { data: rawProfiles, error: profileErr } = await q;
-  if (profileErr) {
-    logError({ event: 'broadcast.profile_query_failed', admin_email: auth.adminEmail, error: profileErr.message });
-    return NextResponse.json({ error: 'Failed to resolve audience.' }, { status: 500 });
+  // Opt-outs, suspended accounts and undeliverable addresses are left out. An
+  // ignored opt-out is what turns an unsubscribe into a spam complaint, and
+  // the complaint rate is domain-wide: it degrades the signup confirmation and
+  // password-reset mail too. The bounce and complaint columns are written only
+  // by /api/webhooks/resend.
+  //
+  // Everyone is read and filtered before the cap, so people who opted out
+  // don't take the place of people who didn't.
+  const recipients: Array<{ id: string; email: string }> = [];
+  let optedOut = 0;
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let q = supabase
+      .from('profiles')
+      .select('id, email, email_prefs')
+      .not('email', 'is', null)
+      .or('suspended.is.null,suspended.eq.false')
+      .is('email_bounced_at', null)
+      .is('email_complained_at', null);
+    if (plan !== 'all') q = q.eq('plan', plan);
+    const { data, error } = await q.order('id').range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      logError({ event: 'broadcast.profile_query_failed', admin_email: auth.adminEmail, error: error.message });
+      return NextResponse.json({ error: 'Failed to resolve audience.' }, { status: 500 });
+    }
+    for (const p of data ?? []) {
+      if (!EMAIL_RE.test(p.email) || (confirmedIds && !confirmedIds.has(p.id))) continue;
+      // Absent key = opted in (the column default, and the fallback served by
+      // /api/profile/email-prefs), so only an explicit `false` suppresses.
+      if (p.email_prefs?.marketing === false) { optedOut++; continue; }
+      recipients.push({ id: p.id, email: p.email });
+    }
+    if ((data?.length ?? 0) < PAGE_SIZE) break;
   }
 
-  const mailable = (rawProfiles ?? []).filter((p: { email: string | null }) =>
-    p.email && EMAIL_RE.test(p.email)
-  ) as Array<{ id: string; email: string; name: string | null; plan: string; email_prefs: Record<string, boolean> | null }>;
-
-  // Absent key = opted in (the column default, and the fallback served by
-  // /api/profile/email-prefs), so only an explicit `false` suppresses.
-  let recipients = mailable.filter(p => p.email_prefs?.marketing !== false);
-  const optedOut = mailable.length - recipients.length;
-
-  if (confirmedIds) {
-    recipients = recipients.filter(r => confirmedIds!.has(r.id));
-  }
-
-  const overCap = recipients.length > MAX_RECIPIENTS;
-  recipients = recipients.slice(0, MAX_RECIPIENTS);
+  const leftOut = Math.max(0, recipients.length - MAX_RECIPIENTS);
+  recipients.length = Math.min(recipients.length, MAX_RECIPIENTS);
 
   if (recipients.length === 0) {
     return NextResponse.json({
@@ -205,32 +189,17 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Fan-out ──────────────────────────────────────────────────────
-  // Sequential chunks with a small pause so Resend's free tier rate
-  // limit isn't tripped. Resend's per-call limit is per-API-key, so
-  // parallel chunks within the same handler would still serialise on
-  // their side — the pause is the cleaner approach.
-  let sent   = 0;
-  let failed = 0;
-  for (let i = 0; i < recipients.length; i += CHUNK_SIZE) {
-    const chunk = recipients.slice(i, i + CHUNK_SIZE);
-    const results = await Promise.allSettled(chunk.map(r =>
-      sendEmail({
-        to: r.email,
-        subject,
-        // Per-recipient footer + header, so the link is signed for the
-        // person who actually received the message.
-        html: html + unsubscribeFooter(r.id),
-        headers: unsubscribeHeaders(r.id, 'marketing'),
-      })
-    ));
-    for (const r of results) {
-      if (r.status === 'fulfilled' && r.value === true) sent++;
-      else failed++;
-    }
-    if (i + CHUNK_SIZE < recipients.length) {
-      await new Promise(res => setTimeout(res, CHUNK_PAUSE_MS));
-    }
-  }
+  // The footer and header are per person, so the link is signed for whoever
+  // actually received the message.
+  const accepted = await sendEmails(recipients.map(r => ({
+    to: r.email,
+    subject,
+    html: html + unsubscribeFooter(r.id),
+    headers: unsubscribeHeaders(r.id, 'marketing'),
+  })));
+  const failedIds = recipients.filter((_, i) => !accepted[i]).map(r => r.id);
+  const failed = failedIds.length;
+  const sent   = recipients.length - failed;
 
   if (failed > 0) {
     logWarn({ event: 'broadcast.partial_failure', admin_email: auth.adminEmail, sent, failed, total: recipients.length });
@@ -247,7 +216,8 @@ export async function POST(req: NextRequest) {
       audience: recipients.length,
       sent,
       failed,
-      capped: overCap,
+      failed_ids: failedIds.slice(0, 100),
+      left_out: leftOut,
       // Surfaced so an admin seeing a smaller audience than they expected can
       // tell "people opted out" from "the query is broken".
       opted_out: optedOut,
@@ -259,7 +229,7 @@ export async function POST(req: NextRequest) {
     audience_count: recipients.length,
     sent,
     failed,
-    capped: overCap,
+    left_out: leftOut,
     opted_out: optedOut,
   });
 }

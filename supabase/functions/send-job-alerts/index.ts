@@ -19,6 +19,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.106.1';
 // in pages; and keep each `.in()` list short enough for the request URL.
 const TOKEN_PAGE = 1000;
 const PROFILE_CHUNK = 200;
+const JOB_LIMIT = 1000;
 
 const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send';
 
@@ -39,15 +40,23 @@ Deno.serve(async (req: Request) => {
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-  // New, active jobs in the last 24h.
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  // Remote jobs people can open that were added in the last 24 hours. Boards
+  // often report an older posting date, so that one only has to be recent; it
+  // is also what the index is on. The service role skips the row rules that
+  // hide flagged and expired jobs, so they are repeated here.
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
   const { data: jobsData, error: jobsErr } = await supabase
     .from('jobs')
     .select('id,title,skills,category')
     .eq('is_active', true)
-    .gte('posted_at', since)
+    .eq('workplace_type', 'remote')
+    .or('flagged.is.null,flagged.eq.false')
+    .or(`expires_at.is.null,expires_at.gt.${new Date(now).toISOString()}`)
+    .gte('created_at', new Date(now - day).toISOString())
+    .gte('posted_at', new Date(now - 14 * day).toISOString())
     .order('posted_at', { ascending: false })
-    .limit(200);
+    .limit(JOB_LIMIT);
   if (jobsErr) {
     console.error('send-job-alerts: jobs read failed', jobsErr);
     return Response.json({ error: 'jobs read failed' }, { status: 500 });
@@ -98,7 +107,6 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const total = newJobs.length;
   const notifications: Record<string, unknown>[] = [];
   const messages: Record<string, unknown>[] = [];
 
@@ -120,12 +128,11 @@ Deno.serve(async (req: Request) => {
       if (matched.length === 0) continue; // has preferences but nothing matched → don't spam
     }
 
-    const n = matched.length;
     const top = matched[0];
-    const title = personalised ? 'New roles match your skills' : 'New remote jobs for you';
-    const body = personalised
-      ? `${n} new role${n === 1 ? '' : 's'} match your skills. Tap to view.`
-      : `${total} new verified role${total === 1 ? '' : 's'} just landed. Tap to view.`;
+    const title = personalised ? 'New roles match your skills' : 'New remote jobs';
+    const body = matched.length === 1
+      ? `${top.title ?? 'One new role'}. Tap to view.`
+      : `${newJobs.length < JOB_LIMIT ? `${matched.length} new roles` : 'New roles'} since yesterday. Tap to view.`;
 
     notifications.push({ user_id: uid, type: 'job_alert', title, body, job_id: top.id });
     for (const tk of tokensByUser.get(uid) ?? []) {
@@ -150,5 +157,5 @@ Deno.serve(async (req: Request) => {
     if (res.ok) sent += chunk.length;
   }
 
-  return Response.json({ sent, notified: notifications.length, newJobs: total });
+  return Response.json({ sent, notified: notifications.length, newJobs: newJobs.length });
 });

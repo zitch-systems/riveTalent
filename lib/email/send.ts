@@ -12,17 +12,16 @@ const FROM_EMAIL     = process.env.RESEND_FROM_EMAIL ?? 'RiveTalent AI <hello@ri
 // remaining recipients down with it.
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// Resend rate-limits by REQUESTS PER SECOND on the API key, not by daily
-// volume. The broadcast fan-out fires 100 sends concurrently per chunk and
-// the daily-alert cron loops without pause, so 429s are an expected steady
-// state rather than an anomaly. Previously a 429 was logged and reported as
-// a hard failure, silently dropping that recipient's mail. One bounded
-// retry that honours Retry-After recovers those without turning a real
-// outage into a long stall.
+// Resend allows 10 requests a second per account, so mail to many people goes
+// through sendEmails(): one request carries up to 100 messages. A bounded
+// retry that honours Retry-After covers the occasional 429 without turning a
+// real outage into a long stall.
 const RATE_LIMIT_RETRIES   = 2;
 const RATE_LIMIT_BACKOFF_MS = 1_100;
 
-interface SendEmailOptions {
+const BATCH_SIZE = 100;
+
+export interface SendEmailOptions {
   to:       string;
   subject:  string;
   html:     string;
@@ -82,38 +81,45 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-export async function sendEmail(opts: SendEmailOptions): Promise<boolean> {
-  if (!RESEND_API_KEY) {
-    logWarn({ event: 'email.skipped_no_key', detail: 'RESEND_API_KEY missing' });
-    return false;
-  }
-
-  const payload: Record<string, unknown> = {
+function message(opts: SendEmailOptions): Record<string, unknown> {
+  return {
     from:    FROM_EMAIL,
     to:      [opts.to],
     subject: opts.subject,
     html:    opts.html,
     text:    opts.text ?? htmlToText(opts.html),
+    // Only include the optional keys when set, and never `headers: {}`.
+    ...(opts.replyTo && { reply_to: opts.replyTo }),
+    ...(opts.headers && Object.keys(opts.headers).length > 0 && { headers: opts.headers }),
   };
-  // Only include the optional keys when set. `reply_to: undefined` survives
-  // JSON.stringify as an absent key today, but spelling it out keeps the
-  // request body honest and avoids sending `headers: {}`.
-  if (opts.replyTo) payload.reply_to = opts.replyTo;
-  if (opts.headers && Object.keys(opts.headers).length > 0) payload.headers = opts.headers;
+}
 
+/**
+ * POST to Resend. Returns its answer, or null when the request was not
+ * accepted. Retries carry the same key, so a request that got through just as
+ * we stopped waiting is not sent twice.
+ */
+async function post(path: string, body: unknown, headers: Record<string, string> = {}): Promise<any> {
+  if (!RESEND_API_KEY) {
+    logWarn({ event: 'email.skipped_no_key', detail: 'RESEND_API_KEY missing' });
+    return null;
+  }
+  const idempotencyKey = crypto.randomUUID();
   for (let attempt = 0; attempt <= RATE_LIMIT_RETRIES; attempt++) {
     try {
-      const res = await fetch('https://api.resend.com/emails', {
+      const res = await fetch(`https://api.resend.com/${path}`, {
         method:  'POST',
         headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-          'Content-Type':  'application/json',
+          'Authorization':   `Bearer ${RESEND_API_KEY}`,
+          'Content-Type':    'application/json',
+          'Idempotency-Key': idempotencyKey,
+          ...headers,
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
-      if (res.ok) return true;
+      if (res.ok) return await res.json().catch(() => ({}));
 
       // 429 (rate limit) and 5xx (transient upstream) are worth one more
       // shot; 4xx of any other kind means the request itself is wrong and
@@ -129,21 +135,40 @@ export async function sendEmail(opts: SendEmailOptions): Promise<boolean> {
         continue;
       }
 
-      const body = await res.text();
-      logError({ event: 'email.resend_error', status: res.status, attempt, body });
-      return false;
+      logError({ event: 'email.resend_error', status: res.status, attempt, body: await res.text() });
+      return null;
     } catch (err) {
       // AbortSignal.timeout rejects with a TimeoutError DOMException; a
       // network blip throws TypeError. Both are worth one retry.
-      const message = (err as Error)?.message ?? String(err);
+      const error = (err as Error)?.message ?? String(err);
       if (attempt < RATE_LIMIT_RETRIES) {
-        logWarn({ event: 'email.send_retry', attempt, error: message });
+        logWarn({ event: 'email.send_retry', attempt, error });
         await new Promise(r => setTimeout(r, RATE_LIMIT_BACKOFF_MS * (attempt + 1)));
         continue;
       }
-      logError({ event: 'email.send_failed', error: message });
-      return false;
+      logError({ event: 'email.send_failed', error });
+      return null;
     }
   }
-  return false;
+  return null;
+}
+
+export async function sendEmail(opts: SendEmailOptions): Promise<boolean> {
+  return (await post('emails', message(opts))) !== null;
+}
+
+/**
+ * Send one message to each of many people. Returns, in the same order, whether
+ * each was accepted: one bad address doesn't stop the others.
+ */
+export async function sendEmails(list: SendEmailOptions[]): Promise<boolean[]> {
+  const accepted: boolean[] = [];
+  for (let i = 0; i < list.length; i += BATCH_SIZE) {
+    const batch = list.slice(i, i + BATCH_SIZE);
+    const answer = await post('emails/batch', batch.map(message), { 'x-batch-validation': 'permissive' });
+    const rejected: { index: number; message: string }[] = answer?.errors ?? [];
+    if (rejected.length > 0) logWarn({ event: 'email.batch_rejected', count: rejected.length, first: rejected[0].message });
+    accepted.push(...batch.map((_, k) => answer !== null && !rejected.some(r => r.index === k)));
+  }
+  return accepted;
 }

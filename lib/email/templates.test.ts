@@ -5,6 +5,7 @@ import {
   paymentFailedEmail,
   jobAlertEmail,
   adminLoginCodeEmail,
+  passwordResetEmail,
   contactMessageEmail,
 } from './templates';
 import { htmlToText } from './send';
@@ -16,12 +17,16 @@ const JOBS = Array.from({ length: 10 }, (_, i) => ({
   location: 'Remote',
 }));
 
+const alertFor = (jobs: typeof JOBS, more = false) =>
+  [{ label: 'Engineering: react', path: '/jobs?category=engineering&q=react', jobs, more }];
+
 const ALL = () => [
   welcomeEmail('Ada'),
   paymentSuccessEmail('Ada', 'pro_annual', '₦25,000'),
   paymentFailedEmail('Ada', 'Pro Monthly'),
-  jobAlertEmail('Ada', JOBS, 'https://remotejobs44.com/api/email/unsubscribe?u=1&t=job_alerts&s=x'),
+  jobAlertEmail('Ada', alertFor(JOBS), 'https://www.rivetalent.com/api/email/unsubscribe?u=1&t=job_alerts&s=x'),
   adminLoginCodeEmail('418293'),
+  passwordResetEmail('https://www.rivetalent.com/auth/callback?token_hash=x&type=recovery'),
   contactMessageEmail({ name: 'Grace', email: 'g@example.com', subject: 'Hi', message: 'Hello' }),
 ];
 
@@ -121,50 +126,61 @@ describe('preheader', () => {
 
 describe('jobAlertEmail', () => {
   it('leads the subject with the top role rather than a bare count', () => {
-    const { subject } = jobAlertEmail('Ada', JOBS, null);
+    const { subject } = jobAlertEmail('Ada', alertFor(JOBS), null);
     expect(subject).toBe('Role 0 + 9 more remote jobs');
   });
 
   it('is grammatical for a single match', () => {
     // The count-only subject produced "1 new remote jobs matching your
     // interests" for every single-match alert.
-    const { subject, html } = jobAlertEmail('Ada', JOBS.slice(0, 1), null);
+    const { subject, html } = jobAlertEmail('Ada', alertFor(JOBS.slice(0, 1)), null);
     expect(subject).toBe('New remote job: Role 0');
-    expect(htmlToText(html)).toContain('A new remote job was posted');
+    expect(htmlToText(html)).toContain('A new remote job matches your alert.');
     expect(html).not.toContain('1 new remote jobs');
   });
 
   it('says "+ 1 more" without a stray plural at two matches', () => {
-    expect(jobAlertEmail('Ada', JOBS.slice(0, 2), null).subject).toBe('Role 0 + 1 more remote job');
+    expect(jobAlertEmail('Ada', alertFor(JOBS.slice(0, 2)), null).subject).toBe('Role 0 + 1 more remote job');
   });
 
-  it('accounts for matches beyond the ones it lists', () => {
-    // The old template quoted the full count in the lead line but sliced the
-    // list to five, so a ten-match alert showed five with nothing to explain
-    // the gap.
-    const { html } = jobAlertEmail('Ada', JOBS, null);
-    const text = htmlToText(html);
-    expect(text).toContain('10 new remote jobs were posted');
-    expect(text).toContain('…and 4 more matches waiting for you.');
-    expect(text).toContain('View all 10 matches');
-    expect(html).toContain('Role 5');
-    expect(html).not.toContain('Role 6');
+  it('lists every job it counts, and links to the same search for the rest', () => {
+    const { html } = jobAlertEmail('Ada', alertFor(JOBS), null);
+    expect(htmlToText(html)).toContain('10 new remote jobs match your alert.');
+    for (const job of JOBS) expect(html).toContain(`/jobs/${job.id}"`);
+    expect(html).toContain('/jobs?category=engineering&amp;q=react"');
   });
 
-  it('drops the "more" line when everything fits', () => {
-    const { html } = jobAlertEmail('Ada', JOBS.slice(0, 3), null);
-    expect(html).not.toContain('more matches waiting');
-    expect(html).toContain('View all jobs');
+  it('does not call ten jobs all of them when there are more', () => {
+    const text = htmlToText(jobAlertEmail('Ada', alertFor(JOBS, true), null).html);
+    expect(text).toContain('Here are the 10 newest remote jobs that match your alert.');
+  });
+
+  it('has a section for each alert', () => {
+    const alerts = [...alertFor(JOBS.slice(0, 2)), { label: 'Marketing', path: '/jobs?category=marketing', jobs: JOBS.slice(2, 3), more: false }];
+    const { subject, html } = jobAlertEmail('Ada', alerts, null);
+    expect(subject).toBe('Role 0 + 2 more remote jobs');
+    expect(htmlToText(html)).toContain('3 new remote jobs match your alerts.');
+    expect(html.match(/<h2/g)).toHaveLength(2);
+  });
+
+  it('leaves out a company or location we do not know', () => {
+    const { html } = jobAlertEmail('Ada', [{ ...alertFor([])[0], jobs: [{ id: 'a', title: 'Role', company: 'Acme', location: null }] }], null);
+    expect(html).toContain('>Acme<');
+    expect(html).not.toContain('null');
+  });
+
+  it('sends people to the page where alerts are managed', () => {
+    expect(jobAlertEmail('Ada', alertFor(JOBS), null).html).toMatch(/\/alerts"[^>]*>Manage alerts/);
   });
 
   it('truncates a runaway ATS title instead of flooding the subject', () => {
     const long = [{ ...JOBS[0], title: 'A'.repeat(300) }];
-    expect(jobAlertEmail('Ada', long, null).subject.length).toBeLessThan(100);
+    expect(jobAlertEmail('Ada', alertFor(long), null).subject.length).toBeLessThan(100);
   });
 
   it('renders the unsubscribe link only when one is signed', () => {
-    expect(jobAlertEmail('Ada', JOBS, 'https://x.test/u')).toHaveProperty('html', expect.stringContaining('Unsubscribe'));
-    expect(jobAlertEmail('Ada', JOBS, null).html).not.toContain('Unsubscribe');
+    expect(jobAlertEmail('Ada', alertFor(JOBS), 'https://x.test/u')).toHaveProperty('html', expect.stringContaining('Unsubscribe'));
+    expect(jobAlertEmail('Ada', alertFor(JOBS), null).html).not.toContain('Unsubscribe');
   });
 });
 
@@ -176,7 +192,7 @@ describe('escaping', () => {
       welcomeEmail(XSS).html,
       paymentSuccessEmail(XSS, 'daily', XSS).html,
       paymentFailedEmail(XSS, XSS).html,
-      jobAlertEmail(XSS, [{ id: 'a', title: XSS, company: XSS, location: XSS }], null).html,
+      jobAlertEmail(XSS, [{ label: XSS, path: '/jobs', more: false, jobs: [{ id: 'a', title: XSS, company: XSS, location: XSS }] }], null).html,
       contactMessageEmail({ name: XSS, email: XSS, subject: XSS, message: XSS }).html,
     ];
     for (const html of bodies) {

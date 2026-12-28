@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { resolvePlan } from '@/lib/auth/plan';
 import { canUseJobAlerts } from '@/lib/auth/requester-plan';
-import { normalizeAlertCategory } from '@/lib/job-alerts';
+import { alertKey, normalizeAlertCategory } from '@/lib/job-alerts';
 
 export async function GET(req: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -27,7 +27,9 @@ export async function GET(req: NextRequest) {
   }
 
   const { data: profile, error: profileError } = await supabase
-    .from('profiles').select('plan, role, plan_expires_at').eq('id', user.id).maybeSingle();
+    .from('profiles')
+    .select('plan, role, plan_expires_at, email_prefs, email_bounced_at, email_complained_at')
+    .eq('id', user.id).maybeSingle();
   if (profileError) {
     console.error('[alerts.get] profile read failed:', profileError.message);
     return NextResponse.json({ error: 'Could not load alerts. Please try again.' }, { status: 500 });
@@ -38,6 +40,9 @@ export async function GET(req: NextRequest) {
     alerts: data ?? [],
     canCreate: canUseJobAlerts(plan),
     emailConfirmed: !!user.email_confirmed_at,
+    // Why the emails would not arrive, by the rules the sender uses.
+    emails: profile?.email_bounced_at || profile?.email_complained_at ? 'blocked'
+      : profile?.email_prefs?.job_alerts === false ? 'off' : 'on',
   });
 }
 
@@ -62,8 +67,12 @@ export async function POST(req: NextRequest) {
   // going to send. Refuse at the door instead.
   // Effective plan (expired → free), not the raw column — the daily cron
   // is the only thing that flips profiles.plan after expiry.
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles').select('plan, role, plan_expires_at').eq('id', user.id).maybeSingle();
+  if (profileError) {
+    console.error('[alerts.post] profile read failed:', profileError.message);
+    return NextResponse.json({ error: 'Could not create alert. Please try again.' }, { status: 500 });
+  }
   const plan = resolvePlan({ role: profile?.role, dbPlan: profile?.plan, planExpiresAt: profile?.plan_expires_at });
   if (!canUseJobAlerts(plan)) {
     return NextResponse.json(
@@ -76,18 +85,25 @@ export async function POST(req: NextRequest) {
   // Per-user cap so one account can't bloat the table (and the cron's send
   // loop) with hundreds of alerts.
   const MAX_ALERTS = 50;
-  const { count: existingCount } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('job_alerts')
-    .select('id', { count: 'exact', head: true })
+    .select('category, keywords')
     .eq('user_id', user.id);
-  if ((existingCount ?? 0) >= MAX_ALERTS) {
+  if (existingError) {
+    console.error('[alerts.post] alerts read failed:', existingError.message);
+    return NextResponse.json({ error: 'Could not create alert. Please try again.' }, { status: 500 });
+  }
+  if (existing.length >= MAX_ALERTS) {
     return NextResponse.json(
       { error: `You've reached the ${MAX_ALERTS}-alert limit. Delete an old alert before adding a new one.` },
       { status: 403 },
     );
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
   const { category, keywords } = body;
 
   // Whitelist + length-cap inputs so a malicious client can't write
@@ -97,6 +113,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid job category.' }, { status: 400 });
   }
   const safeKeywords  = keywords  != null ? String(keywords).slice(0, 200) : null;
+
+  const key = alertKey({ category: safeCategory, keywords: safeKeywords });
+  if (existing.some(alert => alertKey(alert) === key)) {
+    return NextResponse.json({ error: 'You already have an alert for this.' }, { status: 409 });
+  }
 
   const { data, error } = await supabase
     .from('job_alerts')

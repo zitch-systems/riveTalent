@@ -1,19 +1,13 @@
 'use client';
 // components/member/JobAlertManager.tsx — create / list / delete job alerts.
 //
-// This is the missing half of the alerts feature. /api/alerts has existed
-// with full GET+POST+DELETE for a while, but nothing in the app ever called
-// it, so `job_alerts` stayed empty and the daily cron's alert branch — which
-// loops over exactly that table — has never sent a single email. The
-// register page meanwhile advertises "Daily alerts for roles that fit you".
-//
 // Entitlement comes from the server (`canCreate` on the GET response), not
 // from the client plan store: that copy lives in localStorage where a user
 // can edit it, and resolvePlan's expiry handling is subtle enough that a
 // second client-side implementation would drift from the cron's filter.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BellRing, Plus, Trash2, Lock } from 'lucide-react';
+import { BellRing, MailX, Plus, RotateCw, Trash2, Lock } from 'lucide-react';
 import { CATEGORY_META, cn } from '@/lib/utils';
 import { useUIStore } from '@/lib/store';
 import { Badge, Card, IconBadge, InlineAlert } from '@/components/ui/primitives';
@@ -28,9 +22,8 @@ type Alert = {
   active: boolean;
 };
 
-// 'all' first, then the real categories. Keys match `jobs.category` exactly
-// (CATEGORY_META is the same map the admin job form and the listing filters
-// use), which matters because the cron compares them case-insensitively.
+// 'all' first, then the real categories. Keys match `jobs.category` exactly:
+// the admin job form and the listing filters use the same map.
 const CATEGORY_OPTIONS = Object.entries(CATEGORY_META).map(([value, meta]) => ({
   value,
   label: meta.label,
@@ -41,7 +34,8 @@ export function JobAlertManager() {
   const [alerts, setAlerts]   = useState<Alert[]>([]);
   const [canCreate, setCan]   = useState(false);
   const [confirmed, setConf]  = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [emails, setEmails]   = useState<'on' | 'off' | 'blocked'>('on');
+  const [status, setStatus]   = useState<'loading' | 'failed' | 'ready'>('loading');
   const [saving, setSaving]   = useState(false);
   const [busyId, setBusyId]   = useState<string | null>(null);
   const [category, setCat]    = useState('all');
@@ -49,18 +43,18 @@ export function JobAlertManager() {
 
   const load = useCallback(async () => {
     try {
-      const res  = await fetch('/api/alerts');
+      const res  = await fetch('/api/alerts', { signal: AbortSignal.timeout(15_000) });
       if (!res.ok) throw new Error('Could not load your alerts.');
       const data = await res.json();
       setAlerts(data.alerts ?? []);
       setCan(!!data.canCreate);
       setConf(data.emailConfirmed !== false);
+      setEmails(data.emails ?? 'on');
+      setStatus('ready');
     } catch {
-      toast('Could not load your job alerts.', 'error');
-    } finally {
-      setLoading(false);
+      setStatus('failed');
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -79,7 +73,7 @@ export function JobAlertManager() {
       setAlerts(prev => [data.alert, ...prev]);
       setKw('');
       setCat('all');
-      toast('Alert created. New matches arrive each morning.', 'success');
+      toast(emails === 'on' ? 'Alert created. New matches arrive each morning.' : 'Alert created.', 'success');
     } catch (err: any) {
       toast(err?.message ?? 'Could not create the alert.', 'error');
     } finally {
@@ -123,9 +117,16 @@ export function JobAlertManager() {
       </div>
 
       <div className="p-5 sm:p-6">
-        {loading ? (
+        {status === 'loading' ? (
           <div role="status" className="flex items-center gap-2.5 text-sm text-ink-3">
             <Spinner className="text-primary" /> Loading your alerts…
+          </div>
+        ) : status === 'failed' ? (
+          <div role="alert" className="flex flex-col items-start gap-3 text-sm text-ink-2">
+            <p>Your job alerts didn’t load. Any alerts you have are still active.</p>
+            <Button variant="secondary" size="sm" onClick={() => { setStatus('loading'); void load(); }} className="max-sm:h-11">
+              <RotateCw className="h-4 w-4" aria-hidden="true" /> Try again
+            </Button>
           </div>
         ) : !canCreate ? (
           <div className="flex flex-col gap-3.5 rounded-lg border border-dashed border-line-strong bg-surface-2 p-4 sm:flex-row sm:items-start sm:p-5">
@@ -147,6 +148,16 @@ export function JobAlertManager() {
               <InlineAlert tone="warning" className="mb-5">
                 Confirm your email address before creating an alert — check your inbox
                 for the verification link.
+              </InlineAlert>
+            )}
+
+            {emails !== 'on' && (
+              <InlineAlert tone="warning" icon={<MailX />} title="Your alert emails are not being sent" className="mb-5">
+                {emails === 'off' ? (
+                  <>You turned them off. Turn on job alerts in your <Link href="/profile/billing#emails" className="font-semibold underline underline-offset-2">email settings</Link> to get them again.</>
+                ) : (
+                  <>Emails to your address came back or were reported as spam, so we stopped sending. <Link href="/contact" className="font-semibold underline underline-offset-2">Contact us</Link> to turn them on again.</>
+                )}
               </InlineAlert>
             )}
 
@@ -180,43 +191,47 @@ export function JobAlertManager() {
               Every keyword must appear in the job title or company name. Leave it
               blank to get everything in the category.
             </p>
-
-            <div className="mt-6 border-t border-line pt-5">
-              <h3 className="mb-3 text-sm font-bold text-ink-3">Your alerts</h3>
-              {alerts.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-3">
-                  No alerts yet. Create one above.
-                </p>
-              ) : (
-                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
-                  {alerts.map(a => {
-                    const catKey   = (a.category ?? 'all') as keyof typeof CATEGORY_META;
-                    const catLabel = CATEGORY_META[catKey]?.label ?? a.category ?? 'All Jobs';
-                    return (
-                      <li key={a.id} className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
-                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <Badge tone="primary">{catLabel}</Badge>
-                          {a.keywords
-                            ? <span className="min-w-0 truncate text-sm text-ink-2">{a.keywords}</span>
-                            : <span className="text-sm text-ink-4">all roles</span>}
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => remove(a.id)}
-                          disabled={busyId === a.id}
-                          aria-label={`Delete ${catLabel} alert`}
-                          className="text-ink-3 hover:bg-danger-soft hover:text-danger-ink"
-                        >
-                          {busyId === a.id ? <Spinner /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
           </>
+        )}
+
+        {/* Someone whose Pro plan has ended still sees, and can delete, the
+            alerts they made. */}
+        {status === 'ready' && (canCreate || alerts.length > 0) && (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-sm font-bold text-ink-3">{canCreate ? 'Your alerts' : 'Your alerts (paused until you renew Pro)'}</h3>
+            {alerts.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-3">
+                No alerts yet. Create one above.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                {alerts.map(a => {
+                  const catKey   = (a.category ?? 'all') as keyof typeof CATEGORY_META;
+                  const catLabel = CATEGORY_META[catKey]?.label ?? a.category ?? 'All Jobs';
+                  return (
+                    <li key={a.id} className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <Badge tone="primary">{catLabel}</Badge>
+                        {a.keywords
+                          ? <span className="min-w-0 truncate text-sm text-ink-2">{a.keywords}</span>
+                          : <span className="text-sm text-ink-4">all roles</span>}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(a.id)}
+                        disabled={busyId === a.id}
+                        aria-label={`Delete ${catLabel} alert`}
+                        className="text-ink-3 hover:bg-danger-soft hover:text-danger-ink"
+                      >
+                        {busyId === a.id ? <Spinner /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
       </div>
     </Card>
