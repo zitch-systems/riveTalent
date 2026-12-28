@@ -193,10 +193,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Skip to content
             </a>
             <Header />
-            {/* app-main (globals.css) reserves the fixed Header height +
-                safe-area-top above and the BottomNav footprint + safe-area-
-                bottom below, so children never sit under the notch or the
-                home indicator. Replaces the old flat pt-[68px] pb-[68px]. */}
+            {/* app-main (globals.css) reserves the fixed Header height and the
+                safe area above it, so children never sit under the notch. The
+                Footer clears the BottomNav and the home indicator below. */}
             <MainShell>
               {children}
             </MainShell>

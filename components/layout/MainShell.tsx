@@ -7,7 +7,7 @@
 // offset and let the MemberShell own the full viewport.
 import { usePathname } from 'next/navigation';
 import { isMemberRoute } from '@/lib/member-routes';
-import { isHandoffRoute, isTabBarHidden } from './nav-config';
+import { isHandoffRoute } from './nav-config';
 
 export function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,7 +19,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   return (
     <main
       id="main-content"
-      className={chromeless ? 'flex-1' : isTabBarHidden(pathname) ? 'flex-1 app-main app-main--no-tabbar' : 'flex-1 app-main'}
+      className={chromeless ? 'flex-1' : 'flex-1 app-main'}
     >
       {children}
     </main>

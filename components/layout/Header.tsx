@@ -167,7 +167,7 @@ export function Header() {
       'app-header glass-nav fixed left-0 right-0 z-50 border-b print:hidden transition-[border-color,box-shadow] duration-200',
       scrolled || mobileMenuOpen ? 'border-line shadow-[0_1px_12px_rgba(15,30,56,0.06)]' : 'border-transparent',
     )}>
-      <div className="mx-auto flex h-full max-w-[1280px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center gap-3 px-4 min-[360px]:px-5 sm:px-6 lg:px-8">
 
         <Link href="/" aria-label="RiveTalent AI home" className="-ml-1 flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-85">
           <Logo title="" className="h-[19px] min-[360px]:h-[22px] sm:h-[24px]" />

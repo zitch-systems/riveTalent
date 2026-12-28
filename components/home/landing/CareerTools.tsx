@@ -1,175 +1,70 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Check, FileText, FileSignature, Target, Video, Lightbulb, Clock } from 'lucide-react';
-import interviewImg from '@/public/images/interview-call.jpg';
-import { Container, SectionHeading, AIBadge, MatchRing } from '@/components/ui/primitives';
-import { buttonVariants } from '@/components/ui/Button';
+import homeStudy from '@/public/images/scenes/home-study.jpg';
+import { Container, AIBadge, MatchRing } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
-// "Career tools" bento. Copy describes what each tool does today: only the
-// interview prep and CV review features call an AI model, so only those are
-// labelled AI. The mini UIs are illustrations of each tool's real output.
+// What happens after you find a role: the real order of work, each step tied
+// to the tool that does it. Copy describes what each tool does today; of
+// these, only Interview Prep calls an AI model, so only it carries the badge.
+const STEPS = [
+  { title: 'Check your fit',        href: '/match',         body: 'Job Match reads the job description against your skills: what matches, what’s close, what’s missing.' },
+  { title: 'Shape your CV',         href: '/cv',            body: 'CV Builder scores your CV as you write and shows what to fix.' },
+  { title: 'Write the letter',      href: '/cover-letters', body: 'Pick a tone, add your key points, and edit from a clean first draft.' },
+  { title: 'Apply and keep track',  href: '/how-it-works',  body: 'Unlock the application link with a Day Pass or Pro, apply on the employer’s site, and follow it in your dashboard.' },
+  { title: 'Practise the interview', href: '/interview-prep', ai: true,
+    body: <>Get likely questions for the role, then rehearse in a <Link href="/interview" className="relative z-10 font-semibold text-ink underline decoration-line-strong decoration-2 underline-offset-4 hover:decoration-primary">timed mock interview</Link>.</> },
+];
+
 export function CareerTools() {
   return (
-    <section id="career-tools" className="scroll-mt-24 py-20 sm:py-28">
-      <Container>
-        <SectionHeading
-          eyebrow="Career tools"
-          title={<>Everything you need between <span className="text-primary-ink">“found it”</span> and “hired”.</>}
-          description="Tools that work on the job you are looking at: check your fit, tailor your CV and cover letter, then practise the interview."
-        />
+    <section id="career-tools" aria-labelledby="tools-title" className="scroll-mt-20 bg-surface py-14 sm:py-24 dark:bg-night-900">
+      <Container className="grid gap-y-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] lg:items-center lg:gap-x-20">
+        <div className="lg:col-start-2">
+          <h2 id="tools-title" className="text-display-2 font-extrabold text-ink"><span className="block">Found a good one? </span>Five steps to the interview.</h2>
+          <p className="mt-3 text-base leading-relaxed text-ink-3 sm:mt-4 sm:text-md">
+            The tools work on the job in front of you, and they’re free with your account. Paid plans raise your daily AI limits.
+          </p>
+        </div>
 
-        <div className="mt-12 grid gap-4 lg:grid-cols-6 lg:grid-rows-[auto_auto]">
-          {/* Job Match: wide card */}
-          <ToolCard
-            className="lg:col-span-4"
-            href="/match"
-            icon={<Target />}
-            title="Job Match"
-            body="Paste a job description and see which of your skills match, which are close and which are missing, with a match score and tips to close the gaps."
-          >
-            <div className="mt-6 grid gap-4 rounded-lg border border-line bg-surface-2 p-4 sm:grid-cols-[auto_1fr] sm:items-center sm:p-5">
-              <MatchRing value={84} size={84} />
-              <div className="grid gap-2 text-[13px]">
-                <SkillRow tone="success" label="Matched" items={['React', 'TypeScript', 'REST APIs']} />
-                <SkillRow tone="warning" label="Close" items={['Next.js']} />
-                <SkillRow tone="danger" label="Missing" items={['GraphQL']} />
-              </div>
-            </div>
-          </ToolCard>
-
-          {/* CV Builder */}
-          <ToolCard
-            className="lg:col-span-2"
-            href="/cv"
-            icon={<FileText />}
-            title="CV Builder"
-            body="An ATS-ready CV with a live preview and a score that shows what to fix."
-          >
-            <div className="mt-6 rounded-lg border border-line bg-surface-2 p-4">
-              <div className="flex items-center justify-between text-[13px] font-semibold text-ink-2">
-                ATS score <span className="text-success-ink">88 / 100</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full w-[88%] rounded-full bg-success" />
-              </div>
-              <ul className="mt-3 space-y-1.5 text-[13px] text-ink-3">
-                <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-success" />Contact details complete</li>
-                <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-success" />Skills match the role</li>
-              </ul>
-            </div>
-          </ToolCard>
-
-          {/* Cover letters */}
-          <ToolCard
-            className="lg:col-span-2"
-            href="/cover-letters"
-            icon={<FileSignature />}
-            title="Cover Letters"
-            body="Pick the role, company and tone, add your key points, and get a clean first draft to edit."
-          >
-            <div className="mt-6 space-y-2 rounded-lg border border-line bg-surface-2 p-4" aria-hidden="true">
-              <div className="h-2 w-11/12 rounded-full bg-line-strong" />
-              <div className="h-2 w-full rounded-full bg-line" />
-              <div className="h-2 w-4/5 rounded-full bg-line" />
-              <div className="h-2 w-2/3 rounded-full bg-line" />
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                {['Confident', 'Warm', 'Concise'].map((t, i) => (
-                  <span key={t} className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', i === 0 ? 'bg-navy text-white dark:bg-white dark:text-navy' : 'bg-surface text-ink-3 ring-1 ring-line')}>{t}</span>
-                ))}
-              </div>
-            </div>
-          </ToolCard>
-
-          {/* Interview: photo card */}
-          <div className="group relative overflow-hidden rounded-lg border border-line bg-navy text-white shadow-card lg:col-span-4">
-            <Image
-              src={interviewImg}
-              alt=""
-              placeholder="blur"
-              sizes="(min-width: 1024px) 760px, 100vw"
-              className="absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/20" />
-            <div className="relative grid gap-8 p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-end">
-              <div className="max-w-md">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-white/10 text-white ring-1 ring-white/15"><Video className="h-5 w-5" /></span>
-                  <AIBadge className="bg-white/10 text-accent-light">Interview Prep</AIBadge>
-                </div>
-                <h3 className="mt-5 text-[22px] font-bold tracking-[-0.02em]">Walk into interviews prepared</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-white/75">
-                  Get role-specific questions and talking points from AI interview prep, then rehearse with timed
-                  mock interviews that score clarity, depth and structure as you go.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  <Link href="/interview-prep" className={buttonVariants({ variant: 'light', size: 'sm' })}>
-                    <Lightbulb className="h-4 w-4" /> Prepare for a role
-                  </Link>
-                  <Link href="/interview" className={buttonVariants({ variant: 'outline-light', size: 'sm' })}>
-                    Start a mock interview
-                  </Link>
-                </div>
-              </div>
-              <div className="hidden w-60 rounded-[14px] border border-white/15 bg-white/10 p-4 backdrop-blur-md md:block" aria-hidden="true">
-                <div className="flex items-center justify-between text-xs text-white/70">
-                  <span>Question 3 of 6</span>
-                  <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />01:42</span>
-                </div>
-                <p className="mt-2 text-sm font-semibold leading-snug">Tell us about a project you led end to end.</p>
-                <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[12px]">
-                  {[['Clarity', 86], ['Depth', 74], ['Structure', 91]].map(([k, v]) => (
-                    <div key={k} className="rounded-md bg-white/10 px-1 py-1.5">
-                      <div className="font-bold">{v}</div>
-                      <div className="text-white/65">{k}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+        <div aria-hidden="true" className="relative mb-9 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mb-0">
+          <Image
+            src={homeStudy}
+            alt=""
+            placeholder="blur"
+            sizes="(min-width: 1024px) 500px, 100vw"
+            className="aspect-[5/4] h-auto w-full rounded-xl object-cover object-[50%_72%] lg:aspect-[4/5]"
+          />
+          <div className="absolute -bottom-9 left-4 right-4 flex items-center gap-4 rounded-lg border border-line bg-surface p-4 shadow-float sm:left-auto sm:right-6 sm:w-[340px] lg:-right-8 lg:bottom-10 dark:bg-night-800">
+            <MatchRing value={84} size={72} />
+            <div className="min-w-0 text-[13px]">
+              <p className="font-bold text-ink">Your match for this role</p>
+              <Skills tone="text-success-ink" label="Matched" value="React, TypeScript" />
+              <Skills tone="text-warning-ink" label="Close" value="Next.js" />
+              <Skills tone="text-danger-ink" label="Missing" value="GraphQL" />
             </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <Link href="/register" className={buttonVariants({ size: 'lg' })}>
-            Create free account <ArrowRight className="h-4 w-4" />
-          </Link>
-          <p className="text-sm text-ink-4">Free with your account. Paid plans raise your daily AI limits.</p>
-        </div>
+        <ol className="lg:col-start-2">
+          {STEPS.map(({ title, href, body, ai }, i) => (
+            <li key={title} className={cn('group relative flex gap-4 py-4 sm:gap-5 sm:py-5', i > 0 && 'border-t border-line')}>
+              <span aria-hidden="true" className="tabular w-6 shrink-0 text-xl font-extrabold leading-[1.3] text-primary-ink sm:w-8 sm:text-2xl sm:leading-[1.15]">{i + 1}</span>
+              <div className="min-w-0">
+                <h3 className="flex flex-wrap items-center gap-2 text-md font-bold tracking-[-0.015em] text-ink sm:text-lg">
+                  <Link href={href} className="after:absolute after:inset-0 group-hover:text-primary-ink">{title}</Link>
+                  {ai && <AIBadge size="sm" />}
+                </h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-ink-3">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </Container>
     </section>
   );
 }
 
-function ToolCard({ href, icon, title, body, className, children }: {
-  href: string; icon: React.ReactNode; title: string; body: string; className?: string; children?: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        'group flex flex-col rounded-lg border border-line bg-surface p-6 shadow-card transition-[box-shadow,transform,border-color] duration-200 ease-out sm:p-7',
-        'hover:-translate-y-0.5 hover:border-line-strong hover:shadow-raised motion-reduce:hover:translate-y-0',
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between">
-        <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-primary-soft text-primary-ink [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
-        <ArrowRight className="h-4 w-4 text-ink-5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary-ink" aria-hidden="true" />
-      </div>
-      <h3 className="mt-5 text-lg font-bold tracking-[-0.015em] text-ink">{title}</h3>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-ink-3">{body}</p>
-      <div aria-hidden="true">{children}</div>
-    </Link>
-  );
-}
-
-function SkillRow({ tone, label, items }: { tone: 'success' | 'warning' | 'danger'; label: string; items: string[] }) {
-  const chip = { success: 'bg-success-soft text-success-ink', warning: 'bg-warning-soft text-warning-ink', danger: 'bg-danger-soft text-danger-ink' }[tone];
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-16 shrink-0 font-semibold text-ink-3">{label}</span>
-      {items.map(i => <span key={i} className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', chip)}>{i}</span>)}
-    </div>
-  );
+function Skills({ tone, label, value }: { tone: string; label: string; value: string }) {
+  return <p className="mt-0.5 truncate text-ink-3"><span className={cn('font-semibold', tone)}>{label}</span> {value}</p>;
 }

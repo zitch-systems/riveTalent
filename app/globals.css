@@ -294,6 +294,61 @@
     --tw-prose-invert-td-borders: rgb(var(--rt-line));
   }
   .prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"] *)) { letter-spacing: -0.02em; }
+
+  /* Landing hero: the Match Link rings as photo windows (TimeRings.tsx).
+     --rt-size is the ring diameter and --d the distance between the ring
+     centres as a share of it. The stage is one diameter wide, so whatever the
+     distance, the open part of each window is centred on the stage's edges
+     (0% and 100%) and the lens on its middle. */
+  .rt-rings {
+    --rt-size: clamp(9.5rem, min(55vw, 38svh), 15rem);
+    --rt-stroke: calc(var(--rt-size) * 0.062);
+    position: relative; width: var(--rt-size); height: var(--rt-size); margin-inline: auto;
+  }
+  .rt-window, .rt-ring, .rt-lens, .rt-night, .rt-shade { position: absolute; inset: 0; }
+  .rt-window, .rt-ring, .rt-lens { border-radius: 50%; transition: transform .7s var(--ease-out); }
+  .rt-window { overflow: hidden; }
+  .rt-left { transform: translateX(calc(var(--d) * -50%)); animation: rtLinkLeft 1s var(--ease-out) backwards; }
+  .rt-right { transform: translateX(calc(var(--d) * 50%)); animation: rtLinkRight 1s var(--ease-out) backwards; }
+  .rt-ring { border: var(--rt-stroke) solid rgb(var(--rt-primary)); }
+  .rt-ring.rt-left { border-color: var(--rt-logo-left); }
+  .rt-over { clip-path: inset(0 0 50% 0); }
+  .rt-lens {
+    background: rgb(var(--rt-surface) / 0.94);
+    transform: translateX(calc(var(--d) * 100%));
+    animation: rtLinkLens 1s var(--ease-out) backwards;
+  }
+  .rt-night { background: #1b2c5c; mix-blend-mode: multiply; transition: opacity .7s; }
+  .rt-shade-left { background: radial-gradient(circle at 26% 44%, rgb(7 14 28 / .66), rgb(7 14 28 / 0) 46%); }
+  .rt-shade-right { background: radial-gradient(circle at 74% 44%, rgb(7 14 28 / .66), rgb(7 14 28 / 0) 46%); }
+  .rt-clock, .rt-lens-label {
+    position: absolute; top: 44%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center;
+    color: #fff; line-height: 1; text-align: center; transition: opacity .5s;
+  }
+  .rt-clock { left: calc(var(--rt-stroke) / 2); }
+  .rt-clock-right { left: calc(100% - var(--rt-stroke) / 2); }
+  .rt-clock b { font-size: calc(var(--rt-size) * 0.162); font-weight: 800; letter-spacing: -0.045em; }
+  .rt-clock span { margin-top: .3em; font-size: max(12px, calc(var(--rt-size) * 0.06)); font-weight: 600; }
+  .rt-lens-label { left: 50%; top: 50%; color: rgb(var(--rt-ink)); animation: fadeIn .4s .55s ease backwards; }
+  .rt-lens-label b { font-size: calc(var(--rt-size) * 0.13); font-weight: 800; letter-spacing: -0.04em; }
+  .rt-lens-label span { margin-top: .25em; font-size: max(11.5px, calc(var(--rt-size) * 0.045)); font-weight: 600; }
+  /* City pickers hang from the outer edge and grow inwards, so long names
+     stay on small screens. */
+  .rt-tag {
+    position: absolute; bottom: calc(var(--rt-size) * -0.05); white-space: nowrap;
+    display: flex; align-items: center; gap: 9px;
+    min-height: 48px; padding: 6px 11px 7px 13px; border-radius: 14px;
+    background: rgb(var(--rt-surface)); border: 1px solid rgb(var(--rt-line));
+    box-shadow: 0 8px 24px -10px rgb(15 30 56 / .35), 0 2px 6px -2px rgb(15 30 56 / .1);
+    transition: border-color .15s;
+  }
+  .rt-tag-left { left: calc(var(--rt-size) * -0.26); }
+  .rt-tag-right { right: calc(var(--rt-size) * -0.26); }
+  .rt-tag:hover { border-color: rgb(var(--rt-line-strong)); }
+  .rt-tag:has(:focus-visible) { outline: 3px solid rgb(var(--rt-primary)); outline-offset: 2px; }
+  @media (min-width: 768px) { .rt-rings { --rt-size: 19rem; } }
+  @media (min-width: 1024px) { .rt-rings { --rt-size: clamp(17rem, 25vw, 22rem); margin-inline: calc(var(--rt-size) * 0.3); } }
 }
 
 @layer utilities {
@@ -335,14 +390,9 @@
     padding-top: var(--safe-top);
   }
   .app-menu-top { top: calc(var(--app-header-h) + var(--safe-top)); }
-  .app-main {
-    padding-top: calc(var(--app-header-h) + var(--safe-top));
-    /* Reserve the BottomNav footprint plus the home-indicator inset. */
-    padding-bottom: calc(var(--app-bottomnav-h) + max(8px, var(--safe-bottom)));
-  }
-  /* Screens without the phone tab bar only keep the home-indicator inset. */
-  .app-main--no-tabbar { padding-bottom: var(--safe-bottom); }
-  @media (min-width: 768px) { .app-main { padding-bottom: 0; } }
+  /* No bottom padding: the footer always follows and clears the phone tab
+     bar itself, so padding here would only leave a blank strip above it. */
+  .app-main { padding-top: calc(var(--app-header-h) + var(--safe-top)); }
 }
 
 /* Scroll reveal: progressive enhancement. Where scroll-driven animations are
@@ -365,6 +415,11 @@
 .rt-link-b { animation: rtLinkPulse 1.6s var(--ease-standard) infinite; animation-delay: -.8s; }
 @keyframes rtSpin { to { transform: rotate(360deg); } }
 .rt-orbit { animation: rtSpin 1.1s linear infinite; transform-origin: center; }
+
+/* The rings slide in and link once when the landing page opens. */
+@keyframes rtLinkLeft { from { transform: translateX(calc(var(--d) * -50% - 34%)); } }
+@keyframes rtLinkRight { from { transform: translateX(calc(var(--d) * 50% + 34%)); } }
+@keyframes rtLinkLens { from { transform: translateX(calc(var(--d) * 100% + 68%)); } }
 
 /* Respect reduced motion everywhere. */
 @media (prefers-reduced-motion: reduce) {

@@ -373,10 +373,9 @@
 }
 
 /* The shared mobile BottomNav (components/layout/BottomNav) renders on member
-   routes too. It's `md:hidden` (visible < 768px), and MainShell drops its
-   .app-main bottom reservation on member routes — so reserve the bar's
-   footprint here, otherwise the last row of content sits behind the fixed bar
-   and the iOS home indicator. Matches the .app-main reservation exactly. */
+   routes too. It's `md:hidden` (visible < 768px), and member routes have no
+   footer to clear it, so reserve the bar's footprint here, otherwise the last
+   row of content sits behind the fixed bar and the iOS home indicator. */
 @media (max-width: 767px) {
   .member-content { padding-bottom: calc(var(--app-bottomnav-h) + max(8px, var(--safe-bottom))); }
 

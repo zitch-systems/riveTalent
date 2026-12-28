@@ -156,6 +156,9 @@ module.exports = {
         // Fluid display scale: clamp(min, rem anchor + vw slope, max). The
         // rem anchor keeps headings responsive to browser zoom (WCAG 1.4.4).
         // Min sizes target a 360px phone, max sizes a ~1280px desktop.
+        // Landing headline only: two short sentences, one per line. 11.7vw is
+        // as large as "Find work there." can go on one line from 320px up.
+        hero: ['clamp(1.85rem, 11.7vw, 4.5rem)', { lineHeight: '1', letterSpacing: '-0.045em' }],
         'display-1': ['clamp(2.25rem, 1.3rem + 4.4vw, 4.25rem)', { lineHeight: '1.02', letterSpacing: '-0.035em' }],
         'display-2': ['clamp(1.875rem, 1.25rem + 2.9vw, 3.25rem)', { lineHeight: '1.06', letterSpacing: '-0.03em' }],
         'display-3': ['clamp(1.5rem, 1.18rem + 1.6vw, 2.25rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],

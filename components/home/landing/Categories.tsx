@@ -1,59 +1,59 @@
+import type { CSSProperties } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Code2, Palette, Megaphone, BarChart3, Landmark, Headset, Users, TrendingUp, ArrowUpRight } from 'lucide-react';
-import { Container, SectionHeading } from '@/components/ui/primitives';
+import { Container } from '@/components/ui/primitives';
+import { cn } from '@/lib/utils';
 import { compactCount } from '@/components/home/deep-ocean/helpers';
 
-// Browse-by-category grid. Each tile links to /jobs/category/<slug>
-// (slugs from lib/seo-slices.ts). Counts come live from fetchCategoryCounts
-// (keyed by the same slug, which equals the DB `category` value); falls back
-// to a generic label when a count is unavailable so we never render
-// "0 open roles" from a query miss.
+// Browse by the work you do: a staggered photo wall. Each tile links to
+// /jobs/category/<slug> (slugs from lib/seo-slices.ts). Counts come live from
+// fetchCategoryCounts (keyed by the same slug, which equals the DB `category`
+// value); falls back to a generic label when a count is unavailable so we
+// never render "0 open roles" from a query miss.
 export const CATEGORY_SLUGS = ['engineering', 'design', 'marketing', 'data', 'finance', 'operations', 'hr', 'sales'];
 
-const CATS = [
-  { slug: 'engineering', name: 'Engineering',      icon: Code2 },
-  { slug: 'design',      name: 'Design',           icon: Palette },
-  { slug: 'marketing',   name: 'Marketing',        icon: Megaphone },
-  { slug: 'data',        name: 'Data & AI',        icon: BarChart3 },
-  { slug: 'finance',     name: 'Finance',          icon: Landmark },
-  { slug: 'operations',  name: 'Operations & Support', icon: Headset },
-  { slug: 'hr',          name: 'People & HR',      icon: Users },
-  { slug: 'sales',       name: 'Sales',            icon: TrendingUp },
+// Tall and square tiles alternate, so both phone columns (and all four desktop
+// columns) end level. `order` re-pairs them when there are four columns.
+const TILES = [
+  { slug: 'engineering', name: 'Engineering',          photo: 'engineering', tall: true,  order: 'md:order-1' },
+  { slug: 'design',      name: 'Design',               photo: 'design',      tall: false, order: 'md:order-2' },
+  { slug: 'data',        name: 'Data & AI',            photo: 'data',        tall: true,  order: 'md:order-3' },
+  { slug: 'operations',  name: 'Operations & Support', photo: 'operations',  tall: false, order: 'md:order-4' },
+  { slug: 'sales',       name: 'Sales',                photo: 'sales',       tall: true,  order: 'md:order-5' },
+  { slug: 'marketing',   name: 'Marketing',            photo: 'marketing',   tall: false, order: 'md:order-7' },
+  { slug: 'finance',     name: 'Finance',              photo: 'finance',     tall: true,  order: 'md:order-6' },
+  { slug: 'hr',          name: 'People & HR',          photo: 'people',      tall: false, order: 'md:order-8' },
 ];
 
 export function Categories({ counts = {} }: { counts?: Record<string, number> }) {
   return (
-    <section className="bg-surface py-20 sm:py-28 dark:bg-night-900">
+    <section aria-labelledby="work-title" className="pb-14 sm:pb-24">
       <Container>
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <SectionHeading
-            eyebrow="Browse by category"
-            title="Wherever your skills are, there's a remote role"
-            description="Pick a lane and jump straight into live openings, updated throughout the day."
-          />
-          <Link href="/jobs" className="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-primary-ink hover:underline">
-            View all jobs <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
+        <h2 id="work-title" className="text-display-2 font-extrabold text-ink">What do you do?</h2>
 
-        <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {CATS.map(({ slug, name, icon: Icon }) => {
+        {/* One row unit is a quarter of a square tile, its gap included. */}
+        <ul
+          style={{ '--unit': 'calc((100vw - 28px) / 8)', '--unit-wide': 'calc((min(100vw, 1200px) - 40px) / 16)' } as CSSProperties}
+          className="-mb-3 mt-5 grid auto-rows-[var(--unit)] grid-cols-2 gap-x-3 sm:mt-9 md:-mb-4 md:auto-rows-[var(--unit-wide)] md:grid-cols-4 md:gap-x-4"
+        >
+          {TILES.map(({ slug, name, photo, tall, order }) => {
             const n = counts[slug];
             return (
-              <li key={slug}>
-                <Link
-                  href={`/jobs/category/${slug}`}
-                  className="group flex h-full flex-col rounded-lg border border-line bg-canvas p-4 transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:bg-surface hover:shadow-raised sm:p-5 motion-reduce:hover:translate-y-0 dark:bg-night-850 dark:hover:bg-night-800"
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-primary-soft text-primary-ink transition-colors group-hover:bg-primary group-hover:text-white">
-                      <Icon className="h-5 w-5" strokeWidth={1.9} />
+              <li key={slug} className={cn('pb-3 md:pb-4', tall ? 'row-span-5' : 'row-span-4', order)}>
+                <Link href={`/jobs/category/${slug}`} prefetch={false} className="group relative block h-full overflow-hidden rounded-lg bg-navy">
+                  <Image
+                    src={`/images/work/${photo}.jpg`}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1200px) 272px, (min-width: 768px) 24vw, 45vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                  />
+                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/35 via-45% to-transparent to-75%" />
+                  <span className="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
+                    <span className="block text-md font-bold leading-tight tracking-[-0.015em] sm:text-lg">{name}</span>
+                    <span className="mt-1 block text-[13px] text-white/85">
+                      {n && n > 0 ? `${compactCount(n)} open ${n === 1 ? 'role' : 'roles'}` : 'Browse open roles'}
                     </span>
-                    <ArrowUpRight className="h-4 w-4 text-ink-5 transition-colors group-hover:text-primary-ink" aria-hidden="true" />
-                  </div>
-                  <span className="mt-6 text-base font-bold tracking-[-0.01em] text-ink">{name}</span>
-                  <span className="mt-1 text-[13px] text-ink-4">
-                    {n && n > 0 ? <><b className="font-semibold text-ink-2">{compactCount(n)}</b> open {n === 1 ? 'role' : 'roles'}</> : 'Browse open roles'}
                   </span>
                 </Link>
               </li>
