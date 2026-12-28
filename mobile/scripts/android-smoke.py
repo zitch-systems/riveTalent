@@ -203,8 +203,9 @@ def main() -> None:
         screenshot("feed")
 
         tap("Search")
-        wait_for("Search remote jobs…")
-        tap("Search remote jobs…")
+        # The box's screen-reader label, which has no "…" like the placeholder.
+        wait_for("Search remote jobs")
+        tap("Search remote jobs")
         adb("shell", "input", "text", "Engineer")
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
         time.sleep(2)
