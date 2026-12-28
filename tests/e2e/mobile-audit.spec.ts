@@ -54,11 +54,17 @@ test.describe('320px mobile audit', () => {
     page.on('request', (request) => { if (request.url().endsWith('.mp4')) clips.add(request.url().split('/').pop()!); });
     const closing = page.getByRole('heading', { name: /Keep the view/ });
     const pause = page.getByRole('region', { name: /Keep the view/ }).getByRole('button', { name: 'Pause animations' });
-    await reportSightingsLate(page);
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForTimeout(1500); // until the late reports are in
+    await page.waitForTimeout(1500);
     expect([...clips]).toEqual([]);
+
+    // Scroll only once the page is live: the sighting from before the scroll
+    // and the one after it must arrive together.
+    await reportSightingsLate(page);
+    await page.goto('/', { waitUntil: 'load' });
+    await expect(page.locator('header button[aria-label^="Switch to"] svg')).toBeVisible();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await closing.scrollIntoViewIfNeeded();
     await expect(pause).toBeVisible();
     const box = await pause.boundingBox();
@@ -91,25 +97,43 @@ test.describe('320px mobile audit', () => {
       ...[...document.querySelectorAll('video')].filter((video) => !video.paused).map(() => 'video'),
     ]);
     await page.goto('/', { waitUntil: 'load' });
-    expect(await moving()).toEqual(expect.arrayContaining(['rtRipple', 'rtTurnLeft', 'rtTurnRight']));
+    expect(await moving()).toEqual(expect.arrayContaining(['rtTurnLeft', 'rtTurnRight']));
+    const otherTab = await page.context().newPage();
+    await otherTab.goto('/', { waitUntil: 'load' });
 
     await page.getByRole('heading', { name: /Keep the view/ }).scrollIntoViewIfNeeded();
     await expect.poll(moving).toContain('video');
     await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
     await expect.poll(moving).toContain('rtSpin');
+    // The switch wraps to its own row on a narrow phone, clear of the links.
+    const covered = await page.getByRole('contentinfo').getByRole('link', { name: /^(Privacy|Terms)/ }).evaluateAll((links) => links.filter((link) => {
+      link.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = link.getBoundingClientRect();
+      return [0.1, 0.9].some((part) => !link.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height * part)));
+    }).map((link) => link.textContent));
+    expect(covered).toEqual([]);
     await page.getByRole('contentinfo').getByRole('button', { name: 'Pause animations' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Play animations' })).toHaveCount(2);
     expect(await moving()).toEqual([]);
+    await expect(otherTab.getByRole('contentinfo').getByRole('button', { name: 'Play animations' })).toBeAttached();
+    await otherTab.close();
 
+    // Remembered from the first moment, before any of the page's code arrives.
+    await page.route('**/_next/static/**/*.js', (route) => route.abort());
+    await page.reload({ waitUntil: 'load' });
+    expect(await moving()).toEqual([]);
+    await page.unroute('**/_next/static/**/*.js');
     await page.reload({ waitUntil: 'load' });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
     expect(await moving()).toEqual([]);
-    const play = page.getByRole('region', { name: /Keep the view/ }).getByRole('button', { name: 'Play animations' });
+    const closing = page.getByRole('region', { name: /Keep the view/ });
+    const play = closing.getByRole('button', { name: 'Play animations' });
     await play.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     expect(await moving()).toEqual([]);
-    await play.click();
+    await play.press('Enter');
+    await expect(closing.getByRole('button', { name: 'Pause animations' })).toBeFocused();
     await expect.poll(moving).toContain('video');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });

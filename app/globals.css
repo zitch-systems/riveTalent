@@ -67,9 +67,6 @@
     /* Logo parts that flip with the theme (the right ring and "AI" are
        always Blue). */
     --rt-logo-left: #0F1E38;
-    --rt-water-glow: rgb(37 99 235 / .15);
-    --rt-water-shade: rgb(37 99 235 / .17);
-    --rt-water-light: rgb(255 255 255 / .95);
     --rt-logo-word: #0F1E38;
 
     /* Neutral scale behind the stone-* and slate-* utilities. */
@@ -121,9 +118,6 @@
     --rt-danger-soft: 54 18 24;
 
     --rt-logo-left: #FFFFFF;
-    --rt-water-glow: rgb(59 130 246 / .20);
-    --rt-water-shade: rgb(37 99 235 / .26);
-    --rt-water-light: rgb(147 197 253 / .42);
     --rt-logo-word: #FFFFFF;
 
     /* Mid-tones lift on navy so dark:text-stone-400/500 meta text clears AA. */
@@ -357,22 +351,6 @@
   .rt-lens-label { left: 50%; top: 50%; color: rgb(var(--rt-ink)); animation: fadeIn .4s .55s ease backwards; }
   .rt-lens-label b { font-size: calc(var(--rt-size) * 0.13); font-weight: 800; letter-spacing: -0.04em; }
   .rt-lens-label span { margin-top: .25em; font-size: max(11.5px, calc(var(--rt-size) * 0.045)); font-weight: 600; }
-  /* The rings rest on calm water: every few seconds the linked pair ripples
-     outwards, in the shape of the logo, behind the headline and the search.
-     The box is only there to hold them. content-visibility stops them once
-     they are off the screen. */
-  .rt-ripples {
-    position: absolute; inset: calc(var(--rt-size) * -2.8); z-index: -20;
-    content-visibility: auto; pointer-events: none;
-    background: radial-gradient(closest-side, var(--rt-water-glow), transparent 58%);
-  }
-  .rt-ripple { position: absolute; inset: calc(var(--rt-size) * 2.8); opacity: 0; will-change: transform, opacity; animation: rtRipple 12s linear infinite; }
-  .rt-ripple::before, .rt-ripple::after {
-    content: ''; position: absolute; inset: 0; border-radius: 50%; transition: transform .7s var(--ease-out);
-    background: radial-gradient(closest-side, transparent 82%, var(--rt-water-shade) 90%, var(--rt-water-light) 95.5%, transparent 100%);
-  }
-  .rt-ripple::before { transform: translateX(calc(var(--d) * -50%)); }
-  .rt-ripple::after { transform: translateX(calc(var(--d) * 50%)); }
   /* City pickers hang from the outer edge and grow inwards, so long names
      stay on small screens. */
   .rt-tag {
@@ -432,8 +410,6 @@
 @keyframes rtLinkRight { from { transform: translateX(calc(var(--d) * 50% + 34%)); } }
 @keyframes rtLinkLens { from { transform: translateX(calc(var(--d) * 100% + 68%)); } }
 
-/* A ripple leaves from under the rings and fades on its way out. */
-@keyframes rtRipple { 0% { transform: scale(.94); opacity: 0; } 5% { opacity: 1; } 55% { opacity: .5; } 100% { transform: scale(3.7); opacity: 0; } }
 
 /* The logo in the bar: the two links slide apart, turn once in opposite
    directions and lock again, then rest. components/brand/Logo.tsx */
@@ -457,7 +433,7 @@
 .rt-wheel { animation: rtSpin 48s linear infinite; will-change: transform; }
 
 /* The pause switch stops everything that keeps moving. lib/motion.ts */
-[data-motion="off"] :is(.rt-ripple, .rt-wheel) { animation-play-state: paused; }
+[data-motion="off"] .rt-wheel { animation-play-state: paused; }
 [data-motion="off"] :is(.rt-turn-left, .rt-turn-right) { animation: none; }
 
 /* The line along the top edge while the next page loads. It never claims to be

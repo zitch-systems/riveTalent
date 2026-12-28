@@ -261,13 +261,7 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
 - Durations: 150ms (colour), 200ms (hover lift, menus).
-- Four things keep moving, all built from the logo or the sea. Do not add a
-  fifth without taking one away:
-  - **Ripples** (`.rt-ripples`): the two rings on the landing page rest on calm
-    water, and the linked pair ripples outwards behind the headline. Small text
-    on the water uses `ink-2`, and the water fades out before the lines under
-    the rings, so text keeps 4.5:1 at every moment. Measure it again after any
-    change to the colours or the timing.
+- Three things keep moving, all built from the logo or the sea:
   - **Logo in the bar** (`<Logo turning>`): every 9 seconds the two links part,
     turn once and lock. Only at the top of a page, so it is still while someone
     reads.
@@ -276,9 +270,10 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
     landing page. It starts when the visitor gets there and stops when it leaves
     the screen. A new clip must be silent, loop without a visible cut, match its
     photo exactly and stay under 500 KB for phones and 700 KB for wide screens.
-- One switch stops all four: "Pause animations" in the footer and on the sea.
+- One switch stops them all: "Pause animations" in the footer and on the sea.
   `lib/motion.ts` keeps the choice on the device and sets `data-motion="off"` on
-  `<html>`; anything new that loops must obey it.
+  `<html>`; a line in `app/layout.tsx` does so before the first paint. Anything
+  new that loops must obey it.
 - With reduced motion everything stands still. The sea also stays a photo in a
   phone's low-power mode, and on data saver or 2G where the browser says so
   (Chrome and other Chromium browsers; not iPhone or Firefox).

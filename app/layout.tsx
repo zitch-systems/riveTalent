@@ -94,6 +94,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // it Next.js also glides every new page up from where the last one was left.
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={fontJakarta.variable}>
       <head>
+        {/* Whoever paused the animations (lib/motion.ts) sees none, not even
+            before the page's code arrives. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem('rt-motion')==='off')document.documentElement.dataset.motion='off'}catch(e){}` }} />
         {/* Canonical is set per-page via `alternates.canonical` in each
             page's Metadata. A hard-coded site-wide <link rel="canonical">
             here was emitting a SECOND canonical on every page pointing at

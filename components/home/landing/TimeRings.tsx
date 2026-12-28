@@ -42,9 +42,6 @@ export function TimeRings({ renderedAt, className }: {
     <div className={className}>
       <div className="rt-rings" style={{ '--d': ringDistance(fit.shared) } as CSSProperties}>
         <div aria-hidden="true">
-          <div className="rt-ripples">
-            {[1, 5, 9].map(delay => <span key={delay} className="rt-ripple" style={{ animationDelay: `${delay}s` }} />)}
-          </div>
           <Window side="right" city={there} renderedAt={renderedAt} />
           <Window side="left" city={here} renderedAt={renderedAt}>
             <div className="rt-lens" />

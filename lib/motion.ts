@@ -1,6 +1,7 @@
-// One switch for everything on the site that keeps moving: the ripples at the
-// top, the logo in the bar, the mark behind the footer and the closing sea.
-// CSS reads data-motion on <html>. The choice stays on this device.
+// One switch for everything on the site that keeps moving: the logo in the bar,
+// the mark behind the footer and the closing sea. CSS reads data-motion on
+// <html>. The choice stays on this device, and app/layout.tsx applies it before
+// the first paint.
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'rt-motion';
@@ -10,11 +11,12 @@ const isOff = () => document.documentElement.dataset.motion === 'off';
 function show(off: boolean) {
   if (off) document.documentElement.dataset.motion = 'off';
   else delete document.documentElement.dataset.motion;
+  listeners.forEach(tell => tell());
 }
 
-// Storage can be blocked (private windows, some in-app browsers).
+// Pressed in another tab. No key means all storage was cleared.
 if (typeof window !== 'undefined') {
-  try { show(localStorage.getItem(KEY) === 'off'); } catch { /* moves, as by default */ }
+  window.addEventListener('storage', ({ key, newValue }) => { if (key === KEY || key === null) show(newValue === 'off'); });
 }
 
 export function setMotionOff(off: boolean) {
@@ -22,8 +24,7 @@ export function setMotionOff(off: boolean) {
   try {
     if (off) localStorage.setItem(KEY, 'off');
     else localStorage.removeItem(KEY);
-  } catch { /* holds for this page only */ }
-  listeners.forEach(tell => tell());
+  } catch { /* storage blocked (private windows, some in-app browsers): holds for this page only */ }
 }
 
 function subscribe(tell: () => void) {
