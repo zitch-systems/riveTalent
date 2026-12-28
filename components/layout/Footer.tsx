@@ -122,6 +122,8 @@ const FOOTER_LINKS = {
   ],
   Explore: [
     { label: 'Companies hiring', href: '/companies' },
+    { label: 'Remote Hiring Index', href: '/insights/hiring-index' },
+    { label: 'Use in your AI assistant', href: '/ai' },
     { label: 'Compare job boards', href: '/compare' },
     { label: 'How it works',     href: '/how-it-works' },
     { label: 'For employers',    href: '/for-employers' },
