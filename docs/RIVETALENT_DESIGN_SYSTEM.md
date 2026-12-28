@@ -216,9 +216,15 @@ downloads both. Fifteen of the cities have a night photo (`night` in
 
 **Text on photos**
 
-- Copy sits in a calm part of the picture (usually the sky) or on a navy
-  gradient, `rgb(10 20 40)`, that is part of the photo layer. Measure it: 4.5:1
-  for text, 3:1 for large text, at every width from 320px.
+- The shade belongs to the text, not to the photo. Put `bg-shade` on the element
+  that holds the copy, with `pt-24` above it, and the shade always reaches as
+  high as the text does, however long the title is. Tiles and captions use
+  `bg-shade-tile` with `pt-12`. Desktop headers with the copy on the left use
+  `bg-shade-side`, which follows the 1200px page column.
+- Never set a shade as a percentage of the photo: a longer title climbs out of
+  it onto a bright sky.
+- Automatic checkers skip text on images, so measure it: 4.5:1 for text, 3:1
+  for large text, from 320px up, and for places at dawn, midday and night.
 - On phones the title sits on the photo and longer copy moves below it.
 
 **Technical**

@@ -322,8 +322,8 @@
     animation: rtLinkLens 1s var(--ease-out) backwards;
   }
   .rt-night { background: linear-gradient(to bottom, #22357e, #3a4c96 46%, #8c6a93 78%, #d08a6c); mix-blend-mode: multiply; transition: opacity .7s; }
-  .rt-shade-left { background: radial-gradient(circle at 26% 44%, rgb(7 14 28 / .66), rgb(7 14 28 / 0) 46%); }
-  .rt-shade-right { background: radial-gradient(circle at 74% 44%, rgb(7 14 28 / .66), rgb(7 14 28 / 0) 46%); }
+  .rt-shade-left { background: radial-gradient(circle at 26% 44%, rgb(7 14 28 / .72), rgb(7 14 28 / 0) 47%); }
+  .rt-shade-right { background: radial-gradient(circle at 74% 44%, rgb(7 14 28 / .72), rgb(7 14 28 / 0) 47%); }
   .rt-window [data-light="night"] ~ .rt-shade { opacity: .9; }
   .rt-clock, .rt-lens-label {
     position: absolute; top: 44%; transform: translate(-50%, -50%);

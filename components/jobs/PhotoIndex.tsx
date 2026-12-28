@@ -56,9 +56,9 @@ export function PhotoIndex({ kind, crumb, title, lead, items, nameFor }: {
                       className="transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                     />
                   )}
-                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/35 via-45% to-transparent to-75%" />
-                  <span className="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
-                    <h2 className="text-lg font-bold leading-tight tracking-[-0.02em] sm:text-xl">
+                  <span className="absolute inset-x-0 bottom-0 bg-shade-tile p-3.5 pt-12 text-white sm:p-5 sm:pt-12">
+                    {/* 5.2vw keeps "Johannesburg" on one line at 320px. */}
+                    <h2 className="text-[min(20px,5.2vw)] font-bold leading-tight tracking-[-0.02em] sm:text-xl">
                       {nameFor.before && <span className="sr-only">{nameFor.before} </span>}
                       {label}
                       {nameFor.after && <span className="sr-only"> {nameFor.after}</span>}

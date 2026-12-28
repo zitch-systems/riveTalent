@@ -48,13 +48,12 @@ export function AuthScreen({ photo = 'river', title, lead, children }: {
           />
           {/* The phone band shows no time, so it keeps the photo's own light. */}
           <NightShade timeZone={TIME_ZONE} className="max-md:hidden" />
-          <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.86),rgb(10_20_40/0.6)_45%,rgb(10_20_40/0.02)_92%)] md:bg-[linear-gradient(to_top,rgb(10_20_40/0.72),rgb(10_20_40/0)_32%)]" />
-          <p className="tabular absolute bottom-5 left-6 hidden text-base font-semibold text-white md:block">
+          <p className="tabular absolute inset-x-0 bottom-0 hidden bg-shade-tile px-6 pb-5 pt-12 text-base font-semibold text-white md:block">
             <PlaceTime timeZone={TIME_ZONE} place="Lagos" />
           </p>
         </div>
 
-        <header className="relative pb-12 pt-24 text-white [grid-area:1/1] md:max-w-[420px] md:pb-0 md:pt-6 md:text-ink">
+        <header className="relative -mx-5 bg-shade px-5 pb-12 pt-24 text-white [grid-area:1/1] sm:-mx-6 sm:px-6 md:mx-0 md:max-w-[420px] md:bg-none md:p-0 md:pt-6 md:text-ink">
           <h1 className="text-balance text-display-2 font-extrabold">{title}</h1>
           {lead && <div className="mt-2 text-md leading-relaxed text-white/90 md:mt-3 md:text-ink-3">{lead}</div>}
         </header>

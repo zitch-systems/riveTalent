@@ -66,5 +66,5 @@ export function CareerTools() {
 }
 
 function Skills({ tone, label, value }: { tone: string; label: string; value: string }) {
-  return <p className="mt-0.5 truncate text-ink-3"><span className={cn('font-semibold', tone)}>{label}</span> {value}</p>;
+  return <p className="mt-0.5 text-ink-3"><span className={cn('font-semibold', tone)}>{label}</span> {value}</p>;
 }

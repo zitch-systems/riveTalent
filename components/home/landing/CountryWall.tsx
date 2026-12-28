@@ -43,8 +43,7 @@ export function CountryWall({ renderedAt }: { renderedAt: number }) {
                 sizes="(min-width: 1200px) 180px, (min-width: 1024px) 16vw, (min-width: 640px) 24vw, 31vw"
                 className="transition-transform duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transition-none"
               />
-              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/30 via-40% to-transparent to-70%" />
-              <span className="absolute inset-x-0 bottom-0 p-2.5 text-white sm:p-3.5">
+              <span className="absolute inset-x-0 bottom-0 bg-shade-tile p-2.5 pt-12 text-white sm:p-3.5 sm:pt-12">
                 <span className="block text-sm font-bold leading-tight sm:text-md">{name}</span>
                 <span className="tabular mt-0.5 block text-xs leading-tight text-white/85 sm:text-[13px]">
                   {now ? <>{now.time} {now.period}<span className="hidden sm:inline"> in {city.name}</span></> : '\u00a0'}

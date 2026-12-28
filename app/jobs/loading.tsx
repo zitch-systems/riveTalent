@@ -12,7 +12,7 @@ export default function JobsLoading() {
     <div role="status" aria-busy="true">
       <span className="sr-only">Loading jobs…</span>
 
-      <div className="h-[135px] bg-[#847664] bg-gradient-to-t from-[rgb(10_20_40/0.86)] to-[rgb(10_20_40/0.2)] sm:h-[260px] lg:h-[318px]" />
+      <div className="h-[132px] bg-[#847664] bg-gradient-to-t from-[rgb(10_20_40/0.66)] to-[rgb(10_20_40/0.1)] sm:h-[270px] sm:bg-gradient-to-r sm:from-[rgb(10_20_40/0.86)] lg:h-[299px]" />
       <Container className="-mt-[31px]">
         <div className="h-[62px] rounded-full border border-line bg-surface shadow-raised lg:max-w-[880px]" />
         <div className="mt-3 flex h-12 items-center gap-5 overflow-hidden border-b border-line sm:mt-6">

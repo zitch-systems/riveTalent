@@ -409,13 +409,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           fetchPriority="high"
           placeholder="blur"
           sizes="100vw"
-          className="object-cover object-[72%_30%] lg:object-[50%_34%]"
+          className="object-cover object-[50%_30%] sm:object-[50%_38%]"
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.66),rgb(10_20_40/0.46)_45%,rgb(10_20_40/0)_86%)] lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.82),rgb(10_20_40/0.5)_42%,rgb(10_20_40/0.02)_76%)]"
+          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.66),rgb(10_20_40/0.46)_45%,rgb(10_20_40/0)_86%)] sm:bg-[linear-gradient(to_right,rgb(10_20_40/0.86),rgb(10_20_40/0.68)_48%,rgb(10_20_40/0.42)_66%,rgb(10_20_40/0)_90%)]"
         />
-        <Container className="relative pb-12 pt-14 text-white sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-24">
+        <Container className="relative pb-12 pt-14 text-white sm:pb-16 sm:pt-16 lg:pt-20">
           <nav aria-label="Breadcrumb" className="hidden sm:block">
             <ol className="flex items-center gap-1.5 text-sm text-white/85">
               <li>
@@ -425,11 +425,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               <li aria-current="page" className="font-semibold">Browse jobs</li>
             </ol>
           </nav>
-          <h1 className="text-balance text-display-3 font-extrabold sm:mt-3 sm:text-display-2 lg:text-display-1">Find your next opportunity</h1>
+          <h1 className="text-balance text-display-3 font-extrabold sm:mt-3 sm:text-display-2">Find your next opportunity</h1>
           {/* Hidden below sm so the first results reach the first screen on
               phones; the hiring-country caveat is repeated on every card
               and on the job page. */}
-          <p className="mt-3 hidden max-w-[52ch] text-md leading-relaxed text-white/90 sm:block">
+          <p className="mt-3 hidden max-w-[42ch] text-pretty text-md leading-relaxed text-white/90 sm:block lg:max-w-[52ch]">
             Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.
           </p>
         </Container>

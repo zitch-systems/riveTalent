@@ -406,42 +406,43 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           {/* Title and employer (or the server-decided mask). Apply, save and
               share stay in the JobActionsCard client island, so the paywall
               gating is unchanged. */}
-          <header className="relative isolate -mx-5 flex min-h-[236px] flex-col justify-end px-5 pb-5 pt-20 text-white sm:-mx-6 sm:min-h-[300px] sm:px-6 sm:pb-7 lg:mx-0 lg:min-h-0 lg:px-0 lg:pb-8 lg:pt-10 lg:text-ink">
+          <header className="relative isolate -mx-5 flex min-h-[236px] flex-col justify-end text-white sm:-mx-6 sm:min-h-[300px] lg:mx-0 lg:min-h-0 lg:text-ink">
             <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden bg-navy lg:hidden">
               {scene(true)}
-              <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.72)_36%,rgb(10_20_40/0.4)_64%,rgb(10_20_40/0.08))]" />
             </div>
-            <nav aria-label="Breadcrumb">
-              <ol className="flex min-w-0 items-center gap-1.5 text-sm text-white/85 lg:text-ink-3">
-                <li className="shrink-0">
-                  <Link href="/" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Home</Link>
-                </li>
-                <li aria-hidden="true" className="shrink-0"><ChevronRight className="h-3.5 w-3.5" /></li>
-                <li className="shrink-0">
-                  <Link href="/jobs" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Jobs</Link>
-                </li>
-                {/* The title is right below, so phones leave out the last crumb. */}
-                <li aria-hidden="true" className="hidden shrink-0 sm:block"><ChevronRight className="h-3.5 w-3.5" /></li>
-                <li className="hidden min-w-0 truncate font-semibold sm:block" aria-current="page">{job.title}</li>
-              </ol>
-            </nav>
-            <h1 className={cn('mt-2 text-balance break-words font-extrabold lg:mt-5', job.title.length > 56 ? 'text-display-3 lg:text-3xl' : 'text-display-2')}>{job.title}</h1>
-            {/* Entitled requesters (Pro and admin) get the real name in plain
-                text; everyone else an explicit "Employer name with Pro"
-                (job.company already holds the placeholder label, see fetchJob). */}
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-white/90 lg:mt-3 lg:text-md lg:text-ink-3">
-              {showCompany ? (
-                <span className="flex min-w-0 items-center gap-2.5 font-semibold text-white lg:text-ink">
-                  <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
-                  {job.company}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Employer name with Pro
-                </span>
-              )}
-              {photo.clock && <span className="tabular lg:hidden"><PlaceTime {...photo.clock} /></span>}
+            <div className="bg-shade px-5 pb-5 pt-24 sm:px-6 sm:pb-7 lg:bg-none lg:px-0 lg:pb-8 lg:pt-10">
+              <nav aria-label="Breadcrumb">
+                <ol className="flex min-w-0 items-center gap-1.5 text-sm text-white/85 lg:text-ink-3">
+                  <li className="shrink-0">
+                    <Link href="/" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Home</Link>
+                  </li>
+                  <li aria-hidden="true" className="shrink-0"><ChevronRight className="h-3.5 w-3.5" /></li>
+                  <li className="shrink-0">
+                    <Link href="/jobs" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">Jobs</Link>
+                  </li>
+                  {/* The title is right below, so phones leave out the last crumb. */}
+                  <li aria-hidden="true" className="hidden shrink-0 sm:block"><ChevronRight className="h-3.5 w-3.5" /></li>
+                  <li className="hidden min-w-0 truncate font-semibold sm:block" aria-current="page">{job.title}</li>
+                </ol>
+              </nav>
+              <h1 className={cn('mt-2 text-balance break-words font-extrabold lg:mt-5', job.title.length > 56 ? 'text-display-3 lg:text-3xl' : 'text-display-2')}>{job.title}</h1>
+              {/* Entitled requesters (Pro and admin) get the real name in plain
+                  text; everyone else an explicit "Employer name with Pro"
+                  (job.company already holds the placeholder label, see fetchJob). */}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-white/90 lg:mt-3 lg:text-md lg:text-ink-3">
+                {showCompany ? (
+                  <span className="flex min-w-0 items-center gap-2.5 font-semibold text-white lg:text-ink">
+                    <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
+                    {job.company}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Employer name with Pro
+                  </span>
+                )}
+                {photo.clock && <span className="tabular lg:hidden"><PlaceTime {...photo.clock} /></span>}
+              </div>
             </div>
           </header>
 
@@ -460,7 +461,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
             <div className="relative hidden h-[170px] overflow-hidden rounded-t-xl bg-navy lg:block">
               {scene(false)}
               {photo.clock && (
-                <p className="tabular absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgb(10_20_40/0.8)] to-transparent px-6 pb-3.5 pt-10 text-md font-semibold text-white">
+                <p className="tabular absolute inset-x-0 bottom-0 bg-shade-tile px-6 pb-3.5 pt-12 text-md font-semibold text-white">
                   <PlaceTime {...photo.clock} />
                 </p>
               )}

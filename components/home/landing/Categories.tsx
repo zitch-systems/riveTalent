@@ -48,8 +48,7 @@ export function Categories({ counts = {} }: { counts?: Record<string, number> })
                     sizes="(min-width: 1200px) 272px, (min-width: 768px) 24vw, 45vw"
                     className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                   />
-                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/35 via-45% to-transparent to-75%" />
-                  <span className="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
+                  <span className="absolute inset-x-0 bottom-0 bg-shade-tile p-3.5 pt-12 text-white sm:p-5 sm:pt-12">
                     <span className="block text-md font-bold leading-tight tracking-[-0.015em] sm:text-lg">{name}</span>
                     <span className="mt-1 block text-[13px] text-white/85">
                       {n && n > 0 ? `${compactCount(n)} open ${n === 1 ? 'role' : 'roles'}` : 'Browse open roles'}

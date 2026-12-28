@@ -38,16 +38,17 @@ export function StatusScreen({ photo, photoClassName, title, titleId, descriptio
             sizes="(min-width: 1024px) 700px, 130vw"
             className={cn('object-cover', photoClassName)}
           />
-          <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.92),rgb(10_20_40/0.66)_32%,rgb(10_20_40/0.3)_60%,rgb(10_20_40/0)_90%)] lg:hidden" />
         </div>
 
-        <h1
-          id={titleId}
-          tabIndex={titleId ? -1 : undefined}
-          className="relative max-w-[22ch] self-end text-balance pb-6 pt-40 text-display-2 font-extrabold text-white focus:outline-none [grid-area:1/1] sm:pt-52 lg:pb-0 lg:pt-6 lg:text-ink"
-        >
-          {title}
-        </h1>
+        <div className="relative -mx-5 mt-16 self-end bg-shade px-5 pb-6 pt-24 [grid-area:1/1] sm:-mx-6 sm:mt-28 sm:px-6 lg:m-0 lg:bg-none lg:p-0 lg:pt-6">
+          <h1
+            id={titleId}
+            tabIndex={titleId ? -1 : undefined}
+            className="max-w-[22ch] text-balance text-display-2 font-extrabold text-white focus:outline-none lg:text-ink"
+          >
+            {title}
+          </h1>
+        </div>
 
         <div className="pt-5 lg:pt-4 lg:[grid-area:2/1]">
           {description && <p className="max-w-[54ch] text-pretty text-fluid-lead text-ink-3">{description}</p>}

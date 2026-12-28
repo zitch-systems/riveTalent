@@ -101,17 +101,21 @@ export function MarketingHero({
             />
             <div
               className={cn(
-                'absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.72)_30%,rgb(10_20_40/0.42)_58%,rgb(10_20_40/0)_88%)]',
+                'absolute inset-0 hidden lg:block',
                 // The narrow column sits nearer the middle, so its shade reaches further.
                 narrow
-                  ? 'lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.92),rgb(10_20_40/0.82)_60%,rgb(10_20_40/0.42)_80%,rgb(10_20_40/0.08))]'
-                  : 'lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.95),rgb(10_20_40/0.78)_45%,rgb(10_20_40/0.34)_70%,rgb(10_20_40/0.04))]',
+                  ? 'bg-[linear-gradient(to_right,rgb(10_20_40/0.92),rgb(10_20_40/0.82)_60%,rgb(10_20_40/0.42)_80%,rgb(10_20_40/0.08))]'
+                  : 'bg-shade-side',
               )}
             />
           </div>
-          <Container size={column} className={cn('flex min-h-[300px] flex-col items-start justify-end pb-6 pt-24 text-white sm:min-h-[340px] sm:pb-9 lg:block lg:min-h-0 lg:pb-0 lg:pt-0', containerClassName)}>
-            {heading}
-          </Container>
+          <div className="flex min-h-[300px] flex-col justify-end text-white sm:min-h-[340px] lg:block lg:min-h-0">
+            <div className="bg-shade pb-6 pt-24 sm:pb-9 lg:bg-none lg:p-0">
+              <Container size={column} className={containerClassName}>
+                {heading}
+              </Container>
+            </div>
+          </div>
         </div>
         {below && (
           <Container size={column} className={cn('pt-5 sm:pt-7 lg:pt-5', containerClassName)}>

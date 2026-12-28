@@ -128,19 +128,15 @@ export function SliceListing({
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 400px, 100vw"
               />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.7)_32%,rgb(10_20_40/0.36)_60%,rgb(10_20_40/0)_90%)] lg:bg-[linear-gradient(to_top,rgb(10_20_40/0.8),rgb(10_20_40/0)_40%)]"
-              />
               {photo.clock && (
-                <p className="tabular absolute bottom-0 left-0 hidden p-5 text-md font-semibold text-white lg:block">
+                <p className="tabular absolute inset-x-0 bottom-0 hidden bg-shade-tile p-5 pt-12 text-md font-semibold text-white lg:block">
                   <PlaceTime {...photo.clock} />
                 </p>
               )}
             </div>
           )}
 
-          <div className={cn('relative', photo ? 'self-end pb-5 pt-24 text-white [grid-area:1/1] sm:pt-40 lg:pb-0 lg:pt-0 lg:text-ink' : 'pt-6 text-ink')}>
+          <div className={cn('relative', photo ? '-mx-5 mt-0 self-end bg-shade px-5 pb-5 pt-24 text-white [grid-area:1/1] sm:-mx-6 sm:mt-16 sm:px-6 lg:m-0 lg:bg-none lg:p-0 lg:text-ink' : 'pt-6 text-ink')}>
             {breadcrumbs && breadcrumbs.length > 0 && (
               <nav aria-label="Breadcrumb">
                 <ol className={cn('flex flex-wrap items-center gap-1.5 text-sm', photo ? 'text-white/85 lg:text-ink-3' : 'text-ink-3')}>

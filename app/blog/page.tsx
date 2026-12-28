@@ -134,8 +134,7 @@ function FeaturedPost({ post }: { post: Post }) {
         sizes="(min-width: 1200px) 1136px, (min-width: 640px) 94vw, 170vw"
         className="-z-10 object-cover object-[52%_center] transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
       />
-      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0a1428]/95 via-[#0a1428]/65 via-45% to-transparent to-85%" />
-      <div className="p-5 pt-40 sm:p-9">
+      <div className="bg-shade p-5 pt-24 sm:p-9 sm:pt-24">
         <PostMeta post={post} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90" />
         <h2 className="mt-2 max-w-[22ch] text-balance text-display-2 font-extrabold">
           <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">

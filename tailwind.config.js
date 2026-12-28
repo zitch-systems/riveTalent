@@ -182,6 +182,16 @@ module.exports = {
         'lg-brand': '0 14px 36px -14px rgba(15,30,56,0.22)',
         'xl-brand': '0 24px 64px -20px rgba(15,30,56,0.30)',
       },
+      backgroundImage: {
+        // The shade behind text on a photo. It goes on the element that holds
+        // the text, with the top padding it fades out over (pt-24, or pt-12 on
+        // tiles), so it always reaches as high as the text does.
+        shade: 'linear-gradient(to top, rgb(10 20 40 / 0.88), rgb(10 20 40 / 0.68) calc(100% - 6rem), rgb(10 20 40 / 0.4) calc(100% - 3.5rem), rgb(10 20 40 / 0.13) calc(100% - 1.5rem), rgb(10 20 40 / 0))',
+        'shade-tile': 'linear-gradient(to top, rgb(7 14 28 / 0.9), rgb(7 14 28 / 0.68) calc(100% - 3rem), rgb(7 14 28 / 0.4) calc(100% - 1.75rem), rgb(7 14 28 / 0.13) calc(100% - 0.75rem), rgb(7 14 28 / 0))',
+        // Desktop headers, where the text is on the left. The stops are set
+        // from the edge of the 1200px page column, so they follow it.
+        'shade-side': 'linear-gradient(to right, rgb(10 20 40 / 0.92), rgb(10 20 40 / 0.76) calc(max(0px, 50% - 600px) + 520px), rgb(10 20 40 / 0.54) calc(max(0px, 50% - 600px) + 840px), rgb(10 20 40 / 0) calc(max(0px, 50% - 600px) + 1160px))',
+      },
       transitionTimingFunction: {
         out: 'cubic-bezier(0.16, 1, 0.3, 1)',
         standard: 'cubic-bezier(0.2, 0, 0, 1)',

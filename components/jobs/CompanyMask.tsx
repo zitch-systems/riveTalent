@@ -14,8 +14,8 @@
 // the blur. (The /jobs/[id] detail page enforces the same rule server-side
 // via canSeeCompanyName + lib/jobs/company-mask.ts and no longer uses this
 // component — per-request rendering lets it withhold the name entirely.)
+import { Lock } from 'lucide-react';
 import { useAuthStore } from '@/lib/store';
-import { cn } from '@/lib/utils';
 
 export function CompanyMask({ company }: { company: string }) {
   const user = useAuthStore(s => s.user);
@@ -23,19 +23,14 @@ export function CompanyMask({ company }: { company: string }) {
 
   const blurred = !user || plan === 'free' || plan === 'daily';
 
+  if (!blurred) return <span>{company}</span>;
+
   return (
-    <>
-      <span
-        className={cn(
-          'inline-flex items-center gap-1.5 transition-[filter] duration-150',
-          blurred && 'blur-[4px] select-none'
-        )}
-        aria-hidden={blurred || undefined}
-      >
-        {company}
-      </span>
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="select-none truncate blur-[4px]" aria-hidden="true">{company}</span>
       {/* The blurred name is hidden from assistive tech; say why instead. */}
-      {blurred && <span className="sr-only">Company name hidden</span>}
-    </>
+      <span className="sr-only">Employer name with Pro</span>
+    </span>
   );
 }

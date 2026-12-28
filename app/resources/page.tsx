@@ -64,8 +64,7 @@ export default function ResourcesPage() {
                       <li key={a.slug}>
                         <Link href={`/resources/${a.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-md bg-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
                           <Image src={GUIDE_PHOTOS[a.slug].tile} alt="" fill sizes="(min-width: 1280px) 200px, (min-width: 1024px) 400px, 46vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
-                          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/90 via-[#070e1c]/40 via-45% to-transparent to-80%" />
-                          <h3 className="absolute inset-x-0 bottom-0 p-3 text-pretty text-base font-bold leading-snug text-white sm:p-4 sm:text-md">{a.title}</h3>
+                          <h3 className="absolute inset-x-0 bottom-0 bg-shade-tile p-3 pt-12 text-pretty text-base font-bold leading-snug text-white sm:p-4 sm:pt-12 sm:text-md">{a.title}</h3>
                         </Link>
                       </li>
                     ))}
