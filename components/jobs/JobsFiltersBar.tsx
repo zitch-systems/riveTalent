@@ -8,13 +8,9 @@
 //
 // State lives in the URL — each control updates the querystring via
 // router.push, which re-runs the server component's data fetch.
-import { useEffect, useRef, useState, useTransition, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, useTransition, type SelectHTMLAttributes } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Search, SlidersHorizontal, X, MapPin, Banknote, Briefcase, TrendingUp,
-  Clock, Globe2, Timer, Flag, Code2, Palette, Info,
-  DollarSign, Handshake, Database, Users, Package, Scale, Settings2, Sparkles,
-} from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { parseWorkplace, WORKPLACE_OPTIONS } from '@/lib/jobs/workplace-filter';
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { Button, Spinner, buttonVariants } from '@/components/ui/Button';
@@ -22,20 +18,6 @@ import { Field, Select } from '@/components/ui/Field';
 import type { JobCategory, JobType, JobLevel } from '@/lib/types';
 
 const CATEGORIES: (JobCategory | 'all')[] = ['all','engineering','design','marketing','finance','sales','data','hr','product','legal','operations','other'];
-const CAT_ICONS: Record<string, React.ReactNode> = {
-  all:         <Globe2     className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  engineering: <Code2      className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  design:      <Palette    className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  marketing:   <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  finance:     <DollarSign className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  sales:       <Handshake  className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  data:        <Database   className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  hr:          <Users      className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  product:     <Package    className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  legal:       <Scale      className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  operations:  <Settings2  className="h-4 w-4 shrink-0" aria-hidden="true" />,
-  other:       <Sparkles   className="h-4 w-4 shrink-0" aria-hidden="true" />,
-};
 const TYPES: { value: JobType|''; label: string }[] = [
   { value:'',           label:'Any type'  },
   { value:'full-time',  label:'Full-time' },
@@ -138,31 +120,27 @@ function SelectControl({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
   return <Select {...props} className={cn('cursor-pointer', className)} />;
 }
 
-// Compact pill select for the quick filters row (sm and up). leading-tight
-// keeps the label centred inside the 36px pill with the forms plugin's
-// vertical padding.
-function PillSelect({ active, className, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { active: boolean }) {
+// Pill select for the toolbar. leading-tight keeps the label centred inside
+// the pill with the forms plugin's vertical padding.
+const pill = 'min-h-11 shrink-0 rounded-full border text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:min-h-10';
+const pillIdle = 'border-line-strong bg-surface text-ink-2 hover:border-ink-5 hover:text-ink';
+const pillActive = 'border-primary/40 bg-primary-soft text-primary-soft-ink';
+
+function PillSelect({ active = false, className, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { active?: boolean }) {
   return (
     <select
       {...props}
-      className={cn(
-        'h-9 cursor-pointer rounded-full border pl-3.5 pr-8 text-[13px] font-medium leading-tight transition-colors duration-150',
-        'focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-        active
-          ? 'border-primary/40 bg-primary-soft text-primary-soft-ink focus:border-primary/40'
-          : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink focus:border-line-strong dark:bg-surface-2',
-        className,
-      )}
+      className={cn(pill, active ? pillActive : pillIdle, 'cursor-pointer py-0 pl-4 pr-9 leading-tight focus:border-line-strong focus:ring-0', className)}
     />
   );
 }
 
-function FilterSelect({ id, label, value, onChange, options, icon }: {
+function FilterSelect({ id, label, value, onChange, options }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
-  options: { value: string; label: string }[]; icon?: ReactNode;
+  options: { value: string; label: string }[];
 }) {
   return (
-    <Field id={id} label={<span className="inline-flex items-center gap-1.5">{icon}{label}</span>}>
+    <Field id={id} label={label}>
       <SelectControl id={id} aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </SelectControl>
@@ -173,7 +151,7 @@ function FilterSelect({ id, label, value, onChange, options, icon }: {
 function FilterChip({ label, onRemove }: { label: string | undefined; onRemove: () => void }) {
   if (!label) return null;
   return (
-    <span className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-primary-soft pl-3.5 pr-1 text-[13px] font-semibold text-primary-soft-ink ring-1 ring-inset ring-primary/20 sm:min-h-8">
+    <span className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-primary-soft pl-4 pr-1 text-sm font-semibold text-primary-soft-ink ring-1 ring-inset ring-primary/20 sm:min-h-8">
       {label}
       <button
         type="button"
@@ -189,7 +167,7 @@ function FilterChip({ label, onRemove }: { label: string | undefined; onRemove: 
 
 function CountrySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <Field id="filter-country" label={<span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" />Country</span>}>
+    <Field id="filter-country" label="Country">
       <SelectControl id="filter-country" aria-label="Country" value={value} onChange={e => onChange(e.target.value)}>
         <option value="">Any country</option>
         {COUNTRY_GROUPS.map(group => (
@@ -203,8 +181,6 @@ function CountrySelect({ value, onChange }: { value: string; onChange: (v: strin
     </Field>
   );
 }
-
-const fieldIcon = 'h-3.5 w-3.5 text-ink-4';
 
 export function JobsFiltersBar() {
   const router = useRouter();
@@ -279,94 +255,95 @@ export function JobsFiltersBar() {
 
   return (
     <div>
-      <div className="rounded-xl border border-line bg-surface p-3 shadow-raised sm:p-4">
-        {/* Work arrangement first: it decides which roles are in scope. */}
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
-          <div
-            role="group"
-            aria-label="Work arrangement and relocation"
-            className="grid grid-cols-6 gap-1 rounded-[12px] bg-surface-2 p-1 ring-1 ring-inset ring-line sm:inline-flex sm:self-start"
+      {/* Sits on the bottom edge of the header photo (see app/jobs/page.tsx). */}
+      <div className="flex items-center rounded-full border border-line-control bg-surface p-1.5 pl-5 shadow-raised transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/35 sm:pl-6 lg:max-w-[880px]">
+        <label htmlFor="jobs-search-input" className="sr-only">Search jobs</label>
+        <input
+          id="jobs-search-input"
+          type="text"
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
+          onKeyDown={e => {
+            // Skip Enter while an IME composition session is in progress
+            // (CJK input methods use Enter to confirm candidate text and
+            // we shouldn't treat that as "submit search"). e.preventDefault
+            // is required so the implicit form-submit some browsers fire on
+            // Enter inside an <input> doesn't reload the page.
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              handleSearch();
+            }
+          }}
+          placeholder="Job title, skill, or company…"
+          autoComplete="off"
+          enterKeyHint="search"
+          className="h-12 w-0 min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-0 sm:text-md"
+        />
+        {searchInput && (
+          <button
+            type="button"
+            onClick={() => { setSearchInput(''); setParam('q', ''); }}
+            aria-label="Clear search"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            {WORKPLACE_OPTIONS.map((option, index) => (
-              <button key={option.value} type="button" aria-pressed={workplace === option.value}
-                onClick={() => { if (!isPending) setParam('workplace', option.value); }}
-                className={cn(
-                  index < 3 ? 'col-span-2' : 'col-span-3',
-                  'min-h-11 rounded-[9px] px-1.5 text-[12.5px] font-semibold transition-[background-color,color,box-shadow] duration-150 xs:text-[13px] sm:px-4',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface-2',
-                  workplace === option.value
-                    ? 'bg-surface text-primary-ink shadow-xs ring-1 ring-line dark:bg-surface-3'
-                    : 'text-ink-3 hover:bg-surface/60 hover:text-ink',
-                )}
-              >{option.label}</button>
-            ))}
-          </div>
-          {/* Below sm only the relocation note shows (it changes what the
-              results mean); the general tip would push results off screen.
-              The live region itself always stays rendered so the note is
-              announced when it appears. */}
-          <p className={cn('items-start gap-1.5 text-[13px] leading-snug text-ink-3 lg:flex-1', workplace === 'relocation' ? 'flex' : 'sr-only sm:not-sr-only sm:flex')} aria-live="polite">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />
-            <span>
-              {workplace === 'relocation'
-                ? 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'
-                : 'Choose where you work, then narrow by role and hiring location. Remote does not always mean worldwide.'}
-            </span>
-          </p>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleSearch}
+          className="ml-1 inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-[14px] text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:px-6"
+        >
+          {isPending ? <Spinner className="h-5 w-5" /> : <Search className="h-5 w-5" aria-hidden="true" />}
+          <span className="sr-only sm:not-sr-only">{isPending ? 'Searching…' : 'Search'}</span>
+        </button>
+      </div>
+      <span className="sr-only" aria-live="polite">{isPending ? 'Searching…' : ''}</span>
+
+      {/* Phones: work-type tabs, then one swipeable row with filters, sort and
+          categories. From sm the filters and sort move up beside the tabs
+          (`contents` lets the same controls take part in the outer grid). */}
+      <div className="mt-3 sm:mt-6 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-5 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div
+          role="group"
+          aria-label="Work arrangement and relocation"
+          className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto border-b border-line px-5 xs:gap-5 sm:mx-0 sm:gap-6 sm:px-0"
+        >
+          {WORKPLACE_OPTIONS.map(option => (
+            <button key={option.value} type="button" aria-pressed={workplace === option.value}
+              onClick={() => { if (!isPending) setParam('workplace', option.value); }}
+              className={cn(
+                'min-h-12 shrink-0 whitespace-nowrap border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors duration-150 sm:text-md',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
+                workplace === option.value ? 'border-primary text-ink' : 'border-transparent text-ink-3 hover:text-ink',
+              )}
+            >{option.label}</button>
+          ))}
         </div>
 
-        {/* Search row */}
-        <div className="mt-3 flex flex-col gap-2 md:flex-row">
-          <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[12px] border border-line-control bg-surface pl-3.5 pr-1 shadow-xs transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/35 dark:bg-surface-2">
-            {isPending
-              ? <Spinner className="h-[18px] w-[18px] shrink-0 text-primary" />
-              : <Search className="h-[18px] w-[18px] shrink-0 text-ink-4" aria-hidden="true" />}
-            <label htmlFor="jobs-search-input" className="sr-only">Search jobs</label>
-            <input
-              id="jobs-search-input"
-              type="text"
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              onKeyDown={e => {
-                // Skip Enter while an IME composition session is in progress
-                // (CJK input methods use Enter to confirm candidate text and
-                // we shouldn't treat that as "submit search"). e.preventDefault
-                // is required so the implicit form-submit some browsers fire on
-                // Enter inside an <input> doesn't reload the page.
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  handleSearch();
-                }
-              }}
-              placeholder="Job title, skill, or company…"
-              className="h-full min-w-0 flex-1 border-none bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-4"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => { setSearchInput(''); setParam('q', ''); }}
-                aria-label="Clear search"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-ink-4 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
+        <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-1 sm:contents">
+          {/* Job type, level and date are pills from xl up. Below that the same
+              three fields live in the "Filters" panel instead, so each filter
+              has exactly one control per breakpoint. */}
+          <div className="hidden items-center gap-2 border-b border-line pb-1 xl:flex">
+            <PillSelect aria-label="Filter by job type" value={type} active={!!type} onChange={e => setParam('type', e.target.value)}>
+              {TYPES.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Job type' : o.label}</option>)}
+            </PillSelect>
+            <PillSelect aria-label="Filter by experience level" value={level} active={!!level} onChange={e => setParam('level', e.target.value)}>
+              {LEVELS.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Level' : o.label}</option>)}
+            </PillSelect>
+            <PillSelect aria-label="Filter by date posted" value={posted} active={!!posted} onChange={e => setParam('posted', e.target.value)}>
+              {POSTED_WITHIN.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Date posted' : o.label}</option>)}
+            </PillSelect>
           </div>
-          <div className="grid grid-cols-2 gap-2 md:flex">
-            <SelectControl
-              aria-label="Sort jobs"
-              value={effectiveSort}
-              onChange={e => setParam('sort', e.target.value)}
-              className="h-12 min-w-0 rounded-[12px] pl-3 pr-8 text-sm font-medium md:w-[168px] md:pl-3.5 md:pr-9"
-            >
-              {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </SelectControl>
-            <Button
-              variant={showFilters || activeFilterCount > 0 ? 'soft' : 'secondary'}
+
+          <div className="flex shrink-0 items-center gap-2 sm:border-b sm:border-line sm:pb-1 sm:pl-2">
+            <button
+              type="button"
               onClick={() => setShowFilters(!showFilters)}
               aria-expanded={showFilters}
               aria-controls="advanced-filters-panel"
-              className={cn('h-12 rounded-[12px] px-4', (showFilters || activeFilterCount > 0) && 'ring-1 ring-inset ring-primary/25')}
+              className={cn(pill, showFilters || activeFilterCount > 0 ? pillActive : pillIdle, 'inline-flex items-center gap-2 px-4')}
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               Filters
@@ -375,117 +352,81 @@ export function JobsFiltersBar() {
                   {activeFilterCount}
                 </span>
               )}
-            </Button>
-            {searchInput && (
-              <Button onClick={handleSearch} className="col-span-2 h-12 rounded-[12px] px-6">
-                {isPending ? 'Searching…' : 'Search'}
-              </Button>
-            )}
+            </button>
+            <PillSelect aria-label="Sort jobs" value={effectiveSort} onChange={e => setParam('sort', e.target.value)}>
+              {SORTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </PillSelect>
+          </div>
+
+          <div role="group" aria-label="Categories" className="no-scrollbar flex gap-2 sm:col-span-full sm:-mx-6 sm:overflow-x-auto sm:px-6 sm:py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+            {CATEGORIES.map(cat => (
+              <button key={cat} type="button" aria-pressed={category === cat} onClick={() => setParam('category', cat)}
+                className={cn(pill, 'px-4', category === cat ? 'border-ink bg-ink text-surface' : pillIdle)}>
+                {cat === 'all' ? 'All categories' : CATEGORY_META[cat]?.label}
+              </button>
+            ))}
           </div>
         </div>
-        <span className="sr-only" aria-live="polite">{isPending ? 'Searching…' : ''}</span>
+      </div>
 
-        {/* Quick filter pill row */}
-        {/* Job Type / Level / Posted Within: quick pills from sm up. Below sm
-            they are hidden and the same three fields live in the "Filters"
-            panel instead, so each filter has exactly one control per
-            breakpoint. */}
-        <div className="mt-3 hidden flex-wrap items-center gap-2 sm:flex">
-          <span className="mr-1 text-[13px] font-medium text-ink-4">Quick filters</span>
-          <PillSelect aria-label="Filter by job type" value={type} active={!!type} onChange={e => setParam('type', e.target.value)}>
-            {TYPES.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Job Type' : o.label}</option>)}
-          </PillSelect>
-          <PillSelect aria-label="Filter by experience level" value={level} active={!!level} onChange={e => setParam('level', e.target.value)}>
-            {LEVELS.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Level' : o.label}</option>)}
-          </PillSelect>
-          <PillSelect aria-label="Filter by date posted" value={posted} active={!!posted} onChange={e => setParam('posted', e.target.value)}>
-            {POSTED_WITHIN.map(o => <option key={o.value} value={o.value}>{o.value === '' ? 'Posted Within' : o.label}</option>)}
-          </PillSelect>
-        </div>
+      {/* Always rendered, so the note is announced when it appears. */}
+      <p aria-live="polite" className={cn('max-w-[62ch] text-sm leading-relaxed text-ink-3', workplace === 'relocation' && 'mt-3')}>
+        {workplace === 'relocation' && 'Roles that explicitly mention relocation assistance or visa sponsorship. Check the employer’s terms.'}
+      </p>
 
-        {/* Active filter chips */}
-        {hasActiveChips && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <span className="sr-only">Active filters:</span>
-            {category !== 'all' && (
-              <FilterChip
-                label={CATEGORY_META[category as keyof typeof CATEGORY_META]?.label}
-                onRemove={() => setParam('category', 'all')}
-              />
+      {/* Advanced filters panel */}
+      {showFilters && (
+        <div id="advanced-filters-panel" className="mt-3 rounded-lg border border-line bg-surface p-5 shadow-card animate-fade-in motion-reduce:animate-none sm:mt-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+            <CountrySelect value={country} onChange={v => setParam('country', v)} />
+            <FilterSelect id="filter-region"   label="Region"   value={region}   onChange={v => setParam('region', v)}   options={REGIONS} />
+            {/* Pills in the toolbar from xl up. */}
+            <div className="xl:hidden">
+              <FilterSelect id="filter-type"   label="Job type" value={type}     onChange={v => setParam('type', v)}     options={TYPES} />
+            </div>
+            <div className="xl:hidden">
+              <FilterSelect id="filter-level"  label="Level"    value={level}    onChange={v => setParam('level', v)}    options={LEVELS} />
+            </div>
+            {SALARY_FILTER_ENABLED && (
+              <FilterSelect id="filter-salary" label="Salary"   value={salary}   onChange={v => setParam('salary', v)}   options={SALARY_RANGES} />
             )}
-            {type    && <FilterChip label={TYPES.find(t => t.value === type)?.label}     onRemove={() => setParam('type',    '')} />}
-            {level   && <FilterChip label={LEVELS.find(l => l.value === level)?.label}   onRemove={() => setParam('level',   '')} />}
-            {country && <FilterChip label={COUNTRIES.find(c => c.value === country)?.label} onRemove={() => setParam('country', '')} />}
-            {region  && <FilterChip label={REGIONS.find(r => r.value === region)?.label} onRemove={() => setParam('region', '')} />}
-            {timezone && <FilterChip label={TIMEZONES.find(t => t.value === timezone)?.label} onRemove={() => setParam('timezone', '')} />}
-            {salary && <FilterChip label={SALARY_RANGES.find(r => r.value === salary)?.label} onRemove={() => setParam('salary', '')} />}
-            {posted  && <FilterChip label={POSTED_WITHIN.find(p => p.value === posted)?.label} onRemove={() => setParam('posted', '')} />}
-          </div>
-        )}
-
-        {/* Advanced filters panel */}
-        {showFilters && (
-          <div id="advanced-filters-panel" className="mt-3 rounded-lg border border-line bg-surface-2/60 p-4 animate-fade-in motion-reduce:animate-none sm:p-5">
-            <p className="mb-4 flex items-start gap-1.5 text-[13px] leading-snug text-ink-3">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />
-              Location filters match text in the job listing. Confirm eligible hiring countries with the employer.
-            </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              <div className="col-span-1 sm:col-span-2 lg:col-span-2">
-                <CountrySelect value={country} onChange={v => setParam('country', v)} />
-              </div>
-              <FilterSelect id="filter-region"   label="Region"   value={region}   onChange={v => setParam('region', v)}   options={REGIONS}       icon={<Flag className={fieldIcon} aria-hidden="true" />} />
-              {/* Job type, level and posted date are the quick-filter pills
-                  from sm up, so the panel only carries them below sm. */}
-              <div className="sm:hidden">
-                <FilterSelect id="filter-type"   label="Job Type" value={type}     onChange={v => setParam('type', v)}     options={TYPES}         icon={<Briefcase className={fieldIcon} aria-hidden="true" />} />
-              </div>
-              <div className="sm:hidden">
-                <FilterSelect id="filter-level"  label="Level"    value={level}    onChange={v => setParam('level', v)}    options={LEVELS}        icon={<TrendingUp className={fieldIcon} aria-hidden="true" />} />
-              </div>
-              {SALARY_FILTER_ENABLED && (
-                <FilterSelect id="filter-salary" label="Salary"   value={salary}   onChange={v => setParam('salary', v)}   options={SALARY_RANGES} icon={<Banknote className={fieldIcon} aria-hidden="true" />} />
-              )}
-              <FilterSelect id="filter-timezone" label="Timezone" value={timezone} onChange={v => setParam('timezone', v)} options={TIMEZONES}     icon={<Timer className={fieldIcon} aria-hidden="true" />} />
-              <div className="sm:hidden">
-                <FilterSelect id="filter-posted" label="Posted"   value={posted}   onChange={v => setParam('posted', v)}   options={POSTED_WITHIN} icon={<Clock className={fieldIcon} aria-hidden="true" />} />
-              </div>
-              <div className="flex items-end">
-                {activeFilterCount > 0 && (
-                  <Button variant="secondary" block onClick={clearAll}>
-                    <X className="h-4 w-4" aria-hidden="true" /> Clear all filters
-                  </Button>
-                )}
-              </div>
+            <FilterSelect id="filter-timezone" label="Timezone" value={timezone} onChange={v => setParam('timezone', v)} options={TIMEZONES} />
+            <div className="xl:hidden">
+              <FilterSelect id="filter-posted" label="Date posted" value={posted} onChange={v => setParam('posted', v)}  options={POSTED_WITHIN} />
             </div>
           </div>
-        )}
-      </div>
-
-      {/* Category chips: one scrolling row below lg, with a fade on the
-          right edge as the cue that more chips follow. */}
-      <div className="relative">
-        <div role="group" aria-label="Categories" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-          {CATEGORIES.map(cat => {
-            const m = CATEGORY_META[cat as keyof typeof CATEGORY_META];
-            const active = category === cat;
-            return (
-              <button key={cat} type="button" aria-pressed={active} onClick={() => setParam('category', cat)}
-                className={cn(
-                  'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors duration-150 sm:min-h-9',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-                  active
-                    ? 'border-ink bg-ink text-surface'
-                    : 'border-line bg-surface text-ink-2 shadow-xs hover:border-primary/40 hover:bg-primary-soft hover:text-primary-soft-ink',
-                )}>
-                <span className={cn(active ? 'text-surface' : 'text-ink-4')}>{CAT_ICONS[cat]}</span>
-                {m?.label}
-              </button>
-            );
-          })}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="max-w-[62ch] text-sm leading-relaxed text-ink-3">
+              Location filters match text in the job listing. Confirm eligible hiring countries with the employer.
+            </p>
+            {activeFilterCount > 0 && (
+              <Button variant="secondary" onClick={clearAll} className="w-full sm:w-auto">Clear all filters</Button>
+            )}
+            {/* The panel fills a phone screen; this puts the results back in view. */}
+            <Button onClick={() => setShowFilters(false)} className="w-full sm:hidden">Show results</Button>
+          </div>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -right-5 w-10 bg-gradient-to-l from-canvas to-transparent sm:-right-6 lg:hidden" />
-      </div>
+      )}
+
+      {/* Active filter chips */}
+      {hasActiveChips && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-5">
+          <span className="sr-only">Active filters:</span>
+          {category !== 'all' && (
+            <FilterChip
+              label={CATEGORY_META[category as keyof typeof CATEGORY_META]?.label}
+              onRemove={() => setParam('category', 'all')}
+            />
+          )}
+          {type    && <FilterChip label={TYPES.find(t => t.value === type)?.label}     onRemove={() => setParam('type',    '')} />}
+          {level   && <FilterChip label={LEVELS.find(l => l.value === level)?.label}   onRemove={() => setParam('level',   '')} />}
+          {country && <FilterChip label={COUNTRIES.find(c => c.value === country)?.label} onRemove={() => setParam('country', '')} />}
+          {region  && <FilterChip label={REGIONS.find(r => r.value === region)?.label} onRemove={() => setParam('region', '')} />}
+          {timezone && <FilterChip label={TIMEZONES.find(t => t.value === timezone)?.label} onRemove={() => setParam('timezone', '')} />}
+          {salary && <FilterChip label={SALARY_RANGES.find(r => r.value === salary)?.label} onRemove={() => setParam('salary', '')} />}
+          {posted  && <FilterChip label={POSTED_WITHIN.find(p => p.value === posted)?.label} onRemove={() => setParam('posted', '')} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -496,8 +437,8 @@ export function ClearAllButton() {
   const router = useRouter();
   return (
     <button onClick={() => router.push('/jobs')}
-      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'h-11 gap-1.5 px-3 text-ink-3 hover:text-ink sm:h-9')}>
-      <X className="h-3.5 w-3.5" aria-hidden="true" /> Clear all
+      className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'h-11 px-3 text-sm text-primary-ink hover:text-primary-ink')}>
+      Clear all
     </button>
   );
 }

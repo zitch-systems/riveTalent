@@ -3,8 +3,8 @@
 // /jobs is a server component running a cold FTS / count over the jobs
 // table that can take a few seconds; with maxDuration=30 and no loading
 // UI the route streamed nothing until the fetch resolved (blank screen on
-// a cold hit). This skeleton mirrors the search hero, filter panel and
-// card grid so the shell paints instantly.
+// a cold hit). This skeleton mirrors the photo header, search field, tabs
+// and results so the shell paints instantly and nothing jumps.
 import { Container, Skeleton } from '@/components/ui/primitives';
 
 export default function JobsLoading() {
@@ -12,54 +12,26 @@ export default function JobsLoading() {
     <div role="status" aria-busy="true">
       <span className="sr-only">Loading jobs…</span>
 
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
-        <Container size="wide" className="pb-8 pt-6 sm:pb-10 sm:pt-10">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="mt-6 h-3 w-24" />
-          <Skeleton className="mt-4 h-9 w-full max-w-md" />
-          <Skeleton className="mt-3 h-4 w-full max-w-xl" />
-          <div className="mt-6 rounded-xl border border-line bg-surface p-3 shadow-raised sm:mt-8 sm:p-4">
-            <Skeleton className="h-11 w-full rounded-[12px] sm:w-[420px]" />
-            <div className="mt-3 flex flex-col gap-2 md:flex-row">
-              <Skeleton className="h-12 flex-1 rounded-[12px]" />
-              <div className="grid grid-cols-2 gap-2 md:flex">
-                <Skeleton className="h-12 rounded-[12px] md:w-[168px]" />
-                <Skeleton className="h-12 rounded-[12px] md:w-28" />
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 flex gap-2 overflow-hidden">
-            {Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-11 w-24 shrink-0 rounded-full sm:h-9" />)}
-          </div>
-        </Container>
-      </section>
+      <div className="h-[135px] bg-[#847664] bg-gradient-to-t from-[rgb(10_20_40/0.86)] to-[rgb(10_20_40/0.2)] sm:h-[260px] lg:h-[318px]" />
+      <Container size="wide" className="-mt-[31px]">
+        <div className="h-[62px] rounded-full border border-line bg-surface shadow-raised lg:max-w-[880px]" />
+        <div className="mt-3 flex h-12 items-center gap-5 overflow-hidden border-b border-line sm:mt-6">
+          {['w-14', 'w-14', 'w-20', 'w-12', 'w-14'].map((w, i) => <Skeleton key={i} className={`h-4 shrink-0 ${w}`} />)}
+        </div>
+        <div className="mt-4 flex gap-2 overflow-hidden sm:mt-6">
+          {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-11 w-28 shrink-0 rounded-full sm:h-10" />)}
+        </div>
+      </Container>
 
-      <Container size="wide" className="py-8 sm:py-10">
-        <Skeleton className="h-6 w-56" />
-        <Skeleton className="mt-2 h-4 w-32" />
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <Container size="wide" className="pb-12 pt-6 sm:pt-11">
+        <Skeleton className="h-6 w-44 sm:h-8" />
+        <div className="mt-3 divide-y divide-line sm:mt-6 md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 xl:grid-cols-3">
           {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className="rounded-lg border border-line bg-surface p-5 shadow-card">
-              <div className="flex items-start gap-3.5">
-                <Skeleton className="h-11 w-11 shrink-0 rounded-[12px]" />
-                <div className="flex-1">
-                  <Skeleton className="h-4 w-4/5" />
-                  <Skeleton className="mt-2 h-3 w-1/3" />
-                </div>
-              </div>
-              <Skeleton className="mt-5 h-3 w-1/2" />
-              <div className="mt-3 flex gap-1.5">
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="h-5 w-20 rounded-full" />
-              </div>
-              <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
-                <div className="flex-1">
-                  <Skeleton className="h-3.5 w-32" />
-                  <Skeleton className="mt-2 h-3 w-16" />
-                </div>
-                <Skeleton className="h-9 w-24 rounded-md" />
-              </div>
+            <div key={i} className="py-5 md:rounded-xl md:border md:border-line md:bg-surface md:p-6 md:shadow-card">
+              <Skeleton className="h-3.5 w-1/3" />
+              <Skeleton className="mt-3 h-5 w-4/5" />
+              <Skeleton className="mt-3 h-3.5 w-1/2" />
+              <Skeleton className="mt-6 h-4 w-2/5" />
             </div>
           ))}
         </div>

@@ -99,7 +99,7 @@ function SavedContent() {
           <Skeleton className="h-11 w-36 rounded-md" />
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-56 rounded-lg" />)}
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-40 rounded-xl md:h-56" />)}
         </div>
       </div>
     </MemberPage>
@@ -167,7 +167,7 @@ function SavedContent() {
       ) : (
         <section aria-labelledby="saved-list-title">
           <h2 id="saved-list-title" className="sr-only">Your saved jobs</h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="divide-y divide-line border-y border-line md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:border-0 xl:grid-cols-3">
             {visible.map(job => <JobCard key={job.id} job={job} />)}
           </div>
           {unavailable > 0 && (

@@ -79,5 +79,6 @@ outcomes: they must never be presented as members, customers or testimonials.
 | scenes/office-walk.jpg | https://www.pexels.com/photo/5483161/ | Pexels contributor |
 | scenes/rooftop.jpg | https://www.pexels.com/photo/33798950/ | Pexels contributor |
 | scenes/sea-desk.jpg | https://www.pexels.com/photo/10975691/ | Pexels contributor |
+| scenes/sunrise-city.jpg | https://www.pexels.com/photo/681368/ | Pexels contributor |
 | scenes/window-desk.jpg | https://www.pexels.com/photo/15599144/ | Dextar Studio |
 | scenes/window-lounge.jpg | https://www.pexels.com/photo/35074089/ | Pexels contributor |

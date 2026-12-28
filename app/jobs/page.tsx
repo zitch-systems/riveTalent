@@ -8,10 +8,11 @@ import { applyWorkplaceFilter, parseWorkplace, WORKPLACE_OPTIONS, type Workplace
 // filter UI lives in a JobsFiltersBar client island that updates the URL
 // (which re-runs this server fetch).
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { unstable_cache } from 'next/cache';
-import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { notExpired, NOT_FLAGGED } from '@/lib/jobs-visibility';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName } from '@/lib/auth/requester-plan';
@@ -20,9 +21,10 @@ import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-m
 import { cn, CATEGORY_META } from '@/lib/utils';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobsFiltersBar, ClearAllButton } from '@/components/jobs/JobsFiltersBar';
-import { Badge, Card, Container, EmptyState, Eyebrow } from '@/components/ui/primitives';
+import { Card, Container, EmptyState } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { SearchArt, UnlinkedArt } from '@/components/brand/Illustrations';
+import sunrise from '@/public/images/scenes/sunrise-city.jpg';
 import type { Job, JobCategory } from '@/lib/types';
 
 // This page renders dynamically (the plan check reads cookies, and
@@ -350,6 +352,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     .filter(k => sp[k as keyof SearchParams]).length;
   const hasActive = !!(q || workplace !== 'remote' || (category && category !== 'all') || activeFilterCount > 0);
   const catMeta = CATEGORY_META[category as keyof typeof CATEGORY_META] ?? CATEGORY_META['all'];
+  // "48 remote jobs in Design for “figma”", or without the count when the
+  // query failed and there is none to show.
+  const matching = [
+    workplace !== 'all' && workplaceLabel.toLowerCase(),
+    !fetchError && total === 1 ? 'job' : 'jobs',
+    category !== 'all' && `in ${catMeta.label}`,
+    q && `for “${q}”`,
+  ].filter(Boolean).join(' ');
+  const resultsHeading = fetchError ? matching.charAt(0).toUpperCase() + matching.slice(1) : `${total.toLocaleString()} ${matching}`;
 
   // JSON-LD ItemList of JobPostings — gives Google + AI engines a clean
   // structured signal that this page is a real, fresh job feed worth
@@ -387,83 +398,51 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, '\\u003c') }}
       />
 
-      {/* Search hero: title, honest live count, then the filter island.
+      {/* A city at sunrise, with the search field sitting on its bottom edge.
           The live search/filter UI lives in JobsFiltersBar (client). */}
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
-          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
-          <div className="absolute -right-40 -top-48 h-[640px] w-[640px] rounded-full bg-brand-400/25 blur-[130px] dark:bg-brand-600/20" />
-        </div>
-        <Container size="wide" className="pb-6 pt-4 sm:pb-10 sm:pt-10">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex items-center gap-1.5 text-[13px] text-ink-4">
+      <div className="relative overflow-hidden bg-[#847664]">
+        <Image
+          src={sunrise}
+          alt=""
+          fill
+          loading="eager"
+          fetchPriority="high"
+          placeholder="blur"
+          sizes="100vw"
+          className="object-cover object-[72%_30%] lg:object-[50%_34%]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.66),rgb(10_20_40/0.46)_45%,rgb(10_20_40/0)_86%)] lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.82),rgb(10_20_40/0.5)_42%,rgb(10_20_40/0.02)_76%)]"
+        />
+        <Container size="wide" className="relative pb-12 pt-14 text-white sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-24">
+          <nav aria-label="Breadcrumb" className="hidden sm:block">
+            <ol className="flex items-center gap-1.5 text-sm text-white/85">
               <li>
-                <Link href="/" className="rounded-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Home</Link>
+                <Link href="/" className="-my-1 rounded-sm py-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Home</Link>
               </li>
               <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
-              <li aria-current="page" className="font-medium text-ink-2">Browse jobs</li>
+              <li aria-current="page" className="font-semibold">Browse jobs</li>
             </ol>
           </nav>
-
-          <div className="mt-3 flex flex-col gap-3 sm:mt-5 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <Eyebrow>Job search</Eyebrow>
-              <h1 className="mt-2 text-balance text-display-3 font-extrabold text-ink sm:mt-3">Find your next opportunity</h1>
-              {/* Hidden below sm so the first results reach the first screen on
-                  phones; the hiring-country caveat is repeated on every card
-                  and on the job page. */}
-              <p className="mt-3 hidden max-w-xl text-[15px] leading-relaxed text-ink-3 sm:block sm:text-md">
-                Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.
-              </p>
-            </div>
-            <ul className="flex flex-wrap gap-2 text-[13px] lg:justify-end">
-              {fetchError ? (
-                // The query failed, so there is no count to show: no live dot
-                // and no "0 live roles" above the error card.
-                <li className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 font-medium text-ink-3 shadow-xs">
-                  Live count unavailable
-                </li>
-              ) : (
-                <li className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1.5 font-semibold text-ink shadow-xs">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-                  </span>
-                  <span><span className="tabular">{total.toLocaleString()}</span> live roles</span>
-                </li>
-              )}
-              <li className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/90 px-3 py-1.5 text-ink-3 shadow-xs sm:inline-flex">
-                <MapPin className="h-3.5 w-3.5 text-ink-4" aria-hidden="true" />
-                Employer location shown when available
-              </li>
-            </ul>
-          </div>
-
-          {/* Filter UI — client island. URL changes re-run the server fetch above. */}
-          <div className="mt-4 sm:mt-8">
-            <JobsFiltersBar />
-          </div>
+          <h1 className="text-balance text-display-3 font-extrabold sm:mt-3 sm:text-display-2 lg:text-display-1">Find your next opportunity</h1>
+          {/* Hidden below sm so the first results reach the first screen on
+              phones; the hiring-country caveat is repeated on every card
+              and on the job page. */}
+          <p className="mt-3 hidden max-w-[52ch] text-md leading-relaxed text-white/90 sm:block">
+            Explore remote, on-site and relocation opportunities. Check each employer&rsquo;s hiring countries before applying.
+          </p>
         </Container>
-      </section>
+      </div>
+      <Container size="wide" className="relative -mt-[31px]">
+        {/* Filter UI — client island. URL changes re-run the server fetch above. */}
+        <JobsFiltersBar />
+      </Container>
 
-      <Container size="wide" className="pb-8 pt-5 sm:py-10">
-        {/* Results header / toolbar */}
-        <div className="mb-4 flex sm:mb-5 flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-[-0.015em] text-ink sm:text-xl">
-              {q ? `Results for "${q}"` : category === 'all' ? `${workplaceLabel} opportunities` : `${catMeta.label} Jobs`}
-            </h2>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3">
-              {fetchError
-                ? <span>Results unavailable</span>
-                : <span><b className="font-bold text-ink tabular">{total.toLocaleString()}</b> matching jobs</span>}
-              {total > 0 && <Badge tone="primary" size="sm">{workplaceLabel}</Badge>}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {hasActive && <ClearAllButton />}
-          </div>
+      <Container size="wide" className="pb-12 pt-5 sm:pb-20 sm:pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 sm:mb-5">
+          <h2 className="tabular text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">{resultsHeading}</h2>
+          {hasActive && <div className="-ml-3 sm:ml-0"><ClearAllButton /></div>}
         </div>
 
       {/* Grid */}
@@ -473,7 +452,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           // don't see "No jobs found" when the actual cause was a query
           // timeout. Refresh works because the next request retries the
           // same SDK call (cold-lambda was the most common cause).
-          <Card padding="none" className="border-warning/30 shadow-card">
+          <Card padding="none" className="mt-4 border-warning/30 shadow-card">
             <EmptyState
               art={<UnlinkedArt />}
               title="Couldn’t load jobs"
@@ -483,7 +462,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             />
           </Card>
         ) : (
-          <Card padding="none" className="shadow-card">
+          <Card padding="none" className="mt-4 shadow-card">
             <EmptyState
               art={<SearchArt />}
               title="No jobs found"
@@ -499,7 +478,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         )
       ) : (
         <>
-          <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {/* Ruled rows on phones, cards from md. */}
+          <div className="mb-10 divide-y divide-line border-b border-line md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:border-0 xl:grid-cols-3">
             {jobs.map(job => <JobCard key={job.id} job={job} />)}
           </div>
 
