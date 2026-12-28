@@ -9,7 +9,7 @@ const nameInput = (page: any) =>
 test.describe('Authentication', () => {
   test('login page loads correctly', async ({ page }) => {
     await page.goto('/login');
-    await expect(page).toHaveTitle(/sign in|login|RemoteJobs44/i);
+    await expect(page).toHaveTitle(/sign in|log in|login|RiveTalent AI/i);
     await expect(emailInput(page)).toBeVisible();
     await expect(passwordInput(page)).toBeVisible();
   });
@@ -72,7 +72,7 @@ test.describe('Authentication', () => {
 
   test('register page loads correctly', async ({ page }) => {
     await page.goto('/register');
-    await expect(page).toHaveTitle(/register|create account|RemoteJobs44/i);
+    await expect(page).toHaveTitle(/register|create account|RiveTalent AI/i);
     // Name field — check by placeholder or autocomplete attr
     await expect(nameInput(page)).toBeVisible();
     await expect(emailInput(page)).toBeVisible();

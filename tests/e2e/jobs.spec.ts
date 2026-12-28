@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Jobs Page', () => {
   test('loads job listings', async ({ page }) => {
     await page.goto('/jobs');
-    await expect(page).toHaveTitle(/jobs|RemoteJobs44/i);
+    await expect(page).toHaveTitle(/jobs|RiveTalent AI/i);
     await page.waitForTimeout(3000);
     await expect(page.locator('main')).toBeVisible();
   });

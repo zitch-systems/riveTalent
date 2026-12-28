@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Pricing Page', () => {
   test('pricing page loads with plans', async ({ page }) => {
     await page.goto('/pricing');
-    await expect(page).toHaveTitle(/pricing|plans|RemoteJobs44/i);
+    await expect(page).toHaveTitle(/pricing|plans|RiveTalent AI/i);
     // Day pass is ₦500 — always visible
     await expect(page.getByText(/₦500/i).first()).toBeVisible();
   });
