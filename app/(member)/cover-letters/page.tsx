@@ -3,14 +3,34 @@
 // Composes a tailored letter from role/company/tone/key-points. The
 // generator is local + deterministic (a clean seam to swap for an AI call:
 // POST the same inputs to an LLM endpoint and drop the result into `paras`).
-import { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Check } from 'lucide-react';
+// Because it runs locally, the UI calls the result a first draft built from
+// your inputs, never AI-generated. The form starts empty; a sample can be
+// loaded on request and is labelled as an example until cleared or edited
+// into a saved draft. The sign-off uses the member's account name and email.
+// Print styles keep only the letter body, so "Download PDF" (window.print)
+// produces a clean page.
+import { useMemo, useState } from 'react';
+import { Check, Copy, Download, Eraser, FileSignature, FileText, PenLine, RefreshCw, Save, SlidersHorizontal } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import { MemberLoading } from '@/components/member/MemberLoading';
+import { PageHeader, Badge, EmptyState } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { Field, Input, Textarea } from '@/components/ui/Field';
+import { DocumentArt } from '@/components/brand/Illustrations';
+import { cn } from '@/lib/utils';
+import { ToolPage, ToolEyebrow, ToolPanel, GroupTitle, ExampleNotice } from '../cv/_components/tool-ui';
 
 type Tone = 'Professional' | 'Enthusiastic' | 'Concise' | 'Conversational';
 const TONES: Tone[] = ['Professional', 'Enthusiastic', 'Concise', 'Conversational'];
+
+/** One-line description of each tone, shown on its option. */
+const TONE_HINTS: Record<Tone, string> = {
+  Professional: 'Polished and formal',
+  Enthusiastic: 'Warm and energetic',
+  Concise: 'Short and direct',
+  Conversational: 'Friendly and relaxed',
+};
 
 interface LetterInputs {
   role: string;
@@ -21,30 +41,51 @@ interface LetterInputs {
 }
 
 const DEFAULTS: LetterInputs = {
-  role: 'Senior Frontend Engineer',
-  company: 'Vercel',
+  role: '',
+  company: '',
   manager: '',
   tone: 'Professional',
-  points: '6 years React experience, shipped 3 production design systems, remote-first for 4 years, open-source contributor.',
+  points: '',
+};
+
+/** Sample inputs, loaded only on request and labelled as an example. */
+const EXAMPLE: LetterInputs = {
+  role: 'Customer Success Manager',
+  company: 'Example Software Ltd',
+  manager: '',
+  tone: 'Professional',
+  points: 'five years supporting software customers\nonboarding new business customers\nclear written communication\nworking across time zones',
 };
 
 const DRAFTS_KEY = 'rj44-cover-letters';
 
+function readDraftCount(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(DRAFTS_KEY);
+    return raw ? (JSON.parse(raw) as unknown[]).length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Splits the key points and drops trailing punctuation, so joining them never yields "..". */
 function bulletsFromPoints(points: string): string[] {
   return points
     .split(/[,\n;]+/)
-    .map((p) => p.trim())
+    .map((p) => p.trim().replace(/[\s.,;:!?]+$/, ''))
     .filter(Boolean);
 }
 
-function generate(i: LetterInputs, name: string, email: string): string[] {
-  const greeting = i.manager.trim()
-    ? `Dear ${i.manager.trim()},`
-    : `Dear ${i.company || 'Hiring'} Hiring Team,`;
+function generate(input: LetterInputs, name: string, email: string): string[] {
+  const i = { ...input, role: input.role.trim(), company: input.company.trim(), manager: input.manager.trim() };
+  const greeting = i.manager
+    ? `Dear ${i.manager},`
+    : i.company ? `Dear ${i.company} Hiring Team,` : 'Dear Hiring Team,';
   const pts = bulletsFromPoints(i.points);
   const ptsSentence = pts.length
     ? pts.slice(0, 4).join('; ') + '.'
-    : 'a track record of shipping reliable, user-focused software.';
+    : 'a track record of reliable, high-quality work.';
 
   const intros: Record<Tone, string> = {
     Professional: `I'm writing to apply for the ${i.role || 'role'} position at ${i.company || 'your company'}. I believe my background makes me a strong fit for your team.`,
@@ -72,7 +113,7 @@ function generate(i: LetterInputs, name: string, email: string): string[] {
     intros[i.tone],
     body[i.tone],
     close[i.tone],
-    `${i.tone === 'Professional' ? 'Warm regards' : i.tone === 'Concise' ? 'Best' : 'Best regards'},\n${name}${email ? `\n${email}` : ''}`,
+    `${i.tone === 'Professional' ? 'Warm regards' : i.tone === 'Concise' ? 'Best' : 'Best regards'},\n${name || '[Your name]'}${email ? `\n${email}` : ''}`,
   ];
 }
 
@@ -82,33 +123,64 @@ export default function CoverLetterPage() {
   const { toast } = useUIStore();
   const [inputs, setInputs] = useState<LetterInputs>(DEFAULTS);
   const [paras, setParas] = useState<string[]>([]);
-  const [draftCount, setDraftCount] = useState(0);
+  // Saved draft count. (The page shows a loader until the member is
+  // confirmed, so reading localStorage here never affects server markup.)
+  const [draftCount, setDraftCount] = useState(readDraftCount);
+  const [isExample, setIsExample] = useState(false);
+  const [roleError, setRoleError] = useState('');
 
-  const name = user?.name || 'Ada Obi';
+  // The sign-off comes from the member's account; no stand-in name.
+  const name = user?.name || '';
   const email = user?.email || '';
-
-  // Initial generation + draft count once ready.
-  useEffect(() => {
-    setParas(generate(DEFAULTS, user?.name || 'Ada Obi', user?.email || ''));
-    try {
-      const raw = localStorage.getItem(DRAFTS_KEY);
-      setDraftCount(raw ? (JSON.parse(raw) as unknown[]).length : 0);
-    } catch { /* ignore */ }
-  }, [user?.name, user?.email]);
 
   const letterText = useMemo(() => paras.join('\n\n'), [paras]);
 
   if (!ready) return <MemberLoading />;
 
-  const set = <K extends keyof LetterInputs>(k: K, v: LetterInputs[K]) =>
+  const set = <K extends keyof LetterInputs>(k: K, v: LetterInputs[K]) => {
+    if (k === 'role' && roleError) setRoleError('');
     setInputs((s) => ({ ...s, [k]: v }));
+  };
+
+  const hasLetter = paras.length > 0;
 
   function regenerate() {
+    if (!inputs.role.trim()) {
+      setRoleError('Add the job title so the letter names the role.');
+      document.getElementById('cl-role')?.focus();
+      return;
+    }
     setParas(generate(inputs, name, email));
-    toast('Letter regenerated', 'success');
+    // Still labelled as an example until the sample details are replaced.
+    setIsExample(inputs.role === EXAMPLE.role && inputs.company === EXAMPLE.company && inputs.points === EXAMPLE.points);
+    toast(hasLetter ? 'Letter regenerated' : 'Letter written', 'success');
+  }
+
+  function loadExample() {
+    setInputs(EXAMPLE);
+    setRoleError('');
+    setParas(generate(EXAMPLE, name, email));
+    setIsExample(true);
+  }
+
+  function clearExample() {
+    setInputs(DEFAULTS);
+    setParas([]);
+    setIsExample(false);
+  }
+
+  function needLetter(): boolean {
+    if (hasLetter) return true;
+    toast('Write your letter first: add the role, then select Write letter.', 'error');
+    return false;
+  }
+
+  function printLetter() {
+    if (needLetter()) window.print();
   }
 
   async function copyText() {
+    if (!needLetter()) return;
     try {
       await navigator.clipboard.writeText(letterText);
       toast('Copied to clipboard', 'success');
@@ -118,12 +190,13 @@ export default function CoverLetterPage() {
   }
 
   function saveDraft() {
+    if (!needLetter()) return;
     try {
       const raw = localStorage.getItem(DRAFTS_KEY);
       const drafts = raw ? (JSON.parse(raw) as unknown[]) : [];
       drafts.unshift({ ...inputs, text: letterText, savedAt: new Date().toISOString() });
       localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts.slice(0, 20)));
-      setDraftCount(drafts.length);
+      setDraftCount(Math.min(drafts.length, 20));
       toast('Draft saved', 'success');
     } catch {
       toast('Could not save draft', 'error');
@@ -131,75 +204,198 @@ export default function CoverLetterPage() {
   }
 
   return (
-    <div className="tool">
-      <div className="tool-topbar">
-        <h1>Cover Letter Generator</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {draftCount > 0 && (
-            <span className="draft-chip"><Check /> {draftCount} draft{draftCount === 1 ? '' : 's'} saved</span>
+    <ToolPage>
+      <PageHeader
+        className="print:hidden"
+        eyebrow={<ToolEyebrow />}
+        title="Cover Letters"
+        description="Add the role, choose a tone and list what to highlight. You get a first draft built from your inputs, ready to personalise."
+        actions={(
+          <>
+            {draftCount > 0 && (
+              <Badge tone="success" className="h-8 px-3">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" /> {draftCount} draft{draftCount === 1 ? '' : 's'} saved
+              </Badge>
+            )}
+            <Button variant="secondary" onClick={printLetter}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
+            </Button>
+          </>
+        )}
+      />
+
+      {isExample ? (
+        <ExampleNotice
+          className="mb-6"
+          title="This letter uses example details"
+          actions={(
+            <Button variant="secondary" size="sm" onClick={clearExample} className="h-11 sm:h-9">
+              <Eraser className="h-4 w-4" aria-hidden="true" /> Clear example
+            </Button>
           )}
-          <button className="btn btn-primary btn-sm" onClick={() => window.print()}>Download PDF</button>
-        </div>
-      </div>
+        >
+          The role, company and key points are samples. Replace them with your own, then select Regenerate letter.
+        </ExampleNotice>
+      ) : null}
 
-      <div className="cl-body tool-two">
-        <div className="cl-inputs">
-          <div className="input-sec">
-            <h3>Role details</h3>
-            <div className="field"><label>Job title</label><input value={inputs.role} onChange={(e) => set('role', e.target.value)} /></div>
-            <div className="field"><label>Company name</label><input value={inputs.company} onChange={(e) => set('company', e.target.value)} /></div>
-            <div className="field"><label>Hiring manager (optional)</label><input placeholder="e.g. Sarah Chen" value={inputs.manager} onChange={(e) => set('manager', e.target.value)} /></div>
-          </div>
-
-          <div className="input-sec">
-            <h3>Tone</h3>
-            <div className="tone-grid">
-              {TONES.map((t) => (
-                <button key={t} className={`tone-btn${inputs.tone === t ? ' on' : ''}`} onClick={() => set('tone', t)}>{t}</button>
-              ))}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:gap-8 print:block">
+        <ToolPanel
+          icon={<SlidersHorizontal />}
+          title="Letter details"
+          description="Fill these in, then write the letter. Change anything and regenerate."
+          className="print:hidden"
+        >
+          <div className="space-y-7">
+            <div className="space-y-4">
+              <GroupTitle>Role details</GroupTitle>
+              <Field id="cl-role" label="Job title" error={roleError || undefined}>
+                <Input
+                  id="cl-role"
+                  value={inputs.role}
+                  onChange={(e) => set('role', e.target.value)}
+                  placeholder="e.g. Customer Success Manager"
+                  aria-invalid={roleError ? true : undefined}
+                  aria-describedby={roleError ? 'cl-role-error' : undefined}
+                />
+              </Field>
+              <Field id="cl-company" label="Company name" optional>
+                <Input id="cl-company" value={inputs.company} onChange={(e) => set('company', e.target.value)} placeholder="e.g. the company you are applying to" />
+              </Field>
+              <Field id="cl-manager" label="Hiring manager" optional>
+                <Input id="cl-manager" placeholder="e.g. Sarah Chen" value={inputs.manager} onChange={(e) => set('manager', e.target.value)} />
+              </Field>
             </div>
-          </div>
 
-          <div className="input-sec">
-            <h3>Key points to highlight</h3>
-            <div className="field">
-              <textarea
+            <fieldset>
+              <GroupTitle as="legend">Tone</GroupTitle>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                {TONES.map((t) => {
+                  const on = inputs.tone === t;
+                  return (
+                    <label key={t} className="relative block cursor-pointer">
+                      <input
+                        type="radio"
+                        name="cl-tone"
+                        value={t}
+                        checked={on}
+                        onChange={() => set('tone', t)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        className={cn(
+                          'flex min-h-[60px] flex-col justify-center rounded-md border py-2.5 pl-3.5 pr-8 transition-[background-color,border-color,box-shadow] duration-150',
+                          'peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface',
+                          on ? 'border-primary bg-primary-soft shadow-xs' : 'border-line-strong bg-surface hover:border-ink-5 hover:bg-surface-2',
+                        )}
+                      >
+                        <span className={cn('text-sm font-semibold', on ? 'text-primary-soft-ink' : 'text-ink')}>{t}</span>
+                        <span className={cn('mt-0.5 text-xs leading-snug', on ? 'text-primary-soft-ink' : 'text-ink-3')}>{TONE_HINTS[t]}</span>
+                      </span>
+                      {on && <Check className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-primary-ink" aria-hidden="true" />}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <Field
+              id="cl-points"
+              label="Key points to highlight"
+              hint="Separate points with commas or new lines. The letter uses the first four."
+            >
+              <Textarea
+                id="cl-points"
                 value={inputs.points}
                 onChange={(e) => set('points', e.target.value)}
-                placeholder="e.g. 6 years React experience, open-source contributions, remote-first work history…"
+                placeholder="e.g. five years in customer support, trained new teammates, comfortable working across time zones"
+                aria-describedby="cl-points-hint"
+                className="min-h-[132px]"
               />
-            </div>
-          </div>
+            </Field>
 
-          <button className="btn btn-primary gen-btn" onClick={regenerate}>
-            <Sparkles style={{ width: 17, height: 17 }} /> Regenerate letter
-          </button>
-        </div>
-
-        <div className="cl-preview">
-          <div className="letter-card">
-            <div className="lc-meta">
-              To: <b>{inputs.company || 'Hiring'} {inputs.manager ? '' : 'Team'}</b> &nbsp;·&nbsp;
-              Role: <b>{inputs.role || '—'}</b> &nbsp;·&nbsp;
-              Tone: <b>{inputs.tone}</b>
-            </div>
-            <div className="letter-body">
-              {paras.map((p, i) => (
-                <p key={i}>
-                  {p.split('\n').map((line, j) => (
-                    <span key={j}>{line}{j < p.split('\n').length - 1 ? <br /> : null}</span>
-                  ))}
+            <div>
+              <Button block onClick={regenerate}>
+                {hasLetter
+                  ? <><RefreshCw className="h-4 w-4" aria-hidden="true" /> Regenerate letter</>
+                  : <><PenLine className="h-4 w-4" aria-hidden="true" /> Write letter</>}
+              </Button>
+              {!isExample && (
+                <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-[13px] text-ink-3">
+                  <span>Not sure what to write?</span>
+                  <Button variant="link" size="sm" onClick={loadExample} className="min-h-11 text-[13px] sm:min-h-0">
+                    <FileText className="h-4 w-4" aria-hidden="true" /> See an example
+                  </Button>
                 </p>
-              ))}
-            </div>
-            <div className="letter-actions">
-              <button className="btn btn-ghost btn-sm" onClick={copyText}>Copy text</button>
-              <button className="btn btn-ghost btn-sm" onClick={regenerate}>Regenerate</button>
-              <button className="btn btn-primary btn-sm" onClick={saveDraft}>Save draft</button>
+              )}
             </div>
           </div>
-        </div>
+        </ToolPanel>
+
+        <section
+          aria-labelledby="cl-letter-title"
+          className="min-w-0 rounded-lg border border-line bg-surface-2 p-3 sm:p-5 xl:sticky xl:top-20 print:static print:rounded-none print:border-0 print:bg-transparent print:p-0"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 print:hidden">
+            <h2 id="cl-letter-title" className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+              <FileSignature className="h-4 w-4 text-ink-4" aria-hidden="true" /> Your letter
+            </h2>
+            <span className="text-xs text-ink-3">A first draft built from your inputs</span>
+          </div>
+
+          <article className="mx-auto w-full max-w-[720px] rounded-md border border-line bg-surface text-ink shadow-raised print:m-0 print:max-w-none print:rounded-none print:border-0 print:bg-white print:text-navy print:shadow-none">
+            <dl className="flex flex-wrap gap-x-6 gap-y-2 border-b border-line px-6 py-4 text-[13px] sm:px-10 print:hidden">
+              <div className="flex min-w-0 gap-1.5">
+                <dt className="text-ink-3">To:</dt>
+                <dd className="font-semibold text-ink">
+                  {inputs.manager.trim() || (inputs.company.trim() ? `${inputs.company.trim()} hiring team` : 'Hiring team')}
+                </dd>
+              </div>
+              <div className="flex min-w-0 gap-1.5">
+                <dt className="text-ink-3">Role:</dt>
+                <dd className="font-semibold text-ink">{inputs.role || '—'}</dd>
+              </div>
+              <div className="flex min-w-0 gap-1.5">
+                <dt className="text-ink-3">Tone:</dt>
+                <dd className="font-semibold text-ink">{inputs.tone}</dd>
+              </div>
+            </dl>
+
+            <div className="whitespace-pre-wrap px-6 py-8 text-[15px] leading-[1.75] text-ink [overflow-wrap:anywhere] sm:px-10 sm:py-10 print:p-0 print:text-navy">
+              {paras.length > 0 ? (
+                paras.map((p, i) => (
+                  <p key={i} className="mb-4 last:mb-0">
+                    {p.split('\n').map((line, j) => (
+                      <span key={j}>{line}{j < p.split('\n').length - 1 ? <br /> : null}</span>
+                    ))}
+                  </p>
+                ))
+              ) : (
+                <EmptyState
+                  compact
+                  className="whitespace-normal print:hidden"
+                  art={<DocumentArt className="h-24" />}
+                  title="Your letter will appear here"
+                  description="Add the job title and what to highlight, then select Write letter."
+                />
+              )}
+            </div>
+
+            {hasLetter && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4 sm:px-10 print:hidden [&>*]:flex-1 sm:[&>*]:flex-none">
+                <Button variant="secondary" onClick={copyText}>
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Copy text
+                </Button>
+                <Button variant="ghost" onClick={regenerate}>
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> Regenerate
+                </Button>
+                <Button variant="secondary" onClick={saveDraft} className="sm:ml-auto">
+                  <Save className="h-4 w-4" aria-hidden="true" /> Save draft
+                </Button>
+              </div>
+            )}
+          </article>
+        </section>
       </div>
-    </div>
+    </ToolPage>
   );
 }
