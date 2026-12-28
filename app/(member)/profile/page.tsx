@@ -44,13 +44,11 @@ function ProfileContent() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
-  // Lazy-init from the persisted user so the name baseline matches on the
-  // first painted frame of a warm-cache navigation (Zustand is already
-  // rehydrated by AuthSyncProvider). Without this, `name` starts '' while
-  // user.name is "John", which briefly reads as an unsaved edit and lights up
-  // the "Unsaved changes" hint / AI-card Save button until /api/profile
-  // resolves. The async load below still reconciles to the server value.
-  const [name,       setName]       = useState(() => useAuthStore.getState().user?.name ?? '');
+  // The name field shows the saved name until somebody types. The saved name
+  // can arrive twice, from this browser's memory and from the server, so it is
+  // never copied: a copy taken in between stayed empty after a reload.
+  const [typedName,  setTypedName]  = useState<string | null>(null);
+  const name = typedName ?? user?.name ?? '';
   // Initial loading state is based on whether Zustand already has the user
   // from the last session. If we do, render the page immediately with the
   // persisted data and refresh in the background — never block first paint
@@ -115,15 +113,12 @@ function ProfileContent() {
           : null;
 
       if (profile && authUser) {
-        const before = useAuthStore.getState().user;
-        const next = toClientUser(authUser, profile, before?.plan);
-        setUser(next);
-        // The form can be typed in before this arrives, so fill only the
-        // fields nobody has touched.
-        setName(typed => (typed === (before?.name ?? '') ? next.name : typed));
+        setUser(toClientUser(authUser, profile, useAuthStore.getState().user?.plan));
         setProfileCompletion(profile.profile_completion ?? 20);
         // Hydrate the persisted profile-content fields + their baselines so
         // Target Role / Your CV Text survive navigation instead of resetting.
+        // The form can be typed in before this arrives, so fill only the
+        // fields nobody has touched.
         setTargetRole(typed => typed || (profile.target_role ?? ''));
         setCvText(typed => typed || (profile.cv_text ?? ''));
         setSavedTargetRole(profile.target_role ?? '');
@@ -146,7 +141,6 @@ function ProfileContent() {
         // Render a skeleton from authUser so the page isn't blank.
         // Existing persisted state takes precedence when it exists.
         setUser(toClientUser(authUser, null));
-        setName(authUser.email!.split('@')[0]);
       }
     }
     // Wrapped in a try/finally so setLoading(false) ALWAYS fires, even
@@ -195,7 +189,7 @@ function ProfileContent() {
           name: p.name ?? trimmedName,
           profileCompletion: p.profile_completion ?? user.profileCompletion,
         });
-        setName(p.name ?? trimmedName);
+        setTypedName(null);
         setTargetRole(p.target_role ?? '');
         setCvText(p.cv_text ?? '');
         setSavedTargetRole(p.target_role ?? '');
@@ -206,6 +200,7 @@ function ProfileContent() {
         // always returns { profile } on success), but sync optimistically from
         // what we sent rather than leaving the baselines stale.
         setUser({ ...user, name: trimmedName });
+        setTypedName(null);
         setSavedTargetRole(targetRole.trim());
         setSavedCvText(cvText);
       }
@@ -365,7 +360,7 @@ function ProfileContent() {
           <MemberPanel title="Personal info" icon={<User />} headingId="profile-personal-title">
             <form onSubmit={handleSave} className="space-y-5">
               <Field id="profile-name" label="Full name">
-                <Input id="profile-name" value={name} onChange={e => setName(e.target.value)} disabled={saving} placeholder="Your name" maxLength={120} />
+                <Input id="profile-name" value={name} onChange={e => setTypedName(e.target.value)} disabled={saving} placeholder="Your name" maxLength={120} />
               </Field>
               <Field id="profile-email" label="Email address" hint="To change your email, contact support.">
                 <Input id="profile-email" value={user.email} disabled aria-describedby="profile-email-hint" />
