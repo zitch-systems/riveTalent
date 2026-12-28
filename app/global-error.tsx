@@ -7,7 +7,8 @@
 // <html>/<body> and can't rely on any app providers/CSS — hence the
 // self-contained <style> block below: brand navy and blue, system fonts, no
 // imports, and the Match Link mark drawn inline from
-// public/brand/rivetalent-mark-on-dark.svg.
+// public/brand/rivetalent-mark-on-dark.svg. The mark turns once: there is no
+// button here to pause a loop.
 import { useEffect, useRef } from 'react';
 
 const MARK_LEFT = 'M26.906 37.539A19.5 19.5 0 1 1 36.506 29.041A10 10 0 0 1 30.906 24.613A12.5 12.5 0 1 0 21.306 31.869A22 22 0 0 0 26.906 37.539Z';
@@ -21,7 +22,12 @@ const CSS = `
   font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .rt-ge-main{width:100%;max-width:520px}
-.rt-ge-mark{display:block;width:76px;height:auto}
+.rt-ge-mark{display:block;width:76px;height:auto;overflow:visible}
+.rt-ge-mark path{transform-box:fill-box;transform-origin:center;animation:rt-ge-left 1.4s .7s}
+.rt-ge-mark path+path{animation-name:rt-ge-right}
+@keyframes rt-ge-left{0%{transform:none;animation-timing-function:cubic-bezier(.45,0,.55,1)}31%{transform:translateX(-15%) rotate(-190deg);animation-timing-function:cubic-bezier(.3,0,.2,1)}81%{transform:translateX(2.5%) rotate(-364deg);animation-timing-function:ease-out}to{transform:rotate(-360deg)}}
+@keyframes rt-ge-right{0%{transform:none;animation-timing-function:cubic-bezier(.45,0,.55,1)}31%{transform:translateX(15%) rotate(190deg);animation-timing-function:cubic-bezier(.3,0,.2,1)}81%{transform:translateX(-2.5%) rotate(364deg);animation-timing-function:ease-out}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rt-ge-mark path{animation:none}}
 .rt-ge-title{margin:28px 0 0;font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.025em;color:#FFFFFF}
 .rt-ge-text{margin:14px 0 0;max-width:440px;font-size:17px;line-height:1.6;color:#B6C2D4}
 .rt-ge-actions{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}

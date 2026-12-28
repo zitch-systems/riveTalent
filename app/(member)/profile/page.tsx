@@ -6,12 +6,13 @@ import { useTheme } from 'next-themes';
 import {
   User, Mail, Save, Zap, Shield, LogOut, Upload, FileText, FileCheck2, CircleCheck,
   CircleAlert, Sparkles, Settings, CreditCard, Bell, Trash2, Moon, Sun, Lock,
-  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert,
+  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert, Pause, Play,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useUIStore } from '@/lib/store';
 import { toClientUser } from '@/lib/auth/client-user';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
+import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
@@ -43,6 +44,7 @@ function ProfileContent() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
+  const still = useMotionOff();
 
   // The name field shows the saved name until somebody types. The saved name
   // can arrive twice, from this browser's memory and from the server, so it is
@@ -570,34 +572,22 @@ function ProfileContent() {
             <div>
               <GroupLabel className="px-2 pb-1.5">Appearance</GroupLabel>
               {/* Theme toggle — same next-themes mechanism as the Header. */}
-              <button
-                type="button"
+              <SettingsSwitch
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-pressed={mounted ? isDark : undefined}
-                className="group flex min-h-[56px] w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-surface-2"
-              >
-                <IconBadge tone="neutral" size="sm">{isDark ? <Moon /> : <Sun />}</IconBadge>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-ink">Theme</p>
-                  <p className="text-[13px] leading-snug text-ink-3">
-                    {mounted ? `Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch` : 'Switch between light and dark mode'}
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'relative h-6 w-10 shrink-0 rounded-full transition-colors',
-                    isDark ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line-strong',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none',
-                      isDark && 'translate-x-4',
-                    )}
-                  />
-                </span>
-              </button>
+                on={isDark}
+                icon={isDark ? <Moon /> : <Sun />}
+                title="Theme"
+                sub={`Currently ${theme === 'dark' ? 'dark' : 'light'} mode — tap to switch`}
+              />
+              {/* Member pages have no footer, so this is their pause button. */}
+              <SettingsSwitch
+                onClick={() => setMotionOff(!still)}
+                on={!still}
+                icon={still ? <Pause /> : <Play />}
+                title="Animations"
+                sub={still ? 'Currently paused — tap to play' : 'Currently playing — tap to pause'}
+                className="motion-reduce:hidden"
+              />
             </div>
             <div>
               <GroupLabel className="px-2 pb-1.5">Help</GroupLabel>
@@ -673,6 +663,39 @@ function SettingsLink({ href, icon, title, sub, danger }: {
         aria-hidden="true"
       />
     </Tag>
+  );
+}
+
+function SettingsSwitch({ onClick, on, icon, title, sub, className }: {
+  onClick: () => void; on: boolean; icon: React.ReactNode; title: string; sub: string; className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={cn('group flex min-h-[56px] w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-surface-2', className)}
+    >
+      <IconBadge tone="neutral" size="sm">{icon}</IconBadge>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="text-[13px] leading-snug text-ink-3">{sub}</p>
+      </div>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative h-6 w-10 shrink-0 rounded-full transition-colors',
+          on ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line-strong',
+        )}
+      >
+        <span
+          className={cn(
+            'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none',
+            on && 'translate-x-4',
+          )}
+        />
+      </span>
+    </button>
   );
 }
 

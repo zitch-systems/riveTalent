@@ -269,15 +269,18 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
     characters, so that the bubble fits a 320px screen. The drawings are twelve
     on one sheet, `public/images/people.svg`. They are nobody in particular:
     never give them a name, a claim or a quote about the service.
-  - **Logo in the bar** (`<Logo turning>`): every 9 seconds the two links part,
-    turn once and lock. Only at the top of a page, so it is still while someone
-    reads.
+  - **Logo**, wherever it is drawn (`Logo`, `LogoMark`, `AppIcon` and the
+    loader): every 4 seconds the two links part, turn once and lock. The owner
+    asked for it to move often and everywhere, also while someone reads. It
+    turns only once where there is no button to pause it: on the way back to the
+    app after a payment, and on the last-resort error page.
   - **Mark behind the footer** (`.rt-wheel`): one turn every 48 seconds.
   - **Closing sea** (`SeaScene`): real waves behind the photo at the end of the
     landing page. It starts when the visitor gets there and stops when it leaves
     the screen. A new clip must be silent, loop without a visible cut, match its
     photo exactly and stay under 500 KB for phones and 700 KB for wide screens.
-- One switch stops them all: "Pause animations" in the footer and on the sea.
+- One switch stops them all: "Pause animations" in the footer, on the sea, in
+  the members' settings and in the admin menu.
   `lib/motion.ts` keeps the choice on the device and sets `data-motion="off"` on
   `<html>`; a line in `app/layout.tsx` does so before the first paint. Anything
   new that loops must obey it.
@@ -286,6 +289,8 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
   (Chrome and other Chromium browsers; not iPhone or Firefox).
 - Loops move only `transform` and `opacity`, and pause off screen
   (`content-visibility: auto`; the people leave the page, for older iPhones).
+  The logo keeps going there: `content-visibility` would cut its rings off, and
+  all of them together keep a phone busy for only about 1% of the time.
 - On the landing page the two rings slide together once on load, and slide again
   when a visitor changes a city, because the overlap is the information.
   Sections do not animate in on scroll.
@@ -293,8 +298,8 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 - Reduced motion: global rules shorten all animation; add
   `motion-reduce:animate-none` / `motion-reduce:hover:translate-y-0` on any
   bespoke motion.
-- Loading: `<BrandLoader>` (two rings pulsing in turn) for page-level waits,
-  `<Skeleton>` for content placeholders, `<Spinner>` inside buttons.
+- Loading: `<BrandLoader>` (the turning mark inside an orbit) for page-level
+  waits, `<Skeleton>` for content placeholders, `<Spinner>` inside buttons.
 - Where a loading screen may go: only beside pages built on request (`/jobs`,
   a job, `/companies`, the admin area). A `loading.tsx` covers its whole folder,
   and on a page built ahead React paints it first and holds the finished page

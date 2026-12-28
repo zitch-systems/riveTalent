@@ -190,6 +190,47 @@ test.describe('320px mobile audit', () => {
     expect(await moving()).toEqual([]);
   });
 
+  // The owner wants the logo to move wherever it is shown, also while someone reads.
+  test('the logo turns every few seconds wherever it is shown', async ({ page }) => {
+    // One word for every logo on screen. The big mark behind the footer turns with its box instead.
+    const logos = () => page.evaluate(() => {
+      const turns = new Map(document.getAnimations().filter((one) => one.playState === 'running')
+        .map((one) => [(one.effect as KeyframeEffect).target, Number(one.effect!.getComputedTiming().duration)]));
+      return [...document.querySelectorAll('svg:is([viewBox="0 0 59 39"], [viewBox="13.542 9.375 763.758 82.625"])')].filter((logo) => {
+        const { top, bottom } = logo.getBoundingClientRect();
+        return bottom > 0 && top < innerHeight && logo.checkVisibility({ visibilityProperty: true }) && !logo.closest('.rt-wheel');
+      }).map((logo) => {
+        const [left, right] = [...logo.querySelectorAll('path')].map((ring) => turns.get(ring) ?? 0);
+        return !left || !right ? 'still' : Math.max(left, right) > 5000 ? 'seldom' : 'often';
+      });
+    });
+
+    for (const [path, onTop] of Object.entries({ '/': 1, '/jobs': 1, '/login': 1, '/blog/remote-job-interview-tips': 2 })) {
+      await page.goto(path, { waitUntil: 'load' });
+      // A short page shows its footer at once, with one more logo.
+      await expect.poll(async () => (await logos()).slice(0, onTop), path).toEqual(Array(onTop).fill('often'));
+      await expect.poll(async () => {
+        await page.getByRole('contentinfo').evaluate((footer) => footer.scrollIntoView({ behavior: 'instant' }));
+        return logos();
+      }, `end of ${path}`).toEqual(['often', 'often']);
+    }
+
+    // On paper, here for an article, the links are always locked.
+    await page.emulateMedia({ media: 'print' });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(logos).toEqual(['still']);
+    await page.emulateMedia({ media: null });
+
+    // The way back to the app has no pause button: there the logo turns once after loading.
+    await page.clock.install();
+    await page.goto('/mobile/payment-return', { waitUntil: 'load' });
+    await expect.poll(logos).toEqual(['often']);
+    await page.clock.fastForward(4000);
+    await expect(page.getByText('Opening the RiveTalent AI app…')).toBeHidden();
+    await expect.poll(logos).toEqual(['often']);
+    await expect.poll(logos, { timeout: 15_000 }).toEqual(['still']);
+  });
+
   test('jobs mobile filters use full-width rows and 44px targets', async ({ page }) => {
     await page.goto('/jobs', { waitUntil: 'domcontentloaded' });
 

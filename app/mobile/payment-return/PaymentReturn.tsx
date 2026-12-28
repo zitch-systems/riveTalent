@@ -38,7 +38,8 @@ export default function PaymentReturn() {
         <div className="flex h-24 items-center justify-center">
           {opening
             ? <BrandLoader size={56} label="Opening the RiveTalent AI app…" className="gap-3" />
-            : <AppIcon className="h-16 w-16 shadow-card" />}
+            // One turn: this page has no button to pause a loop.
+            : <AppIcon className="h-16 w-16 shadow-card [&_path]:[animation-iteration-count:1]" />}
         </div>
 
         <Badge tone="warning" className="mt-4">

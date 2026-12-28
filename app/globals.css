@@ -437,11 +437,8 @@
 @keyframes modalIn    { from { transform: scale(0.97) translateY(8px); opacity: 0 } to { transform: scale(1) translateY(0); opacity: 1 } }
 @keyframes toastIn    { from { transform: translateY(16px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 
-/* Brand loader: an orbit traces the Match Link mark while its two rings
-   take turns, like a link being made. components/ui/BrandLoader.tsx */
-@keyframes rtLinkPulse { 0%, 100% { opacity: 1; } 50% { opacity: .38; } }
-.rt-link-a { animation: rtLinkPulse 1.6s var(--ease-standard) infinite; }
-.rt-link-b { animation: rtLinkPulse 1.6s var(--ease-standard) infinite; animation-delay: -.8s; }
+/* Brand loader: an orbit traces the Match Link mark while its two links turn
+   and lock. components/ui/BrandLoader.tsx */
 @keyframes rtSpin { to { transform: rotate(360deg); } }
 .rt-orbit { animation: rtSpin 1.1s linear infinite; transform-origin: center; }
 
@@ -451,22 +448,23 @@
 @keyframes rtLinkLens { from { transform: translateX(calc(var(--d) * 100% + 68%)); } }
 
 
-/* The logo in the bar: the two links slide apart, turn once in opposite
-   directions and lock again, then rest. components/brand/Logo.tsx */
+/* The logo, wherever it is drawn: the two links slide apart, turn once in
+   opposite directions and lock again, then rest. Every four seconds, at the
+   owner's wish. components/brand/Logo.tsx */
 .rt-turn-left, .rt-turn-right { transform-box: fill-box; transform-origin: center; }
-.rt-turn-left { animation: rtTurnLeft 9s .7s infinite; }
-.rt-turn-right { animation: rtTurnRight 9s .7s infinite; }
+.rt-turn-left { animation: rtTurnLeft 4s .7s infinite; }
+.rt-turn-right { animation: rtTurnRight 4s .7s infinite; }
 @keyframes rtTurnLeft {
   0% { transform: none; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
-  5% { transform: translateX(-15%) rotate(-190deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  13% { transform: translateX(2.5%) rotate(-364deg); animation-timing-function: ease-out; }
-  16%, 100% { transform: rotate(-360deg); }
+  11% { transform: translateX(-15%) rotate(-190deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  29% { transform: translateX(2.5%) rotate(-364deg); animation-timing-function: ease-out; }
+  36%, 100% { transform: rotate(-360deg); }
 }
 @keyframes rtTurnRight {
   0% { transform: none; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
-  5% { transform: translateX(15%) rotate(190deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  13% { transform: translateX(-2.5%) rotate(364deg); animation-timing-function: ease-out; }
-  16%, 100% { transform: rotate(360deg); }
+  11% { transform: translateX(15%) rotate(190deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  29% { transform: translateX(-2.5%) rotate(364deg); animation-timing-function: ease-out; }
+  36%, 100% { transform: rotate(360deg); }
 }
 
 /* Somebody comes up from behind a ring, looks around and ducks again. The one
@@ -518,7 +516,7 @@
 /* Respect reduced motion everywhere. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .rt-link-a, .rt-link-b, .rt-orbit, .rt-peek, .rt-hello { animation: none !important; }
+  .rt-turn-left, .rt-turn-right, .rt-orbit, .rt-peek, .rt-hello { animation: none !important; }
   .rt-person-middle, .rt-answer { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
@@ -549,7 +547,8 @@
 }
 
 /* Printed pages (CV Builder and Cover Letters print through window.print)
-   start on white paper whatever the theme. */
+   start on white paper whatever the theme, and never catch the logo mid-turn. */
 @media print {
   html, body { background: #fff !important; }
+  .rt-turn-left, .rt-turn-right { animation: none; }
 }

@@ -8,13 +8,14 @@ import {
   LayoutDashboard, Briefcase, Users, BarChart3,
   Rss, Building2, Settings, CreditCard,
   PlusCircle, ChevronRight, LogOut, Brain, ShieldCheck, Mail, Receipt, Megaphone, Radar, ArrowLeftRight,
-  CloudUpload, Moon, Sun, ArrowUpRight, Landmark, LockKeyhole,
+  CloudUpload, Moon, Sun, ArrowUpRight, Landmark, LockKeyhole, Pause, Play,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { cn, getInitials } from '@/lib/utils';
 import { resolveRole } from '@/lib/auth/redirect';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
+import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { useAuthStore } from '@/lib/store';
 import { isHardcodedAdmin } from '@/lib/admin-emails';
 import { ADMIN_MFA_REQUIRED } from '@/lib/auth/mfa';
@@ -183,6 +184,7 @@ function SidebarNav({ activeHref, children }: { activeHref?: string; children: R
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const still = useMotionOff();
   const router   = useRouter();
   // Subscribe to the store (not getState() — that returns the initial null
   // before Zustand persist rehydrates, defeating the optimistic path on cold
@@ -309,6 +311,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const current = NAV.filter(n => (n.exact ? pathname === n.href : pathname === n.href || pathname.startsWith(`${n.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const displayName = adminName || 'Admin';
+  const MotionIcon = still ? Play : Pause;
+  const motionLabel = still ? 'Play animations' : 'Pause animations';
 
   return (
     <div className="flex min-h-dvh bg-canvas">
@@ -383,6 +387,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             className="mt-1 flex h-8 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
             <LockKeyhole className="h-4 w-4 text-ink-4" aria-hidden="true" /> Two-factor auth
           </Link>
+          <button type="button" onClick={() => setMotionOff(!still)}
+            className="mt-0.5 flex h-8 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink motion-reduce:hidden">
+            <MotionIcon className="h-4 w-4 text-ink-4" aria-hidden="true" /> {motionLabel}
+          </button>
           <button type="button" onClick={() => void signOutAndLeave('/login')}
             className="mt-0.5 flex h-8 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft">
             <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
@@ -453,6 +461,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                   </Link>
                 </DropdownMenu.Item>
                 <ThemeMenuItem />
+                <DropdownMenu.Item onSelect={() => setMotionOff(!still)} className={cn(menuItem, 'motion-reduce:hidden')}>
+                  <MotionIcon className="h-4 w-4 text-ink-4" aria-hidden="true" /> {motionLabel}
+                </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
                 <DropdownMenu.Item onSelect={() => void signOutAndLeave('/login')}
                   className={cn(menuItem, 'text-danger-ink data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger-ink')}>

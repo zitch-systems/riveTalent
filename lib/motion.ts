@@ -1,6 +1,6 @@
-// One switch for everything on the site that keeps moving: the logo in the bar,
-// the people behind the landing page's rings, the closing sea and the mark
-// behind the footer. CSS reads data-motion on <html>. The choice stays on this
+// One switch for everything on the site that keeps moving: the logo, the people
+// behind the landing page's rings, the closing sea and the mark behind the
+// footer. CSS reads data-motion on <html>. The choice stays on this
 // device, and app/layout.tsx applies it before the first paint.
 import { useSyncExternalStore } from 'react';
 
