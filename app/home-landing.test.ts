@@ -1,6 +1,8 @@
+import { statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { onePerEmployer, payCompact, payLabel, toPublicLandingJob, workplaceLabel } from '@/components/home/deep-ocean/helpers';
 import { pickRoles } from '@/components/home/landing/fresh-roles';
+import { clipFor, savesData } from '@/components/home/landing/moving-sea';
 import { namedCountries, pickRemotePair } from '@/components/home/landing/remote-pair';
 
 function row(overrides: Record<string, unknown> = {}) {
@@ -104,5 +106,30 @@ describe('the two remote jobs side by side', () => {
   it('shows nothing rather than half a pair', () => {
     expect(pickRemotePair([job('one', 'Spain')], [])).toBeNull();
     expect(pickRemotePair([job('world', 'Worldwide')], [job('bare', 'Remote')])).toBeNull();
+  });
+});
+
+describe('the moving sea at the end', () => {
+  it('sends an upright phone the small file and wider boxes the full one', () => {
+    const clip = { wide: 'wide.mp4', phone: 'phone.mp4' };
+    expect(clipFor(clip, 390, 540)).toBe('phone.mp4');
+    expect(clipFor(clip, 320, 560)).toBe('phone.mp4');
+    expect(clipFor(clip, 820, 720)).toBe('wide.mp4');
+    expect(clipFor(clip, 844, 620)).toBe('wide.mp4');
+    expect(clipFor(clip, 1440, 740)).toBe('wide.mp4');
+  });
+
+  it('stays still with data saver on or a 2G connection', () => {
+    expect(savesData({ connection: { saveData: true, effectiveType: '4g' } })).toBe(true);
+    expect(savesData({ connection: { effectiveType: 'slow-2g' } })).toBe(true);
+    expect(savesData({ connection: { effectiveType: '2g' } })).toBe(true);
+    expect(savesData({ connection: { saveData: false, effectiveType: '3g' } })).toBe(false);
+    expect(savesData({})).toBe(false);
+  });
+
+  it('keeps the files small enough for mobile data', () => {
+    const size = (name: string) => statSync(`public/videos/closing-sea-${name}.mp4`).size;
+    for (const phone of ['day-phone', 'night-phone']) expect(size(phone)).toBeLessThan(500_000);
+    for (const wide of ['day', 'night']) expect(size(wide)).toBeLessThan(700_000);
   });
 });

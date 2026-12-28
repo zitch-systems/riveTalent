@@ -1,4 +1,23 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+// A busy phone reports what is on screen late and in one go, oldest sighting
+// first. This makes every report arrive like that.
+async function reportSightingsLate(page: Page) {
+  await page.addInitScript(() => {
+    const Native = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Native {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        const waiting: IntersectionObserverEntry[] = [];
+        let timer = 0;
+        super((entries, observer) => {
+          waiting.push(...entries);
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => callback(waiting.splice(0), observer), 800);
+        }, options);
+      }
+    };
+  });
+}
 
 test.describe('320px mobile audit', () => {
   test.use({ viewport: { width: 320, height: 800 } });
@@ -27,6 +46,35 @@ test.describe('320px mobile audit', () => {
       const right = await locator.evaluate((element) => element.getBoundingClientRect().right);
       expect(right, `${name} right edge`).toBeLessThanOrEqual(width);
     }
+  });
+
+  // Nobody should pay data for a video they never reach, and moving pictures
+  // need a way to stop them.
+  test('the closing sea loads on arrival, pauses, and stays still with reduced motion', async ({ page }) => {
+    const clips = new Set<string>();
+    page.on('request', (request) => { if (request.url().endsWith('.mp4')) clips.add(request.url()); });
+    const closing = page.getByRole('heading', { name: /Keep the view/ });
+    await reportSightingsLate(page);
+
+    await page.goto('/', { waitUntil: 'load' });
+    expect([...clips]).toEqual([]);
+    await closing.scrollIntoViewIfNeeded();
+    const pause = page.getByRole('button', { name: 'Pause the moving sea' });
+    await expect(pause).toBeVisible();
+    expect(clips.size).toBe(1);
+    const box = await pause.boundingBox();
+    expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+    await pause.press('Enter');
+    await expect(page.getByRole('button', { name: 'Play the moving sea' })).toBeVisible();
+    expect(await page.locator('video').evaluateAll((all) => all.every((video) => (video as HTMLVideoElement).paused))).toBe(true);
+
+    clips.clear();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'load' });
+    await closing.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    expect([...clips]).toEqual([]);
+    await expect(pause).toHaveCount(0);
   });
 
   test('jobs mobile filters use full-width rows and 44px targets', async ({ page }) => {

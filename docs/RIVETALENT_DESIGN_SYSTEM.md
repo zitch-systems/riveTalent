@@ -182,7 +182,8 @@ In dark mode borders do most of the work; shadows are subtle.
 ## 8. Imagery
 
 Real photos of real places are the main visual element. They live in
-`public/images/`, and every file has a row in `public/images/CREDITS.md`.
+`public/images/`, and every file has a row in `public/images/CREDITS.md`. The
+one video, the closing sea, is in `public/videos/` and credited there too.
 
 | Folder | What | Used by |
 | --- | --- | --- |
@@ -260,10 +261,16 @@ They use theme tokens, so they adapt to dark mode. Use one per state, at
 
 - Easing: `ease-out` = `cubic-bezier(0.16, 1, 0.3, 1)` for entrances and hover.
 - Durations: 150ms (colour), 200ms (hover lift, menus). Nothing loops except
-  loaders.
+  loaders and the closing sea.
 - One moment per page at most. On the landing page the two rings slide
   together once on load, and slide again when a visitor changes a city, because
   the overlap is the information. Sections do not animate in on scroll.
+- The closing sea (`SeaScene`) is the one moving picture: real waves behind the
+  photo at the end of the landing page. It starts when the visitor gets there,
+  stops when it leaves the screen and has a pause button. With reduced motion,
+  data saver, 2G or a phone's low-power mode the photo stays still. A new clip
+  must be silent, loop without a visible cut, match its photo exactly and stay
+  under 500 KB for phones and 700 KB for wide screens.
 - Hover lift on interactive cards: `-translate-y-0.5` plus `shadow-raised`.
 - Reduced motion: global rules shorten all animation; add
   `motion-reduce:animate-none` / `motion-reduce:hover:translate-y-0` on any
