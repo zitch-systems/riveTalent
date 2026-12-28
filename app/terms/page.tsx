@@ -4,7 +4,7 @@ import { LegalDoc, type LegalSection } from '@/components/legal/LegalDoc';
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
   description:
-    'The terms and conditions that govern your use of RemoteJobs44 — accounts, subscriptions and payments, acceptable use, third-party listings, liability and more.',
+    'The terms and conditions that govern your use of RiveTalent AI — accounts, subscriptions and payments, acceptable use, third-party listings, liability and more.',
   alternates: { canonical: '/terms' },
 };
 
@@ -18,9 +18,9 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           These Terms &amp; Conditions (the &ldquo;Terms&rdquo;) are a binding agreement between you
-          and RemoteJobs44 (&ldquo;RemoteJobs44&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
+          and RiveTalent AI (formerly RemoteJobs44) (&ldquo;RiveTalent AI&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or
           &ldquo;our&rdquo;) governing your access to and use of the website at{' '}
-          <a href="https://www.rivetalent.com">remotejobs44.com</a>{' '}and all related services (the
+          <a href="https://www.rivetalent.com">rivetalent.com</a>{' '}and all related services (the
           &ldquo;Service&rdquo;).
         </p>
         <p>
@@ -62,7 +62,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          RemoteJobs44 is a job-discovery platform. We aggregate and present remote job Listings and
+          RiveTalent AI is a job-discovery platform. We aggregate and present remote job Listings and
           provide tools to search, filter, save and apply to them. Browsing and searching are free.
         </p>
         <p>
@@ -87,7 +87,7 @@ const SECTIONS: LegalSection[] = [
           <li>maintaining the confidentiality of your login credentials;</li>
           <li>all activity that happens under your Account; and</li>
           <li>
-            notifying us promptly at <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>{' '}
+            notifying us promptly at <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>{' '}
             if you suspect any unauthorised use.
           </li>
         </ul>
@@ -136,7 +136,7 @@ const SECTIONS: LegalSection[] = [
         next renewal, and you keep access until the end of the period you have already paid for.
         Except where required by law, fees already paid are non-refundable and partial periods are not
         refunded. If you believe you were charged in error, contact us at{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>{' '}and we will review it in
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>{' '}and we will review it in
         good faith.
       </p>
     ),
@@ -162,7 +162,7 @@ const SECTIONS: LegalSection[] = [
             servers or its security;
           </li>
           <li>upload malware, post spam, or impersonate any person or entity; or</li>
-          <li>infringe the intellectual property or other rights of RemoteJobs44 or any third party.</li>
+          <li>infringe the intellectual property or other rights of RiveTalent AI or any third party.</li>
         </ul>
       </>
     ),
@@ -173,7 +173,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         You retain ownership of the Content you submit (such as your CV/résumé and profile details).
-        You grant RemoteJobs44 a worldwide, non-exclusive, royalty-free licence to host, store and use
+        You grant RiveTalent AI a worldwide, non-exclusive, royalty-free licence to host, store and use
         that Content solely to operate and provide the Service to you (for example, to display your CV
         when you apply). You are responsible for ensuring your Content is accurate and that you have
         the right to share it.
@@ -190,7 +190,7 @@ const SECTIONS: LegalSection[] = [
         or the third-party sites. <strong>Never pay money to apply for a job</strong> and treat any
         request for fees, banking details or sensitive documents with caution — please verify the
         employer independently and report anything suspicious to{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>.
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>.
       </p>
     ),
   },
@@ -200,7 +200,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         The Service, including its design, software, logos, text and the compilation of Listings, is
-        owned by RemoteJobs44 or its licensors and is protected by intellectual-property laws. We grant
+        owned by RiveTalent AI or its licensors and is protected by intellectual-property laws. We grant
         you a limited, personal, non-transferable and revocable licence to use the Service for its
         intended purpose. All rights not expressly granted are reserved.
       </p>
@@ -225,7 +225,7 @@ const SECTIONS: LegalSection[] = [
     heading: 'Limitation of liability',
     body: (
       <p>
-        To the maximum extent permitted by law, RemoteJobs44 and its officers, employees and partners
+        To the maximum extent permitted by law, RiveTalent AI and its officers, employees and partners
         will not be liable for any indirect, incidental, special, consequential or punitive damages, or
         for any loss of profits, data, goodwill or opportunities, arising out of or related to your use
         of (or inability to use) the Service. To the extent we are found liable, our total aggregate
@@ -240,7 +240,7 @@ const SECTIONS: LegalSection[] = [
     heading: 'Indemnification',
     body: (
       <p>
-        You agree to indemnify and hold RemoteJobs44 harmless from any claims, damages, losses and
+        You agree to indemnify and hold RiveTalent AI harmless from any claims, damages, losses and
         reasonable expenses (including legal fees) arising out of your misuse of the Service, your
         Content, or your breach of these Terms or of any law or third-party right.
       </p>
@@ -277,9 +277,9 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         These Terms are governed by the laws of the Federal Republic of Nigeria, without regard to its
-        conflict-of-laws rules. You and RemoteJobs44 agree to first try to resolve any dispute
+        conflict-of-laws rules. You and RiveTalent AI agree to first try to resolve any dispute
         informally by contacting{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>. Any dispute that cannot be
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>. Any dispute that cannot be
         resolved informally will be subject to the courts of Nigeria, except where applicable local law
         gives you the right to bring proceedings elsewhere.
       </p>
@@ -314,7 +314,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Questions about these Terms? Email us at{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>.
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>.
       </p>
     ),
   },
@@ -324,7 +324,7 @@ export default function TermsPage() {
   return (
     <LegalDoc
       title="Terms & Conditions"
-      subtitle="Please read these terms carefully — they govern your access to and use of RemoteJobs44, including accounts, paid plans and the job listings we display."
+      subtitle="Please read these terms carefully — they govern your access to and use of RiveTalent AI, including accounts, paid plans and the job listings we display."
       updated={UPDATED}
       sections={SECTIONS}
     />

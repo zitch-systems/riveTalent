@@ -73,7 +73,7 @@ const SECTIONS: LegalSection[] = [
     heading: 'If you can’t sign in, or no longer have the app',
     body: (
       <p>
-        Email <a href="mailto:hello@remotejobs44.com?subject=Delete%20my%20account">hello@remotejobs44.com</a>{' '}
+        Email <a href="mailto:hello@rivetalent.com?subject=Delete%20my%20account">hello@rivetalent.com</a>{' '}
         from the address you registered with, with the subject &ldquo;Delete my account&rdquo;. We may
         ask you to confirm that the account is yours before we delete it, and we will complete the
         request within the time the law allows.
@@ -131,7 +131,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         See our <a href="/privacy">Privacy Policy</a> for how we handle your data, or email{' '}
-        <a href="mailto:hello@remotejobs44.com">hello@remotejobs44.com</a>.
+        <a href="mailto:hello@rivetalent.com">hello@rivetalent.com</a>.
       </p>
     ),
   },

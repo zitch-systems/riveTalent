@@ -28,7 +28,7 @@ function page(title: string, body: string, status: number): NextResponse {
     `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${title} · RemoteJobs44</title></head>
+<title>${title} · RiveTalent AI</title></head>
 <body style="margin:0;padding:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
 <div style="max-width:520px;margin:64px auto;background:#fff;border-radius:12px;padding:40px;box-shadow:0 2px 8px rgba(0,0,0,0.06)">
   <h1 style="margin:0 0 12px;font-size:20px;color:#1c1917">${title}</h1>
@@ -125,7 +125,7 @@ export async function GET(req: NextRequest) {
   }
   return page(
     'You’re unsubscribed',
-    `You will no longer receive ${TOPIC_LABEL[result.topic]} from RemoteJobs44. ` +
+    `You will no longer receive ${TOPIC_LABEL[result.topic]} from RiveTalent AI. ` +
     'Account and billing emails are unaffected.',
     200,
   );

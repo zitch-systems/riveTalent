@@ -141,7 +141,7 @@ const LEGAL_LINKS = [
 // The working support mailbox stays on the legacy domain until the new
 // sender domain's DNS and mailboxes are verified (docs/RIVETALENT_TRANSITION.md),
 // so the address is linked but not printed as old-brand text.
-const SUPPORT_EMAIL = 'hello@remotejobs44.com';
+const SUPPORT_EMAIL = 'hello@rivetalent.com';
 
 export function Footer() {
   // Signed-in member routes use the MemberShell chrome instead of the

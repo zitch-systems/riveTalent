@@ -131,7 +131,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 'https://www.tiktok.com/@remotejobs_44',
                 'https://youtube.com/@remotejobs44'
               ],
-              contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@remotejobs44.com' }
+              contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@rivetalent.com' }
             },
             {
               // SoftwareApplication/WebApplication describes the PRODUCT
