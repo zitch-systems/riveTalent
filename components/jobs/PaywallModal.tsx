@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { ArrowRight, LockKeyhole, LogIn, RotateCcw, ShieldCheck } from 'lucide-react';
+import { LockKeyhole, LogIn, RotateCcw, ShieldCheck } from 'lucide-react';
 import { modalService } from '@/components/ui/Modal';
 import { usePaystack } from '@/hooks/usePaystack';
 import { createClient } from '@/lib/supabase/client';
@@ -15,9 +15,9 @@ interface PaywallModalProps { mode: 'login' | 'subscribe'; }
 // lib/plan-display.ts), the same amounts checkout charges. Every plan is a
 // one-time charge, so nothing here may promise or imply a renewal.
 const PLANS = [
-  { id: 'daily'      as const, label: 'Day Pass',    price: PLAN_PRICE.dayPass,   sub: `24 hours · up to ${DAY_PASS_APPLICATIONS} applications`, highlight: false },
-  { id: 'pro'        as const, label: 'Pro Monthly', price: PLAN_PRICE.pro,       sub: 'per month · unlimited applications',                      highlight: true  },
-  { id: 'pro_annual' as const, label: 'Pro Annual',  price: PLAN_PRICE.proAnnual, sub: `per year · save ${ANNUAL_SAVING}`,                          highlight: false },
+  { id: 'daily'      as const, label: 'Day Pass',    price: PLAN_PRICE.dayPass,   sub: `24 hours, up to ${DAY_PASS_APPLICATIONS} applications`, highlight: false },
+  { id: 'pro'        as const, label: 'Pro Monthly', price: PLAN_PRICE.pro,       sub: 'per month, unlimited applications',                      highlight: true  },
+  { id: 'pro_annual' as const, label: 'Pro Annual',  price: PLAN_PRICE.proAnnual, sub: `per year, save ${ANNUAL_SAVING}`,                          highlight: false },
 ];
 
 // Ids for the heading and summary. The modal root labels the dialog by the
@@ -130,7 +130,7 @@ export function PaywallModal({ mode }: PaywallModalProps) {
           <div className="mt-4 flex flex-col items-center text-sm">
             <Link href="/pricing" onClick={() => modalService.close()}
               className={cn(textLink, 'inline-flex min-h-11 items-center gap-1.5 px-1')}>
-              See full plan comparison <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              See full plan comparison
             </Link>
             {/* Subscribe mode only opens for signed-in users (JobCard, JobActionsCard). */}
             <p className="flex flex-wrap items-center justify-center gap-x-1 text-ink-3">

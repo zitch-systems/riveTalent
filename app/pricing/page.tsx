@@ -1,12 +1,10 @@
 'use client';
 // app/pricing/page.tsx
 import { useState, useEffect, Suspense } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {
-  Check, X, Zap, Clock, Calendar, Search, ShieldCheck, RotateCcw, Hourglass, CircleCheck,
-  ArrowRight, Plus, CalendarCheck, type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronDown, Minus, Plus } from 'lucide-react';
 import { useAuthStore } from '@/lib/store';
 import { usePaystack } from '@/hooks/usePaystack';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
@@ -17,8 +15,9 @@ import {
   PLAN_PRICE, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, DAY_PASS_APPLICATIONS,
   ANNUAL_SAVING, ANNUAL_PER_MONTH,
 } from '@/lib/plan-display';
-import { Container, Eyebrow, Badge, Skeleton, SectionHeading, AIBadge } from '@/components/ui/primitives';
+import { Container, AIBadge } from '@/components/ui/primitives';
 import { Button, buttonVariants } from '@/components/ui/Button';
+import glassFins from '@/public/images/scenes/glass-fins.jpg';
 
 type PlanId = 'free' | 'daily' | 'pro' | 'pro_annual';
 
@@ -37,13 +36,12 @@ type Plan = {
   name: string;
   price: string;
   period: string;
-  icon: LucideIcon;
   desc: string;
   cta: string;
-  /** The recommended plan: the one card drawn in navy. */
+  /** The recommended plan: the one column drawn in navy. */
   featured: boolean;
-  /** Short label pinned to the top of the card. */
-  flag: { text: string; tone: 'primary' | 'success' } | null;
+  /** One short line under the plan's name. */
+  note?: string;
   /** `ai` marks the one model-backed line (CV review and Interview Prep). */
   features: { text: string; ok: boolean; ai?: boolean }[];
 };
@@ -54,11 +52,9 @@ const PLANS: Plan[] = [
     name: 'Free',
     price: '₦0',
     period: 'forever',
-    icon: Search,
     desc: `Browse every job and apply free in your first ${FREE_TRIAL_DAYS} days.`,
     cta: 'Start free',
     featured: false,
-    flag: null,
     features: [
       { text: 'Browse the full remote jobs directory', ok: true },
       { text: 'Search, filters and saved jobs', ok: true },
@@ -75,11 +71,9 @@ const PLANS: Plan[] = [
     name: 'Day Pass',
     price: PLAN_PRICE.dayPass,
     period: '/ 24 hours',
-    icon: Clock,
     desc: `24 hours of apply access with up to ${DAY_PASS_APPLICATIONS} applications. Made for a focused job-hunt day.`,
     cta: 'Get Day Pass',
     featured: false,
-    flag: null,
     features: [
       { text: 'Everything in Free', ok: true },
       { text: `Up to ${DAY_PASS_APPLICATIONS} job applications`, ok: true },
@@ -97,11 +91,10 @@ const PLANS: Plan[] = [
     name: 'Pro Monthly',
     price: PLAN_PRICE.pro,
     period: '/ month',
-    icon: Zap,
-    desc: 'Everything you need to land your remote job, month after month.',
+    desc: 'Unlimited applications, every employer’s name and job alerts.',
     cta: 'Get Pro',
     featured: true,
-    flag: { text: 'Recommended', tone: 'primary' },
+    note: 'Recommended',
     features: [
       { text: 'Everything in Free', ok: true },
       { text: 'Unlimited applications', ok: true },
@@ -119,11 +112,10 @@ const PLANS: Plan[] = [
     name: 'Pro Annual',
     price: PLAN_PRICE.proAnnual,
     period: '/ year',
-    icon: Calendar,
-    desc: `All of Pro, paid yearly. Save ${ANNUAL_SAVING} compared to monthly.`,
+    desc: 'All of Pro in one payment for twelve months.',
     cta: 'Get Pro Annual',
     featured: false,
-    flag: { text: `Save ${ANNUAL_SAVING} a year`, tone: 'success' },
+    note: `Save ${ANNUAL_SAVING} a year`,
     features: [
       { text: 'Everything in Pro Monthly', ok: true },
       { text: `Save ${ANNUAL_SAVING} per year`, ok: true },
@@ -153,19 +145,16 @@ const COMPARE: { label: string; ai?: boolean; cells: [Cell, Cell, Cell, Cell] }[
   { label: 'Billing', cells: ['Free forever', 'One payment, 24 hours', 'One payment, 1 month', 'One payment, 12 months'] },
 ];
 
-const TRUST: { icon: LucideIcon; title: string; body: string }[] = [
+const TRUST = [
   {
-    icon: ShieldCheck,
     title: 'Secure checkout by Paystack',
     body: 'Pay with a debit or credit card, bank transfer, USSD or mobile money. Payments are encrypted and PCI-compliant.',
   },
   {
-    icon: RotateCcw,
     title: 'No plan auto-renews',
     body: 'Every plan is a single Paystack payment for a fixed period: 24 hours, 1 month or 12 months. When it ends, buy again from Plans if you want to.',
   },
   {
-    icon: CalendarCheck,
     title: 'Access for the whole period',
     body: 'Your plan stays active until the end of the period you paid for, and Billing in your profile shows the exact end date.',
   },
@@ -194,11 +183,12 @@ const FAQS = [
   },
 ];
 
-function PricingContent() {
+// The return from checkout: syncs the new plan and says how the payment went.
+// It is the only part that reads the URL, so the plans themselves stay in the
+// page's static HTML.
+function PaymentReturn() {
   const searchParams = useSearchParams();
-  const { user, isPro, isLoggedIn, setUser } = useAuthStore();
-  const { pay, loading } = usePaystack();
-  const [activePlan, setActivePlan] = useState<string | null>(null);
+  const { setUser } = useAuthStore();
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
   const paymentUnderReview = searchParams.get('payment_review') === '1';
 
@@ -297,6 +287,40 @@ function PricingContent() {
     syncProfile();
   }, []);
 
+  if (successPlan) {
+    return (
+      <Container className="py-4 sm:py-6">
+        <div role="status" className="flex flex-col gap-4 rounded-lg bg-success-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <p className="text-lg font-bold tracking-[-0.015em] text-ink">Payment successful. Welcome to {successPlan === 'daily' ? 'Day Pass' : successPlan === 'pro_annual' ? 'Pro Annual' : 'Pro'}!</p>
+            <p className="mt-0.5 text-base text-ink-2">Your account has been upgraded.</p>
+          </div>
+          <Link href="/dashboard" className={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto')}>Go to dashboard</Link>
+        </div>
+      </Container>
+    );
+  }
+
+  // Charge received but held for review (e.g. Day Pass bought while Pro is active)
+  if (paymentUnderReview) {
+    return (
+      <Container className="py-4 sm:py-6">
+        <div role="status" className="rounded-lg bg-warning-soft p-5 sm:p-6">
+          <p className="text-lg font-bold tracking-[-0.015em] text-ink">We received your payment and are reviewing it</p>
+          <p className="mt-0.5 max-w-[70ch] text-base text-ink-2">Your current plan is unchanged. Our team will apply or refund this payment and email you shortly.</p>
+        </div>
+      </Container>
+    );
+  }
+
+  return null;
+}
+
+function Plans() {
+  const { user, isLoggedIn } = useAuthStore();
+  const { pay } = usePaystack();
+  const [activePlan, setActivePlan] = useState<string | null>(null);
+
   const currentPlan = user?.plan ?? 'free';
 
   function isCurrent(planId: string) {
@@ -326,360 +350,239 @@ function PricingContent() {
   const signedIn = !!user;
 
   return (
-    <>
-      <div className="relative isolate overflow-hidden">
-        {/* Backdrop: mist wash and blueprint grid, as on the landing hero */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[680px]">
-          <div className="absolute inset-0 bg-gradient-to-b from-mist via-canvas to-canvas dark:from-night-900 dark:via-canvas" />
-          <div className="absolute inset-0 bg-grid mask-radial opacity-60 dark:opacity-40" />
-          <div className="absolute -right-40 -top-56 h-[560px] w-[560px] rounded-full bg-brand-400/20 blur-[130px] dark:bg-brand-600/15" />
+    // One panel; the 1px gaps over the line colour draw the rules between
+    // plans in every layout. From sm the four parts of each plan (name, price,
+    // action, features) are subgrid rows, so they line up across the panel.
+    <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line shadow-raised sm:grid-cols-2 xl:grid-cols-4">
+      {PLANS.map(plan => {
+        const isActive = activePlan === plan.id;
+        const planIsCurrent = signedIn && isCurrent(plan.id);
+        const label = isActive
+          ? 'Processing…'
+          : planIsCurrent ? 'Current plan'
+          : plan.id === 'free' && signedIn ? 'Go to dashboard'   // the free action opens the dashboard for paid members
+          : plan.cta;
+        return (
+          <PlanColumn
+            key={plan.id}
+            plan={plan}
+            label={label}
+            current={planIsCurrent}
+            processing={isActive}
+            disabled={isActive || planIsCurrent || (activePlan !== null && !isActive)}
+            onSelect={() => handleSubscribe(plan.id)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function PlanColumn({ plan, label, current, processing, disabled, onSelect }: {
+  plan: Plan; label: string; current: boolean; processing: boolean; disabled: boolean; onSelect: () => void;
+}) {
+  const { featured } = plan;
+  const [open, setOpen] = useState(false);
+  const listId = `plan-${plan.id}-features`;
+  return (
+    <section
+      aria-labelledby={`plan-${plan.id}`}
+      className={cn(
+        'grid grid-cols-[1fr_auto] gap-x-4 p-5 sm:row-span-4 sm:grid-cols-1 sm:grid-rows-subgrid sm:gap-y-0 sm:p-6',
+        featured ? 'bg-navy text-white dark:bg-[#1a3468]' : 'bg-surface text-ink',
+      )}
+    >
+      <div>
+        <h2 id={`plan-${plan.id}`} className="text-lg font-bold tracking-[-0.015em]">{plan.name}</h2>
+        {plan.note && <p className={cn('text-sm font-semibold', featured ? 'text-brand-300' : 'text-success-ink')}>{plan.note}</p>}
+      </div>
+
+      <div className="text-right sm:pt-4 sm:text-left">
+        <p>
+          <b className="tabular text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">{plan.price}</b>{' '}
+          <span className={cn('whitespace-nowrap text-sm', featured ? 'text-white/75' : 'text-ink-3')}>{plan.period}</span>
+        </p>
+        {plan.id === 'pro_annual' && (
+          // Per-month framing for the annual plan, derived from
+          // PLAN_AMOUNTS_KOBO. Kept as a guarded regression check in
+          // tests/e2e/pricing.spec.ts (render it exactly once).
+          <p className="text-sm text-ink-3">= {ANNUAL_PER_MONTH}/mo</p>
+        )}
+      </div>
+
+      <div className="col-span-full flex flex-col pt-2 sm:pt-4">
+        <p className={cn('text-pretty text-base leading-relaxed', featured ? 'text-white/85' : 'text-ink-3')}>{plan.desc}</p>
+        <div className="mt-auto pt-4 sm:pt-6">
+          <Button
+            size="lg"
+            block
+            variant={featured ? 'primary' : 'secondary'}
+            loading={processing}
+            disabled={disabled}
+            onClick={onSelect}
+            className={cn(featured && 'focus-visible:ring-white focus-visible:ring-offset-navy')}
+          >
+            {current && !processing && <Check className="h-4 w-4" aria-hidden="true" />}
+            {label}
+          </Button>
         </div>
+      </div>
 
-        <Container className="pt-10 sm:pt-16 lg:pt-20">
-          {/* Payment success banner */}
-          {successPlan && (
-            <div role="status" className="mx-auto mb-10 flex max-w-3xl flex-col gap-4 rounded-lg border border-success/25 bg-success-soft p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-success-ink shadow-xs">
-                <CircleCheck className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-base font-bold text-ink">Payment successful — welcome to {successPlan === 'daily' ? 'Day Pass' : successPlan === 'pro_annual' ? 'Pro Annual' : 'Pro'}!</p>
-                <p className="mt-0.5 text-sm text-ink-2">Your account has been upgraded.</p>
-              </div>
-              <Link href="/dashboard" className={cn(buttonVariants({ variant: 'primary' }), 'w-full sm:w-auto')}>
-                Go to dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
+      {/* Phones fold the list away, so all four prices fit in a screen or two. */}
+      <div className="col-span-full sm:pt-6">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            '-mb-2 mt-1.5 flex min-h-11 w-full items-center justify-between gap-3 rounded-sm text-base font-semibold focus-visible:outline-none focus-visible:ring-2 sm:hidden',
+            featured ? 'text-white focus-visible:ring-white' : 'text-ink-2 focus-visible:ring-primary',
           )}
-
-          {/* Charge received but held for review (e.g. Day Pass bought while Pro is active) */}
-          {paymentUnderReview && !successPlan && (
-            <div role="status" className="mx-auto mb-10 flex max-w-3xl gap-4 rounded-lg border border-warning/30 bg-warning-soft p-5 sm:gap-5 sm:p-6">
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-warning-ink shadow-xs">
-                <Hourglass className="h-5 w-5" />
+        >
+          <span>What’s included<span className="sr-only"> in {plan.name}</span></span>
+          <ChevronDown className={cn('h-5 w-5 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180', featured ? 'text-white/75' : 'text-ink-4')} aria-hidden="true" />
+        </button>
+        <ul id={listId} className={cn('space-y-2.5 pb-2 pt-3 text-base leading-snug sm:block sm:p-0', !open && 'hidden')}>
+          {plan.features.map(f => (
+            <li key={f.text} className={cn('flex items-start gap-2.5', !f.ok && (featured ? 'text-white/70' : 'text-ink-3'))}>
+              {f.ok
+                ? <Check className={cn('mt-px h-[18px] w-[18px] shrink-0', featured ? 'text-brand-300' : 'text-primary-ink')} strokeWidth={2.5} aria-hidden="true" />
+                : <Minus className="mt-px h-[18px] w-[18px] shrink-0 opacity-60" aria-hidden="true" />}
+              <span>
+                {!f.ok && <span className="sr-only">Not included: </span>}
+                {f.text}
+                {f.ai && <AIBadge size="sm" className="ml-2 align-[1px]" />}
               </span>
-              <div className="min-w-0">
-                <p className="text-base font-bold text-ink">We received your payment and are reviewing it</p>
-                <p className="mt-0.5 text-sm text-ink-2">Your current plan is unchanged. Our team will apply or refund this payment and email you shortly.</p>
-              </div>
-            </div>
-          )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
-          {/* Header */}
-          <div className="mx-auto max-w-3xl text-center">
-            <Eyebrow>Plans and pricing</Eyebrow>
-            <h1 className="mt-5 text-display-2 font-extrabold text-ink">Plans for every job seeker</h1>
-            <p className="mx-auto mt-5 max-w-2xl text-fluid-lead text-ink-3">
-              Browse free forever and get {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.
-              Upgrade for apply links and contact emails from just {PLAN_PRICE.dayPass}.
-            </p>
-            <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-ink-3">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-primary-ink" aria-hidden="true" /> Secure checkout by Paystack
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <RotateCcw className="h-4 w-4 text-primary-ink" aria-hidden="true" /> No plan auto-renews
-              </span>
-            </p>
-          </div>
-        </Container>
+function CompareCell({ value }: { value: Cell }) {
+  if (value === true) {
+    return <><Check className="h-5 w-5 text-primary-ink" strokeWidth={2.5} aria-hidden="true" /><span className="sr-only">Included</span></>;
+  }
+  if (value === false) {
+    return <><Minus className="h-5 w-5 text-ink-5" aria-hidden="true" /><span className="sr-only">Not included</span></>;
+  }
+  return <span className="font-medium text-ink">{value}</span>;
+}
 
-        <Container size="wide" className="pb-16 pt-12 sm:pb-20 sm:pt-14">
-          {/* Plans grid. From sm up each card spans four subgrid rows (intro,
-              price, action, features) so those line up across the row. */}
-          <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
-            {PLANS.map(plan => {
-              const isActive = activePlan === plan.id;
-              const planIsCurrent = signedIn && isCurrent(plan.id);
-              const label = isActive
-                ? 'Processing…'
-                : planIsCurrent ? 'Current plan'
-                : plan.id === 'free' && signedIn ? 'Go to dashboard'   // the free action opens the dashboard for paid members
-                : plan.cta;
-              return (
-                <PlanCard
-                  key={plan.id}
-                  plan={plan}
-                  label={label}
-                  current={planIsCurrent}
-                  processing={isActive}
-                  disabled={isActive || planIsCurrent || (activePlan !== null && !isActive)}
-                  onSelect={() => handleSubscribe(plan.id)}
-                />
-              );
-            })}
-          </div>
+const sectionTitle = 'text-display-3 font-extrabold text-ink sm:text-display-2';
+const textLink = 'font-semibold text-primary-ink underline decoration-primary/30 decoration-2 underline-offset-4 hover:decoration-primary';
 
-          <p className="mt-8 text-center text-[13px] text-ink-3">All prices are in Nigerian naira (NGN).</p>
+export default function PricingPage() {
+  return (
+    <>
+      <Suspense fallback={null}><PaymentReturn /></Suspense>
 
-          {/* Trust notes */}
-          <ul className="mt-10 grid gap-6 rounded-xl border border-line bg-surface p-6 shadow-card sm:grid-cols-3 sm:gap-8 sm:p-8">
-            {TRUST.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-4">
-                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-primary-soft text-primary-ink">
-                  <Icon className="h-5 w-5" strokeWidth={1.9} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[15px] font-bold tracking-[-0.01em] text-ink">{title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-3">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+      {/* The plans sit on the bottom edge of the photo. */}
+      <div className="relative overflow-hidden bg-navy">
+        <Image
+          src={glassFins}
+          alt=""
+          fill
+          loading="eager"
+          fetchPriority="high"
+          placeholder="blur"
+          sizes="(min-width: 640px) 100vw, 160vw"
+          className="object-cover object-[60%_50%]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.94),rgb(10_20_40/0.74)_45%,rgb(10_20_40/0.12))] lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.94),rgb(10_20_40/0.76)_42%,rgb(10_20_40/0.1)_82%)]"
+        />
+        <Container className="relative pb-[72px] pt-24 text-white sm:pb-28 sm:pt-28 lg:pb-56">
+          <h1 className="max-w-[14ch] text-balance text-display-2 font-extrabold lg:text-display-1">Plans for every job seeker</h1>
+          <p className="mt-3 max-w-[46ch] text-pretty text-md leading-relaxed text-white/90 sm:mt-4 sm:text-lg">
+            Browse free forever and get {FREE_TRIAL_APPLICATIONS} free applications in your first {FREE_TRIAL_DAYS} days.
+            Upgrade for apply links and contact emails from just {PLAN_PRICE.dayPass}.
+          </p>
         </Container>
       </div>
 
-      {/* Comparison */}
-      <section aria-labelledby="compare-heading" className="border-t border-line bg-surface py-20 sm:py-24 dark:bg-night-900">
-        <Container size="wide">
-          <SectionHeading
-            as="h2"
-            eyebrow="Compare"
-            title={<span id="compare-heading">Compare plans</span>}
-            description="What each plan unlocks, side by side."
-          />
-          <p className="mt-6 text-[13px] text-ink-3 sm:hidden">Swipe the table sideways to see every plan.</p>
-          <div
-            role="region"
-            aria-label="Plan comparison table"
-            tabIndex={0}
-            className="relative mt-4 overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-surface shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mt-10"
-          >
-            <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-sm">
-              <caption className="sr-only">Features included in each plan</caption>
-              <thead>
-                <tr>
-                  {/* The feature column stays pinned while the plans scroll on small screens */}
-                  <th scope="col" className="sticky left-0 z-10 w-[148px] border-b border-r border-line bg-surface-2 px-4 py-4 text-[13px] font-semibold text-ink-3 sm:w-[28%] sm:border-r-0 sm:px-5">Feature</th>
-                  {PLANS.map(p => (
-                    <th
-                      key={p.id}
-                      scope="col"
-                      className={cn('border-b border-line px-4 py-4 align-bottom', p.featured ? 'bg-primary-soft' : 'bg-surface-2')}
-                    >
-                      <span className={cn('block text-[15px] font-bold tracking-[-0.01em]', p.featured ? 'text-primary-soft-ink' : 'text-ink')}>
-                        {p.name}
-                      </span>
-                      <span className="mt-0.5 block text-[13px] font-medium text-ink-3 tabular">
-                        {p.price} {p.period}
-                      </span>
-                    </th>
+      <Container className="relative -mt-11 sm:-mt-14 lg:-mt-40">
+        <Plans />
+        <p className="mt-4 text-sm text-ink-3">All prices are in Nigerian naira (NGN).</p>
+
+        <ul className="mt-8 grid border-t border-line sm:mt-14 sm:grid-cols-3 sm:gap-10 sm:pt-7">
+          {TRUST.map(({ title, body }) => (
+            <li key={title} className="border-b border-line py-4 sm:border-0 sm:py-0">
+              <p className="text-md font-bold tracking-[-0.015em] text-ink">{title}</p>
+              <p className="mt-1 text-pretty text-base leading-relaxed text-ink-3">{body}</p>
+            </li>
+          ))}
+        </ul>
+      </Container>
+
+      <section aria-labelledby="compare-heading" className="pt-14 sm:pt-24">
+        <Container>
+          <h2 id="compare-heading" className={sectionTitle}>Compare plans</h2>
+          {/* On phones each feature's name sits above its four values, so the
+              table never needs sideways scrolling. The roles keep it a table
+              for assistive tech once its rows are laid out as grids. */}
+          <table role="table" className="mt-4 block w-full text-left text-sm sm:mt-8 sm:table sm:text-base">
+            <caption className="sr-only">Features included in each plan</caption>
+            <thead role="rowgroup" className="sticky top-[68px] z-10 block bg-canvas sm:table-header-group">
+              <tr role="row" className="grid grid-cols-4 gap-x-2 sm:table-row">
+                <th role="columnheader" scope="col" className="sr-only sm:not-sr-only sm:w-[28%] sm:border-b sm:border-line-strong sm:py-4 sm:text-base sm:font-medium sm:text-ink-3">Feature</th>
+                {PLANS.map(p => (
+                  <th
+                    key={p.id}
+                    role="columnheader"
+                    scope="col"
+                    className={cn('border-b border-line-strong py-3 align-bottom font-bold leading-tight tracking-[-0.01em] sm:py-4 sm:pl-4 sm:text-md', p.featured ? 'text-primary-ink' : 'text-ink')}
+                  >
+                    {p.name}
+                    <span className="tabular mt-0.5 hidden text-sm font-medium tracking-normal text-ink-3 sm:block">{p.price} {p.period}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup" className="block sm:table-row-group">
+              {COMPARE.map(row => (
+                <tr key={row.label} role="row" className="grid grid-cols-4 gap-x-2 border-b border-line pb-3.5 sm:table-row sm:border-0 sm:p-0">
+                  <th role="rowheader" scope="row" className="col-span-4 pb-1.5 pt-3.5 text-base font-semibold text-ink sm:border-b sm:border-line sm:py-4 sm:font-medium sm:text-ink-2">
+                    {row.label}
+                    {row.ai && <AIBadge size="sm" className="ml-2 align-[1px]" />}
+                  </th>
+                  {row.cells.map((cell, i) => (
+                    <td key={PLANS[i].id} role="cell" className="leading-snug sm:border-b sm:border-line sm:py-4 sm:pl-4">
+                      <CompareCell value={cell} />
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {COMPARE.map((row, r) => {
-                  // Row rules on the cells: the pinned column needs its own.
-                  const rule = r < COMPARE.length - 1 && 'border-b border-line';
-                  return (
-                    <tr key={row.label}>
-                      <th scope="row" className={cn('sticky left-0 z-10 border-r border-line bg-surface px-4 py-3.5 font-medium text-ink-2 sm:border-r-0 sm:px-5', rule)}>
-                        {row.ai ? (
-                          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                            {row.label} <AIBadge size="sm" />
-                          </span>
-                        ) : row.label}
-                      </th>
-                      {row.cells.map((cell, i) => (
-                        <td key={PLANS[i].id} className={cn('px-4 py-3.5 text-ink-2', rule, PLANS[i].featured && 'bg-primary-soft/50')}>
-                          <CompareCell value={cell} />
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </Container>
       </section>
 
-      {/* FAQ */}
-      <section className="py-20 sm:py-24">
-        <Container className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+      <section aria-labelledby="pricing-faq-heading" className="py-14 sm:py-24">
+        <Container className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div>
-            <SectionHeading eyebrow="Questions" title="Common questions" />
-            <p className="mt-5 text-[15px] text-ink-3">
-              More answers in the <Link href="/faq" className="font-semibold text-primary-ink underline-offset-4 hover:underline">full FAQ</Link>,
-              or <Link href="/contact" className="font-semibold text-primary-ink underline-offset-4 hover:underline">contact us</Link>.
+            <h2 id="pricing-faq-heading" className={sectionTitle}>Common questions</h2>
+            <p className="mt-3 text-base leading-relaxed text-ink-3">
+              More answers in the <Link href="/faq" className={textLink}>full FAQ</Link>, or <Link href="/contact" className={textLink}>contact us</Link>.
             </p>
           </div>
           <div className="divide-y divide-line border-y border-line">
-            {FAQS.map((faq, i) => (
-              <details key={faq.q} className="group py-1" open={i === 0}>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-5 text-left text-[17px] font-semibold tracking-[-0.01em] text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+            {FAQS.map(faq => (
+              <details key={faq.q} className="group">
+                <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-5 rounded-sm py-3.5 text-left text-base font-semibold leading-snug tracking-[-0.01em] text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[72px] sm:text-md [&::-webkit-details-marker]:hidden">
                   {faq.q}
-                  <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-ink-3 transition-[transform,background-color,color] duration-200 group-open:rotate-45 group-open:bg-navy group-open:text-white motion-reduce:transition-none dark:group-open:bg-primary">
-                    <Plus className="h-4 w-4" />
-                  </span>
+                  <Plus className="h-5 w-5 shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
-                <p className="max-w-2xl pb-6 pr-12 text-[15px] leading-relaxed text-ink-3">{faq.a}</p>
+                <p className="max-w-2xl pb-6 pr-8 text-base leading-relaxed text-ink-3">{faq.a}</p>
               </details>
             ))}
           </div>
         </Container>
       </section>
     </>
-  );
-}
-
-function CompareCell({ value }: { value: Cell }) {
-  if (value === true) {
-    return (
-      <span className="inline-grid h-6 w-6 place-items-center rounded-full bg-success-soft text-success-ink">
-        <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-        <span className="sr-only">Included</span>
-      </span>
-    );
-  }
-  if (value === false) {
-    return (
-      <span className="inline-grid h-6 w-6 place-items-center rounded-full bg-surface-2 text-ink-4">
-        <X className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-        <span className="sr-only">Not included</span>
-      </span>
-    );
-  }
-  return <span className="font-medium text-ink">{value}</span>;
-}
-
-function PlanCard({ plan, label, current, processing, disabled, onSelect }: {
-  plan: Plan; label: string; current: boolean; processing: boolean; disabled: boolean; onSelect: () => void;
-}) {
-  const featured = plan.featured;
-  const Icon = plan.icon;
-  return (
-    <div
-      className={cn(
-        'relative flex flex-col gap-6 rounded-xl border p-6 sm:row-span-4 sm:grid sm:grid-rows-subgrid lg:p-7',
-        featured
-          ? 'border-transparent bg-navy text-white shadow-float ring-1 ring-navy dark:bg-night-800 dark:ring-primary/50'
-          : 'border-line bg-surface shadow-card',
-        current && !featured && 'ring-2 ring-primary/40',
-      )}
-    >
-      {plan.flag && (
-        <Badge
-          tone={plan.flag.tone}
-          className={cn(
-            'absolute -top-3 left-6 shadow-xs lg:left-7',
-            plan.flag.tone === 'primary' ? 'bg-primary text-white' : 'ring-1 ring-inset ring-success/30',
-          )}
-        >
-          {plan.flag.text}
-        </Badge>
-      )}
-
-      {/* Intro */}
-      <div>
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'grid h-10 w-10 shrink-0 place-items-center rounded-[11px]',
-              featured ? 'bg-white/10 text-brand-200' : 'bg-primary-soft text-primary-ink',
-            )}
-          >
-            <Icon className="h-5 w-5" strokeWidth={1.9} />
-          </span>
-          <h2 className={cn('text-lg font-bold tracking-[-0.015em]', featured ? 'text-white' : 'text-ink')}>
-            {plan.name}
-          </h2>
-        </div>
-        <p className={cn('mt-3 text-[14px] leading-relaxed', featured ? 'text-white/80' : 'text-ink-3')}>{plan.desc}</p>
-      </div>
-
-      {/* Price */}
-      <div>
-        <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-          <span className={cn('text-[40px] font-extrabold leading-none tracking-[-0.03em] tabular', featured ? 'text-white' : 'text-ink')}>
-            {plan.price}
-          </span>
-          <span className={cn('text-sm font-medium', featured ? 'text-white/75' : 'text-ink-3')}>{plan.period}</span>
-        </p>
-        {plan.id === 'pro_annual' && (
-          // Per-month framing for the annual plan, derived from
-          // PLAN_AMOUNTS_KOBO. Kept as a guarded regression check in
-          // tests/e2e/pricing.spec.ts (render it exactly once).
-          <p className="mt-2 text-[13px] font-semibold text-primary-ink">= {ANNUAL_PER_MONTH}/mo</p>
-        )}
-      </div>
-
-      {/* Action */}
-      <div>
-        <Button
-          size="lg"
-          block
-          variant={featured ? 'primary' : 'secondary'}
-          loading={processing}
-          disabled={disabled}
-          onClick={onSelect}
-          className={cn(featured && 'focus-visible:ring-offset-navy dark:focus-visible:ring-offset-night-800')}
-        >
-          {current && !processing && <Check className="h-4 w-4" aria-hidden="true" />}
-          {label}
-        </Button>
-      </div>
-
-      {/* Features */}
-      <ul className={cn('space-y-3 border-t pt-6 text-[14px] leading-snug', featured ? 'border-white/10' : 'border-line')}>
-        {plan.features.map(f => (
-          <li
-            key={f.text}
-            className={cn(
-              'flex items-start gap-3',
-              featured ? (f.ok ? 'text-white/90' : 'text-white/70') : (f.ok ? 'text-ink-2' : 'text-ink-3'),
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full',
-                featured
-                  ? (f.ok ? 'bg-white/10 text-brand-200' : 'bg-white/5 text-white/60')
-                  : (f.ok ? 'bg-primary-soft text-primary-ink' : 'bg-surface-2 text-ink-4'),
-              )}
-            >
-              {f.ok ? <Check className="h-3 w-3" strokeWidth={3} /> : <X className="h-3 w-3" strokeWidth={2.5} />}
-            </span>
-            <span>
-              {!f.ok && <span className="sr-only">Not included: </span>}
-              {f.text}
-              {f.ai && <AIBadge size="sm" className="ml-2 align-[1px]" />}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function PricingSkeleton() {
-  return (
-    <>
-      <span className="sr-only" role="status">Loading plans…</span>
-      <Container className="pt-10 sm:pt-16 lg:pt-20">
-        <div className="mx-auto flex max-w-3xl flex-col items-center">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="mt-6 h-12 w-full max-w-lg" />
-          <Skeleton className="mt-5 h-5 w-full max-w-xl" />
-          <Skeleton className="mt-2 h-5 w-3/4 max-w-md" />
-          <Skeleton className="mt-6 h-5 w-80 max-w-full" />
-        </div>
-      </Container>
-      <Container size="wide" className="pb-16 pt-12 sm:pb-20 sm:pt-14">
-        <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-[560px] rounded-xl" />)}
-        </div>
-      </Container>
-    </>
-  );
-}
-
-export default function PricingPage() {
-  return (
-    <Suspense fallback={<PricingSkeleton />}>
-      <PricingContent />
-    </Suspense>
   );
 }
