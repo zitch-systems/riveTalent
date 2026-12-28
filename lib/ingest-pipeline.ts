@@ -24,7 +24,7 @@ import { safeLogoUrl } from '@/lib/jobs/source-logo';
 //   * /api/admin/ingest-now — admin "run now" button (runs JobSpy too)
 //   * /api/cron/jobspy      — scheduled JobSpy scrape (runJobSpyIngest)
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
-import { categoryFromLabel, guessLevel } from '@/lib/jobs/classify';
+import { categoryFor, guessLevel, guessType } from '@/lib/jobs/classify';
 import { parseAnnualSalary } from '@/lib/jobs/parse-salary';
 import { detectScam } from '@/lib/scam-detect';
 import { parseFeed, feedJobToDbRow } from '@/lib/feed-parser';
@@ -33,7 +33,8 @@ import { enrichDirectApplyLinks } from '@/lib/apply-link';
 import { validateExternalUrlAndResolve } from '@/lib/ssrf-guard';
 import { dedupeByApplyUrl, jobIdentityKey, filterByIdentity } from '@/lib/dedupe-jobs';
 import { touchLastSeen, batchByLength } from '@/lib/jobs-last-seen';
-import { showCleanJobs } from '@/lib/jobs/unflag';
+import { repairSavedJobs } from '@/lib/jobs/unflag';
+import { nameEmployers } from '@/lib/jobs/name-employers';
 import {
   isJobSpyConfigured, fetchJobSpySearch, jobSpyJobToDbRow,
   jobSpySourceUrl, JOBSPY_DEFAULT_QUERIES, JobSpyHttpError,
@@ -140,7 +141,7 @@ const SOURCES: Source[] = [
     normalise: (j) => ({
       title: j.title ?? 'Untitled', company: j.company_name ?? 'Unknown',
       logo: safeLogoUrl(j.company_logo) ?? firstChar(j.company_name),
-      category: mapCat(j.category ?? j.title ?? ''), type: 'full-time',
+      category: mapCat(j.title, j.category), type: mapType(j.title, j.job_type),
       level: mapLevel(j.title ?? ''), location: j.candidate_required_location ?? 'Worldwide',
       description: (j.description ?? '').slice(0, 5000),
       salary_min: j.salary_min ?? null, salary_max: j.salary_max ?? null, currency: j.salary_currency ?? 'USD',
@@ -159,7 +160,7 @@ const SOURCES: Source[] = [
     normalise: (j) => ({
       title: j.jobTitle ?? j.title ?? 'Untitled', company: j.companyName ?? j.company ?? 'Unknown',
       logo: safeLogoUrl(j.companyLogo) ?? firstChar(j.companyName ?? j.company),
-      category: mapCat(j.jobIndustry ?? j.title ?? ''), type: mapType(j.jobType ?? ''),
+      category: mapCat(j.jobTitle ?? j.title, j.jobIndustry), type: mapType(j.jobTitle ?? j.title, j.jobType),
       level: mapLevel(j.jobTitle ?? j.title ?? ''), location: j.jobGeo ?? 'Worldwide',
       description: (j.jobExcerpt ?? j.jobDescription ?? '').slice(0, 5000),
       salary_min: null, salary_max: null, currency: 'USD',
@@ -182,8 +183,8 @@ const SOURCES: Source[] = [
     normalise: (j) => ({
       title: j.position ?? j.title ?? 'Untitled', company: j.company ?? 'Unknown',
       logo: safeLogoUrl(j.company_logo ?? j.logo) ?? firstChar(j.company),
-      category: mapCat(Array.isArray(j.tags) ? j.tags.join(' ') : (j.tags ?? '')),
-      type: 'full-time', level: mapLevel(j.position ?? j.title ?? ''),
+      category: mapCat(j.position ?? j.title, j.tags),
+      type: mapType(j.position ?? j.title), level: mapLevel(j.position ?? j.title ?? ''),
       location: j.location ?? 'Worldwide',
       description: (j.description ?? '').slice(0, 5000),
       salary_min: j.salary_min ?? null, salary_max: j.salary_max ?? null, currency: 'USD',
@@ -203,8 +204,8 @@ const SOURCES: Source[] = [
     normalise: (j) => ({
       title: j.title ?? 'Untitled', company: j.company_name ?? 'Unknown',
       logo: firstChar(j.company_name),
-      category: mapCat(Array.isArray(j.tags) ? j.tags.join(' ') : (j.title ?? '')),
-      type: j.job_types?.[0] ? mapType(j.job_types[0]) : 'full-time',
+      category: mapCat(j.title, j.tags),
+      type: mapType(j.title, j.job_types?.[0]),
       level: mapLevel(j.title ?? ''), location: j.location ?? (j.remote ? 'Worldwide' : 'On-site'),
       description: (j.description ?? '').slice(0, 5000),
       salary_min: null, salary_max: null, currency: 'EUR',
@@ -227,8 +228,8 @@ const SOURCES: Source[] = [
     normalise: (j) => ({
       title: j.title ?? 'Untitled', company: j.company_name ?? 'Unknown',
       logo: firstChar(j.company_name),
-      category: mapCat(j.category_name ?? j.tags ?? j.title ?? ''),
-      type: 'full-time', level: mapLevel(j.title ?? ''),
+      category: mapCat(j.title, j.category_name ?? j.tags),
+      type: mapType(j.title), level: mapLevel(j.title ?? ''),
       location: j.location ?? 'Worldwide',
       description: (j.description ?? '').slice(0, 5000),
       salary_min: null, salary_max: null, currency: 'USD',
@@ -252,8 +253,8 @@ const SOURCES: Source[] = [
       title: j.title ?? j.jobTitle ?? 'Untitled',
       company: j.companyName ?? j.company ?? 'Unknown',
       logo: firstChar(j.companyName ?? j.company),
-      category: mapCat(Array.isArray(j.categories) ? j.categories.join(' ') : (j.title ?? '')),
-      type: mapType(j.employmentType ?? 'full-time'),
+      category: mapCat(j.title ?? j.jobTitle, j.categories),
+      type: mapType(j.title ?? j.jobTitle, j.employmentType),
       level: mapLevel(j.title ?? ''),
       location: j.locationRestrictions?.[0] ?? j.location ?? 'Worldwide',
       description: (j.excerpt ?? j.description ?? '').slice(0, 5000),
@@ -279,8 +280,8 @@ const SOURCES: Source[] = [
     normalise: (j: RawJob) => ({
       title: j.role ?? j.title ?? 'Untitled', company: j.company_name ?? 'Unknown',
       logo: firstChar(j.company_name),
-      category: mapCat(Array.isArray(j.keywords) ? j.keywords.join(' ') : (j.role ?? '')),
-      type: 'full-time', level: mapLevel(j.role ?? ''),
+      category: mapCat(j.role ?? j.title, j.keywords),
+      type: mapType(j.role ?? j.title, j.employment_type), level: mapLevel(j.role ?? ''),
       location: j.location ?? (j.remote ? 'Worldwide' : 'On-site'),
       description: (j.text ?? '').slice(0, 5000),
       salary_min: null, salary_max: null, currency: 'USD',
@@ -310,7 +311,7 @@ const SOURCES: Source[] = [
       return {
         title: j.title ?? 'Untitled', company: j.company_name ?? 'Unknown',
         logo: firstChar(j.company_name),
-        category: mapCat(j.title ?? ''), type: mapType(j.detected_extensions?.schedule_type ?? ''),
+        category: mapCat(j.title, ''), type: mapType(j.title, j.detected_extensions?.schedule_type),
         level: mapLevel(j.title ?? ''), location: j.location ?? 'Worldwide',
         description: (j.description ?? '').slice(0, 5000),
         salary_min: salary.min, salary_max: salary.max, currency: salary.currency,
@@ -473,7 +474,7 @@ export async function runIngest(): Promise<IngestResult> {
         // default; this covers the ones ON CONFLICT DO NOTHING skipped. We
         // deliberately don't flip is_active, so an admin soft-delete
         // (companies/remove) isn't undone.
-        await showCleanJobs(supabase, deduped);
+        await repairSavedJobs(supabase, deduped);
         await touchLastSeen(supabase, deduped.map(r => r.apply_url), source.name);
         await recordSourceRun(supabase, source, up.inserted, up.failed > 0 ? 'error' : 'ok', up.firstError);
       }
@@ -637,7 +638,8 @@ export async function runIngest(): Promise<IngestResult> {
             ? `${up.inserted} (${up.failed} rows failed: ${up.firstError})`
             : up.inserted;
           totalAdded += up.inserted;
-          await showCleanJobs(supabase, deduped);
+          await repairSavedJobs(supabase, deduped);
+          await nameEmployers(supabase, deduped);
           await touchLastSeen(supabase, deduped.map(r => r.apply_url), label);
           if (knownSeenUrls.length) {
             await touchLastSeen(supabase, knownSeenUrls, label);
@@ -824,7 +826,7 @@ export async function runJobSpyIngest(opts?: { budgetMs?: number }): Promise<Ing
           totalAdded += up.inserted;
           // Matched by address, so this reaches the rows JobSpy added before,
           // not another source's copy of the same role.
-          await showCleanJobs(supabase, deduped);
+          await repairSavedJobs(supabase, deduped);
           await touchLastSeen(supabase, deduped.map(r => r.apply_url), source.name);
           await recordSourceRun(supabase, source, up.inserted, up.failed > 0 ? 'error' : 'ok', up.firstError);
         }
@@ -1069,13 +1071,6 @@ function toIso(v: unknown): string {
   return new Date().toISOString();
 }
 
-const mapCat = (raw: unknown): string => categoryFromLabel(textOf(raw));
+const mapCat = (title: unknown, label: unknown): string => categoryFor(textOf(title), textOf(label));
+const mapType = (title: unknown, label?: unknown): string => guessType(textOf(label), textOf(title));
 const mapLevel = (title: unknown): string => guessLevel(textOf(title));
-
-function mapType(raw: unknown): string {
-  const t = textOf(raw).toLowerCase();
-  if (/part.time/.test(t)) return 'part-time';
-  if (/contract|freelance/.test(t)) return 'contract';
-  if (/intern/.test(t)) return 'internship';
-  return 'full-time';
-}

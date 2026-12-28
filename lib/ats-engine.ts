@@ -10,7 +10,7 @@ import { detectATSFromUrl, detectATSFromHtml, normaliseAshbyBoardSlug, type ATSP
 import { validateExternalUrlAndResolve } from './ssrf-guard';
 import { logInfo, logError } from './log';
 import { ashbyCompensation, greenhouseCompensation, leverCompensation } from './jobs/ats-compensation';
-import { guessCategory, guessLevel } from './jobs/classify';
+import { guessCategory, guessLevel, guessType } from './jobs/classify';
 import { extractSkills } from './jobs/skills';
 import { normalizeJobDescription } from './job-description';
 
@@ -258,7 +258,7 @@ async function fetchLever(slug: string, sourceUrl: string): Promise<ATSFetchResu
     location: j.categories?.location ?? j.workplaceType ?? 'Remote',
     posted: j.createdAt ? new Date(j.createdAt).toISOString() : new Date().toISOString(),
     remote: j.workplaceType === 'remote' || isRemoteLocation(j.categories?.location ?? ''),
-    type: mapLeverType(j.categories?.commitment),
+    type: guessType(j.categories?.commitment ?? ''),
     level: guessLevel(j.text),
     category: guessCategory(j.text, j.description ?? ''),
     skills: extractSkills(j.text + ' ' + (j.description ?? '')),
@@ -300,7 +300,7 @@ async function fetchAshby(slug: string, sourceUrl: string): Promise<ATSFetchResu
     location: j.locationName ?? j.location ?? (j.isRemote ? 'Remote' : 'Unknown'),
     posted: j.publishedAt ?? j.publishedDate ?? new Date().toISOString(),
     remote: j.isRemote === true || j.workplaceType === 'Remote',
-    type: mapAshbyType(j.employmentType),
+    type: guessType(j.employmentType ?? ''),
     level: guessLevel(j.title),
     category: guessCategory(j.title, j.description ?? ''),
     skills: extractSkills(j.title + ' ' + (j.description ?? '')),
@@ -312,14 +312,6 @@ async function fetchAshby(slug: string, sourceUrl: string): Promise<ATSFetchResu
     featured: false, isNew: true,
   }));
   return { jobs, total: jobs.length, platform: 'ashby', slug, complete: true };
-}
-
-function mapAshbyType(raw: string | undefined): 'full-time' | 'part-time' | 'contract' | 'freelance' {
-  const t = (raw ?? '').toLowerCase();
-  if (t === 'parttime' || t === 'part-time' || t === 'part_time') return 'part-time';
-  if (t === 'contract' || t === 'temporary' || t === 'temp')      return 'contract';
-  if (t === 'intern' || t === 'internship')                       return 'contract';
-  return 'full-time';
 }
 
 // ── Workable ───────────────────────────────────────────────────────────────
@@ -351,7 +343,7 @@ async function fetchWorkable(slug: string, sourceUrl: string): Promise<ATSFetchR
       location: loc,
       posted: j.published ?? j.published_on ?? j.created_at ?? new Date().toISOString(),
       remote: j.remote === true || j.workplace === 'remote' || isRemoteLocation(loc),
-      type: mapWorkableType(j.employment_type ?? j.type),
+      type: guessType(j.employment_type ?? j.type ?? ''),
       level: guessLevel(j.title),
       category: guessCategory(j.title, j.description ?? ''),
       skills: extractSkills(j.title + ' ' + (j.description ?? '')),
@@ -479,7 +471,7 @@ async function fetchSmartRecruiters(slug: string, sourceUrl: string): Promise<AT
       location: loc,
       posted: j.releasedDate ?? j.createdOn ?? new Date().toISOString(),
       remote: j.location?.remote === true || isRemoteLocation(loc),
-      type: mapSmartRecruitersType(j.typeOfEmployment?.id),
+      type: guessType(j.typeOfEmployment?.id ?? ''),
       level: guessLevel(j.name ?? ''),
       category: guessCategory(j.name ?? '', ''),
       skills: extractSkills(j.name ?? ''),
@@ -517,14 +509,6 @@ export async function fetchATSDescription(platform: ATSPlatform, slug: string, a
     : [['', data.description], ['Requirements', data.requirements], ['Benefits', data.benefits]];
   return stripHtml(sections.filter(([, text]) => text)
     .map(([title, text]) => `${title ? `<h3>${title}</h3>` : ''}${text}`).join('\n\n'));
-}
-
-function mapSmartRecruitersType(id?: string): any {
-  const t = (id ?? '').toLowerCase();
-  if (t.includes('part')) return 'part-time';
-  if (t.includes('contract') || t.includes('temporary')) return 'contract';
-  if (t.includes('intern')) return 'entry';
-  return 'full-time';
 }
 
 // ── Auto-detect and fetch from any career page URL ────────────────────────
@@ -701,23 +685,6 @@ function stripHtml(html: string, limit = 6000): string {
   return text.length <= limit ? text : `${text.slice(0, limit).replace(/\s\S*$/, '')}…`;
 }
 
-function mapLeverType(commitment?: string): any {
-  if (!commitment) return 'full-time';
-  const c = commitment.toLowerCase();
-  if (c.includes('part')) return 'part-time';
-  if (c.includes('contract') || c.includes('freelance')) return 'contract';
-  return 'full-time';
-}
-
-function mapWorkableType(type?: string): any {
-  if (!type) return 'full-time';
-  const t = type.toLowerCase();
-  if (t.includes('part')) return 'part-time';
-  if (t.includes('contract') || t.includes('temp')) return 'contract';
-  if (t.includes('intern')) return 'entry';
-  return 'full-time';
-}
-
 // ══════════════════════════════════════════════════════════════════════════
 //                  "20 more" ATS adapters — see ats-detect.ts
 // ══════════════════════════════════════════════════════════════════════════
@@ -816,7 +783,7 @@ async function fetchBambooHR(slug: string, sourceUrl: string): Promise<ATSFetchR
       location: loc,
       posted: j.datePosted ?? new Date().toISOString(),
       remote: j.location?.isRemote === true || isRemoteLocation(loc),
-      type: mapEmploymentTypeStatus(j.employmentStatusLabel),
+      type: guessType(j.employmentStatusLabel ?? ''),
       level: guessLevel(j.jobOpeningName ?? ''),
       category: guessCategory(j.jobOpeningName ?? '', j.departmentLabel ?? ''),
       skills: extractSkills(j.jobOpeningName ?? ''),
@@ -825,14 +792,6 @@ async function fetchBambooHR(slug: string, sourceUrl: string): Promise<ATSFetchR
     };
   });
   return { jobs, total: jobs.length, platform: 'bamboohr', slug, complete: true };
-}
-
-function mapEmploymentTypeStatus(raw?: string): any {
-  const t = (raw ?? '').toLowerCase();
-  if (t.includes('part')) return 'part-time';
-  if (t.includes('contract') || t.includes('temp')) return 'contract';
-  if (t.includes('intern')) return 'entry';
-  return 'full-time';
 }
 
 // ── JazzHR (Employ) ────────────────────────────────────────────────────────
@@ -881,7 +840,7 @@ async function fetchBreezy(slug: string, sourceUrl: string): Promise<ATSFetchRes
       location: loc,
       posted: j.published_date ?? j.creation_date ?? new Date().toISOString(),
       remote: j.location?.is_remote === true || isRemoteLocation(loc),
-      type: mapBreezyType(j.type?.name ?? j.category?.name),
+      type: guessType(j.type?.name ?? j.category?.name ?? ''),
       level: guessLevel(j.name),
       category: guessCategory(j.name, j.description ?? ''),
       skills: extractSkills(j.name + ' ' + (j.description ?? '')),
@@ -890,14 +849,6 @@ async function fetchBreezy(slug: string, sourceUrl: string): Promise<ATSFetchRes
     };
   });
   return { jobs, total: jobs.length, platform: 'breezy', slug, complete: true };
-}
-
-function mapBreezyType(raw?: string): any {
-  const t = (raw ?? '').toLowerCase();
-  if (t.includes('part')) return 'part-time';
-  if (t.includes('contract') || t.includes('freelance')) return 'contract';
-  if (t.includes('intern')) return 'entry';
-  return 'full-time';
 }
 
 // ── Comeet ─────────────────────────────────────────────────────────────────
@@ -998,7 +949,7 @@ async function fetchRecruiterbox(slug: string, sourceUrl: string): Promise<ATSFe
     location: j.location?.city ?? j.location ?? 'Unknown',
     posted: j.published_on ?? j.created_at ?? new Date().toISOString(),
     remote: isRemoteLocation(j.location?.city ?? j.location ?? ''),
-    type: mapBreezyType(j.employment_type),
+    type: guessType(j.employment_type ?? ''),
     level: guessLevel(j.title ?? ''),
     category: guessCategory(j.title ?? '', j.description ?? ''),
     skills: extractSkills(j.title ?? ''),
@@ -1082,7 +1033,7 @@ async function fetchTeamtailor(slug: string, sourceUrl: string): Promise<ATSFetc
       location: loc,
       posted: attrs['created-at'] ?? attrs.created_at ?? new Date().toISOString(),
       remote: attrs['remote-status'] === 'fully' || isRemoteLocation(loc),
-      type: mapBreezyType(attrs['employment-type']),
+      type: guessType(attrs['employment-type'] ?? ''),
       level: guessLevel(attrs.title ?? ''),
       category: guessCategory(attrs.title ?? '', attrs.body ?? ''),
       skills: extractSkills(attrs.title ?? ''),
@@ -1109,7 +1060,7 @@ async function fetchManatal(slug: string, sourceUrl: string): Promise<ATSFetchRe
     location: j.location ?? j.city ?? 'Unknown',
     posted: j.created_at ?? new Date().toISOString(),
     remote: j.is_remote === true || isRemoteLocation(j.location ?? ''),
-    type: mapBreezyType(j.employment_type),
+    type: guessType(j.employment_type ?? ''),
     level: guessLevel(j.title ?? ''),
     category: guessCategory(j.title ?? '', j.description ?? ''),
     skills: extractSkills(j.title ?? ''),
@@ -1138,7 +1089,7 @@ async function fetchPinpoint(slug: string, sourceUrl: string): Promise<ATSFetchR
       location: loc,
       posted: attrs.published_at ?? attrs.created_at ?? new Date().toISOString(),
       remote: attrs.remote === true || isRemoteLocation(loc),
-      type: mapBreezyType(attrs.employment_type),
+      type: guessType(attrs.employment_type ?? ''),
       level: guessLevel(attrs.title ?? ''),
       category: guessCategory(attrs.title ?? '', attrs.description ?? ''),
       skills: extractSkills(attrs.title ?? ''),
@@ -1165,7 +1116,7 @@ async function fetchJobAdder(slug: string, sourceUrl: string): Promise<ATSFetchR
     location: j.location?.name ?? j.location ?? 'Unknown',
     posted: j.postedAt ?? j.dateCreated ?? new Date().toISOString(),
     remote: isRemoteLocation(j.location?.name ?? ''),
-    type: mapBreezyType(j.workType?.name),
+    type: guessType(j.workType?.name ?? ''),
     level: guessLevel(j.jobTitle ?? ''),
     category: guessCategory(j.jobTitle ?? '', j.summary ?? ''),
     skills: extractSkills(j.jobTitle ?? ''),
@@ -1191,7 +1142,7 @@ async function fetchTalentLyft(slug: string, sourceUrl: string): Promise<ATSFetc
     location: j.location ?? j.city ?? 'Unknown',
     posted: j.publishDate ?? new Date().toISOString(),
     remote: j.isRemote === true || isRemoteLocation(j.location ?? ''),
-    type: mapBreezyType(j.workType),
+    type: guessType(j.workType ?? ''),
     level: guessLevel(j.title),
     category: guessCategory(j.title, j.description ?? ''),
     skills: extractSkills(j.title),
@@ -1243,7 +1194,7 @@ async function fetchVivaHR(slug: string, sourceUrl: string): Promise<ATSFetchRes
     location: j.location ?? 'Unknown',
     posted: j.published_at ?? j.created_at ?? new Date().toISOString(),
     remote: isRemoteLocation(j.location ?? ''),
-    type: mapBreezyType(j.employment_type),
+    type: guessType(j.employment_type ?? ''),
     level: guessLevel(j.title ?? ''),
     category: guessCategory(j.title ?? '', j.description ?? ''),
     skills: extractSkills(j.title ?? ''),

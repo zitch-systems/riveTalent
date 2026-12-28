@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeSupabaseMock, type QueryContext } from '@/lib/test/supabase-mock';
 
 vi.mock('@/lib/log', () => ({ logWarn: () => {} }));
-const { showCleanJobs } = await import('./unflag');
+const { showCleanJobs, sortSavedJobs } = await import('./unflag');
 
 const row = (n: number, more: object = {}) => ({ apply_url: `https://acme.test/${n}`, description: 'Real work.', flagged: false, ...more });
 async function run(rows: any[], board?: string, hidden: number[] = []) {
@@ -32,5 +32,22 @@ describe('showing jobs an older rule hid', () => {
   it('changes only the hidden jobs of a board', async () => {
     const { urls } = await run([row(1), row(2), row(3, { flagged: true })], 'https://acme.test/board', [2, 3]);
     expect(urls).toEqual(['https://acme.test/2']);
+  });
+});
+
+describe('sorting jobs an older rule left in "other"', () => {
+  it('writes one category or type per group, and only to jobs that have none yet', async () => {
+    const queries: QueryContext[] = [];
+    const db = makeSupabaseMock(ctx => { queries.push(ctx); return { error: null }; });
+    await sortSavedJobs(db as any, [
+      row(1, { category: 'data', type: 'full-time' }), row(2, { category: 'data', type: 'internship' }),
+      row(3, { category: 'other', type: 'full-time' }), row(4, { category: 'sales', type: 'full-time' }),
+    ]);
+    const url = (n: number) => `https://acme.test/${n}`;
+    expect(queries.map(q => q.args)).toEqual([
+      [[{ category: 'data' }], ['apply_url', [url(1), url(2)]], ['category', ['other']]],
+      [[{ category: 'sales' }], ['apply_url', [url(4)]], ['category', ['other']]],
+      [[{ type: 'internship' }], ['apply_url', [url(2)]], ['type', ['full-time', 'entry']]],
+    ]);
   });
 });

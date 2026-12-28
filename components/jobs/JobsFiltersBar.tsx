@@ -25,6 +25,7 @@ const TYPES: { value: JobType|''; label: string }[] = [
   { value:'part-time',  label:'Part-time' },
   { value:'contract',   label:'Contract'  },
   { value:'freelance',  label:'Freelance' },
+  { value:'internship', label:'Internship' },
 ];
 const LEVELS: { value: JobLevel|''; label: string }[] = [
   { value:'',          label:'Any level'     },

@@ -12,7 +12,7 @@ import { DATE_OPTIONS, EXPERIENCE_LEVELS, TYPE_OPTIONS, WORKPLACE_OPTIONS, type 
 import { fonts, radii, shadows, spacing, useTheme } from '@/theme';
 
 // Labels mirror TYPE_OPTIONS in lib/filters (values are the lowercase DB types).
-export type JobType = 'Any' | 'Full-time' | 'Contract' | 'Part-time' | 'Internship' | 'Entry-level';
+export type JobType = 'Any' | 'Full-time' | 'Contract' | 'Part-time' | 'Internship' | 'Freelance';
 export type SortBy = 'match' | 'recent';
 
 const SORTS: { key: SortBy; label: string }[] = [

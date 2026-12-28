@@ -1,7 +1,7 @@
 // lib/ingestion.ts — turns one item of a job feed into our Job shape.
 import type { Job, JobType } from './types';
 import { uid } from './utils';
-import { guessCategory, guessLevel } from '@/lib/jobs/classify';
+import { guessCategory, guessLevel, guessType } from '@/lib/jobs/classify';
 import { extractSkills } from '@/lib/jobs/skills';
 
 // Length caps on every user-/feed-supplied string before it reaches
@@ -48,7 +48,7 @@ export function normalizeJob(raw: Record<string, any>, sourceUrl: string): Parti
     source: 'rss',
     sourceUrl,
     category: guessCategory(title, description),
-    type: guessType(`${raw.type ?? ''} ${title}`),
+    type: guessType(String(raw.type ?? ''), title),
     level: guessLevel(`${raw.level ?? ''} ${title}`),
     skills: extractSkills(title + ' ' + description),
     ...salary,
@@ -75,11 +75,4 @@ function parseSalary(raw: string): { salaryMin?: number; salaryMax?: number; cur
   if (nums.length >= 2) return { salaryMin: parse(nums[0]!), salaryMax: parse(nums[1]!), currency };
   if (nums.length === 1) return { salaryMin: parse(nums[0]!), currency };
   return {};
-}
-
-function guessType(text: string): JobType {
-  if (/\bpart[- ]?time\b/i.test(text)) return 'part-time';
-  if (/\bfreelance(?:r)?\b/i.test(text)) return 'freelance';
-  if (/\bcontract(?:or)?\b/i.test(text)) return 'contract';
-  return 'full-time';
 }

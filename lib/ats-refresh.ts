@@ -25,6 +25,7 @@ import { parseATSApiUrl, type ATSPlatform } from '@/lib/ats-detect';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
 import { detectScam } from '@/lib/scam-detect';
 import { syncATSSnapshot } from '@/lib/jobs/ats-snapshot';
+import { guessType } from '@/lib/jobs/classify';
 import { logInfo, logWarn, logError } from '@/lib/log';
 import { acquireCronLock, releaseCronLock } from '@/lib/cron-lock';
 
@@ -65,7 +66,7 @@ export function toJobRow(j: any): Record<string, any> {
     company:      j.company ?? 'Unknown',
     logo:         j.logo ?? (j.company ? String(j.company)[0] : '?'),
     category:     j.category ?? 'other',
-    type:         j.type ?? 'full-time',
+    type:         guessType(j.type ?? '', j.title ?? ''),
     level:        j.level ?? null,
     salary_text: j.salaryText ?? null,
     workplace_hint: j.workplaceType ?? null,

@@ -20,7 +20,7 @@
 //   * app/api/admin/jobspy/search   — admin "list all jobs available" preview
 //   * app/admin/jobspy/page.tsx      — the admin JobSpy console
 
-import { guessCategory, guessLevel } from '@/lib/jobs/classify';
+import { guessCategory, guessLevel, guessType } from '@/lib/jobs/classify';
 
 const RAW_API_URL = (process.env.JOBSPY_API_URL ?? '').trim();
 const API_KEY     = (process.env.JOBSPY_API_KEY ?? '').trim();
@@ -310,7 +310,7 @@ export function normaliseJobSpyJob(j: any): JobSpyJob | null {
     title,
     company,
     location:    locationOf(j) || 'Worldwide',
-    type:        mapType(j.job_type ?? j.type ?? j.employment_type),
+    type:        guessType(textOf(j.job_type ?? j.type ?? j.employment_type), title),
     category:    guessCategory(title, `${textOf(j.category)} ${textOf(j.description).slice(0, 200)}`),
     level:       guessLevel(title),
     description: textOf(j.description ?? j.job_description).slice(0, 5000),
@@ -414,12 +414,4 @@ function toIso(v: unknown): string {
     if (!isNaN(d.getTime())) return d.toISOString();
   }
   return new Date().toISOString();
-}
-
-function mapType(raw: unknown): string {
-  const t = textOf(raw).toLowerCase();
-  if (/part.?time/.test(t)) return 'part-time';
-  if (/contract|freelance|temporary/.test(t)) return 'contract';
-  if (/intern/.test(t)) return 'internship';
-  return 'full-time';
 }
