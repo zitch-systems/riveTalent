@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Briefcase, Info, RotateCw } from 'lucide-react';
+import { Briefcase, Info, RotateCw } from 'lucide-react';
 import { useJobsStore } from '@/lib/store';
 import { JobCard } from '@/components/jobs/JobCard';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
@@ -107,7 +107,7 @@ function SavedContent() {
 
   const browseJobs = (
     <Link href="/jobs" className={buttonVariants({ variant: 'primary' })}>
-      Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      Browse jobs
     </Link>
   );
 
@@ -167,7 +167,7 @@ function SavedContent() {
       ) : (
         <section aria-labelledby="saved-list-title">
           <h2 id="saved-list-title" className="sr-only">Your saved jobs</h2>
-          <div className="divide-y divide-line border-y border-line md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:border-0 xl:grid-cols-3">
+          <div className="border-y border-line max-md:divide-y max-md:divide-line md:grid md:grid-cols-2 md:gap-4 md:border-0 xl:grid-cols-3">
             {visible.map(job => <JobCard key={job.id} job={job} />)}
           </div>
           {unavailable > 0 && (

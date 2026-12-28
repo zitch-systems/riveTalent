@@ -175,11 +175,9 @@
 .member-sidebar::-webkit-scrollbar-thumb { background: rgb(var(--rt-line-strong)); border-radius: 6px; }
 .member-shell .nav-label {
   padding: 18px 12px 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(var(--rt-ink-4));
+  color: rgb(var(--rt-ink-3));
 }
 .member-shell .nav-label:first-child { padding-top: 8px; }
 .member-shell .nav-item {

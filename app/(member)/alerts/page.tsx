@@ -10,7 +10,7 @@
 //     events and have been removed. Wire a real `/api/notifications` feed in
 //     here when it exists.
 import Link from 'next/link';
-import { ArrowRight, Inbox, ClipboardList, Briefcase } from 'lucide-react';
+import { Inbox, ClipboardList, Briefcase } from 'lucide-react';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import { cn } from '@/lib/utils';
 import { MemberLoading } from '@/components/member/MemberLoading';
@@ -60,7 +60,6 @@ export default function AlertsPage() {
             actions={
               <Link href="/applications" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
                 <ClipboardList className="h-4 w-4" aria-hidden="true" /> View applications
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             }
           />

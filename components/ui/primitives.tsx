@@ -103,34 +103,6 @@ export function IconBadge({ className, tone, size, ...props }:
 
 /* ── Typography ─────────────────────────────────────────────────────────── */
 
-/** Section kicker. `light` is for navy panels; only `ai` takes the cyan AI dot. */
-export function Eyebrow({ children, className, tone = 'primary' }: { children: ReactNode; className?: string; tone?: 'primary' | 'ai' | 'light' }) {
-  const color = tone === 'ai' ? 'text-ai-ink' : tone === 'light' ? 'text-brand-200' : 'text-primary-ink';
-  const dot = tone === 'ai' ? 'bg-ai' : tone === 'light' ? 'bg-brand-300' : 'bg-primary';
-  return (
-    <span className={cn('inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]', color, className)}>
-      <span className={cn('h-1.5 w-1.5 rounded-full', dot)} aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
-export function SectionHeading({ eyebrow, title, description, align = 'left', className, as: Tag = 'h2', children }: {
-  eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; align?: 'left' | 'center';
-  className?: string; as?: ElementType; children?: ReactNode;
-}) {
-  return (
-    <div className={cn('flex flex-col gap-4', align === 'center' && 'items-center text-center', className)}>
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <Tag className={cn('max-w-3xl text-display-2 font-extrabold text-ink', align === 'center' && 'mx-auto')}>{title}</Tag>
-      {description && (
-        <p className={cn('max-w-2xl text-fluid-lead text-ink-3', align === 'center' && 'mx-auto')}>{description}</p>
-      )}
-      {children}
-    </div>
-  );
-}
-
 /** Title block for signed-in app pages (dashboard, tools, settings, admin). */
 export function PageHeader({ title, description, actions, eyebrow, className, children }: {
   title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; className?: string; children?: ReactNode;

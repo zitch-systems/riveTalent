@@ -24,7 +24,7 @@ import { PageHeader, MatchRing, Badge, Card } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { cn } from '@/lib/utils';
-import { ToolPage, ToolEyebrow, ToolPanel, ExampleNotice, scoreTone, isSampleCv, SAMPLE_CV_NAME } from './_components/tool-ui';
+import { ToolPage, ToolPanel, ExampleNotice, scoreTone, isSampleCv, SAMPLE_CV_NAME } from './_components/tool-ui';
 
 interface Experience {
   title: string;
@@ -446,7 +446,6 @@ export default function CvBuilderPage() {
     <ToolPage>
       <PageHeader
         className="print:hidden"
-        eyebrow={<ToolEyebrow />}
         title="CV Builder"
         description="Build a clean, single-column CV with a live preview. Save the draft to this browser and download it as a PDF."
         actions={(

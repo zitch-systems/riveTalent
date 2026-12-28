@@ -14,7 +14,7 @@
 // AI: it says what is measured.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Info, ArrowRight, BarChart3, CheckCircle2, MessageSquareText, RotateCcw, Play, Settings2, Timer } from 'lucide-react';
+import { Info, BarChart3, CheckCircle2, MessageSquareText, RotateCcw, Play, Settings2, Timer } from 'lucide-react';
 import { useUIStore } from '@/lib/store';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import { MemberLoading } from '@/components/member/MemberLoading';
@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { InterviewArt } from '@/components/brand/Illustrations';
 import { cn } from '@/lib/utils';
-import { ToolPage, ToolEyebrow, ToolPanel, GroupTitle, Meter, isSampleCv } from '../cv/_components/tool-ui';
+import { ToolPage, ToolPanel, GroupTitle, Meter, isSampleCv } from '../cv/_components/tool-ui';
 
 interface Question { num: number; category: string; text: string; hint: string; }
 
@@ -237,7 +237,6 @@ export default function AiInterviewPage() {
 
   const header = (
     <PageHeader
-      eyebrow={<ToolEyebrow />}
       title="AI Interview"
       description="Practise a timed mock interview for your own role and get instant feedback on the clarity, depth, structure and detail of every answer."
       actions={phase === 'running' ? (
@@ -373,7 +372,7 @@ export default function AiInterviewPage() {
 
           {done ? (
             <Card padding="lg">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-success-ink">
+              <div className="flex items-center gap-2 text-sm font-bold text-success-ink">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> All done
               </div>
               <h2 ref={questionHeadingRef} tabIndex={-1} className="mt-3 scroll-mt-24 text-[20px] font-bold leading-snug tracking-[-0.015em] text-ink sm:text-[22px]">
@@ -398,8 +397,8 @@ export default function AiInterviewPage() {
             </Card>
           ) : (
             <Card padding="lg">
-              <div className="text-xs font-bold uppercase tracking-[0.12em] text-primary-ink">
-                Question {current.num} · {current.category}
+              <div className="text-sm font-bold text-primary-ink">
+                Question {current.num}, {current.category}
               </div>
               <h2 ref={questionHeadingRef} tabIndex={-1} className="mt-3 scroll-mt-24 text-[20px] font-bold leading-snug tracking-[-0.015em] text-ink sm:text-[22px]">{current.text}</h2>
               <div className="mt-5 flex gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm leading-relaxed text-primary-soft-ink">
@@ -440,7 +439,7 @@ export default function AiInterviewPage() {
             {!done && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button onClick={submit} className="flex-1 sm:ml-auto sm:flex-none">
-                  Submit answer <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Submit answer
                 </Button>
               </div>
             )}
@@ -490,8 +489,8 @@ export default function AiInterviewPage() {
             <ul className="space-y-3">
               {answered.map((q) => (
                 <li key={q.num} className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-success-ink">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Q{q.num} · Answered
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-success-ink">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Question {q.num} answered
                   </div>
                   <p className="mt-1.5 text-sm font-semibold leading-snug text-ink">{q.text}</p>
                   <div className="mt-3 flex items-center gap-3 text-[13px] text-ink-3">

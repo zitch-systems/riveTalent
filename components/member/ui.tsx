@@ -8,7 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import {
-  ArrowRight, Building2, CalendarClock, CircleCheck, CircleDot, CircleX, Eye, Send, Undo2,
+  Building2, CalendarClock, CircleCheck, CircleDot, CircleX, Eye, Send, Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -85,7 +85,6 @@ export function MoreLink({ href, children }: { href: string; children: ReactNode
       className="group inline-flex min-h-[44px] items-center gap-1 rounded-sm text-[13px] font-semibold text-primary-ink hover:underline sm:min-h-0"
     >
       {children}
-      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
     </Link>
   );
 }
@@ -120,7 +119,6 @@ export function StatLink({ href, label, shortLabel, value, hint, icon }: {
         {hint && (
           <div className="mt-1.5 hidden items-center gap-1 text-xs text-ink-4 transition-colors group-hover:text-primary-ink sm:flex">
             {hint}
-            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
           </div>
         )}
       </div>
@@ -128,11 +126,11 @@ export function StatLink({ href, label, shortLabel, value, hint, icon }: {
   );
 }
 
-/** Small uppercase label above a group of rows or fields. */
+/** Small label above a group of rows or fields. */
 export function GroupLabel({ children, className, as: Tag = 'h3', id }: {
   children: ReactNode; className?: string; as?: 'h2' | 'h3' | 'div'; id?: string;
 }) {
-  return <Tag id={id} className={cn('text-xs font-bold uppercase tracking-[0.12em] text-ink-3', className)}>{children}</Tag>;
+  return <Tag id={id} className={cn('text-sm font-bold text-ink-3', className)}>{children}</Tag>;
 }
 
 /* ── Application status ─────────────────────────────────────────────────── */

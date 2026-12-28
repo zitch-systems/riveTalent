@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { DocumentArt } from '@/components/brand/Illustrations';
 import { cn } from '@/lib/utils';
-import { ToolPage, ToolEyebrow, ToolPanel, GroupTitle, ExampleNotice } from '../cv/_components/tool-ui';
+import { ToolPage, ToolPanel, GroupTitle, ExampleNotice } from '../cv/_components/tool-ui';
 
 type Tone = 'Professional' | 'Enthusiastic' | 'Concise' | 'Conversational';
 const TONES: Tone[] = ['Professional', 'Enthusiastic', 'Concise', 'Conversational'];
@@ -207,7 +207,6 @@ export default function CoverLetterPage() {
     <ToolPage>
       <PageHeader
         className="print:hidden"
-        eyebrow={<ToolEyebrow />}
         title="Cover Letters"
         description="Add the role, choose a tone and list what to highlight. You get a first draft built from your inputs, ready to personalise."
         actions={(

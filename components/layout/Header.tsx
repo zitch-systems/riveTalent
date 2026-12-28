@@ -182,7 +182,7 @@ export function Header() {
               Free with an account
               <DropdownMenu.Item asChild>
                 <Link href={signedIn ? '/dashboard' : '/register'} className="inline-flex items-center gap-1 rounded-sm font-semibold text-primary-ink outline-none hover:underline data-[highlighted]:underline">
-                  {signedIn ? 'Open dashboard' : 'Create free account'} <ArrowRight className="h-3.5 w-3.5" />
+                  {signedIn ? 'Open dashboard' : 'Create free account'}
                 </Link>
               </DropdownMenu.Item>
             </div>
@@ -194,7 +194,7 @@ export function Header() {
               Hiring remote talent?
               <DropdownMenu.Item asChild>
                 <Link href="/for-employers" className="inline-flex items-center gap-1 rounded-sm font-semibold text-primary-ink outline-none hover:underline data-[highlighted]:underline">
-                  For employers <ArrowRight className="h-3.5 w-3.5" />
+                  For employers
                 </Link>
               </DropdownMenu.Item>
             </div>
@@ -238,7 +238,7 @@ export function Header() {
                       <p className="truncate text-xs text-ink-4">{user?.email}</p>
                       {hydrated && (
                         <span className={cn(
-                          'mt-1 inline-flex rounded-full px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide',
+                          'mt-1 inline-flex rounded-full px-2 py-0.5 text-[12px] font-bold',
                           user?.plan === 'free' ? 'bg-surface-3 text-ink-3' : 'bg-primary-soft text-primary-soft-ink',
                         )}>
                           {planLabel}
@@ -336,7 +336,7 @@ export function Header() {
             })}
           </nav>
 
-          <p className="mt-7 text-xs font-bold uppercase tracking-[0.14em] text-ink-3">Career tools</p>
+          <p className="mt-7 text-md font-bold tracking-[-0.015em] text-ink">Career tools</p>
           <ul className="mt-2 -mx-2">
             {CAREER_TOOLS.map(({ href, label, desc, icon: Icon, ai }) => (
               <li key={href}>
@@ -356,7 +356,7 @@ export function Header() {
             ))}
           </ul>
 
-          <p className="mt-7 text-xs font-bold uppercase tracking-[0.14em] text-ink-3">Resources</p>
+          <p className="mt-7 text-md font-bold tracking-[-0.015em] text-ink">Resources</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {RESOURCE_LINKS.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} aria-current={matchesPrefix(pathname, href) ? 'page' : undefined} className="flex min-h-[48px] items-center gap-2.5 rounded-md border border-line bg-surface px-3 py-2.5 text-sm font-semibold text-ink active:bg-surface-2">

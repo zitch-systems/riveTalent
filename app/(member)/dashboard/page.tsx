@@ -3,7 +3,7 @@ import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowRight, Bookmark, ChevronRight, ClipboardList, MapPin, UserRound, Zap,
+  Bookmark, ChevronRight, ClipboardList, MapPin, UserRound, Zap,
 } from 'lucide-react';
 import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
@@ -16,7 +16,7 @@ import { RecommendedJobs } from '@/components/dashboard/RecommendedJobs';
 import { CompanyMask } from '@/components/jobs/CompanyMask';
 import { CAREER_TOOLS } from '@/components/layout/nav-config';
 import {
-  AIBadge, Badge, EmptyState, Eyebrow, IconBadge, PageHeader, Skeleton, cardVariants,
+  AIBadge, Badge, EmptyState, IconBadge, PageHeader, Skeleton, cardVariants,
 } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { ApplicationsArt, SavedArt } from '@/components/brand/Illustrations';
@@ -356,7 +356,6 @@ function DashboardContent() {
   return (
     <>
       <PageHeader
-        eyebrow={<Eyebrow>Dashboard</Eyebrow>}
         title={`Welcome back, ${user.name.split(' ')[0]}`}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -401,7 +400,7 @@ function DashboardContent() {
                 description="Jobs you apply to are tracked here."
                 actions={
                   <Link href="/jobs" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
-                    Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    Browse jobs
                   </Link>
                 }
               />
@@ -412,7 +411,7 @@ function DashboardContent() {
                     <CompanyAvatar logo={app.companyLogo} company={app.company} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{app.jobTitle}</p>
-                      <p className="truncate text-[13px] text-ink-3">{app.company} · {formatRelativeDate(app.appliedAt)}</p>
+                      <p className="truncate text-[13px] text-ink-3">{app.company}, {formatRelativeDate(app.appliedAt)}</p>
                     </div>
                     <StatusBadge status={app.status} size="sm" className="shrink-0" />
                   </li>
@@ -436,7 +435,7 @@ function DashboardContent() {
                 description="Bookmark a role to come back to it later."
                 actions={
                   <Link href="/jobs" className={cn(buttonVariants({ variant: 'soft', size: 'sm' }), 'max-sm:h-11')}>
-                    Find jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    Find jobs
                   </Link>
                 }
               />
@@ -451,7 +450,7 @@ function DashboardContent() {
                       <CompanyAvatar logo={job.logo} company={job.company} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-ink group-hover:text-primary-ink">{job.title}</p>
-                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} /> · {job.location}</p>
+                        <p className="truncate text-[13px] text-ink-3"><CompanyMask company={job.company} />, {job.location}</p>
                       </div>
                       <ChevronRight className="h-4 w-4 shrink-0 text-ink-5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink motion-reduce:transition-none" aria-hidden="true" />
                     </Link>

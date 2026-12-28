@@ -4,7 +4,7 @@
 // workspaces share one page frame, one panel style and one score palette.
 // Server-safe: no hooks and no state, so the client pages can import it.
 import type { ReactNode, Ref } from 'react';
-import { Card, Container, Eyebrow, IconBadge } from '@/components/ui/primitives';
+import { Card, Container, IconBadge } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
 /** Page frame for a career tool: width, gutters and vertical rhythm. */
@@ -13,16 +13,6 @@ export function ToolPage({ children, className }: { children: ReactNode; classNa
     <Container size="wide" className={cn('py-6 sm:py-8 lg:py-10 print:max-w-none print:p-0', className)}>
       {children}
     </Container>
-  );
-}
-
-/** Kicker above every career-tool title, with room for a badge. */
-export function ToolEyebrow({ children }: { children?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <Eyebrow>Career tools</Eyebrow>
-      {children}
-    </div>
   );
 }
 
@@ -64,9 +54,9 @@ export function ToolPanel({
   );
 }
 
-/** Small uppercase label that groups related fields inside a panel. */
+/** Small label that groups related fields inside a panel. */
 export function GroupTitle({ children, className, as: Tag = 'h3' }: { children: ReactNode; className?: string; as?: 'h3' | 'legend' | 'div' }) {
-  return <Tag className={cn('text-xs font-bold uppercase tracking-[0.12em] text-ink-3', className)}>{children}</Tag>;
+  return <Tag className={cn('text-sm font-bold text-ink-3', className)}>{children}</Tag>;
 }
 
 /* ── Scores ─────────────────────────────────────────────────────────────── */

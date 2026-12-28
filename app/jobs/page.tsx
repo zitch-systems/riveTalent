@@ -415,7 +415,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           aria-hidden="true"
           className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_20_40/0.66),rgb(10_20_40/0.46)_45%,rgb(10_20_40/0)_86%)] lg:bg-[linear-gradient(to_right,rgb(10_20_40/0.82),rgb(10_20_40/0.5)_42%,rgb(10_20_40/0.02)_76%)]"
         />
-        <Container size="wide" className="relative pb-12 pt-14 text-white sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-24">
+        <Container className="relative pb-12 pt-14 text-white sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-24">
           <nav aria-label="Breadcrumb" className="hidden sm:block">
             <ol className="flex items-center gap-1.5 text-sm text-white/85">
               <li>
@@ -434,12 +434,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           </p>
         </Container>
       </div>
-      <Container size="wide" className="relative -mt-[31px]">
+      <Container className="relative -mt-[31px]">
         {/* Filter UI — client island. URL changes re-run the server fetch above. */}
         <JobsFiltersBar />
       </Container>
 
-      <Container size="wide" className="pb-12 pt-5 sm:pb-20 sm:pt-10">
+      <Container className="pb-12 pt-5 sm:pb-20 sm:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-x-4 sm:mb-5">
           <h2 className="tabular text-xl font-extrabold tracking-[-0.025em] text-ink sm:text-2xl">{resultsHeading}</h2>
           {hasActive && <div className="-ml-3 sm:ml-0"><ClearAllButton /></div>}
@@ -479,7 +479,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       ) : (
         <>
           {/* Ruled rows on phones, cards from md. */}
-          <div className="mb-10 divide-y divide-line border-b border-line md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:border-0 xl:grid-cols-3">
+          <div className="mb-10 border-b border-line max-md:divide-y max-md:divide-line md:grid md:grid-cols-2 md:gap-4 md:border-0 xl:grid-cols-3">
             {jobs.map(job => <JobCard key={job.id} job={job} />)}
           </div>
 

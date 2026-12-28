@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { ArticleJsonLd } from '@/components/seo/ArticleJsonLd';
 import { PLAN_PRICE } from '@/lib/plan-display';
 import { Badge } from '@/components/ui/primitives';
@@ -77,7 +76,7 @@ export default function Post() {
                 href={`/jobs?q=${encodeURIComponent(job.title)}`}
                 className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline sm:min-h-0"
               >
-                See {job.title} jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                See {job.title} jobs
               </Link>
             </li>
           ))}

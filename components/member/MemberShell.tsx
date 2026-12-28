@@ -14,7 +14,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTheme } from 'next-themes';
 import {
-  LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap, ArrowRight,
+  LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -208,7 +208,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
                 {DAY_PASS_APPLICATIONS} applications. Pro adds employer names and job alerts.
               </p>
               <Link href="/pricing" className="member-upgrade-cta">
-                See plans <ArrowRight aria-hidden="true" />
+                See plans
               </Link>
             </div>
           )}

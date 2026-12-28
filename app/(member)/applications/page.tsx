@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ArrowUpRight, Briefcase } from 'lucide-react';
+import { ArrowUpRight, Briefcase } from 'lucide-react';
 import { useAuthStore, useJobsStore } from '@/lib/store';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner';
@@ -109,7 +109,7 @@ function ApplicationsContent() {
             }
             actions={
               <Link href="/jobs" className={buttonVariants({ variant: 'primary' })}>
-                Browse jobs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Browse jobs
               </Link>
             }
           />
@@ -157,7 +157,7 @@ function ApplicationGroup({ id, title, apps, tone }: { id: string; title: string
       <div className="lg:overflow-hidden lg:rounded-lg lg:border lg:border-line lg:bg-surface lg:shadow-card">
         <div
           aria-hidden="true"
-          className={cn('hidden gap-4 border-b border-line bg-surface-2 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-ink-4 lg:grid', cols)}
+          className={cn('hidden gap-4 border-b border-line bg-surface-2 px-5 py-2.5 text-sm font-semibold text-ink-3 lg:grid', cols)}
         >
           <span className="col-span-2">Role</span>
           {showProgress && <span>Progress</span>}
@@ -189,7 +189,7 @@ function ApplicationGroup({ id, title, apps, tone }: { id: string; title: string
                   )}>
                     {app.jobTitle}
                   </p>
-                  <p className="mt-0.5 text-[13px] text-ink-3 sm:truncate">{app.company} · Applied {formatRelativeDate(app.appliedAt)}</p>
+                  <p className="mt-0.5 text-[13px] text-ink-3 sm:truncate">{app.company}, applied {formatRelativeDate(app.appliedAt)}</p>
                   <StatusBadge status={app.status} label={tone === 'offer' ? 'Offer received' : undefined} className="mt-2 sm:hidden" />
                   {showProgress && <StepTrack steps={app.steps} className="mt-2.5 max-w-[260px] lg:hidden" />}
                 </div>
@@ -219,7 +219,7 @@ function StepTrack({ steps, className }: { steps?: ApplicationStep[]; className?
         ))}
       </div>
       <p className="mt-1.5 truncate text-xs text-ink-3">
-        Step {done} of {list.length}{current ? ` · ${current}` : ''}
+        Step {done} of {list.length}{current ? `: ${current}` : ''}
       </p>
     </div>
   );

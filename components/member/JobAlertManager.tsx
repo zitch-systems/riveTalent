@@ -182,7 +182,7 @@ export function JobAlertManager() {
             </p>
 
             <div className="mt-6 border-t border-line pt-5">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-ink-3">Your alerts</h3>
+              <h3 className="mb-3 text-sm font-bold text-ink-3">Your alerts</h3>
               {alerts.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-sm text-ink-3">
                   No alerts yet. Create one above.

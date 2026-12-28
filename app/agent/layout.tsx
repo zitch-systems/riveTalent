@@ -101,7 +101,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
             <Megaphone />
           </IconBadge>
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-primary-ink">Agent portal</p>
+            <p className="text-sm font-bold text-ink">Agent portal</p>
             <p className="truncate text-[13px] text-ink-3">{agentName}</p>
           </div>
           <div className="ml-auto flex items-center gap-1">

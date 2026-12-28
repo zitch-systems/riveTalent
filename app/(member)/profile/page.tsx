@@ -6,7 +6,7 @@ import { useTheme } from 'next-themes';
 import {
   User, Mail, Save, Zap, Shield, LogOut, Upload, FileText, FileCheck2, CircleCheck,
   CircleAlert, Sparkles, Settings, CreditCard, Bell, Trash2, Moon, Sun, Lock,
-  ArrowRight, ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert,
+  ChevronRight, ExternalLink, ClipboardList, LifeBuoy, ShieldAlert,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore, useUIStore } from '@/lib/store';
@@ -366,13 +366,11 @@ function ProfileContent() {
                 {user.plan === 'free' && (
                   <Link href="/pricing" className="group inline-flex min-h-[44px] items-center gap-1 rounded-sm text-[13px] font-semibold text-primary-ink hover:underline sm:min-h-0">
                     Upgrade from {PLAN_PRICE.dayPass}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </Link>
                 )}
                 {user.plan !== 'free' && user.plan !== 'admin' && (
                   <Link href="/profile/billing" className="group inline-flex min-h-[44px] items-center gap-1 rounded-sm text-[13px] font-semibold text-ink-3 hover:text-primary-ink hover:underline sm:min-h-0">
                     Manage billing
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </Link>
                 )}
               </div>
@@ -381,7 +379,7 @@ function ProfileContent() {
           {/* Completion meter */}
           <div className="flex items-center gap-3 border-t border-line pt-4 sm:flex-col sm:gap-1.5 sm:border-0 sm:pt-0 sm:text-center">
             <MatchRing value={profileCompletion} size={64} label="profile complete" />
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-ink-4">Complete</p>
+            <p className="text-sm font-bold text-ink-4">Complete</p>
           </div>
         </div>
       </Card>
@@ -521,7 +519,7 @@ function ProfileContent() {
                 <div className="flex items-center gap-4 rounded-lg border border-ai/25 bg-ai-soft p-4 sm:p-5">
                   <div className="tabular text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ai-ink">{review.overall_score ?? '–'}</div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-ai-ink">Overall score / 100</p>
+                    <p className="text-sm font-bold text-ai-ink">Overall score / 100</p>
                     <p className="mt-1 text-sm leading-relaxed text-ink-2">{review.headline_summary}</p>
                   </div>
                 </div>
@@ -551,7 +549,7 @@ function ProfileContent() {
                     <ul className="space-y-2">
                       {review.rewrite_tips.map((t: any, i: number) => (
                         <li key={i} className="rounded-md bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-ink-2">
-                          <span className="mr-1.5 text-xs font-bold uppercase tracking-[0.08em] text-primary-ink">{t.section}</span>
+                          <span className="mr-1.5 font-bold text-primary-ink">{t.section}</span>
                           {t.tip}
                         </li>
                       ))}
@@ -659,7 +657,7 @@ function ProfileContent() {
 function ReviewList({ title, icon, items }: { title: string; icon: React.ReactNode; items: string[] }) {
   return (
     <div>
-      <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ink-3">{icon} {title}</h3>
+      <h3 className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-ink-3">{icon} {title}</h3>
       <ul className="space-y-2">
         {items.map((s, i) => (
           <li key={i} className="relative pl-4 text-sm leading-relaxed text-ink-2">

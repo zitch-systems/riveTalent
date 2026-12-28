@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Textarea } from '@/components/ui/Field';
 import { SearchArt } from '@/components/brand/Illustrations';
 import { cn } from '@/lib/utils';
-import { ToolPage, ToolEyebrow, ToolPanel, isSampleCv } from '../cv/_components/tool-ui';
+import { ToolPage, ToolPanel, isSampleCv } from '../cv/_components/tool-ui';
 import { mentionsKeyword } from './keyword-match';
 
 // Keyword dictionary grouped so "related but not identical" skills can be
@@ -177,7 +177,6 @@ export default function JobMatchPage() {
   return (
     <ToolPage>
       <PageHeader
-        eyebrow={<ToolEyebrow />}
         title="Job Match"
         description="Paste a job description to compare the skills it names with the skills in your saved CV, and see the gaps worth closing."
         actions={result || jd.trim() ? (

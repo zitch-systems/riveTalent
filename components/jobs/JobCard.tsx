@@ -219,10 +219,10 @@ function JobCardImpl({ job }: JobCardProps) {
       {/* Employer names are a Pro (and admin) feature. Say so plainly instead
           of showing blurred placeholder words that read like real data. */}
       {!hideCompany && (
-        <p className="mt-2.5 flex min-w-0 items-center gap-2.5 text-[15px] font-semibold text-ink-2">
+        <div className="mt-2.5 flex min-w-0 items-center gap-2.5 text-[15px] font-semibold text-ink-2">
           <CompanyLogo src={job.logo} company={job.company} size={32} decorative />
           <span className="truncate">{job.company}</span>
-        </p>
+        </div>
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
@@ -247,9 +247,9 @@ function JobCardImpl({ job }: JobCardProps) {
 
       {/* Pay and actions. The negative margins let the 44px targets reach the
           edges without adding height to the row. */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-2 md:pt-5">
-        <p className={cn('text-[15px] leading-snug', salaryMissing ? 'text-ink-4' : 'font-bold tracking-[-0.01em] text-ink')}>{salary}</p>
-        <div className="relative z-10 -my-1.5 -mr-3 ml-auto flex items-center">
+      <div className="mt-auto flex items-center justify-between gap-x-2 pt-2 md:pt-5">
+        <p className={cn('min-w-0 text-[15px] leading-snug', salaryMissing ? 'text-ink-4' : 'font-bold tracking-[-0.01em] text-ink')}>{salary}</p>
+        <div className="relative z-10 -my-1.5 -mr-3 flex shrink-0 items-center">
           <button onClick={handleSave} onAuxClick={cancelAux} aria-label={`Save job: ${job.title}`} aria-pressed={saved}
             className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), saved ? 'text-primary-ink' : 'text-ink-4')}>
             {saved ? <BookmarkCheck className="h-5 w-5" aria-hidden="true" /> : <BookmarkPlus className="h-5 w-5" aria-hidden="true" />}

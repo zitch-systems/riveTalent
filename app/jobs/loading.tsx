@@ -13,7 +13,7 @@ export default function JobsLoading() {
       <span className="sr-only">Loading jobs…</span>
 
       <div className="h-[135px] bg-[#847664] bg-gradient-to-t from-[rgb(10_20_40/0.86)] to-[rgb(10_20_40/0.2)] sm:h-[260px] lg:h-[318px]" />
-      <Container size="wide" className="-mt-[31px]">
+      <Container className="-mt-[31px]">
         <div className="h-[62px] rounded-full border border-line bg-surface shadow-raised lg:max-w-[880px]" />
         <div className="mt-3 flex h-12 items-center gap-5 overflow-hidden border-b border-line sm:mt-6">
           {['w-14', 'w-14', 'w-20', 'w-12', 'w-14'].map((w, i) => <Skeleton key={i} className={`h-4 shrink-0 ${w}`} />)}
@@ -23,9 +23,9 @@ export default function JobsLoading() {
         </div>
       </Container>
 
-      <Container size="wide" className="pb-12 pt-6 sm:pt-11">
+      <Container className="pb-12 pt-6 sm:pt-11">
         <Skeleton className="h-6 w-44 sm:h-8" />
-        <div className="mt-3 divide-y divide-line sm:mt-6 md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 xl:grid-cols-3">
+        <div className="mt-3 max-md:divide-y max-md:divide-line sm:mt-6 md:grid md:grid-cols-2 md:gap-4 xl:grid-cols-3">
           {Array.from({ length: 9 }).map((_, i) => (
             <div key={i} className="py-5 md:rounded-xl md:border md:border-line md:bg-surface md:p-6 md:shadow-card">
               <Skeleton className="h-3.5 w-1/3" />
