@@ -14,13 +14,14 @@ export interface ATSSnapshotResult {
 }
 
 /**
- * Reconcile postings fetched from one public ATS board with rows already in
- * RemoteJobs44. This keeps salary, workplace, description and logo metadata
- * current instead of treating every apply URL as an immutable duplicate.
+ * Reconcile postings fetched from one public ATS board with the rows we already
+ * have. This keeps salary, workplace, description and logo metadata current
+ * instead of treating every apply URL as an immutable duplicate.
  *
  * Missing postings are retired only when the adapter explicitly guarantees a
  * complete snapshot. Paginated/partial providers pass complete=false, so a
- * truncated response can never remove valid jobs.
+ * truncated response can never remove valid jobs. `openUrls` lists every open
+ * posting when the board holds more than the rows passed in.
  */
 export async function syncATSSnapshot(
   supabase: AdminSupabase,
@@ -28,12 +29,14 @@ export async function syncATSSnapshot(
   rows: Array<Record<string, any>>,
   complete: boolean,
   context?: string,
+  openUrls?: string[],
 ): Promise<ATSSnapshotResult> {
   const result: ATSSnapshotResult = { updated: 0, reactivated: 0, removed: 0, errors: 0 };
-  const urls = Array.from(new Set(rows.map(row => row.apply_url).filter((url): url is string => !!url)));
+  const urls = Array.from(new Set((openUrls ?? rows.map(row => row.apply_url)).filter((url): url is string => !!url)));
 
   for (let i = 0; i < rows.length; i += METADATA_CHUNK) {
-    const payload = rows.slice(i, i + METADATA_CHUNK);
+    // A board that lists its jobs without text must not erase text we have.
+    const payload: typeof rows = rows.slice(i, i + METADATA_CHUNK).map(row => ({ ...row, description: row.description || null }));
     const { data, error } = await supabase.rpc('update_ats_metadata', {
       p_source_url: sourceUrl,
       p_jobs: payload,

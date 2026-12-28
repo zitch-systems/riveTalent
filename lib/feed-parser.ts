@@ -13,6 +13,7 @@
 // Returns the same shape /api/rss produces, so the existing route can
 // just call into here.
 import { normalizeJob } from '@/lib/ingestion';
+import { normalizeJobDescription } from '@/lib/job-description';
 
 export interface ParsedFeed {
   jobs:    Array<Record<string, any>>;
@@ -24,8 +25,6 @@ export interface ParsedFeed {
   flavor?: 'wp-job-manager';
   error?:  string;
 }
-
-const STRIP_HTML_MAX = 1000;
 
 // ── XML / RSS / Atom ──────────────────────────────────────────────────
 export function parseXMLFeed(xml: string, sourceUrl: string): ParsedFeed {
@@ -42,7 +41,7 @@ export function parseXMLFeed(xml: string, sourceUrl: string): ParsedFeed {
       title:       extractTag(block, 'title') ?? extractTag(block, 'a10:title') ?? '',
       link:        extractTag(block, 'link') ?? extractAttr(block, 'link', 'href') ?? '',
       company:     extractTag(block, 'company') ?? extractTag(block, 'author') ?? extractTag(block, 'dc:creator') ?? '',
-      description: stripHTML(extractTag(block, 'description') ?? extractTag(block, 'content') ?? extractTag(block, 'summary') ?? ''),
+      description: normalizeJobDescription(extractTag(block, 'description') ?? extractTag(block, 'content') ?? extractTag(block, 'summary') ?? ''),
       pubDate:     extractTag(block, 'pubDate') ?? extractTag(block, 'published') ?? extractTag(block, 'updated') ?? '',
       location:    extractTag(block, 'location') ?? extractTag(block, 'region') ?? 'Remote',
       salary:      extractTag(block, 'salary') ?? extractTag(block, 'compensation') ?? '',
@@ -62,7 +61,7 @@ export function parseXMLFeed(xml: string, sourceUrl: string): ParsedFeed {
       location:    raw.location,
       salary:      raw.salary,
       type:        raw.type,
-    }, sourceUrl, 'rss'));
+    }, sourceUrl));
 
   // WP Job Manager feeds carry their own namespace on item fields. The
   // flavor tells the pipeline these item links are board detail pages
@@ -88,17 +87,16 @@ export function parseJSONFeed(json: string, sourceUrl: string): ParsedFeed {
     if (data['job-count']) rawJobs = data.jobs ?? [];
 
     const jobs = rawJobs.slice(0, 100).map((raw: any) => normalizeJob({
-      title:       raw.title ?? raw.position ?? raw.role ?? raw.job_title,
-      company:     raw.company_name ?? raw.company ?? raw.employer ?? raw.organization,
-      description: raw.description ?? raw.job_description ?? raw.content ?? raw.summary,
+      title:       raw.title ?? raw.position ?? raw.role ?? raw.job_title ?? raw.jobTitle,
+      company:     raw.company_name ?? raw.company ?? raw.companyName ?? raw.employer ?? raw.organization,
+      description: raw.description ?? raw.job_description ?? raw.jobDescription ?? raw.content ?? raw.summary ?? raw.jobExcerpt,
       link:        raw.url ?? raw.apply_url ?? raw.job_url ?? raw.link ?? raw.href,
       posted:      raw.publication_date ?? raw.date ?? raw.created_at ?? raw.posted_at ?? raw.pubDate,
-      location:    raw.candidate_required_location ?? raw.location ?? raw.region ?? 'Remote',
+      location:    raw.candidate_required_location ?? raw.location ?? raw.jobGeo ?? raw.region ?? 'Remote',
       salary:      raw.salary ?? raw.salary_range ?? raw.compensation,
-      type:        raw.job_type ?? raw.employment_type ?? raw.type,
-      level:       raw.level ?? raw.seniority,
-      logo:        raw.company_logo ?? raw.logo,
-    }, sourceUrl, 'json-api'));
+      type:        raw.job_type ?? raw.jobType ?? raw.employment_type ?? raw.type,
+      level:       raw.level ?? raw.jobLevel ?? raw.seniority,
+    }, sourceUrl)).filter(job => job.title); // an item without a title is not a job
 
     return { jobs, total: jobs.length, method: 'json-api' };
   } catch (err: any) {
@@ -138,16 +136,16 @@ function extractTag(xml: string, tag: string): string | undefined {
 // (via normalizeJob — the shape /api/rss preview consumers render) onto a
 // snake_case public.jobs row for the ingest upsert. Drops the synthetic
 // `ext_*` id so Postgres generates a real uuid, and nulls non-http(s)
-// apply URLs the same way /api/ats/save does. Returns null when there is
-// no usable apply URL — the pipeline can't dedupe or link such a row.
+// apply URLs the same way /api/ats/save does. Returns null when there is no
+// title or no usable apply URL — the pipeline can't dedupe or link such a row.
 export function feedJobToDbRow(job: Record<string, any>, sourceUrl: string): Record<string, any> | null {
   const applyUrl = typeof job.applyUrl === 'string' && /^https?:\/\//i.test(job.applyUrl)
     ? job.applyUrl
     : null;
-  if (!applyUrl) return null;
+  if (!applyUrl || !String(job.title ?? '').trim()) return null;
   const company = String(job.company ?? '').trim() || 'Unknown';
   return {
-    title:       String(job.title ?? '').trim() || 'Untitled role',
+    title:       String(job.title ?? '').trim(),
     company,
     logo:        company[0]?.toUpperCase() ?? 'U',
     category:    job.category ?? 'other',
@@ -180,8 +178,4 @@ export function feedJobToDbRow(job: Record<string, any>, sourceUrl: string): Rec
 function extractAttr(xml: string, tag: string, attr: string): string | undefined {
   const m = xml.match(new RegExp(`<${tag}[^>]*${attr}="([^"]+)"`, 'i'));
   return m ? m[1] : undefined;
-}
-
-function stripHTML(html: string): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, STRIP_HTML_MAX);
 }

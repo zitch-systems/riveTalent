@@ -1,4 +1,4 @@
-# RemoteJobs44 JobSpy on Vercel
+# RiveTalent AI JobSpy on Vercel
 
 This private Python adapter restores the HTTP service expected by the existing
 Next.js importer. Both the web application and scraper stay on Vercel; Supabase
@@ -13,7 +13,7 @@ Vercel installs `requirements.txt` and loads `app.py`; no custom build/start
 command is required. The directory includes Python 3.12 and function settings.
 
 Set a random server-only `JOBSPY_API_KEY` (at least 32 ASCII characters) on this
-project and the same key on the main RemoteJobs44 Vercel project. Never store
+project and the same key on the main RiveTalent AI Vercel project. Never store
 keys in Git, query strings, or client code. The service fails closed without it.
 Set the main project's `JOBSPY_API_URL` to the actual deployed HTTPS service URL,
 then redeploy the main project. Verify domain ownership and routing before

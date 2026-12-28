@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseATSApiUrl, refreshStaleATSBoards } from './ats-refresh';
+import { parseATSApiUrl } from './ats-detect';
+import { refreshStaleATSBoards } from './ats-refresh';
 
-const fetchATSJobs = vi.hoisted(() => vi.fn());
-vi.mock('./ats-engine', () => ({ fetchATSJobs }));
+const { fetchATSDescription, fetchATSJobs } = vi.hoisted(() => ({ fetchATSDescription: vi.fn(), fetchATSJobs: vi.fn() }));
+vi.mock('./ats-engine', () => ({ fetchATSDescription, fetchATSJobs }));
 
 describe('parseATSApiUrl', () => {
   // Real source_url shapes observed in the jobs table — each must round-trip
@@ -81,6 +82,72 @@ describe('refreshStaleATSBoards scheduling', () => {
 });
 
 
+// A stand-in for the client: `reads` answers a select per table, and every
+// write is recorded as [table, kind, values, filters].
+function fakeClient(board: string, reads: Record<string, unknown> = {}) {
+  const writes: Array<[string, string, any, Record<string, unknown>]> = [];
+  const rpc = vi.fn(async (name: string) => {
+    if (name === 'acquire_cron_lock') return { data: true, error: null };
+    if (name === 'stale_ats_boards') return { data: [{ source_url: board }], error: null };
+    return { data: 0, error: null };
+  });
+  const from = (table: string) => {
+    const filters: Record<string, unknown> = {};
+    const answer = Promise.resolve({ data: reads[table] ?? null, error: null });
+    const query: any = { eq: (column: string, value: unknown) => { filters[column] = value; return query; },
+      select: () => query, order: () => query, limit: () => query, maybeSingle: () => answer, then: answer.then.bind(answer) };
+    const write = (kind: string) => (values?: unknown) => { writes.push([table, kind, values, filters]); return query; };
+    return { select: () => query, upsert: write('upsert'), update: write('update'), delete: write('delete') };
+  };
+  return { client: { rpc, from } as any, rpc, writes };
+}
+
+describe('jobs that should or should not be on the site', () => {
+  const board = 'https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true';
+
+  it('shows the jobs the old salary rule hid, before the current rules screen the board', async () => {
+    fetchATSJobs.mockResolvedValueOnce({ jobs: [{ title: 'Clerk', applyUrl: 'https://acme.test/1' }], total: 1, platform: 'greenhouse', slug: 'acme', complete: true });
+    const { client, rpc, writes } = fakeClient(board);
+    await refreshStaleATSBoards(client, { budgetMs: 50_000 });
+    const unflag = writes.find(([table, kind]) => table === 'jobs' && kind === 'update');
+    expect(unflag?.[2]).toEqual({ flagged: false, flagged_reason: null });
+    expect(unflag?.[3]).toEqual({ source: 'api', source_url: board, flagged_reason: 'salary_hourly_suspicious' });
+    expect(rpc).toHaveBeenCalledWith('update_ats_metadata', expect.anything());
+  });
+
+  it('retires a board only when it is gone for the second week running', async () => {
+    const gone = { jobs: [], total: 0, platform: 'greenhouse', slug: 'acme', error: 'Greenhouse 404: acme not found' };
+    fetchATSJobs.mockResolvedValueOnce(gone);
+    const first = fakeClient(board);
+    await refreshStaleATSBoards(first.client, { budgetMs: 50_000 });
+    expect(first.rpc).not.toHaveBeenCalledWith('retire_missing_ats_jobs', expect.anything());
+
+    fetchATSJobs.mockResolvedValueOnce(gone);
+    const second = fakeClient(board, { ats_board_backoff: { last_error: 'Greenhouse 404: acme not found' } });
+    await refreshStaleATSBoards(second.client, { budgetMs: 50_000 });
+    expect(second.rpc).toHaveBeenCalledWith('retire_missing_ats_jobs', { p_source_url: board, p_seen_urls: [] });
+  });
+
+  it('does not retire a board over a server error', async () => {
+    fetchATSJobs.mockResolvedValueOnce({ jobs: [], total: 0, platform: 'greenhouse', slug: 'acme', error: 'Greenhouse 503: acme not found' });
+    const { client, rpc } = fakeClient(board, { ats_board_backoff: { last_error: 'Greenhouse 404: acme not found' } });
+    await refreshStaleATSBoards(client, { budgetMs: 50_000 });
+    expect(rpc).not.toHaveBeenCalledWith('retire_missing_ats_jobs', expect.anything());
+  });
+
+  it('reads the missing text of SmartRecruiters jobs', async () => {
+    const source = 'https://api.smartrecruiters.com/v1/companies/Acme/postings?limit=100';
+    fetchATSJobs.mockResolvedValueOnce({ jobs: [], total: 0, platform: 'smartrecruiters', slug: 'Acme', complete: true });
+    fetchATSDescription.mockResolvedValueOnce('Run the shop.').mockRejectedValueOnce(new Error('timeout'));
+    const { client, writes } = fakeClient(source, { jobs: [{ id: 'a', apply_url: 'https://x.test/a' }, { id: 'b', apply_url: 'https://x.test/b' }] });
+    const result = await refreshStaleATSBoards(client, { budgetMs: 50_000 });
+    expect(result).toMatchObject({ boardsRefreshed: 1, errors: 0 });
+    expect(writes.filter(([table, , values]) => table === 'jobs' && values.description)).toEqual([
+      ['jobs', 'update', { description: 'Run the shop.' }, { id: 'a' }],
+    ]);
+  });
+});
+
 describe('ATS board completion checkpoint', () => {
   it('checkpoints a successful empty board independently of job timestamps', async () => {
     fetchATSJobs.mockResolvedValueOnce({ jobs: [], total: 0, platform: 'lever', slug: 'empty', complete: true });
@@ -91,8 +158,9 @@ describe('ATS board completion checkpoint', () => {
       if (name === 'stale_ats_boards') return { data: [{ source_url: 'https://api.lever.co/v0/postings/empty' }], error: null };
       return { data: 0, error: null };
     });
+    const done: any = { eq: () => done, error: null };
     const from = (name: string) => name === 'ats_board_checks'
-      ? { upsert: checkpoint } : { delete: () => ({ eq: clear }) };
+      ? { upsert: checkpoint } : { delete: () => ({ eq: clear }), update: () => done };
     const result = await refreshStaleATSBoards({ rpc, from } as any, { budgetMs: 50_000 });
     expect(result).toMatchObject({ boardsRefreshed: 1, added: 0, errors: 0, timedOut: false });
     const payload = checkpoint.mock.calls[0][0];

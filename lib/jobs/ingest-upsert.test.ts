@@ -23,6 +23,15 @@ describe('upsertJobsChunked recovery', () => {
       .toEqual({ inserted: 0, failed: 1, firstError: 'statement timeout' });
     expect(upsert).toHaveBeenCalledTimes(3);
   });
+  it('stores titles, companies and places as plain text', async () => {
+    const { db, upsert } = client([ok]);
+    await upsertJobsChunked(db, [{
+      apply_url: 'https://example.com/job', title: 'Growth &#038; Social Media &#8211; MSN', company: 'R&amp;amp;D ', location: 'S&atilde;o Paulo', logo: null,
+    }]);
+    expect((upsert.mock.calls as any)[0][0]).toEqual([{
+      apply_url: 'https://example.com/job', title: 'Growth & Social Media – MSN', company: 'R&D', location: 'São Paulo', logo: null,
+    }]);
+  });
   it('does not retry permanent validation failures', async () => {
     const invalid = { data: null, error: { code: '22P02', message: 'invalid integer' } };
     const { db, upsert } = client([invalid, invalid]);

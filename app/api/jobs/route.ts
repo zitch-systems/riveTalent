@@ -3,13 +3,16 @@ import { applyWorkplaceFilter, parseWorkplace } from '@/lib/jobs/workplace-filte
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
-import { notExpired as visibilityNotExpired, NOT_FLAGGED, AI_DISCOVERY_SOURCE } from '@/lib/jobs-visibility';
+import { notExpired as visibilityNotExpired, NOT_FLAGGED, ADMIN_REMOVED, AI_DISCOVERY_SOURCE } from '@/lib/jobs-visibility';
 import { MOCK_JOBS } from '@/lib/mock-data';
 import { rateLimit, getIP } from '@/lib/rate-limit';
+import { getSourceTrust } from '@/lib/source-trust';
 import { getRequesterPlan, canSeePaidFields, canSeeCompanyName, SAFE_JOB_COLUMNS } from '@/lib/auth/requester-plan';
 import { getBearerRequesterPlan } from '@/lib/auth/bearer-requester-plan';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
-import { REGION_TERMS } from '@/lib/jobs/region-terms';
+import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity } from '@/lib/jobs/company-mask';
+import { confirmedSkills } from '@/lib/jobs/skills';
+import { applyPageUrl } from '@/lib/jobs/apply-url';
+import { applyPlaceFilter, applyTimezoneFilter, REGION_TERMS } from '@/lib/jobs/region-terms';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { logError, logWarn } from '@/lib/log';
@@ -247,7 +250,8 @@ export async function GET(req: NextRequest) {
       return jobsJson({
         jobs: (rows ?? []).map((j: any) => transformJob(j, true, true)),
         total, page, perPage,
-        pages: Math.max(1, Math.ceil(total / perPage)),
+        // `page` stops at 1,000, so don't offer more than that.
+        pages: Math.min(1000, Math.max(1, Math.ceil(total / perPage))),
         visibility: adminView,
       });
     }
@@ -374,22 +378,11 @@ export async function GET(req: NextRequest) {
       // supabase/migration_v32.sql; mirrors app/jobs/page.tsx.
       query = query.eq('is_remote_compat', true);
     }
-    // Country takes priority over region (more specific). Both fall through
-    // to a location ILIKE substring match if not in the REGION_TERMS map.
+    // Country takes priority over region (more specific).
     if (workplace) query = applyWorkplaceFilter(query, workplace);
     if ((workplace || categories.length > 1) && safeQ) query = query.textSearch('search_vector', safeQ, { type: 'websearch', config: 'english' });
-    const locFilter = country || region;
-    // Array.isArray guards against user-supplied `locFilter` values that name an
-    // inherited Object.prototype member ('constructor', 'toString', …): bare
-    // `REGION_TERMS[locFilter]` would be a truthy function and `.map` 500s.
-    if (locFilter && Array.isArray(REGION_TERMS[locFilter])) {
-      const orTerms = REGION_TERMS[locFilter].map(t => `location.ilike.%${t}%`).join(',');
-      query = query.or(orTerms);
-    } else if (locFilter) {
-      // Escape % and _ wildcards to prevent unintended broad matches.
-      const safe = locFilter.replace(/[\\%_]/g, '\\$&').slice(0, 100);
-      query = query.ilike('location', `%${safe}%`);
-    }
+    query = applyPlaceFilter(query, country || region);
+    query = applyTimezoneFilter(query, timezone);
     // Salary range key like "60-100" → user wants jobs paying within
     // $60k-$100k. A job matches if its listed salary range overlaps the
     // user's, evaluated three ways so we don't miss any valid overlap:
@@ -416,10 +409,6 @@ export async function GET(req: NextRequest) {
           `and(salary_min.lte.${lo},salary_max.gte.${hi})`,
         ].join(','));
       }
-    }
-    if (timezone) {
-      const safeTz = timezone.replace(/[\\%_]/g, '\\$&').slice(0, 50);
-      query = query.ilike('timezone', `%${safeTz}%`);
     }
     if (posted && /^\d+$/.test(posted)) {
       const days = parseInt(posted, 10);
@@ -551,6 +540,7 @@ function validateFieldValues(body: any): string | null {
 function validateJobBody(body: any): string | null {
   if (!body.title?.trim())   return 'title is required';
   if (!body.company?.trim()) return 'company is required';
+  if (!body.applyUrl?.trim() && !body.applyEmail?.trim()) return 'Add an apply link or an apply email';
   return validateFieldValues(body);
 }
 
@@ -581,8 +571,9 @@ export async function POST(req: NextRequest) {
       requirements:body.requirements ?? null,
       skills:      body.skills ?? null,
       benefits:    body.benefits ?? null,
-      apply_url:   body.applyUrl ?? null,
-      apply_email: body.applyEmail ?? null,
+      // Blank must be null: two jobs can't share an apply URL, not even ''.
+      apply_url:   body.applyUrl?.trim() || null,
+      apply_email: body.applyEmail?.trim() || null,
       posted_at:   body.posted ?? new Date().toISOString(),
       expires_at:  body.expires ?? null,
       featured:    body.featured ?? false,
@@ -658,11 +649,16 @@ export async function PATCH(req: NextRequest) {
     if (body.requirements!== undefined) updates.requirements = body.requirements;
     if (body.skills      !== undefined) updates.skills       = body.skills;
     if (body.benefits    !== undefined) updates.benefits     = body.benefits;
-    if (body.applyUrl    !== undefined) updates.apply_url    = body.applyUrl;
-    if (body.applyEmail  !== undefined) updates.apply_email  = body.applyEmail;
+    if (body.applyUrl    !== undefined) updates.apply_url    = body.applyUrl?.trim() || null;
+    if (body.applyEmail  !== undefined) updates.apply_email  = body.applyEmail?.trim() || null;
     if (body.featured    !== undefined) updates.featured     = body.featured;
     if (body.isActive    !== undefined) updates.is_active    = body.isActive;
+    // Jobs nobody has seen for 60 days are closed every night. A listing that
+    // waited longer than that must not close the night it is published.
+    if (body.isActive    === true)      updates.last_seen_at = new Date().toISOString();
     if (body.expires     !== undefined) updates.expires_at   = body.expires;
+    // Only ever cleared here: the scam screen and removals set it.
+    if (body.flagged     === false)     Object.assign(updates, { flagged: false, flagged_reason: null });
 
     // A body with no recognised field leaves `updates` empty; PostgREST
     // rejects an empty UPDATE (or no-ops and returns a misleading 200 with an
@@ -709,16 +705,15 @@ export async function DELETE(req: NextRequest) {
 
   try {
     const supabase = createAdminSupabaseClient();
-    // Capture the row before delete so the audit metadata has the job
-    // title/company even after the row is gone. Critical for "who
-    // deleted what" forensics — without it, an audit entry pointing at
-    // a no-longer-existing UUID is nearly useless.
-    const { data: existing } = await supabase
+    // Hidden for good rather than erased. Members keep the job in their
+    // application history, and the next import finds the row and leaves it
+    // hidden; a deleted row would simply be imported again.
+    const { data: existing, error } = await supabase
       .from('jobs')
-      .select('title, company, source')
+      .update({ is_active: false, flagged: true, flagged_reason: ADMIN_REMOVED })
       .eq('id', id)
+      .select('title, company, source')
       .maybeSingle();
-    const { error } = await supabase.from('jobs').delete().eq('id', id);
     if (error) throw new Error('delete_failed');
     // Flush the listing AND the now-404 detail page so a stale cached
     // copy of the deleted job doesn't keep serving for up to 5 minutes.
@@ -746,6 +741,7 @@ export async function DELETE(req: NextRequest) {
 // the flags.
 function transformJob(j: any, seePaid: boolean = true, seeCompany: boolean = true) {
   const scrub = (t: string): string => (seeCompany ? t : scrubCompanyIdentity(t, j.company));
+  const skills = confirmedSkills(j);
   return {
     id:           j.id,
     title:        scrub(j.title ?? ''),
@@ -766,9 +762,9 @@ function transformJob(j: any, seePaid: boolean = true, seeCompany: boolean = tru
     timezone:     j.timezone ?? null,
     description:  scrub(j.description ?? ''),
     requirements: Array.isArray(j.requirements) ? j.requirements.map((r: any) => scrub(String(r))) : (j.requirements ?? null),
-    skills:       j.skills ?? [],
+    skills:       seeCompany ? skills : publicSkills(skills, j.company),
     benefits:     Array.isArray(j.benefits) ? j.benefits.map((b: any) => scrub(String(b))) : (j.benefits ?? null),
-    applyUrl:     seePaid ? (j.apply_url   ?? null) : null,
+    applyUrl:     seePaid ? applyPageUrl(j.apply_url) : null,
     applyEmail:   seePaid ? (j.apply_email ?? null) : null,
     // `posted` / `expires` are the names the Job type and every consumer
     // actually read (JobCard, the job detail page, both admin job lists).
@@ -786,6 +782,7 @@ function transformJob(j: any, seePaid: boolean = true, seeCompany: boolean = tru
     isNew:        j.is_new ?? false,
     source:       j.source ?? 'manual',
     sourceUrl:    seeCompany ? (j.source_url ?? null) : null,
+    trust:        getSourceTrust(j.source, j.source_url),
     remote:       j.remote === true,
     isActive:     j.is_active ?? true,
     // Moderation state, for the admin views. Public responses never carry a

@@ -4,12 +4,15 @@
 // The pure detection logic + types live in lib/ats-detect.ts so client
 // components (admin/company-import) can import detectATSFromUrl without
 // pulling puppeteer-core / @sparticuz/chromium into the browser bundle.
-import type { Job, JobCategory, JobLevel } from './types';
+import type { Job } from './types';
 import { uid } from './utils';
 import { detectATSFromUrl, detectATSFromHtml, normaliseAshbyBoardSlug, type ATSPlatform, type ATSDetectResult } from './ats-detect';
 import { validateExternalUrlAndResolve } from './ssrf-guard';
 import { logInfo, logError } from './log';
 import { ashbyCompensation, greenhouseCompensation, leverCompensation } from './jobs/ats-compensation';
+import { guessCategory, guessLevel } from './jobs/classify';
+import { extractSkills } from './jobs/skills';
+import { normalizeJobDescription } from './job-description';
 
 // Fetch a user-supplied URL while validating EVERY URL it touches against the
 // SSRF guard — the initial URL AND every redirect hop. Native `fetch` follows
@@ -52,7 +55,10 @@ export type { ATSPlatform, ATSDetectResult };
 export interface ATSFetchResult {
   jobs: Partial<Job>[];
   total: number;
+  /** The whole board was read, so a job missing from it has closed. */
   complete?: boolean;
+  /** Every open posting's applyUrl, when the board holds more than `jobs`. */
+  openUrls?: string[];
   platform: ATSPlatform;
   slug: string;
   error?: string;
@@ -240,8 +246,8 @@ async function fetchLever(slug: string, sourceUrl: string): Promise<ATSFetchResu
     title: j.text,
     company: slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
     description: stripHtml([j.description ?? j.descriptionPlain, ...(j.lists ?? []).map((list: any) =>
-      `${list.text ?? ''}: ${list.content ?? ''}`), j.additional ?? j.additionalPlain,
-      j.salaryDescription ?? j.salaryDescriptionPlain].filter(Boolean).join(' '), 6000),
+      `<h3>${list.text ?? ''}</h3>${list.content ?? ''}`), j.additional ?? j.additionalPlain,
+      j.salaryDescription ?? j.salaryDescriptionPlain].filter(Boolean).join('\n\n')),
     applyUrl: j.hostedUrl,
     location: j.categories?.location ?? j.workplaceType ?? 'Remote',
     posted: j.createdAt ? new Date(j.createdAt).toISOString() : new Date().toISOString(),
@@ -257,7 +263,7 @@ async function fetchLever(slug: string, sourceUrl: string): Promise<ATSFetchResu
     sourceUrl: url,
     featured: false, isNew: true,
   }));
-  return { jobs, total: jobs.length, platform: 'lever', slug };
+  return { jobs, total: jobs.length, platform: 'lever', slug, complete: true };
 }
 
 // ── Ashby ──────────────────────────────────────────────────────────────────
@@ -337,7 +343,7 @@ async function fetchWorkable(slug: string, sourceUrl: string): Promise<ATSFetchR
       description: stripHtml(j.description ?? ''),
       applyUrl: j.url ?? `https://apply.workable.com/${slug}/j/${j.shortcode}`,
       location: loc,
-      posted: j.published_on ?? j.created_at ?? new Date().toISOString(),
+      posted: j.published ?? j.published_on ?? j.created_at ?? new Date().toISOString(),
       remote: j.remote === true || j.workplace === 'remote' || isRemoteLocation(loc),
       type: mapWorkableType(j.employment_type ?? j.type),
       level: guessLevel(j.title),
@@ -357,7 +363,8 @@ async function fetchRecruitee(slug: string, sourceUrl: string): Promise<ATSFetch
   const res = await fetch(url, { signal: AbortSignal.timeout(10000), next: { revalidate: 300 } });
   if (!res.ok) throw new Error(`Recruitee ${res.status}: ${slug} not found`);
   const data = await res.json();
-  const offers = data.offers ?? [];
+  const offers = data.offers;
+  if (!Array.isArray(offers)) throw new Error('Recruitee returned no offers array');
   const jobs: Partial<Job>[] = offers.map((j: any) => ({
     id: `rt_${j.id}`,
     title: j.title,
@@ -375,7 +382,13 @@ async function fetchRecruitee(slug: string, sourceUrl: string): Promise<ATSFetch
     sourceUrl: url,
     featured: false, isNew: true,
   }));
-  return { jobs, total: jobs.length, platform: 'recruitee', slug };
+  return { jobs, total: jobs.length, platform: 'recruitee', slug, complete: true };
+}
+
+/** "Posted Today", "Posted Yesterday" or "Posted 30+ Days Ago" as a date. */
+function workdayDate(posted?: string): string {
+  const days = /yesterday/i.test(posted ?? '') ? 1 : Number(posted?.match(/\d+/)?.[0] ?? 0);
+  return new Date(Date.now() - days * 86_400_000).toISOString();
 }
 
 // ── Workday ────────────────────────────────────────────────────────────────
@@ -402,7 +415,7 @@ async function fetchWorkday(slug: string, sourceUrl: string): Promise<ATSFetchRe
   const jobs: Partial<Job>[] = postings.map((j: any) => {
     const externalPath = j.externalPath ?? '';
     const applyUrl = externalPath
-      ? `https://${tenant}.${shard}.myworkdayjobs.com${externalPath.startsWith('/') ? '' : '/'}${externalPath}`
+      ? `https://${tenant}.${shard}.myworkdayjobs.com/${site}${externalPath.startsWith('/') ? '' : '/'}${externalPath}`
       : sourceUrl;
     const location = j.locationsText ?? j.bulletFields?.[0] ?? 'Unknown';
     return {
@@ -412,7 +425,7 @@ async function fetchWorkday(slug: string, sourceUrl: string): Promise<ATSFetchRe
       description: stripHtml(j.shortDescription ?? ''),
       applyUrl,
       location,
-      posted: j.postedOn ?? new Date().toISOString(),
+      posted: workdayDate(j.postedOn),
       remote: isRemoteLocation(location),
       type: 'full-time',
       level: guessLevel(j.title ?? ''),
@@ -427,39 +440,77 @@ async function fetchWorkday(slug: string, sourceUrl: string): Promise<ATSFetchRe
 }
 
 // ── SmartRecruiters ────────────────────────────────────────────────────────
-// Public postings API — no auth, returns up to 100 per page. We stick to the
-// first page (matches the other platforms' behaviour) so a single company
-// with thousands of openings can't dominate the import.
+// Public postings API, no auth, 100 per page. Only the newest page is imported,
+// so one company with thousands of openings can't fill the site. The other pages
+// are read for one thing: which of the older jobs are still open.
+const SMARTRECRUITERS_PAGE = 100;
+const SMARTRECRUITERS_MAX = 5_000; // the most addresses retire_missing_ats_jobs takes
+
 async function fetchSmartRecruiters(slug: string, sourceUrl: string): Promise<ATSFetchResult> {
-  const url = `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(10000), next: { revalidate: 300 } });
-  if (!res.ok) throw new Error(`SmartRecruiters ${res.status}: ${slug} not found`);
-  const data = await res.json();
-  const postings = data.content ?? [];
+  const url = `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=${SMARTRECRUITERS_PAGE}`;
+  const readPage = async (offset: number): Promise<{ content: any[]; totalFound?: number }> => {
+    const res = await fetch(offset ? `${url}&offset=${offset}` : url, { signal: AbortSignal.timeout(10000), cache: 'no-store' });
+    if (!res.ok) throw new Error(`SmartRecruiters ${res.status}: ${slug} not found`);
+    const data = await res.json();
+    if (!Array.isArray(data.content)) throw new Error('SmartRecruiters returned no postings array');
+    return data;
+  };
+  // The address of the posting's API record. It stays the job's key in our
+  // table; applyPageUrl turns it into the page people apply on.
+  const postingUrl = (j: any): string => j.ref ?? `https://api.smartrecruiters.com/v1/companies/${slug}/postings/${j.id}`;
+
+  const { content: postings, totalFound = Infinity } = await readPage(0);
   const jobs: Partial<Job>[] = postings.map((j: any) => {
     const loc = j.location?.city
       ? `${j.location.city}${j.location.region ? ', ' + j.location.region : ''}${j.location.country ? ', ' + j.location.country.toUpperCase() : ''}`
       : (j.location?.country ?? 'Unknown');
-    const remote = j.location?.remote === true || isRemoteLocation(loc);
     return {
       id: `sr_${j.id ?? j.uuid ?? uid()}`,
       title: j.name,
       company: j.company?.name ?? slug,
-      description: stripHtml(j.jobAd?.sections?.jobDescription?.text ?? ''),
-      applyUrl: j.ref ?? `https://jobs.smartrecruiters.com/${slug}/${j.id}`,
+      description: '', // not in the list: see fetchATSDescription
+      applyUrl: postingUrl(j),
       location: loc,
       posted: j.releasedDate ?? j.createdOn ?? new Date().toISOString(),
-      remote,
+      remote: j.location?.remote === true || isRemoteLocation(loc),
       type: mapSmartRecruitersType(j.typeOfEmployment?.id),
       level: guessLevel(j.name ?? ''),
-      category: guessCategory(j.name ?? '', j.jobAd?.sections?.jobDescription?.text ?? ''),
+      category: guessCategory(j.name ?? '', ''),
       skills: extractSkills(j.name ?? ''),
       source: 'api',
       sourceUrl: url,
       featured: false, isNew: true,
     };
   });
-  return { jobs, total: jobs.length, platform: 'smartrecruiters', slug };
+
+  const openUrls = postings.map(postingUrl);
+  try {
+    for (let offset = SMARTRECRUITERS_PAGE; offset < Math.min(totalFound, SMARTRECRUITERS_MAX); offset += 4 * SMARTRECRUITERS_PAGE) {
+      const offsets = [0, 1, 2, 3].map(n => offset + n * SMARTRECRUITERS_PAGE).filter(o => o < Math.min(totalFound, SMARTRECRUITERS_MAX));
+      for (const page of await Promise.all(offsets.map(readPage))) openUrls.push(...page.content.map(postingUrl));
+    }
+  } catch { /* the newest page still counts; the board is just not complete */ }
+  return { jobs, total: jobs.length, platform: 'smartrecruiters', slug, openUrls, complete: openUrls.length >= totalFound };
+}
+
+/** One posting's text, for the boards whose list leaves it out. */
+export async function fetchATSDescription(platform: ATSPlatform, slug: string, applyUrl: string): Promise<string> {
+  const id = applyUrl.match(/\/(?:postings|j)\/([\w-]+)/)?.[1];
+  const url = !id ? null
+    : platform === 'smartrecruiters' ? `https://api.smartrecruiters.com/v1/companies/${slug}/postings/${id}`
+    : platform === 'workable' ? `https://apply.workable.com/api/v2/accounts/${slug}/jobs/${id}`
+    : null;
+  if (!url) return '';
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+  if (!res.ok) return '';
+  const data = await res.json();
+  const ad = data.jobAd?.sections;
+  // The section about the employer is left out: it says nothing about the job.
+  const sections: Array<[string | undefined, string | undefined]> = ad
+    ? [ad.jobDescription, ad.qualifications, ad.additionalInformation].map(s => [s?.title, s?.text])
+    : [['', data.description], ['Requirements', data.requirements], ['Benefits', data.benefits]];
+  return stripHtml(sections.filter(([, text]) => text)
+    .map(([title, text]) => `${title ? `<h3>${title}</h3>` : ''}${text}`).join('\n\n'));
 }
 
 function mapSmartRecruitersType(id?: string): any {
@@ -484,7 +535,7 @@ export async function autoFetchFromCareerUrl(url: string): Promise<ATSFetchResul
   //    boards.greenhouse.io / jobs.lever.co URL in the markup itself.
   try {
     const pageRes = await fetchFollowingValidatedRedirects(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RemoteJobs44/1.0)' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RiveTalentAI/1.0; +https://www.rivetalent.com)' },
       signal: AbortSignal.timeout(10000),
     });
     if (pageRes.ok) {
@@ -637,8 +688,11 @@ export function isRemoteLocation(loc: string | null | undefined): boolean {
   return /\b(remote|worldwide|anywhere|global|distributed|wfh|work.?from.?home)\b/i.test(loc);
 }
 
-function stripHtml(html: string, limit = 1200): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
+// Boards send HTML, some of it with the tags escaped. Clean it before cutting,
+// or the markup uses up the limit, and never cut inside a word.
+function stripHtml(html: string, limit = 6000): string {
+  const text = normalizeJobDescription(html).trim();
+  return text.length <= limit ? text : `${text.slice(0, limit).replace(/\s\S*$/, '')}…`;
 }
 
 function mapLeverType(commitment?: string): any {
@@ -656,56 +710,6 @@ function mapWorkableType(type?: string): any {
   if (t.includes('contract') || t.includes('temp')) return 'contract';
   if (t.includes('intern')) return 'entry';
   return 'full-time';
-}
-
-function guessLevel(title: string): JobLevel {
-  const t = title.toLowerCase();
-  if (/staff|principal|architect/.test(t)) return 'lead';
-  if (/senior|sr\.?|sr /.test(t)) return 'senior';
-  if (/junior|jr\.?|entry|associate|intern|graduate/.test(t)) return 'entry';
-  if (/vp|vice president|director|head of|chief|cto|ceo/.test(t)) return 'executive';
-  return 'mid';
-}
-
-function guessCategory(title: string, desc: string): JobCategory {
-  // Check the job TITLE first — it's the strongest signal.
-  // Broad keywords like "platform" or "cloud" only count when the title itself
-  // points to an engineering role (e.g. "Platform Engineer", "Cloud Architect").
-  const t = title.toLowerCase();
-  const td = (title + ' ' + desc).toLowerCase();
-
-  // Non-engineering signals — check these BEFORE engineering so e.g.
-  // "Marketing Automation Platform Manager" doesn't become 'engineering'.
-  if (/\b(product manager|product lead|product owner|head of product|vp product|director of product|chief product)\b/.test(t)) return 'product';
-  if (/\b(marketing|growth hacker|seo|sem|content writer|copywriter|brand manager|demand gen|social media|community manager|email marketing|paid media|pr manager|communications)\b/.test(t)) return 'marketing';
-  if (/\b(data scientist|data engineer|data analyst|machine learning|ml engineer|ai engineer|nlp|bi analyst|analytics engineer|etl|data ops)\b/.test(t)) return 'data';
-  if (/\b(finance|accounting|accountant|fp&a|cfo|controller|payroll|tax|treasury|bookkeeper|auditor)\b/.test(t)) return 'finance';
-  if (/\b(sales|account executive|account manager|bdr|sdr|business development|revenue|partnerships manager)\b/.test(t)) return 'sales';
-  if (/\b(recruiter|talent acquisition|hr manager|people ops|human resources|hr business partner|people partner)\b/.test(t)) return 'hr';
-  if (/\b(legal counsel|attorney|paralegal|compliance officer|general counsel|privacy counsel)\b/.test(t)) return 'legal';
-  if (/\b(operations manager|ops manager|chief of staff|supply chain|logistics|customer success|customer support|support engineer|implementation)\b/.test(t)) return 'operations';
-  if (/\b(ux|ui|product designer|graphic designer|visual designer|brand designer|motion designer|design lead|illustrator|figma|interaction designer)\b/.test(t)) return 'design';
-
-  // Engineering — check title for clear engineering indicators
-  if (/\b(engineer|developer|programmer|architect|devops|sre|backend|frontend|fullstack|full.?stack|mobile|ios|android|embedded|firmware|infrastructure|cloud architect|platform engineer|security engineer|ml ops|mlops|data platform|reliability)\b/.test(t)) return 'engineering';
-
-  // Fallback: check description but only for very specific engineering terms
-  if (/\b(software engineer|frontend developer|backend developer|full.?stack developer|devops engineer|sre |cloud engineer|platform engineer|mobile developer|react developer|python developer|java developer|golang developer)\b/.test(td)) return 'engineering';
-  if (/\b(product manager|product owner)\b/.test(td)) return 'product';
-  if (/\b(marketing manager|content marketing|seo specialist|growth marketing)\b/.test(td)) return 'marketing';
-  if (/\b(data scientist|machine learning engineer|data analyst)\b/.test(td)) return 'data';
-  if (/\b(sales manager|account executive|business development)\b/.test(td)) return 'sales';
-  if (/\b(hr manager|talent acquisition|people operations)\b/.test(td)) return 'hr';
-  if (/\b(legal counsel|compliance manager)\b/.test(td)) return 'legal';
-  if (/\b(ux designer|ui designer|product designer)\b/.test(td)) return 'design';
-  if (/\b(finance manager|financial analyst|accounting manager)\b/.test(td)) return 'finance';
-
-  return 'other';
-}
-
-const SKILLS = ['React','Vue','Angular','Next.js','TypeScript','JavaScript','Python','Go','Rust','Java','Kotlin','Swift','Node.js','Django','Rails','Docker','Kubernetes','AWS','GCP','Azure','Terraform','PostgreSQL','MySQL','MongoDB','Redis','GraphQL','REST','Figma','SQL','Spark','Airflow','dbt','Salesforce','HubSpot','Git','CI/CD','PyTorch','TensorFlow','NLP','Tableau','Power BI','Excel','Stripe','Twilio'];
-function extractSkills(text: string): string[] {
-  return SKILLS.filter(s => new RegExp(`\\b${s.replace('.','\\.')}\\b`, 'i').test(text)).slice(0, 8);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -756,6 +760,7 @@ async function fetchPersonio(slug: string, sourceUrl: string): Promise<ATSFetchR
   if (!res.ok) throw new Error(`Personio ${res.status}: ${slug} not found`);
   const xml = await res.text();
   // Personio's feed uses <position>...</position> blocks.
+  if (!/<workzag-jobs\b/i.test(xml)) throw new Error('Personio returned no job list');
   const blocks = xml.match(/<position\b[\s\S]*?<\/position>/gi) ?? [];
   const jobs: Partial<Job>[] = blocks.map(b => {
     const pick = (tag: string) => b.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, 'i'))?.[1]?.trim() ?? '';
@@ -780,7 +785,7 @@ async function fetchPersonio(slug: string, sourceUrl: string): Promise<ATSFetchR
       featured: false, isNew: true,
     };
   });
-  return { jobs, total: jobs.length, platform: 'personio', slug };
+  return { jobs, total: jobs.length, platform: 'personio', slug, complete: true };
 }
 
 // ── BambooHR ───────────────────────────────────────────────────────────────
@@ -792,7 +797,8 @@ async function fetchBambooHR(slug: string, sourceUrl: string): Promise<ATSFetchR
   });
   if (!res.ok) throw new Error(`BambooHR ${res.status}: ${slug} not found`);
   const data = await res.json();
-  const items = data.result ?? data.jobs ?? [];
+  const items = data.result ?? data.jobs;
+  if (!Array.isArray(items)) throw new Error('BambooHR returned no job list');
   const jobs: Partial<Job>[] = items.map((j: any) => {
     const loc = [j.location?.city, j.location?.state, j.location?.country].filter(Boolean).join(', ') || 'Unknown';
     return {
@@ -812,7 +818,7 @@ async function fetchBambooHR(slug: string, sourceUrl: string): Promise<ATSFetchR
       featured: false, isNew: true,
     };
   });
-  return { jobs, total: jobs.length, platform: 'bamboohr', slug };
+  return { jobs, total: jobs.length, platform: 'bamboohr', slug, complete: true };
 }
 
 function mapEmploymentTypeStatus(raw?: string): any {
@@ -854,7 +860,8 @@ async function fetchBreezy(slug: string, sourceUrl: string): Promise<ATSFetchRes
   const res = await fetch(url, { signal: AbortSignal.timeout(10000), next: { revalidate: 300 } });
   if (!res.ok) throw new Error(`Breezy ${res.status}: ${slug} not found`);
   const data = await res.json();
-  const positions = Array.isArray(data) ? data : (data.positions ?? []);
+  const positions = Array.isArray(data) ? data : data.positions;
+  if (!Array.isArray(positions)) throw new Error('Breezy returned no job list');
   const jobs: Partial<Job>[] = positions.map((j: any) => {
     const loc = j.location?.city
       ? `${j.location.city}${j.location.country?.name ? ', ' + j.location.country.name : ''}`
@@ -876,7 +883,7 @@ async function fetchBreezy(slug: string, sourceUrl: string): Promise<ATSFetchRes
       featured: false, isNew: true,
     };
   });
-  return { jobs, total: jobs.length, platform: 'breezy', slug };
+  return { jobs, total: jobs.length, platform: 'breezy', slug, complete: true };
 }
 
 function mapBreezyType(raw?: string): any {

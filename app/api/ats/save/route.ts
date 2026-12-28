@@ -5,6 +5,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { recordAdminAction } from '@/lib/admin/audit';
 import { dedupeByApplyUrl } from '@/lib/dedupe-jobs';
+import { detectScam } from '@/lib/scam-detect';
 import { logError } from '@/lib/log';
 import type { Job } from '@/lib/types';
 import { AI_DISCOVERY_SOURCE } from '@/lib/jobs-visibility';
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
       source:       cleanStr(j.source) ?? 'api',
       source_url:   sanitiseUrl(j.sourceUrl),
       remote:       j.remote ?? true,
-    }));
+    })).map(row => ({ ...row, flagged: false, flagged_reason: null as string | null, ...detectScam(row) }));
 
     // Collapse repeats inside this payload (a single ON CONFLICT command
     // can't touch the same apply_url twice), then upsert with ON CONFLICT

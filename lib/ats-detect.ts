@@ -608,3 +608,42 @@ export function detectATSFromHtml(html: string, _pageUrl: string): ATSDetectResu
 
   return null;
 }
+
+// Reverse of each ATS fetcher's URL builder in lib/ats-engine.ts: recover
+// (platform, slug) from a stored jobs.source_url so the board can be re-fetched
+// via fetchATSJobs. Returns null for any address that is not such a board.
+export function parseATSApiUrl(
+  raw: string | null | undefined,
+): { platform: ATSPlatform; slug: string } | null {
+  if (!raw) return null;
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname;
+  const seg = (re: RegExp): string | null => path.match(re)?.[1] ?? null;
+
+  let platform: ATSPlatform | null = null;
+  let slug: string | null = null;
+
+  if (host === 'boards-api.greenhouse.io')      { platform = 'greenhouse';      slug = seg(/^\/v1\/boards\/([^/]+)\/jobs/); }
+  else if (host === 'api.lever.co')             { platform = 'lever';           slug = seg(/^\/v0\/postings\/([^/]+)/); }
+  else if (host === 'api.ashbyhq.com')          { platform = 'ashby';           slug = seg(/^\/posting-api\/job-board\/([^/]+)/); }
+  else if (host === 'apply.workable.com')       { platform = 'workable';        slug = seg(/^\/api\/v3\/accounts\/([^/]+)\/jobs/); }
+  else if (host === 'api.smartrecruiters.com')  { platform = 'smartrecruiters'; slug = seg(/^\/v1\/companies\/([^/]+)\/postings/); }
+  else if (host.endsWith('.recruitee.com'))     { platform = 'recruitee';       slug = host.slice(0, -'.recruitee.com'.length); }
+  else if (host.endsWith('.jobs.personio.de'))  { platform = 'personio';        slug = host.slice(0, -'.jobs.personio.de'.length); }
+  else if (host.endsWith('.bamboohr.com'))      { platform = 'bamboohr';        slug = host.slice(0, -'.bamboohr.com'.length); }
+  else if (host.endsWith('.breezy.hr'))         { platform = 'breezy';          slug = host.slice(0, -'.breezy.hr'.length); }
+
+  if (!platform || !slug) return null;
+  // slug is spliced into an outbound URL by fetchATSJobs — constrain it to the
+  // same safe charset /api/admin/companies/refresh enforces.
+  if (platform === 'ashby') {
+    slug = normaliseAshbyBoardSlug(slug);
+  } else if (!/^[a-z0-9._-]{1,80}$/i.test(slug)) {
+    return null;
+  }
+  if (!slug) return null;
+  if (!isValidATSPlatform(platform)) return null;
+  return { platform, slug };
+}

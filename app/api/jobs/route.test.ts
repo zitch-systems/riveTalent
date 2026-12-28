@@ -47,6 +47,14 @@ describe('job lookup response boundaries', () => {
     expect(job.logo).not.toContain('https://');
     expect(job.applyUrl).toBeFalsy();
   });
+
+  it('says a listing came from the company board without giving the address', async () => {
+    resolver = () => ({ data: { id, title: 'Engineer', company: 'Example Co', source: 'api', source_url: 'https://boards-api.greenhouse.io/v1/boards/exampleco/jobs', is_active: true } });
+    const response = await GET(new NextRequest(`https://example.test/api/jobs?id=${id}`));
+    const { job } = await response.json();
+    expect(job.trust).toBe('company');
+    expect(job.sourceUrl).toBeNull();
+  });
 });
 
 describe('job listing filters', () => {

@@ -193,8 +193,7 @@ describe('feedJobToDbRow', () => {
   });
 
   it('fills safe defaults for sparse feeds', () => {
-    const row = feedJobToDbRow({ applyUrl: 'https://example.com/j/1' }, SOURCE)!;
-    expect(row.title).toBe('Untitled role');
+    const row = feedJobToDbRow({ title: 'PM', applyUrl: 'https://example.com/j/1' }, SOURCE)!;
     expect(row.company).toBe('Unknown');
     expect(row.salary_min).toBeNull();
     expect(row.skills).toBeNull();
@@ -222,5 +221,45 @@ describe('parseFeed (auto-detect)', () => {
     const r = parseFeed('<html><body>Not a feed</body></html>', 'text/html', SOURCE);
     expect(r.method).toBe('unknown');
     expect(r.error).toBeTruthy();
+  });
+});
+
+describe('custom feeds', () => {
+  it('reads a Jobicy feed added by hand', () => {
+    const { jobs } = parseJSONFeed(JSON.stringify({ jobs: [{
+      jobTitle: 'Content Writer', companyName: 'Acme', jobExcerpt: 'Short', jobDescription: '<p>Write for us</p>',
+      jobGeo: 'Nigeria', jobType: ['part-time'], jobLevel: 'Senior', url: 'https://example.com/jobs/1',
+    }] }), SOURCE);
+    expect(jobs[0]).toMatchObject({
+      title: 'Content Writer', company: 'Acme', description: '<p>Write for us</p>',
+      location: 'Nigeria', type: 'part-time', level: 'senior', category: 'marketing',
+    });
+  });
+
+  it('skips an item without a title instead of listing an "Untitled role"', () => {
+    const { jobs, total } = parseJSONFeed(JSON.stringify([{ url: 'https://example.com/1' }, { title: 'PM', url: 'https://example.com/2' }]), SOURCE);
+    expect(total).toBe(1);
+    expect(jobs[0].title).toBe('PM');
+    expect(feedJobToDbRow({ applyUrl: 'https://example.com/1', title: ' ' }, SOURCE)).toBeNull();
+  });
+
+  it('is never stored as an employer’s job board', () => {
+    const { jobs } = parseJSONFeed(JSON.stringify([{ title: 'PM', url: 'https://example.com/2' }]), SOURCE);
+    expect(feedJobToDbRow(jobs[0], SOURCE)?.source).toBe('rss');
+  });
+
+  it('keeps the paragraphs and the whole text of a description', () => {
+    const long = `<p>First</p><p>${'word '.repeat(600)}end</p>`;
+    const { jobs } = parseXMLFeed(`<rss><channel><item><title>PM</title><link>https://example.com/1</link>
+      <description><![CDATA[${long}]]></description></item></channel></rss>`, SOURCE);
+    expect(jobs[0].description).toMatch(/^First\n\n/);
+    expect(jobs[0].description).toMatch(/end$/);
+  });
+
+  it('takes the contract type from the title or type, not from the description', () => {
+    const type = (raw: object) => parseJSONFeed(JSON.stringify([{ url: 'https://example.com/1', title: 'PM', ...raw }]), SOURCE).jobs[0].type;
+    expect(type({ description: 'You negotiate contracts with part-time staff.' })).toBe('full-time');
+    expect(type({ job_type: 'Contract' })).toBe('contract');
+    expect(type({ title: 'Freelance Writer' })).toBe('freelance');
   });
 });

@@ -9,16 +9,19 @@
 // → reputational death for a Paystack-billing platform).
 //
 // Patterns covered (priority-ordered):
-//   1. Apply instructions naming Telegram, WhatsApp, Signal, CashApp,
-//      Venmo, Zelle, BTC/ETH/crypto wallets — all hallmarks of advance-
-//      fee / fake-recruiter fraud.
-//   2. MLM marker phrases (downline, recruit team, your own business,
-//      earn passive income, get paid daily).
+//   1. Applying or being paid through Telegram, WhatsApp, Signal, Cash App,
+//      Venmo, Zelle or a crypto wallet: hallmarks of advance-fee fraud. The
+//      name alone is no signal: Block makes Cash App, and support teams answer
+//      customers on WhatsApp. It takes an instruction to the applicant.
+//   2. MLM phrases (downline, earn passive income, be your own boss).
 //   3. apply_email on a free webmail domain (gmail/yahoo/outlook/proton)
 //      — legit small employers do use these, so this alone only
 //      contributes; we need at least one other signal to flag.
-//   4. "No experience required" + impossible pay (e.g. >$10k/week claim).
-//   5. Salary sanity bounds: > $1M/yr or > $5000/hour without context.
+//   4. Impossible pay, or high hourly pay with "no experience required".
+//   5. A yearly salary above $1.5M.
+//
+// A flagged job is hidden from everyone, so a rule that catches ordinary jobs
+// does real harm: one that flagged any salary over $2,000 hid 24,000 of them.
 //
 // Returns null when clean, or {flagged_reason} when suspicious. The
 // reason string is `<class>:<detail>` so /admin/jobs can group it.
@@ -30,6 +33,7 @@ export interface ScamCheckInput {
   apply_email?: string | null;
   salary_min?: number | null;
   salary_max?: number | null;
+  currency?: string | null;
   company?: string | null;
 }
 
@@ -43,39 +47,43 @@ const OFF_PLATFORM_APPLY_HOSTS = [
   'chat.whatsapp.com', 'signal.me', 'discord.gg',
 ];
 
+const CHAT_APP = String.raw`(?:telegram|whats\s?app)`;
+const PAY_APP = String.raw`(?:cash\s?app|zelle|venmo)`;
+
 const APPLY_VIA_OFF_PLATFORM = [
-  /\btelegram\s*(?:me|@|chat|channel|group)?/i,
   /\bt\.me\/[a-z0-9_]+/i,
-  /\bwhats?app(?:\s*me|\s*\+?\d|\.com\/\+?\d)/i,
-  /\bsignal\s*(?:me|@|chat)/i,
-  /\bcash\s*app\b/i,
-  /\bzelle\b/i,
-  /\bvenmo\b/i,
-  /\bbtc\s*(?:wallet|address)/i,
-  /\beth(ereum)?\s*(?:wallet|address)/i,
-  /\bcrypto\s*(?:wallet|payment)/i,
+  /\bwa\.me\/\+?\d/i,
+  /\bwhatsapp\.com\/\+?\d/i,
+  // "Telegram @handle", "WhatsApp: +1 555…", "Signal number 555…"
+  /\b(?:telegram|whats\s?app|signal)\s*(?:number|no\.?|id|handle|username)?\s*[:#-]?\s*(?:@\w|\+?\(?\d[\d\s()-]{6,})/i,
+  // "message us on Telegram", "contact HR via Signal"
+  new RegExp(String.raw`\b(?:contact|message|text|dm|add|reach|write|chat|talk|ping)\s+(?:out\s+)?(?:to\s+|with\s+)?(?:us|me|hr|(?:our|the)\s+(?:hr|recruiter|hiring\s+manager|manager))\b[^.\n]{0,40}\b(?:${CHAT_APP}|signal)\b`, 'i'),
+  // "apply via WhatsApp", "send your CV on Telegram", "interviews are held on WhatsApp"
+  new RegExp(String.raw`\b(?:apply|cv|resume|résumé|your\s+(?:application|details)|interviews?)\b[^.\n]{0,40}\b(?:via|on|through|over|by|using|to)\s+(?:our\s+)?${CHAT_APP}\b`, 'i'),
+  new RegExp(String.raw`\b${PAY_APP}\s+(?:you|me|us)\b`, 'i'),
+  new RegExp(String.raw`\b(?:paid|pay\s+you|send\s+you|deposit(?:ed)?|fee|refund(?:ed)?|reimbursed?)\b[^.\n]{0,40}\b(?:via|through|by|on|using|with|to)\s+(?:your\s+)?${PAY_APP}\b`, 'i'),
+  /\byour\s+(?:btc|bitcoin|eth|ethereum|usdt|crypto(?:currency)?)\s*(?:wallet|address)\b/i,
+  /\b(?:send|transfer|deposit)\b[^.\n]{0,40}\b(?:btc|bitcoin|usdt|crypto)\b[^.\n]{0,20}\b(?:wallet|address)\b/i,
 ];
 
 const MLM_MARKERS = [
   /\bdownline\b/i,
-  /\brecruit(?:ing)?\s+(?:your|a)\s+team\b/i,
   /\bbe\s+your\s+own\s+boss\b/i,
-  /\bunlimited\s+earning\s+potential\b/i,
-  /\bget\s+paid\s+daily\b/i,
-  /\bpassive\s+income\b/i,
   /\bmulti-?level\s+marketing\b/i,
-  /\bteam\s+builder\b/i,
+  /\b(?:earn|generate|make|build|create)\b[^.\n]{0,20}\b(?:passive|residual)\s+income\b/i,
 ];
 
 const TOO_GOOD_PAY = [
-  /\bearn\s*\$?\d{4,}\s*(?:per|\/|a)\s*(?:day|week)\b/i,
-  /\$\d{3,}\s*\/?\s*hour\b/i, // "$500/hour"
-  /\bno\s+experience\s+(?:required|needed)\b.*\$\d{3,}/i,
-  /\$\d{3,}.*\bno\s+experience\b/i,
+  /\bearn\s*\$?(?:[3-9]\d{3}|\d{5,})\s*(?:per|\/|a)\s*(?:day|week)\b/i,
+  /\$\s?(?:[3-9]\d{2}|\d{4,})\s*(?:\/|per|an)\s*(?:hour|hr)\b/i, // "$500/hour"
 ];
+// Fair for a consultant, not for a job that asks for nothing.
+const HIGH_PAY = /\$\s?\d{3,}\s*(?:\/|per|an?)\s*(?:hour|hr|day)\b/i;
+const NO_EXPERIENCE = /\bno\s+experience\s+(?:is\s+)?(?:required|needed|necessary)\b/i;
 
-const SALARY_CEILING_USD_YEAR  = 1_500_000; // not impossible for tech execs but suspicious if title doesn't match
-const SALARY_CEILING_USD_HOUR  = 2_000;     // anything beyond is almost certainly fake
+const SALARY_CEILING_YEAR = 1_500_000;
+// 1.5 million a year is an ordinary salary in naira, rupees or yen.
+const CEILING_CURRENCIES = new Set(['', 'USD', 'EUR', 'GBP']);
 
 export function detectScam(job: ScamCheckInput): { flagged: true; flagged_reason: string } | null {
   const reasons: string[] = [];
@@ -112,23 +120,15 @@ export function detectScam(job: ScamCheckInput): { flagged: true; flagged_reason
     }
   }
 
-  // 3. Too-good pay claims combined with "no experience" — strong signal.
-  for (const re of TOO_GOOD_PAY) {
-    if (re.test(haystack)) {
-      return { flagged: true, flagged_reason: 'too_good_pay' };
-    }
+  // 3. Too-good pay claims — strong signal.
+  if (TOO_GOOD_PAY.some(re => re.test(haystack)) || (HIGH_PAY.test(haystack) && NO_EXPERIENCE.test(haystack))) {
+    return { flagged: true, flagged_reason: 'too_good_pay' };
   }
 
-  // 4. Salary sanity bounds.
-  if (typeof job.salary_max === 'number') {
-    if (job.salary_max > SALARY_CEILING_USD_YEAR) reasons.push('salary_max_implausible');
-  }
-  if (typeof job.salary_min === 'number') {
-    if (job.salary_min > SALARY_CEILING_USD_HOUR && job.salary_min < SALARY_CEILING_USD_YEAR) {
-      // Looks like an hourly value way too high (we don't know the unit
-      // for sure — flagged for review, not auto-rejected).
-      reasons.push('salary_hourly_suspicious');
-    }
+  // 4. Salary sanity bound.
+  const salary = Math.max(job.salary_min ?? 0, job.salary_max ?? 0);
+  if (salary > SALARY_CEILING_YEAR && CEILING_CURRENCIES.has((job.currency ?? '').toUpperCase())) {
+    reasons.push('salary_max_implausible');
   }
 
   // 5. Free-webmail apply_email is a soft signal — only flag when paired

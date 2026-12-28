@@ -23,3 +23,6 @@ export const NOT_FLAGGED = 'flagged.eq.false,flagged.is.null';
 /** Listings written by the admin AI Discovery tool. They are saved with
  *  is_active = false and only go public once an admin publishes them. */
 export const AI_DISCOVERY_SOURCE = 'ai-discovery';
+
+/** flagged_reason of a job an admin removed. Imports leave flagged rows hidden. */
+export const ADMIN_REMOVED = 'admin_removed';

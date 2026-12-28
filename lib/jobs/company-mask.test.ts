@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HIDDEN_COMPANY_LABEL, scrubCompanyIdentity, scrubCompanyMentions } from './company-mask';
+import { HIDDEN_COMPANY_LABEL, publicSkills, scrubCompanyIdentity, scrubCompanyMentions } from './company-mask';
 
 // These tests pin the server-side employer mask used by /jobs/[id]: for
 // non-subscribers the company name must not survive into the description,
@@ -68,11 +68,31 @@ describe('scrubCompanyMentions', () => {
     expect(scrubCompanyMentions('hello', '  ')).toBe('hello');
   });
 
+  it('finds a longer name with or without its spaces', () => {
+    expect(scrubCompanyMentions('Join Cato Networks now', 'Catonetworks')).toBe('Join the company now');
+    expect(scrubCompanyMentions('At Blue-Sky we fly', 'Bluesky')).toBe('At the company we fly');
+    expect(scrubCompanyMentions('CatoNetworks grows', 'Cato Networks')).toBe('The company grows');
+    // Too short to be safe: these letters turn up in ordinary phrases.
+    expect(scrubCompanyMentions('We go at it', 'Goat')).toBe('We go at it');
+  });
+
+  it('finds a longer name inside a word, when it has its capital', () => {
+    expect(scrubCompanyMentions('We call ourselves Klaviyos.', 'klaviyo')).toBe('We call ourselves the company.');
+    expect(scrubCompanyMentions('ArmorCoders believe', 'armorcode')).toBe('The company believe');
+    expect(scrubCompanyMentions('About usRuby Labs is a lab', 'Ruby Labs')).toBe('About us the company is a lab');
+    expect(scrubCompanyMentions('Share your insights with us', 'Insight')).toBe('Share your insights with us');
+  });
+
   it('exports a non-empty display label', () => {
     expect(HIDDEN_COMPANY_LABEL.length).toBeGreaterThan(0);
   });
 });
 
+
+it('publicSkills drops the tag that names the employer', () => {
+  expect(publicSkills(['SQL', 'Salesforce', 'Node.js'], 'Salesforce, Inc.')).toEqual(['SQL', 'Node.js']);
+  expect(publicSkills(['SQL', 'Salesforce'], null)).toEqual(['SQL', 'Salesforce']);
+});
 
 describe('scrubCompanyIdentity', () => {
   it('removes career URLs, bare domains, and recruiter emails', () => {

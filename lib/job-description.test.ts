@@ -18,6 +18,11 @@ describe('normalizeJobDescription', () => {
     expect(normalizeJobDescription('&#x41;&#x42;&#x43;')).toBe('ABC');
   });
 
+  it('decodes accented letters', () => {
+    expect(normalizeJobDescription('B&uuml;ro in S&atilde;o Paulo, &Eacute;cole, stra&szlig;e, &Oslash;rsted'))
+      .toBe('Büro in São Paulo, École, straße, Ørsted');
+  });
+
   it('two-pass decode — handles double-encoded entities', () => {
     // First decode: &amp;lt;p&amp;gt; → &lt;p&gt;
     // Second decode: &lt;p&gt; → <p>
