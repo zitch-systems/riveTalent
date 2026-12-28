@@ -72,7 +72,7 @@ const TEMPLATES: Record<SliceType, (label: string) => Faq[]> = {
     },
     {
       q: `How do I apply for remote ${label} jobs through RiveTalent AI?`,
-      a: `Browsing is free, and a free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. The Day Pass (${PLAN_PRICE.dayPass}) gives you 24 hours of apply-link access with up to ${DAY_PASS_APPLICATIONS} applications — useful for a focused sprint. Pro Monthly (${PLAN_PRICE.pro}) adds unlimited applications, company names and job alerts. The AI CV review works on every account: 1 review a day free, 20 a day on a Day Pass or Pro.`,
+      a: `Browsing is free, and a free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. The Day Pass (${PLAN_PRICE.dayPass}) gives you 24 hours of apply-link access with up to ${DAY_PASS_APPLICATIONS} applications, useful for a focused sprint. Pro Monthly (${PLAN_PRICE.pro}) adds unlimited applications, company names and job alerts. Rive AI tools and the AI CV review work on every account: each once a day free, 20 a day on a Day Pass or Pro.`,
     },
   ],
 

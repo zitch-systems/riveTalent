@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'AI Interview',
+  title: 'Mock Interview',
   description: 'Practice a remote-role mock interview with live, scored feedback.',
   robots: { index: false, follow: false },
 };

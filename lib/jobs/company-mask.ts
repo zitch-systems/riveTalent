@@ -36,10 +36,22 @@ function proseReplacement(whole: string, offset: number): string {
   return SENTENCE_START.test(whole.slice(0, offset)) ? 'The company' : PROSE_REPLACEMENT;
 }
 
+/** A space that doesn't break, as job ads in HTML write it. */
+const HARD_SPACE = '&nbsp;|&#0*160;|&#x0*a0;';
+
 const LEGAL_SUFFIX = /[,.]?\s+(inc|llc|ltd|limited|gmbh|corp|corporation|co)\.?$/i;
 
 /** What follows the name itself: " - Linkedin", " / Labs" or " (SSG)". */
 const BOARD_TAG = /\s+(?:[-–—|/]\s+(?:(?!\s[-–—|/]\s).)*|\([^()]*\))$/;
+
+/** What hiring boards leave on a one-word name: "runway-ml", "togetherai". */
+const BOARD_SUFFIX = /^([a-z][a-z0-9]{3,})[-_]?(?:ai|ml|labs|hq|app)$/i;
+
+/** Whether the text uses a word as somebody's name: "at Runway", "Runway is", "Runway's". */
+function usedAsName(text: string, word: string): boolean {
+  const name = `${word[0].toUpperCase()}${word.slice(1)}`;
+  return new RegExp(`\\b(?:at|join|joining|about) ${name}\\b(?! [A-Z])|\\b${name}(?:['\u2018\u2019]s| (?:is|was|has|helps|builds|provides)) `).test(text);
+}
 
 /** "SSG" for "Syms Strategic Group, LLC". */
 function initials(name: string): string {
@@ -64,6 +76,8 @@ function initials(name: string): string {
  *    and a short form in brackets. The name left over is often an ordinary
  *    word, so in running text it counts only with its capital: CLEAR may still
  *    ask for "clear writing". `anyCase` lifts that, for what people type;
+ *  - "runway-ml" also hides "Runway", but only in a text that uses the word as
+ *    a name, because it is often an ordinary one;
  *  - a name of six letters or more is found with or without its spaces and
  *    hyphens ("Catonetworks" is also "Cato Networks"). Shorter ones aren't:
  *    their letters turn up in ordinary phrases;
@@ -91,16 +105,20 @@ export function scrubCompanyMentions(text: string, company: string | null | unde
     [rest, tagged] = [short, true];
   }
 
+  const everyday = BOARD_SUFFIX.exec(name)?.[1];
+  if (everyday && usedAsName(text, everyday)) add(everyday, true);
+
   let out = text;
   for (const [variant, needsCapital] of [...variants].sort((a, b) => b[0].length - a[0].length)) {
     const isName = (match: string) => !needsCapital || match === variant || /^\p{Lu}/u.test(match);
     const letters = variant.replace(/[\s-]+/g, '');
     const spelled = letters.length >= 6 && /^[a-z0-9]+$/i.test(letters)
-      ? [...letters].join('[ \\t-]?')
+      ? [...letters].join(`(?:[ \\t\\u00a0-]|${HARD_SPACE})?`)
       : null;
     const escaped = spelled ?? variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       .replace(/['\u2018\u2019]/g, "(?:['\u2018\u2019]|&#0*39;|&#x0*27;|&apos;|&rsquo;|&lsquo;)")
-      .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)');
+      .replace(/&(?!(?:#|apos;|rsquo;|lsquo;))/g, '(?:&|&amp;)')
+      .replace(/ /g, `(?: |\\u00a0|${HARD_SPACE})`);
     const lead = /^\w/.test(variant) ? '\\b' : '';
     const tail = /\w$/.test(variant) ? '\\b' : '';
     out = out.replace(new RegExp(`${lead}${escaped}${tail}`, 'gi'), (match: string, offset: number, whole: string) =>

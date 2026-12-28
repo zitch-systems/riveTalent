@@ -13,12 +13,17 @@
 // Layout: score and editor on the left, a sticky "paper" preview on the
 // right (stacked on mobile). The readiness score is a local completeness
 // check (scoreCv below), so the copy calls it an estimate and never AI.
-// Print styles keep only the CV itself, so "Download PDF" (window.print)
-// produces a clean document in either theme.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// "PDF" and "Word" build the file in the browser (lib/cv). Print styles keep
+// only the CV itself, so Ctrl+P still gives a clean page in either theme.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, Check, CheckCircle2, Circle, Download, Save, PenLine, Eye, FileText, Eraser } from 'lucide-react';
 import { useAuthStore, useUIStore } from '@/lib/store';
-import { readCvDraft, saveCvDraft } from '@/lib/member/drafts';
+import { readCvDraft, saveCvDraft, type CvDraft } from '@/lib/member/drafts';
+import { profileToCv } from '@/lib/rive/convert';
+import { readRive } from '@/lib/rive/store';
+import { commaList, points } from '@/lib/cv/content';
+import { downloadCv } from '@/lib/cv/download';
+import { RebuildPanel } from '@/components/rive/RebuildPanel';
 import { useMemberGate } from '@/lib/member/use-member-gate';
 import type { User } from '@/lib/types';
 import { MemberLoading } from '@/components/member/MemberLoading';
@@ -28,38 +33,31 @@ import { Field, Input, Textarea } from '@/components/ui/Field';
 import { cn } from '@/lib/utils';
 import { ToolPage, ToolPanel, ExampleNotice, scoreTone, isSampleCv, SAMPLE_CV_NAME } from './_components/tool-ui';
 
-interface Experience {
-  title: string;
-  company: string;
-  start: string;
-  end: string;
-  desc: string;
-}
-interface CvData {
-  name: string;
-  headline: string;
-  email: string;
-  location: string;
-  linkedin: string;
-  portfolio: string;
-  summary: string;
-  experience: Experience[];
-  skills: string;
-}
+type CvData = Required<CvDraft>;
+type Rows = 'experience' | 'education' | 'projects';
 
-const EMPTY_EXPERIENCE: Experience = { title: '', company: '', start: '', end: '', desc: '' };
+const EMPTY_ROWS: { [K in Rows]: CvData[K][number] } = {
+  experience: { title: '', company: '', start: '', end: '', desc: '' },
+  education: { qualification: '', school: '', start: '', end: '' },
+  projects: { name: '', detail: '' },
+};
 
-/** Where a new member starts: every field empty, one blank role. */
+/** Where a new member starts: every field empty, one blank row of each. */
 const BLANK_CV: CvData = {
   name: '',
   headline: '',
   email: '',
+  phone: '',
   location: '',
   linkedin: '',
   portfolio: '',
   summary: '',
-  experience: [EMPTY_EXPERIENCE],
+  experience: [EMPTY_ROWS.experience],
+  education: [EMPTY_ROWS.education],
   skills: '',
+  certificates: '',
+  projects: [EMPTY_ROWS.projects],
+  languages: '',
 };
 
 /** Sample content, shown only on request and always labelled as an example. */
@@ -67,6 +65,7 @@ const EXAMPLE_CV: CvData = {
   name: SAMPLE_CV_NAME,
   headline: 'Customer Success Manager',
   email: 'ada.obi@example.com',
+  phone: '',
   location: 'Lagos, Nigeria (Remote)',
   linkedin: 'linkedin.com/in/your-name',
   portfolio: '',
@@ -89,15 +88,29 @@ const EXAMPLE_CV: CvData = {
     },
   ],
   skills: 'Customer onboarding, Zendesk, HubSpot, Written communication, Training, Google Workspace',
+  education: [],
+  certificates: '',
+  projects: [],
+  languages: '',
 };
 
-const blankCv = (owner: User): CvData =>
-  ({ ...BLANK_CV, experience: [{ ...EMPTY_EXPERIENCE }], name: owner.name, email: owner.email });
+const blankCv = (owner: User): CvData => ({
+  ...BLANK_CV,
+  experience: [{ ...EMPTY_ROWS.experience }],
+  education: [{ ...EMPTY_ROWS.education }],
+  projects: [{ ...EMPTY_ROWS.projects }],
+  name: owner.name,
+  email: owner.email,
+});
+
+const filled = (rows: object[]) => rows.some((row) => Object.values(row).some((v) => String(v).trim()));
+
+const inBuilder = (cv: CvDraft, owner: User): CvData =>
+  ({ ...BLANK_CV, ...cv, name: cv.name || owner.name, email: cv.email || owner.email });
 
 /** True until the member writes something of their own. */
-function isBlank({ name: _name, email: _email, experience, ...rest }: CvData): boolean {
-  return !Object.values(rest).some((v) => v.trim())
-    && !experience.some((e) => Object.values(e).some((v) => v.trim()));
+function isBlank({ name: _name, email: _email, ...rest }: CvData): boolean {
+  return !Object.values(rest).some((v) => (typeof v === 'string' ? v.trim() : filled(v)));
 }
 
 /** Heuristic ATS score from completeness — stands in for a real ATS engine. */
@@ -151,6 +164,73 @@ const RC_SECTION =
   'mb-3 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.14em] text-primary-ink after:h-px after:flex-1 after:bg-line print:text-brand-700 print:after:bg-navy/15';
 const RC_BODY = 'text-[14px] leading-relaxed text-ink-2 print:text-navy/80';
 
+function PreviewSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h3 className={RC_SECTION}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** A role, qualification or project in the preview. */
+function PreviewEntry({ title, start, end, sub, desc }: { title: string; start?: string; end?: string; sub?: string; desc?: string }) {
+  return (
+    <div className="break-inside-avoid">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="text-[15px] font-bold text-ink [overflow-wrap:anywhere] print:text-navy">{title}</span>
+        <span className="whitespace-nowrap text-[13px] text-ink-4 tabular print:text-navy/60">
+          {[start, end].filter(Boolean).join(' – ')}
+        </span>
+      </div>
+      {sub && <div className="text-[13px] font-medium text-ink-3 print:text-navy/70">{sub}</div>}
+      {desc && <PreviewText text={desc} className="mt-1.5" />}
+    </div>
+  );
+}
+
+/** One line reads as a paragraph, more as a list of points. */
+function PreviewText({ text, className }: { text: string; className?: string }) {
+  const list = points(text);
+  if (list.length < 2) return <p className={cn(RC_BODY, className)}>{list[0]}</p>;
+  return (
+    <ul className={cn('list-disc space-y-0.5 pl-5', RC_BODY, className)}>
+      {list.map((point, i) => <li key={i}>{point}</li>)}
+    </ul>
+  );
+}
+
+/** One repeatable row of the editor: a role, qualification or project. */
+function RowCard({ title, fallback, onRemove, children }: { title: string; fallback: string; onRemove?: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-md border border-line bg-surface-2/60 p-4 sm:p-5">
+      <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
+        <h3 className="min-w-0 truncate text-sm font-bold text-ink">{title.trim() || fallback}</h3>
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRemove}
+            className="-mr-2 h-11 shrink-0 text-ink-3 hover:bg-danger-soft hover:text-danger-ink sm:h-9"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Remove<span className="sr-only"> {title.trim() || fallback.toLowerCase()}</span>
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </div>
+  );
+}
+
+function AddRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button variant="secondary" onClick={onClick} className="mt-4 w-full sm:w-auto">
+      <Plus className="h-4 w-4" aria-hidden="true" /> {children}
+    </Button>
+  );
+}
+
 // Edit / Preview switch: a segmented control of two toggle buttons
 // (aria-pressed), since the views are not tab panels.
 const tabClass = (on: boolean) => cn(
@@ -170,9 +250,10 @@ function CvBuilder({ owner }: { owner: User }) {
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [cv, setCv] = useState<CvData>(() => {
     const draft = readCvDraft(owner);
-    return draft
-      ? { ...BLANK_CV, ...draft, name: draft.name || owner.name, email: draft.email || owner.email }
-      : blankCv(owner);
+    if (draft) return inBuilder(draft, owner);
+    // A new builder starts with the CV Rive AI has read, if there is one.
+    const { profile } = readRive(owner.id);
+    return profile ? inBuilder(profileToCv(profile), owner) : blankCv(owner);
   });
 
   // Saved a moment after the last change, and at once when they leave.
@@ -200,10 +281,12 @@ function CvBuilder({ owner }: { owner: User }) {
   }
 
   const score = useMemo(() => scoreCv(cv), [cv]);
-  const skills = useMemo(
-    () => cv.skills.split(',').map((s) => s.trim()).filter(Boolean),
-    [cv.skills],
-  );
+  const skills = useMemo(() => commaList(cv.skills), [cv.skills]);
+  const roles = cv.experience.filter((e) => e.title || e.company);
+  const studies = cv.education.filter((e) => e.qualification || e.school);
+  const projects = cv.projects.filter((p) => p.name || p.detail);
+  const certificates = points(cv.certificates);
+  const languages = commaList(cv.languages);
 
   // The example's name carries an "(example)" marker, so the notice stays
   // until the member replaces it, even after a save and reload. A draft that
@@ -211,12 +294,11 @@ function CvBuilder({ owner }: { owner: User }) {
   const isExample = isSampleCv(cv);
 
   const set = <K extends keyof CvData>(k: K, v: CvData[K]) => change((c) => ({ ...c, [k]: v }));
-  const setExp = (i: number, patch: Partial<Experience>) =>
-    change((c) => ({ ...c, experience: c.experience.map((e, idx) => (idx === i ? { ...e, ...patch } : e)) }));
-  const addExp = () =>
-    change((c) => ({ ...c, experience: [...c.experience, { ...EMPTY_EXPERIENCE }] }));
-  const removeExp = (i: number) =>
-    change((c) => ({ ...c, experience: c.experience.filter((_, idx) => idx !== i) }));
+  const setRow = <K extends Rows>(k: K, i: number, patch: Partial<CvData[K][number]>) =>
+    change((c) => ({ ...c, [k]: c[k].map((row, idx) => (idx === i ? { ...row, ...patch } : row)) }));
+  const addRow = (k: Rows) => change((c) => ({ ...c, [k]: [...c[k], { ...EMPTY_ROWS[k] }] }));
+  const removeRow = (k: Rows, i: number) =>
+    change((c) => ({ ...c, [k]: c[k].filter((_, idx) => idx !== i) }));
   const startBlank = () => change(() => blankCv(owner));
   const loadExample = () => { latest.current = EXAMPLE_CV; setCv(EXAMPLE_CV); }; // not theirs, so not saved
 
@@ -224,9 +306,21 @@ function CvBuilder({ owner }: { owner: User }) {
     if (saveNow()) toast('CV saved in this browser', 'success');
   }
 
-  function download() {
-    setTab('preview');
-    setTimeout(() => window.print(), 80);
+  const [building, setBuilding] = useState<'pdf' | 'docx' | null>(null);
+  async function download(format: 'pdf' | 'docx') {
+    setBuilding(format);
+    try {
+      await downloadCv(latest.current, format);
+    } catch (err) {
+      if ((err as Error).name === 'MissingLetters') {
+        toast('The PDF can’t show all the letters in your CV yet. Download the Word file, it has them.', 'error');
+        return;
+      }
+      console.error(err);
+      toast('We couldn’t make the file. Check your connection and try again.', 'error');
+    } finally {
+      setBuilding(null);
+    }
   }
 
   const checklist = cvChecklist(cv);
@@ -246,41 +340,51 @@ function CvBuilder({ owner }: { owner: User }) {
         <div className="mt-1 text-[15px] font-semibold text-primary-ink print:text-brand-700">{cv.headline || <span className="text-ink-4 print:hidden">Your headline</span>}</div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3 print:text-navy/70">
           {cv.email && <span className="min-w-0 [overflow-wrap:anywhere]">{cv.email}</span>}
+          {cv.phone && <span className="min-w-0 [overflow-wrap:anywhere]">{cv.phone}</span>}
           {cv.location && <span className="min-w-0 [overflow-wrap:anywhere]">{cv.location}</span>}
           {cv.linkedin && <span className="min-w-0 [overflow-wrap:anywhere]">{cv.linkedin}</span>}
           {cv.portfolio && <span className="min-w-0 [overflow-wrap:anywhere]">{cv.portfolio}</span>}
         </div>
       </header>
       {cv.summary.trim() && (
-        <section className="mt-6">
-          <h3 className={RC_SECTION}>Summary</h3>
-          <p className={RC_BODY}>{cv.summary}</p>
-        </section>
+        <PreviewSection title="Summary">
+          <p className={cn('whitespace-pre-line', RC_BODY)}>{cv.summary}</p>
+        </PreviewSection>
       )}
-      {cv.experience.some((e) => e.title || e.company) && (
-        <section className="mt-6">
-          <h3 className={RC_SECTION}>Experience</h3>
+      {roles.length > 0 && (
+        <PreviewSection title="Experience">
           <div className="space-y-4">
-            {cv.experience
-              .filter((e) => e.title || e.company)
-              .map((e, i) => (
-                <div key={i} className="break-inside-avoid">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="text-[15px] font-bold text-ink print:text-navy">{e.title || 'Role'}</span>
-                    <span className="whitespace-nowrap text-[13px] text-ink-4 tabular print:text-navy/60">
-                      {[e.start, e.end].filter(Boolean).join(' – ')}
-                    </span>
-                  </div>
-                  <div className="text-[13px] font-medium text-ink-3 print:text-navy/70">{e.company}</div>
-                  {e.desc && <p className={cn('mt-1.5', RC_BODY)}>{e.desc}</p>}
-                </div>
-              ))}
+            {roles.map((e, i) => (
+              <PreviewEntry key={i} title={e.title || 'Role'} start={e.start} end={e.end} sub={e.company} desc={e.desc} />
+            ))}
           </div>
-        </section>
+        </PreviewSection>
+      )}
+      {studies.length > 0 && (
+        <PreviewSection title="Education">
+          <div className="space-y-3">
+            {studies.map((e, i) => (
+              <PreviewEntry key={i} title={e.qualification || e.school} start={e.start} end={e.end} sub={e.qualification ? e.school : ''} />
+            ))}
+          </div>
+        </PreviewSection>
+      )}
+      {projects.length > 0 && (
+        <PreviewSection title="Projects">
+          <div className="space-y-3">
+            {projects.map((p, i) => <PreviewEntry key={i} title={p.name} desc={p.detail} />)}
+          </div>
+        </PreviewSection>
+      )}
+      {certificates.length > 0 && (
+        <PreviewSection title="Certificates">
+          <ul className={cn('list-disc space-y-0.5 pl-5', RC_BODY)}>
+            {certificates.map((c, i) => <li key={i}>{c}</li>)}
+          </ul>
+        </PreviewSection>
       )}
       {skills.length > 0 && (
-        <section className="mt-6">
-          <h3 className={RC_SECTION}>Skills</h3>
+        <PreviewSection title="Skills">
           <ul className="flex flex-wrap gap-1.5">
             {skills.map((s) => (
               <li
@@ -291,7 +395,12 @@ function CvBuilder({ owner }: { owner: User }) {
               </li>
             ))}
           </ul>
-        </section>
+        </PreviewSection>
+      )}
+      {languages.length > 0 && (
+        <PreviewSection title="Languages">
+          <p className={RC_BODY}>{languages.join(', ')}</p>
+        </PreviewSection>
       )}
     </article>
   );
@@ -360,6 +469,9 @@ function CvBuilder({ owner }: { owner: User }) {
           <Field id="cv-email" label="Email">
             <Input id="cv-email" value={cv.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" inputMode="email" spellCheck={false} />
           </Field>
+          <Field id="cv-phone" label="Phone">
+            <Input id="cv-phone" type="tel" value={cv.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" />
+          </Field>
           <Field id="cv-location" label="Location">
             <Input id="cv-location" value={cv.location} onChange={(e) => set('location', e.target.value)} />
           </Field>
@@ -381,49 +493,75 @@ function CvBuilder({ owner }: { owner: User }) {
       <ToolPanel icon={<StepNumber n={3} />} title="Experience" description="Start with your most recent role.">
         <div className="space-y-4">
           {cv.experience.map((e, i) => (
-            <div key={i} className="rounded-md border border-line bg-surface-2/60 p-4 sm:p-5">
-              <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
-                <h3 className="min-w-0 truncate text-sm font-bold text-ink">{e.title.trim() || `Role ${i + 1}`}</h3>
-                {cv.experience.length > 1 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeExp(i)}
-                    className="-mr-2 h-11 shrink-0 text-ink-3 hover:bg-danger-soft hover:text-danger-ink sm:h-9"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Remove<span className="sr-only"> {e.title.trim() || `role ${i + 1}`}</span>
-                  </Button>
-                )}
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field id={`cv-exp-${i}-title`} label="Job title">
-                  <Input id={`cv-exp-${i}-title`} value={e.title} onChange={(ev) => setExp(i, { title: ev.target.value })} />
-                </Field>
-                <Field id={`cv-exp-${i}-company`} label="Company">
-                  <Input id={`cv-exp-${i}-company`} value={e.company} onChange={(ev) => setExp(i, { company: ev.target.value })} />
-                </Field>
-                <Field id={`cv-exp-${i}-start`} label="Start date">
-                  <Input id={`cv-exp-${i}-start`} value={e.start} onChange={(ev) => setExp(i, { start: ev.target.value })} placeholder="e.g. Jan 2021" />
-                </Field>
-                <Field id={`cv-exp-${i}-end`} label="End date">
-                  <Input id={`cv-exp-${i}-end`} value={e.end} onChange={(ev) => setExp(i, { end: ev.target.value })} placeholder="e.g. Present" />
-                </Field>
-                <Field id={`cv-exp-${i}-desc`} label="Description" className="sm:col-span-2">
-                  <Textarea id={`cv-exp-${i}-desc`} value={e.desc} onChange={(ev) => setExp(i, { desc: ev.target.value })} className="min-h-[104px]" />
-                </Field>
-              </div>
-            </div>
+            <RowCard key={i} title={e.title} fallback={`Role ${i + 1}`} onRemove={cv.experience.length > 1 ? () => removeRow('experience', i) : undefined}>
+              <Field id={`cv-exp-${i}-title`} label="Job title">
+                <Input id={`cv-exp-${i}-title`} value={e.title} onChange={(ev) => setRow('experience', i, { title: ev.target.value })} />
+              </Field>
+              <Field id={`cv-exp-${i}-company`} label="Company">
+                <Input id={`cv-exp-${i}-company`} value={e.company} onChange={(ev) => setRow('experience', i, { company: ev.target.value })} />
+              </Field>
+              <Field id={`cv-exp-${i}-start`} label="Start date">
+                <Input id={`cv-exp-${i}-start`} value={e.start} onChange={(ev) => setRow('experience', i, { start: ev.target.value })} placeholder="e.g. Jan 2021" />
+              </Field>
+              <Field id={`cv-exp-${i}-end`} label="End date">
+                <Input id={`cv-exp-${i}-end`} value={e.end} onChange={(ev) => setRow('experience', i, { end: ev.target.value })} placeholder="e.g. Present" />
+              </Field>
+              <Field id={`cv-exp-${i}-desc`} label="What you did" hint="One point on each line." className="sm:col-span-2">
+                <Textarea id={`cv-exp-${i}-desc`} aria-describedby={`cv-exp-${i}-desc-hint`} value={e.desc} onChange={(ev) => setRow('experience', i, { desc: ev.target.value })} className="min-h-[104px]" />
+              </Field>
+            </RowCard>
           ))}
         </div>
-        <Button variant="secondary" onClick={addExp} className="mt-4 w-full sm:w-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add experience
-        </Button>
+        <AddRow onClick={() => addRow('experience')}>Add experience</AddRow>
       </ToolPanel>
 
-      <ToolPanel icon={<StepNumber n={4} />} title="Skills" description="Job Match compares these skills with a job description.">
+      <ToolPanel icon={<StepNumber n={4} />} title="Education" description="Start with your most recent.">
+        <div className="space-y-4">
+          {cv.education.map((e, i) => (
+            <RowCard key={i} title={e.qualification} fallback={`Qualification ${i + 1}`} onRemove={cv.education.length > 1 ? () => removeRow('education', i) : undefined}>
+              <Field id={`cv-edu-${i}-qualification`} label="Qualification">
+                <Input id={`cv-edu-${i}-qualification`} value={e.qualification} onChange={(ev) => setRow('education', i, { qualification: ev.target.value })} />
+              </Field>
+              <Field id={`cv-edu-${i}-school`} label="School">
+                <Input id={`cv-edu-${i}-school`} value={e.school} onChange={(ev) => setRow('education', i, { school: ev.target.value })} />
+              </Field>
+              <Field id={`cv-edu-${i}-start`} label="Start date">
+                <Input id={`cv-edu-${i}-start`} value={e.start} onChange={(ev) => setRow('education', i, { start: ev.target.value })} placeholder="e.g. 2017" />
+              </Field>
+              <Field id={`cv-edu-${i}-end`} label="End date">
+                <Input id={`cv-edu-${i}-end`} value={e.end} onChange={(ev) => setRow('education', i, { end: ev.target.value })} placeholder="e.g. 2021" />
+              </Field>
+            </RowCard>
+          ))}
+        </div>
+        <AddRow onClick={() => addRow('education')}>Add education</AddRow>
+      </ToolPanel>
+
+      <ToolPanel icon={<StepNumber n={5} />} title="Skills" description="Rive AI looks for these in the job ads.">
         <Field id="cv-skills" label="Skills (comma separated)" hint={`${skills.length} skill${skills.length === 1 ? '' : 's'} listed`}>
           <Input id="cv-skills" value={cv.skills} onChange={(e) => set('skills', e.target.value)} aria-describedby="cv-skills-hint" />
+        </Field>
+      </ToolPanel>
+
+      <ToolPanel icon={<StepNumber n={6} />} title="Certificates, projects and languages" description="Leave out any that don’t apply.">
+        <Field id="cv-certificates" label="Certificates" hint="One on each line.">
+          <Textarea id="cv-certificates" aria-describedby="cv-certificates-hint" value={cv.certificates} onChange={(e) => set('certificates', e.target.value)} className="min-h-[88px]" />
+        </Field>
+        <div className="mt-5 space-y-4">
+          {cv.projects.map((p, i) => (
+            <RowCard key={i} title={p.name} fallback={`Project ${i + 1}`} onRemove={cv.projects.length > 1 ? () => removeRow('projects', i) : undefined}>
+              <Field id={`cv-project-${i}-name`} label="Project name" className="sm:col-span-2">
+                <Input id={`cv-project-${i}-name`} value={p.name} onChange={(ev) => setRow('projects', i, { name: ev.target.value })} />
+              </Field>
+              <Field id={`cv-project-${i}-detail`} label="Project detail" className="sm:col-span-2">
+                <Textarea id={`cv-project-${i}-detail`} value={p.detail} onChange={(ev) => setRow('projects', i, { detail: ev.target.value })} className="min-h-[88px]" />
+              </Field>
+            </RowCard>
+          ))}
+        </div>
+        <AddRow onClick={() => addRow('projects')}>Add project</AddRow>
+        <Field id="cv-languages" label="Languages (comma separated)" className="mt-5">
+          <Input id="cv-languages" value={cv.languages} onChange={(e) => set('languages', e.target.value)} />
         </Field>
       </ToolPanel>
     </>
@@ -461,13 +599,23 @@ function CvBuilder({ owner }: { owner: User }) {
       <PageHeader
         className="print:hidden"
         title="CV Builder"
-        description="Build a clean, single-column CV with a live preview. It is saved in this browser only, as you type, so download a PDF to keep a copy."
+        description="Rebuild the CV you have or write a new one, then download it. It is saved in this browser only, as you type."
         actions={(
           <>
-            <Button variant="secondary" onClick={download} className="flex-1 sm:flex-none">
-              <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
-            </Button>
-            <Button onClick={save} className="flex-1 sm:flex-none">
+            {([['pdf', 'PDF', 'Download CV as PDF'], ['docx', 'Word', 'Download CV as Word file']] as const).map(([format, label, name]) => (
+              <Button
+                key={format}
+                variant="secondary"
+                aria-label={name}
+                loading={building === format}
+                disabled={building !== null}
+                onClick={() => download(format)}
+                className="flex-1 px-3 sm:flex-none sm:px-5"
+              >
+                {building !== format && <Download className="h-4 w-4" aria-hidden="true" />} {label}
+              </Button>
+            ))}
+            <Button onClick={save} className="flex-1 px-3 sm:flex-none sm:px-5">
               <Save className="h-4 w-4" aria-hidden="true" /> Save CV
             </Button>
           </>
@@ -485,13 +633,14 @@ function CvBuilder({ owner }: { owner: User }) {
 
       {storageFailed && (
         <InlineAlert tone="danger" title="Your CV isn’t being saved" className="mb-6 print:hidden">
-          This browser’s storage is full or switched off. Download a PDF before you leave this page.
+          This browser’s storage is full or switched off. Download your CV before you leave this page.
         </InlineAlert>
       )}
 
       {tab === 'edit' ? (
         <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8 print:block">
           <div className="min-w-0 space-y-5 print:hidden">
+            <RebuildPanel ownerId={owner.id} cv={cv} blank={isBlank(cv)} onChange={(next) => change(() => inBuilder(next, owner))} />
             {sourceNotice}
             {scoreCard}
             {editor}

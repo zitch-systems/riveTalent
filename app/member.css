@@ -231,8 +231,6 @@
   font-variant-numeric: tabular-nums;
 }
 .member-shell .nav-item.active .nbadge { background: rgb(var(--rt-surface)); box-shadow: none; color: rgb(var(--rt-primary-soft-ink)); }
-.member-shell .nav-item .nav-ai { margin-left: auto; }
-.member-shell .nav-item .nav-ai + .nbadge { margin-left: 6px; }
 
 /* Upgrade card (free members only), above the sign-out row. */
 .member-upgrade {

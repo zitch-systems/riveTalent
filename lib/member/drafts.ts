@@ -1,7 +1,8 @@
 // lib/member/drafts.ts — the CV and cover letters a member writes.
 //
-// They exist only in this browser; the server has no copy. Each is stored
-// under the member's id, so the next person on a shared browser never sees
+// They are kept only in this browser; we store no copy on the server, though
+// Rive AI sends their text to an AI model when the member asks it to. Each is
+// stored under the member's id, so the next person on a shared browser never sees
 // them, and logging out keeps them for the member's return.
 //
 // They used to be stored without an id. Such a draft is shown only to the
@@ -12,7 +13,16 @@ export type DraftOwner = { id: string; name?: string | null; email?: string | nu
 export type CvDraft = {
   name?: string; headline?: string; email?: string; location?: string;
   linkedin?: string; portfolio?: string; summary?: string; skills?: string;
+  /** Each line of `desc` is one point. */
   experience?: { title: string; company: string; start: string; end: string; desc: string }[];
+  // Later additions: a CV saved before them has none of these.
+  phone?: string;
+  education?: { qualification: string; school: string; start: string; end: string }[];
+  projects?: { name: string; detail: string }[];
+  /** One on each line. */
+  certificates?: string;
+  /** Comma separated, like the skills. */
+  languages?: string;
 };
 
 export type SavedLetter = {
@@ -26,6 +36,8 @@ export const MAX_LETTERS = 20;
 
 const CV_KEY = 'rj44-cv-draft';
 const LETTERS_KEY = 'rj44-cover-letters';
+/** What Rive AI read and found for a member (lib/rive/store.ts). */
+export const RIVE_KEY = 'rj44-rive';
 
 const same = (a: unknown, b: unknown) =>
   typeof a === 'string' && typeof b === 'string'
@@ -87,5 +99,21 @@ export function claimOldDrafts(owner: DraftOwner): void {
 
 /** True for a draft stored under a member's id. */
 export function isMemberDraft(key: string): boolean {
-  return key.startsWith(`${CV_KEY}:`) || key.startsWith(`${LETTERS_KEY}:`);
+  return [CV_KEY, LETTERS_KEY, RIVE_KEY].some(kept => key.startsWith(`${kept}:`));
+}
+
+/** Name on the CV Builder's sample CV. "(example)" keeps it from passing as a member's own. */
+export const SAMPLE_CV_NAME = 'Ada Obi (example)';
+
+/**
+ * True when a CV Builder draft (rj44-cv-draft) holds sample content, not the
+ * member's own: the current example, or the "Ada Obi" CV that earlier
+ * versions of the builder started every member with and saved on Save CV.
+ * The CV Builder labels such a draft as an example; Job Match and AI
+ * Interview ignore it, so an invented persona never supplies skills or a role.
+ */
+export function isSampleCv(cv: { name?: unknown; email?: unknown }): boolean {
+  const name = typeof cv.name === 'string' ? cv.name.trim() : '';
+  const email = typeof cv.email === 'string' ? cv.email.trim().toLowerCase() : '';
+  return name === SAMPLE_CV_NAME || (name === 'Ada Obi' && email === 'ada.obi@gmail.com');
 }

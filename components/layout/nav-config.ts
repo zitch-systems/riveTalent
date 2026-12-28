@@ -14,25 +14,23 @@ export interface NavItem {
   label: string;
   desc: string;
   icon: LucideIcon;
-  /** True only for features backed by an AI endpoint. */
-  ai?: boolean;
 }
 
-// Career tools. Interview Prep is the one tool here that calls a model
-// (/api/ai/interview-prep), so it alone carries the AI flag. Job Match, the
-// CV score, the cover-letter drafts and the mock interview run locally, so
-// their copy describes what they do without claiming AI. ("AI Interview" is
-// the product's existing name and stays.)
+/** The screen behind the Rive AI tab: upload a CV, see matching jobs, open a tool. */
+export const RIVE_HREF = '/rive-ai';
+
+// The Rive AI tools. Each one calls a model (app/api/ai); the three that also
+// have a quick version without AI say so on their page.
 export const CAREER_TOOLS: NavItem[] = [
-  { href: '/match',          label: 'Job Match',      desc: 'Compare your skills with any job description', icon: Target },
-  { href: '/cv',             label: 'CV Builder',     desc: 'An ATS-ready CV with a live score',            icon: FileText },
-  { href: '/cover-letters',  label: 'Cover Letters',  desc: 'A tailored first draft in seconds',            icon: FileSignature },
-  { href: '/interview',      label: 'AI Interview',   desc: 'Timed mock interviews with instant feedback',  icon: Video },
-  { href: '/interview-prep', label: 'Interview Prep', desc: 'Role-specific questions and talking points',   icon: Lightbulb, ai: true },
+  { href: '/match',          label: 'Job Match',      desc: 'Open jobs that fit your CV, and why',         icon: Target },
+  { href: '/cv',             label: 'CV Builder',     desc: 'Rebuild your CV and download it',             icon: FileText },
+  { href: '/cover-letters',  label: 'Cover Letters',  desc: 'A letter for one job, from your own CV',      icon: FileSignature },
+  { href: '/interview',      label: 'Mock Interview', desc: 'Six questions, feedback on every answer',     icon: Video },
+  { href: '/interview-prep', label: 'Interview Prep', desc: 'Likely questions for a role, with outlines',  icon: Lightbulb },
 ];
 
-/** Routes that count as "in the career tools" for active states. */
-export const CAREER_TOOL_PREFIXES = CAREER_TOOLS.map(t => t.href);
+/** Routes that light up Rive AI. */
+export const CAREER_TOOL_PREFIXES = [RIVE_HREF, ...CAREER_TOOLS.map(t => t.href)];
 
 export const RESOURCE_LINKS: NavItem[] = [
   { href: '/salary-guide', label: 'Salary guide',       desc: 'Pay ranges for remote roles',          icon: Wallet },

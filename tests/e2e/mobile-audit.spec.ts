@@ -212,7 +212,7 @@ test.describe('320px mobile audit', () => {
       await expect.poll(async () => {
         await page.getByRole('contentinfo').evaluate((footer) => footer.scrollIntoView({ behavior: 'instant' }));
         return logos();
-      }, `end of ${path}`).toEqual(['often', 'often']);
+      }, `end of ${path}`).toEqual(['often', 'often', 'often']); // header, footer and the Rive AI tab
     }
 
     // On paper, here for an article, the links are always locked.

@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
     const raw = await complete({
       system:    SYSTEM,
       prompt:    PROMPT(role, level, focus),
-      maxTokens: 5000,
+      maxTokens: 8000,
     }).catch(async err => { await rl.refund(); throw err; });
 
     const json = safeParseJson(raw);

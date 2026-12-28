@@ -164,3 +164,24 @@ describe('publicJobTitle', () => {
     expect(publicJobTitle('Auditor at Marks &amp; Spencer', 'Marks & Spencer')).toBe('Auditor at the company');
   });
 });
+
+describe('names stored the way a hiring board spells them', () => {
+  it('hides the everyday name of "runway-ml"', () => {
+    expect(scrubCompanyMentions('Runway is an AI research company. Explore Runway’s product.', 'runway-ml')).toBe('The company is an AI research company. Explore the company’s product.');
+    expect(scrubCompanyMentions('Why join Together? We build models at Together.', 'togetherai')).toBe('Why join the company? We build models at the company.');
+  });
+  it('leaves ordinary words alone', () => {
+    const text = 'Scale our systems. Senior Customer Success Manager. Work together on the runway.';
+    expect(scrubCompanyMentions(text, 'scaleai')).toBe(text);
+    expect(scrubCompanyMentions(text, 'customerio')).toBe(text);
+    expect(scrubCompanyMentions(text, 'runway-ml')).toBe(text);
+  });
+});
+
+it('finds a name whose words are held together by a hard space', () => {
+  for (const space of ['&nbsp;', '&#160;', '\u00a0']) {
+    expect(scrubCompanyMentions(`Join Cato${space}Networks today`, 'Catonetworks')).toBe('Join the company today');
+    expect(scrubCompanyMentions(`Join Acme${space}Labs today`, 'Acme Labs')).toBe('Join the company today');
+    expect(scrubCompanyMentions(`Join Big${space}&${space}Co today`, 'Big & Co')).toBe('Join the company today');
+  }
+});

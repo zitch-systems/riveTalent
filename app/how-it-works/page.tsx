@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import officeWalk from '@/public/images/scenes/office-walk.jpg';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS, FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from '@/lib/plan-display';
-import { AIBadge } from '@/components/ui/primitives';
 import { buttonVariants } from '@/components/ui/Button';
 import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingSection } from '@/components/marketing/MarketingSection';
@@ -19,14 +18,12 @@ export const metadata: Metadata = {
   alternates: { canonical: `${BASE}/how-it-works` },
 };
 
-// `ai` marks the two steps that call an AI model (CV review and interview
-// prep); nothing else on this page is labelled AI.
 const STEPS = [
   { n: 1, title: 'Browse for free', body: 'Search remote jobs from public job feeds and direct company ATS boards, refreshed automatically several times a day. No signup required to browse.' },
   { n: 2, title: 'Filter aggressively', body: 'Filter by category, level, country, region, timezone, salary and posting date. Save roles to revisit, or turn a search into a job alert on Pro.' },
   { n: 3, title: 'Unlock apply links', body: `A free account includes ${FREE_TRIAL_APPLICATIONS} applications in your first ${FREE_TRIAL_DAYS} days. After that, a ${PLAN_PRICE.dayPass} Day Pass gives 24 hours of apply links with up to ${DAY_PASS_APPLICATIONS} applications, or go Pro for unlimited applications, company names and job alerts.` },
-  { n: 4, title: 'AI CV review', ai: true, body: 'Paste your CV, get a 0–100 score with strengths, gaps, missing ATS keywords and rewrite tips. Free accounts get 1 review a day; Day Pass and Pro get 20.' },
-  { n: 5, title: 'AI interview prep', ai: true, body: 'Type a role and level, get behavioural, technical and remote-specific questions with answer outlines. Free accounts get 1 prep a day; Day Pass and Pro get 20.' },
+  { n: 4, title: 'Upload your CV to Rive AI', body: 'Use a PDF, Word file, photos or pasted text. Job Match shows open remote jobs that fit, with reasons and gaps. We do not store the file, and what Rive AI reads stays in your browser. Free accounts can have a CV read 3 times a day and run Job Match once a day; Day Pass and Pro get 20 of each.' },
+  { n: 5, title: 'Prepare and practise', body: 'CV Builder rebuilds your CV without adding anything that is not in it. Cover Letters writes a letter for one job. Mock Interview asks six questions with feedback, and Interview Prep lists likely questions. Each is free once a day, or 20 a day with a Day Pass or Pro.' },
   { n: 6, title: 'Track applications', body: 'Every application you make here is saved to your tracker, grouped into active, offers and closed, so you can see where each one stands.' },
 ];
 
@@ -35,7 +32,7 @@ export default function HowItWorks() {
     <>
       <MarketingHero
         title="From browsing to landing a remote job"
-        lead="Browsing is free, prices are in Naira, and the career tools come with every account."
+        lead="Browsing is free, prices are in Naira, and Rive AI comes with every account."
         image={officeWalk}
         imageClassName="object-[26%_center] lg:object-[50%_45%]"
         actions={
@@ -52,13 +49,12 @@ export default function HowItWorks() {
             Six steps, first search to follow-up
           </h2>
           <ol className="mt-4 divide-y divide-line sm:mt-8 lg:-mt-8">
-            {STEPS.map(({ n, title, body, ai }) => (
+            {STEPS.map(({ n, title, body }) => (
               <li key={n} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-6 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-6 sm:py-8">
                 <span aria-hidden="true" className="tabular text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em] text-primary sm:text-[50px] sm:leading-[0.85] dark:text-primary-ink">{n}</span>
                 <div>
-                  <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-lg font-bold leading-snug tracking-[-0.015em] text-ink">
+                  <h3 className="text-lg font-bold leading-snug tracking-[-0.015em] text-ink">
                     <span><span className="sr-only">Step {n}: </span>{title}</span>
-                    {ai && <AIBadge size="sm" />}
                   </h3>
                   <p className="mt-2 max-w-[58ch] text-base leading-relaxed text-ink-3">{body}</p>
                 </div>

@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: 'What do I get with a Day Pass vs Pro?',
-    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, CV upload and the application tracker. Pro (${PLAN_PRICE.pro} for a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Every plan is one payment, with no auto-renew.`,
+    a: `The ${PLAN_PRICE.dayPass} Day Pass gives you 24 hours with up to ${DAY_PASS_APPLICATIONS} applications, every apply link and contact email, a place to keep your CV file and the application tracker. Pro (${PLAN_PRICE.pro} for a month) removes the application cap, shows every employer’s name, and adds job alerts and priority support. Every plan is one payment, with no auto-renew.`,
   },
   {
     q: 'Does remote mean I can apply from any country?',
@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     q: 'Which features use AI?',
-    a: 'AI interview prep and CV review use an AI model, with a daily limit that is higher on paid plans. Job Match, the CV score and the mock interview score your answers instantly in your browser.',
+    a: 'The Rive AI tools (Job Match, CV Builder, Cover Letters, Mock Interview and Interview Prep) use an AI model, and so does the CV review on your profile. Free accounts get each once a day, and can have a CV read 3 times a day. A Day Pass or Pro gives 20 a day.',
   },
   {
     q: 'Can I get paid in my local currency?',

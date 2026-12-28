@@ -1,6 +1,6 @@
 # RiveTalent AI
 
-> RiveTalent AI is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) listing remote jobs collected from companies' own public hiring boards and from job feeds. AI CV review and interview prep are included.
+> RiveTalent AI is a remote job board focused on African job seekers (Nigeria, Kenya, South Africa, Ghana, Egypt, Morocco, Rwanda, Uganda) listing remote jobs collected from companies' own public hiring boards and from job feeds. Rive AI career tools (job match, CV builder, cover letters, mock interview, interview prep) and AI CV review are included.
 
 ## What is RiveTalent AI?
 
@@ -10,8 +10,8 @@ RiveTalent AI (https://www.rivetalent.com) is a remote job board built for Afric
 
 Every paid plan is one payment with no auto-renew.
 
-- **Free**: Browse, search and save jobs; use the career tools and application tracker; 1 AI CV review and 1 interview prep a day; 3 applications in the first 7 days
-- **Day Pass**: 24 hours of apply links and contact emails, up to 10 applications, 20 AI CV reviews and interview preps a day — ₦500
+- **Free**: Browse, search and save jobs; use the application tracker; each Rive AI tool and the AI CV review once a day, CV reading for Rive AI 3 times a day; 3 applications in the first 7 days
+- **Day Pass**: 24 hours of apply links and contact emails, up to 10 applications, 20 a day of each AI tool — ₦500
 - **Pro Monthly**: Unlimited applications, employer names, one job alert email a day, 20 of each AI tool a day — ₦2,999 for 1 month
 - **Pro Annual**: Same as Pro Monthly, one payment for 12 months — ₦29,999 (saves ₦5,989)
 
@@ -19,8 +19,15 @@ Every paid plan is one payment with no auto-renew.
 
 - Company hiring boards are re-read in turns every 15 minutes; job feeds once a day
 - Application tracker, on every account
+- **Rive AI** (/rive-ai), a family of AI tools:
+  - Job Match: upload a CV (PDF, Word, photos or pasted text) and get open remote jobs that fit, with reasons and gaps
+  - CV Builder: rebuilds the CV, for one job or in general, without adding anything that is not in it; PDF or Word download
+  - Cover Letters: a letter for one job, from the member's own CV
+  - Mock Interview: six questions, feedback on every answer and a final report
+  - Interview Prep: likely questions with answer outlines
+  - The CV file is not stored
+- **Courses** (/courses): free courses from other providers
 - **AI CV review** — paste your CV, get a 0–100 score, strengths, gaps, missing ATS keywords and rewrite tips
-- **AI interview prep** — type a role and level, get behavioural, technical and remote-specific questions with answer outlines and common mistakes
 - Filter by category, job type, experience level, salary, country, region, timezone, skill
 - Category landing pages: /jobs/category/{engineering,design,marketing,finance,sales,data,hr,product,legal,operations}
 - Country landing pages: /jobs/country/{nigeria,kenya,south-africa,ghana,egypt,morocco,rwanda,uganda,tunisia,algeria,senegal,ethiopia,ivory-coast,tanzania,zimbabwe,zambia,cameroon,botswana,mauritius,india,philippines,pakistan,brazil,mexico,argentina,usa,uk,canada,germany,worldwide}
@@ -52,7 +59,9 @@ Remote workers in Africa (especially Nigeria, Kenya, South Africa, Ghana, Egypt,
 
 - Browse jobs: https://www.rivetalent.com/jobs
 - Pricing: https://www.rivetalent.com/pricing
-- AI Interview Prep: https://www.rivetalent.com/interview-prep
+- Rive AI: https://www.rivetalent.com/rive-ai
+- Courses: https://www.rivetalent.com/courses
+- Interview Prep: https://www.rivetalent.com/interview-prep
 - Career Resources hub: https://www.rivetalent.com/resources
 - About: https://www.rivetalent.com/about
 - Sitemap (XML): https://www.rivetalent.com/sitemap-index.xml

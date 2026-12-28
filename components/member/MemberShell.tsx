@@ -14,7 +14,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTheme } from 'next-themes';
 import {
-  LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap,
+  LayoutDashboard, Search, Bookmark, ClipboardList, User, Bell, LogOut, Sun, Moon, Zap, LayoutGrid, GraduationCap,
   type LucideIcon,
 } from 'lucide-react';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
@@ -22,26 +22,23 @@ import { useAuthStore, useJobsStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { PLAN_PRICE, DAY_PASS_APPLICATIONS } from '@/lib/plan-display';
 import { Logo, LogoMark } from '@/components/brand/Logo';
-import { AIBadge, Badge, Container, InlineAlert } from '@/components/ui/primitives';
-import { CAREER_TOOLS } from '@/components/layout/nav-config';
+import { Badge, Container, InlineAlert } from '@/components/ui/primitives';
+import { CAREER_TOOLS, RIVE_HREF } from '@/components/layout/nav-config';
 
 type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
   badge?: number;
-  /** Model-backed tools only (Interview Prep): shows the AI chip. */
-  ai?: boolean;
 };
 
-// Sidebar order for the career tools: the original four, then Interview Prep.
-// Labels, icons and the AI flag come from the shared nav config so the
-// sidebar, header menus and the phone Tools sheet always agree.
-const TOOL_ORDER = ['/cv', '/cover-letters', '/interview', '/match', '/interview-prep'];
-const TOOLS: NavItem[] = TOOL_ORDER
-  .map(href => CAREER_TOOLS.find(t => t.href === href))
-  .filter((t): t is (typeof CAREER_TOOLS)[number] => !!t)
-  .map(({ href, label, icon, ai }) => ({ href, label, icon, ai }));
+// Rive AI, its tools and the courses. Labels and icons come from the shared nav
+// config, so the sidebar, the header menus and the phone tabs always agree.
+const TOOLS: NavItem[] = [
+  { href: RIVE_HREF, label: 'Overview', icon: LayoutGrid },
+  ...CAREER_TOOLS,
+  { href: '/courses', label: 'Courses', icon: GraduationCap },
+];
 
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/);
@@ -93,11 +90,10 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
     pathname === href || (href !== '/jobs' && pathname.startsWith(href + '/'));
 
   const renderNav = (items: NavItem[]) =>
-    items.map(({ href, label, icon: Icon, badge, ai }) => (
+    items.map(({ href, label, icon: Icon, badge }) => (
       <Link key={href} href={href} className={cn('nav-item', isActive(href) && 'active')} aria-current={isActive(href) ? 'page' : undefined}>
         <Icon aria-hidden="true" />
         <span>{label}</span>
-        {ai && <AIBadge size="sm" className="nav-ai" />}
         {badge != null && <span className="nbadge">{badge}</span>}
       </Link>
     ));
@@ -176,7 +172,7 @@ export function MemberShell({ children }: { children: React.ReactNode }) {
         <nav className="member-sidebar" aria-label="Member navigation">
           <div className="nav-label">Job search</div>
           {renderNav(menu)}
-          <div className="nav-label">Career tools</div>
+          <div className="nav-label">Rive AI</div>
           {renderNav(TOOLS)}
           <div className="nav-label">Account</div>
           {renderNav(account)}

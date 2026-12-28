@@ -3,7 +3,7 @@
 // the screen names the model that really runs. Providers retire models: when a
 // tool starts failing for everyone, check the name here first.
 export const DEFAULT_AI_MODELS: Record<string, string> = {
-  claude:   'claude-sonnet-4-6',
+  claude:   'claude-sonnet-5-6',
   openai:   'gpt-4o-mini',
   gemini:   'gemini-3.8-flash',
   groq:     'openai/gpt-oss-120b',
