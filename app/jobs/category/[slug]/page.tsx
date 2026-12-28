@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { CATEGORIES, findCategory, SKILLS } from '@/lib/seo-slices';
 import { buildSliceFaqs } from '@/lib/seo-faqs';
-import { categoryListing } from '@/lib/jobs/landing';
+import { landingTitle, categoryListing } from '@/lib/jobs/landing';
 import { SliceListing } from '@/components/jobs/SliceListing';
 import { slicePhoto } from '@/components/jobs/slice-photos';
 
@@ -24,7 +24,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const cat = findCategory((await params).slug);
   if (!cat) return {};
-  const title = `Remote ${cat.label} Jobs`;
+  const heading = `Remote ${cat.label} Jobs`;
+  // The count and month, or the plain title if the jobs cannot be read just now.
+  const counted = await categoryListing(cat.slug).then(listing => landingTitle(heading, listing.total), () => null);
+  const title = counted ?? heading;
+  const socialTitle = `${title} | RiveTalent AI`;
   const description = `${cat.blurb} New listings are added every few hours.`;
   const url = `${BASE}/jobs/category/${cat.slug}`;
   // The share card names the page's own subject.
@@ -32,8 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title: `${title} | RiveTalent AI`, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
-    twitter: { card: 'summary_large_image', title: `${title} | RiveTalent AI`, description, images: [ogImage] },
+    openGraph: { title: socialTitle, description, url, type: 'website', images: [{ url: ogImage, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', title: socialTitle, description, images: [ogImage] },
   };
 }
 

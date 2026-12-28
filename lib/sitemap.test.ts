@@ -7,6 +7,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createAdminSupabaseClient: () => makeSupabaseMock(query => { queries.push(query); return answer(query); }),
 }));
 
+const { OPEN_TO_COUNTRIES } = await import('./jobs/open-to');
 const { jobMonths, monthOfJobs, sitePages, sitemapIndex } = await import('./sitemap');
 
 const now = new Date('2026-02-10T00:00:00Z');
@@ -42,5 +43,10 @@ it('lists the landing pages, and no page that asks not to be listed', () => {
   for (const path of ['/jobs/skill/react', '/jobs/city/lagos', '/jobs/country/nigeria', '/salary-guide/frontend-engineer']) {
     expect(xml).toContain(`${path}</loc>`);
   }
+  for (const path of ['/jobs/entry-level', '/jobs/visa-sponsorship', '/jobs/relocation', '/jobs/remote-100k',
+    '/jobs/open-to/nigeria', '/jobs/open-to/turkey']) {
+    expect(xml).toContain(`${path}</loc><lastmod>2026-02-10</lastmod><changefreq>daily</changefreq><priority>0.8</priority>`);
+  }
+  expect(xml.match(/\/jobs\/open-to\//g)).toHaveLength(OPEN_TO_COUNTRIES.length);
   expect(xml).not.toMatch(/\/(login|register|forgot-password)</);
 });
