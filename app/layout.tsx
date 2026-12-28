@@ -89,7 +89,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={fontJakarta.variable}>
+    // data-scroll-behavior: smooth scrolling is for links within a page. Without
+    // it Next.js also glides every new page up from where the last one was left.
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={fontJakarta.variable}>
       <head>
         {/* Canonical is set per-page via `alternates.canonical` in each
             page's Metadata. A hard-coded site-wide <link rel="canonical">

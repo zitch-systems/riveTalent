@@ -56,4 +56,13 @@ test.describe('Loading', () => {
       await expect(clocks.nth(i)).toHaveCSS('opacity', '1');
     }
   });
+
+  test('a page opened from the bottom of another starts at its top', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await page.locator('footer').getByRole('link', { name: 'About', exact: true }).click();
+    await expect(page).toHaveURL(/\/about$/);
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
 });
