@@ -15,7 +15,7 @@ import { waitUntil } from '@vercel/functions';
 // Accepts the web session cookie or the native app's `Authorization: Bearer`
 // token — the app needs `?channel=` to reach the apply link of a job it has
 // tracked (free users get no apply link from the job row itself).
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth.ok) {
@@ -26,7 +26,7 @@ export async function GET(req?: NextRequest) {
     // A tracked application is the capability that reveals the off-site
     // channel to free users. This lets them return to an application later
     // without making the full jobs catalogue public.
-    const channelJobId = req ? new URL(req.url).searchParams.get('channel') : null;
+    const channelJobId = new URL(req.url).searchParams.get('channel');
     if (channelJobId) {
       const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if (!uuid.test(channelJobId)) {
