@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 // End-to-end check of the private admin entrance in middleware.ts:
@@ -8,11 +8,23 @@ import { NextRequest } from 'next/server';
 //   /admin/* (cookie, signed out) → /admin/login, never the public /login
 const SLUG = 'test-knock-7f3a9c';
 
-// Signed-out visitor: the Auth server answers 401 and there is no session cookie.
+// By default a signed-out visitor: the Auth server answers 401 and there is
+// no session cookie. A test can sign someone in by setting `auth.user` and
+// the role their profile row holds.
+const auth = vi.hoisted(() => ({
+  user: null as null | { id: string; email: string },
+  role: null as null | string,
+}));
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
-    auth: { getUser: async () => ({ data: { user: null }, error: { status: 401, message: 'no session' } }) },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+    auth: {
+      getUser: async () => auth.user
+        ? { data: { user: auth.user }, error: null }
+        : { data: { user: null }, error: { status: 401, message: 'no session' } },
+    },
+    from: () => ({ select: () => ({ eq: () => ({
+      maybeSingle: async () => ({ data: auth.role ? { role: auth.role } : null, error: null }),
+    }) }) }),
   }),
 }));
 
@@ -86,5 +98,28 @@ describe('private admin entrance', () => {
     const to = new URL(res.headers.get('location')!);
     expect(to.pathname).toBe('/admin/login');
     expect(to.searchParams.get('next')).toBe('/admin');
+  });
+
+  describe('when someone is already signed in', () => {
+    afterEach(() => { auth.user = null; auth.role = null; });
+    const session = 'rj_portal=TOKEN; sb-example-auth-token=x';
+
+    it('a non-admin account is sent to the admin sign-in, not the public dashboard', async () => {
+      auth.user = { id: 'u1', email: 'member@example.com' };
+      auth.role = 'user';
+      const res = await middleware(req('/admin', session.replace('TOKEN', token)));
+      const to = new URL(res.headers.get('location')!);
+      expect(to.pathname).toBe('/admin/login');
+      expect(to.searchParams.get('denied')).toBe('no-access');
+      expect(to.searchParams.get('next')).toBe('/admin');
+    });
+
+    it('an admin account goes straight through', async () => {
+      auth.user = { id: 'u2', email: 'boss@example.com' };
+      auth.role = 'admin';
+      const res = await middleware(req('/admin/users', session.replace('TOKEN', token)));
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    });
   });
 });

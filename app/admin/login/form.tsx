@@ -8,6 +8,7 @@ import { CircleAlert } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store';
 import { resolveRole } from '@/lib/auth/redirect';
+import { loadProfile } from '@/lib/admin/profile';
 import { resolvePlan } from '@/lib/auth/plan';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { clearBrowserData, endSession } from '@/lib/auth/sign-out';
@@ -17,30 +18,6 @@ import { AdminAuthFrame } from '../_components/AdminAuthFrame';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/primitives';
-
-type Profile = {
-  role?: string | null;
-  plan?: string | null;
-  plan_expires_at?: string | null;
-  name?: string | null;
-  created_at?: string | null;
-  profile_completion?: number | null;
-};
-
-/** Best effort: the signed-in user's profile row, or null. */
-async function loadProfile(): Promise<Profile | null> {
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch('/api/profile', { signal: ctrl.signal, cache: 'no-store' });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json?.profile ?? null;
-  } catch {
-    return null;
-  }
-}
 
 // Shown after the page reloads (see the non-admin branch below).
 const DENIED: Record<string, string> = {
