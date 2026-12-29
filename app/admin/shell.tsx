@@ -16,6 +16,7 @@ import { cn, getInitials } from '@/lib/utils';
 import { resolveRole } from '@/lib/auth/redirect';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
 import { ADMIN_LOGIN_PATH, ADMIN_VERIFY_PATH } from '@/lib/admin/next';
+import { adminDeniedHref, loadProfile } from '@/lib/admin/profile';
 
 // Signed out (or the session ended): the admin's own sign-in, never the public
 // /login, and back to the same admin page afterwards.
@@ -235,17 +236,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       }
       if (!user) { router.replace(signInHref(pathname)); return; }
 
-      let profile: { role?: string; name?: string; plan?: string } | null = null;
-      try {
-        const queryPromise = supabase
-          .from('profiles')
-          .select('role, name, plan')
-          .eq('id', user.id)
-          .maybeSingle()
-          .then(({ data }) => data);
-        const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 5000));
-        profile = await Promise.race([queryPromise, timeoutPromise]);
-      } catch {}
+      // Ask the server, not the database directly: only the server can see
+      // the private admin email list, so a direct read here would treat an
+      // email-listed admin as a member.
+      const profile = await loadProfile();
 
       if (cancelled) return;
 
@@ -271,14 +265,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           }
           return;
         }
-        // No admin signal anywhere — treat as a member.
-        router.replace('/dashboard');
+        // No admin signal anywhere and the server could not say: back to the
+        // admin sign-in, which explains and lets the operator try again.
+        router.replace(adminDeniedHref(pathname, 'unchecked'));
         return;
       }
 
       const role = resolveRole({ profileRole: profile.role, email: user.email });
       if (role !== 'admin') {
-        router.replace('/dashboard');
+        // Signed in, but not as an admin: the admin sign-in says so and lets
+        // the operator switch accounts. The member dashboard would leave no
+        // way back to the admin area.
+        router.replace(adminDeniedHref(pathname));
         return;
       }
 

@@ -278,9 +278,15 @@ export async function middleware(request: NextRequest) {
     // client gate decide — so a DB blip can never lock a real DB-role admin
     // out of /admin.
     if (!profErr && profile && profile.role !== 'admin') {
+      // Signed in, but not as an admin (often a member account left signed in
+      // on this browser). Send it to the admin sign-in, which says why and
+      // lets the operator sign in with the admin account; the public
+      // dashboard would leave no way back to the admin area.
       const url = request.nextUrl.clone();
-      url.pathname = '/dashboard';
+      url.pathname = ADMIN_LOGIN_PATH;
       url.search = '';
+      url.searchParams.set('denied', 'no-access');
+      url.searchParams.set('next', `${path}${request.nextUrl.search}`);
       return redirectWithAuthCookies(url, response);
     }
   }
