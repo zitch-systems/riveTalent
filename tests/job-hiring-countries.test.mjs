@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Rehearses supabase/migrations/20261228213000_job_hiring_countries.sql on a
+// Rehearses supabase/migrations/20261228213000_job_hiring_countries.sql and
+// 20261229140000_jobs_hiring_backlog_title.sql on a
 // throwaway Postgres (PGlite), on top of the discovery trigger it extends.
 
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ import { PGlite } from '@electric-sql/pglite';
 const read = name => readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8');
 const discovery = await read('20260925082127_job_discovery_metadata.sql');
 const hiring = await read('20261228213000_job_hiring_countries.sql');
+const backlogTitle = await read('20261229140000_jobs_hiring_backlog_title.sql');
 
 const db = new PGlite();
 await db.exec(`
@@ -42,6 +44,9 @@ await db.exec(`
 `);
 await db.exec(discovery);
 await db.exec(hiring);
+// The first file must run twice without error too, before the second replaces its batch function.
+await db.exec(hiring);
+await db.exec(backlogTitle);
 
 const asService = async fn => {
   await db.exec('set role service_role');
@@ -57,7 +62,7 @@ const job = async (apply_url, fields = {}) => {
 const row = async id => (await db.query('select * from public.jobs where id=$1', [id])).rows[0];
 
 test('runs twice without error', async () => {
-  await db.exec(hiring);
+  await db.exec(backlogTitle);
 });
 
 test('lists unchecked live jobs newest first, with a hint about visa or relocation words', async () => {
@@ -69,6 +74,13 @@ test('lists unchecked live jobs newest first, with a hint about visa or relocati
   assert.equal(rows[0].mentions_support, true);
   assert.equal(rows[1].mentions_support, false);
   assert.equal(rows[0].workplace_type, 'remote');
+});
+
+test('sends the title, so the check can read a place the title names', async () => {
+  const id = await job('title-1', { title: 'Marketing Manager (remote US)', location: 'Anywhere', remote: true, posted_at: '2030-01-01' });
+  const { rows } = await asService(() => db.query('select * from public.jobs_hiring_backlog(1)'));
+  assert.deepEqual(rows.map(r => [r.id, r.title, r.location]), [[id, 'Marketing Manager (remote US)', 'Anywhere']]);
+  await db.query('update public.jobs set is_active = false where id = $1', [id]);
 });
 
 test('writes the answers, and skips a job whose location changed after it was read', async () => {

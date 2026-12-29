@@ -53,18 +53,18 @@ export async function GET(req: NextRequest) {
   if (!lock.handle) return NextResponse.json({ success: true, skipped: 'locked' });
 
   try {
-    const rules = await runRulesPass(db, { batch: 1000, writeChunk: 500, maxBatches: 5, budgetMs: 45_000 });
-    if (rules.error) {
-      logError({ event: 'cron.hiring.rules_failed', error: rules.error });
-      return NextResponse.json({ success: false, rules }, { status: 500 });
-    }
+    const rules = await runRulesPass(db, { batch: 1000, maxBatches: 5, budgetMs: 45_000 });
+    // A failed location write leaves those jobs for the next run; the AI step
+    // reads other jobs, so it still runs.
+    if (rules.error) logError({ event: 'cron.hiring.rules_failed', error: rules.error });
     const aiBudget = Math.min(40_000, LIMIT_MS - RESERVE_MS - (Date.now() - began));
     const ai = await runAiPass(db, { config: await loadActiveAiConfig(), limit: 24, perCall: 8, budgetMs: Math.max(0, aiBudget) });
     if (ai.error) logWarn({ event: 'cron.hiring.ai_failed', error: ai.error });
     const snapshot = await snapshotIfDue(db, rules.done);
 
-    const success = !ai.error && snapshot !== 'failed';
-    return NextResponse.json({ success, rules, ai, snapshot }, { status: success ? 200 : 502 });
+    const success = !rules.error && !ai.error && snapshot !== 'failed';
+    const status = success ? 200 : rules.error ? 500 : 502;
+    return NextResponse.json({ success, rules, ai, snapshot }, { status });
   } catch (err: any) {
     logError({ event: 'cron.hiring.failed', error: err?.message ?? String(err) });
     return NextResponse.json({ success: false, error: 'hiring check failed' }, { status: 500 });

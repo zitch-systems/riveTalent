@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canApplyFrom, hiringFromLocation, hiringLabel, openToCode, OPEN_TO_COUNTRIES, jobHiring } from './hiring-countries';
+import { canApplyFrom, hiringFromJob, hiringFromLocation, hiringLabel, openToCode, OPEN_TO_COUNTRIES, jobHiring, placeInTitle } from './hiring-countries';
 import { AFRICA_CODES, countryName } from './hiring-geo';
 
 const read = (location: string | null) => hiringFromLocation(location);
@@ -161,6 +161,137 @@ describe('hiringFromLocation', () => {
   });
 });
 
+describe('placeInTitle', () => {
+  const where = (title: string) => placeInTitle(title)?.countries ?? null;
+
+  // Real titles of live jobs whose location says only "Anywhere" or "Worldwide".
+  it.each<[string, string[]]>([
+    ['Marketing Manager (remote US)', ['US']],
+    ['Lead Product Manager-US Remote', ['US']],
+    ['Tax Manager (US East Coast REMOTE)', ['US']],
+    ['M&A Counsel (Remote in United States)', ['US']],
+    ['IAM Engineer (Remote, US Eastern Time)', ['US']],
+    ['Digital Marketing Manager - Remote USA', ['US']],
+    ['Senior Accountant | Canada', ['CA']],
+    ['Head of Sales, North America', ['CA', 'MX', 'US']],
+    ['Software Engineer in Germany', ['DE']],
+    ['Data Analyst (Remote - U.S.)', ['US']],
+    ['Account Executive, UK & Ireland', ['GB', 'IE']],
+  ])('%s', (title, countries) => {
+    expect(where(title)).toEqual(countries);
+  });
+
+  it('reads regions and gives them their name', () => {
+    expect(placeInTitle('Customer Success Manager, APAC')).toMatchObject({ scope: 'listed', label: 'APAC' });
+    expect(placeInTitle('Regional Partner Manager, APAC')?.countries).toContain('SG');
+    expect(placeInTitle('Senior Engineer, Platform (EMEA)')?.label).toBe('EMEA');
+    expect(placeInTitle('Sales Lead - Asia-Pacific')?.label).toBe('APAC');
+  });
+
+  it('reads a city by the state or province after it, not by its name alone', () => {
+    expect(where('Account Manager (Dublin, OH)')).toEqual(['US']);
+    expect(where('Sales Representative (Athens, GA)')).toEqual(['US']);
+    expect(where('Territory Manager - London, ON')).toEqual(['CA']);
+    expect(where('Platform Engineer (Berlin, DE)')).toEqual(['DE']);
+    expect(where('Account Manager (Dublin)')).toEqual(['IE']);
+  });
+
+  it('prefers the country a role is based in over the region it covers', () => {
+    expect(placeInTitle('Senior Customer Engineer, Strategic Pursuits, APAC (Based in India)'))
+      .toEqual({ scope: 'listed', countries: ['IN'], label: 'India' });
+    expect(where('Business Development Representative - MENA (Saudi Arabia)')).toEqual(['SA']);
+    expect(where('Enterprise Account Executive - DACH- Germany Based')).toEqual(['DE']);
+    expect(placeInTitle('Senior Manager, Central Eastern Europe & Israel')?.countries).toContain('PL');
+  });
+
+  it('keeps a region listed next to a country in the same breath', () => {
+    expect(placeInTitle('Partner Engineer, Middle East & Turkey')?.countries).toEqual(expect.arrayContaining(['AE', 'TR']));
+    expect(placeInTitle('Director of Public Policy, UAE/Middle East')?.countries).toContain('SA');
+    expect(placeInTitle('Technical Mentor (US Canada, Europe, MENA, India & APAC Timezones)')?.countries).toContain('SG');
+  });
+
+  it('reads a place only where the title sets it apart', () => {
+    expect(where('US Remote Sales Executive')).toBeNull();
+    expect(where('India Growth Lead')).toBeNull();
+    expect(where('Full-Stack Engineer')).toBeNull();
+  });
+
+  it('needs the whole part to be about the place, not the job', () => {
+    expect(where('Product Designer, Growth')).toBeNull();
+    expect(where('Account Executive, Mid-Market')).toBeNull();
+    expect(where('Engineer (Turkey Operations)')).toBeNull();
+    expect(where('Senior Engineer - Remote')).toBeNull();
+    expect(where('Senior Engineer (Global)')).toBeNull();
+    expect(where('Specialist (US preferred)')).toBeNull();
+  });
+
+  it('does not read a language variant as a country', () => {
+    expect(where('English (US) Subtitle Template Creators – Video Game Project')).toBeNull();
+    expect(where('Freelance Korean to English (US) MTPE Video Game Specialist')).toBeNull();
+    expect(where('Translator EN-US, Remote')).toBeNull();
+    expect(where('Spanish-Mexico Voice Talent')).toBeNull();
+    expect(where('English to Burmese (Myanmar) Linguist & Copy Editor')).toBeNull();
+  });
+
+  it('still reads where a bilingual role is based', () => {
+    expect(where('Customer Service Representative - English/Spanish (Remote, US)')).toEqual(['US']);
+    expect(where('Account Manager, German (Based in Germany)')).toEqual(['DE']);
+  });
+
+  it('keeps a title that says worldwide, whatever time zone it adds', () => {
+    expect(where('Marketing Project Coordinator - (100% remote Worldwide - LATAM timezone)')).toBeNull();
+    expect(where('Director of Sales - Remote (anywhere in the US)')).toEqual(['US']);
+    expect(placeInTitle('Global Account Director, EMEA')?.label).toBe('EMEA');
+  });
+
+  it('does not read "us" in a sentence as the United States', () => {
+    expect(where('Join Us - Remote')).toBeNull();
+    expect(where('Grow with us | us')).toBeNull();
+  });
+
+  it('leaves titles that rule places out to the AI check', () => {
+    expect(where('Senior Engineer (Non-US)')).toBeNull();
+    expect(where('Support Agent - Remote, outside the US')).toBeNull();
+    expect(where('Sales Manager (EMEA, excluding UK)')).toBeNull();
+  });
+
+  it('does not read two-letter job words as country codes', () => {
+    expect(where('Engineer (ML, AI)')).toBeNull();
+    expect(where('Support Specialist (IT)')).toBeNull();
+  });
+
+  it('reads nothing from an empty title', () => {
+    expect(placeInTitle(null)).toBeNull();
+    expect(placeInTitle('')).toBeNull();
+  });
+});
+
+describe('hiringFromJob', () => {
+  it('lets a place in the title correct a location that only says anywhere', () => {
+    expect(hiringFromJob('Anywhere', 'Marketing Manager (remote US)'))
+      .toEqual({ scope: 'listed', countries: ['US'], label: 'United States' });
+    expect(hiringFromJob('Worldwide', 'Customer Success Manager, APAC')).toMatchObject({ scope: 'listed', label: 'APAC' });
+  });
+
+  it('fills in a location that says nothing', () => {
+    expect(hiringFromJob('Remote', 'Senior Accountant (Remote - Canada)')).toEqual({ scope: 'listed', countries: ['CA'], label: 'Canada' });
+    expect(hiringFromJob(null, 'Software Engineer in Germany')).toMatchObject({ countries: ['DE'] });
+  });
+
+  it('keeps the places the location names', () => {
+    expect(hiringFromJob('Remote, US', 'Account Executive (Canada)')).toEqual({ scope: 'listed', countries: ['US'], label: 'United States' });
+  });
+
+  it('keeps worldwide when the title names no place', () => {
+    expect(hiringFromJob('Worldwide', 'Senior Backend Engineer')).toEqual({ scope: 'worldwide', countries: [], label: 'Worldwide' });
+    expect(hiringFromJob('Anywhere', 'English (US) Subtitle Template Creators – Video Game Project').scope).toBe('worldwide');
+  });
+
+  it('leaves a location that rules places out to the AI check', () => {
+    expect(hiringFromJob('Remote, excluding Germany', 'Sales Lead (Europe)').scope).toBe('unknown');
+  });
+});
+
 describe('hiringLabel', () => {
   it('describes each scope plainly', () => {
     expect(hiringLabel({ scope: 'worldwide', label: 'Worldwide' })).toBe('Hires worldwide');
@@ -201,5 +332,10 @@ describe('jobHiring', () => {
   it('reads the location when the job has not been checked yet', () => {
     expect(jobHiring({ location: 'Remote, US' })).toEqual({ hiringScope: 'listed', hiringCountries: ['US'], hiringLabel: 'United States' });
     expect(jobHiring({ location: 'Remote', hiring_scope: null })).toEqual({ hiringScope: 'unknown', hiringCountries: [], hiringLabel: null });
+  });
+
+  it('reads the title too, the same way the hiring check does', () => {
+    expect(jobHiring({ location: 'Anywhere', title: 'Marketing Manager (remote US)' }))
+      .toEqual({ hiringScope: 'listed', hiringCountries: ['US'], hiringLabel: 'United States' });
   });
 });

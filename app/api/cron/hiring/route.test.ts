@@ -8,6 +8,7 @@ const refresh = vi.fn();
 const released = vi.fn();
 const revalidateTag = vi.fn();
 const runAiPass = vi.fn(async () => ai);
+const runRulesPass = vi.fn(async (_db: unknown, _options: Record<string, number>) => rules);
 
 vi.mock('@/lib/cron-auth', () => ({ requireCronSecret: () => ({ ok: true }) }));
 vi.mock('@/lib/log', () => ({ logError: () => {}, logWarn: () => {} }));
@@ -22,7 +23,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 vi.mock('@/lib/ai/provider', () => ({ loadActiveAiConfig: async () => ({ providerId: 'claude', apiKey: 'k', model: 'm' }) }));
-vi.mock('@/lib/jobs/hiring-check', () => ({ runRulesPass: async () => rules, runAiPass }));
+vi.mock('@/lib/jobs/hiring-check', () => ({ runRulesPass, runAiPass }));
 vi.mock('@/lib/insights/hiring-index', () => ({ refreshHiringIndexSnapshot: refresh }));
 
 const { GET } = await import('./route');
@@ -36,6 +37,7 @@ beforeEach(() => {
   released.mockReset();
   revalidateTag.mockReset();
   runAiPass.mockClear();
+  runRulesPass.mockClear();
 });
 
 describe('hiring cron', () => {
@@ -82,6 +84,21 @@ describe('hiring cron', () => {
     const res = await GET({} as any);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ success: false });
+    expect(released).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the location writes small: never more than 100 rows in one database call', async () => {
+    await GET({} as any);
+    const options = runRulesPass.mock.calls[0][1];
+    expect(options.writeChunk ?? 100).toBeLessThanOrEqual(100);
+  });
+
+  it('still reads ads with the AI when a location write times out, and reports the failure', async () => {
+    rules = { read: 1000, written: 400, done: false, error: 'canceling statement due to statement timeout' };
+    const res = await GET({} as any);
+    expect(runAiPass).toHaveBeenCalledOnce();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ success: false, rules: { written: 400 }, ai: { checked: 3 }, snapshot: 'fresh' });
     expect(released).toHaveBeenCalledOnce();
   });
 

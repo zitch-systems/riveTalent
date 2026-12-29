@@ -10,7 +10,7 @@
 // also a country, or a two-letter code on its own stays unknown.
 import {
   AU_STATE_CODES, CA_PROVINCE_CODES, US_STATE_CODES, WORLDWIDE,
-  cityCountry, countryName, isCountryCode, normalise, termsByFirstWord,
+  cityCountry, countryName, isCountryCode, normalise, termsByFirstWord, type PlaceTerm,
 } from './hiring-geo';
 
 export type HiringScope = 'worldwide' | 'listed' | 'unknown';
@@ -148,12 +148,125 @@ export function hiringFromLocation(location: string | null | undefined): HiringA
   return UNKNOWN;
 }
 
-/** The hiring answer for a job row: the stored one, or read from its location until the check has run. */
-export function jobHiring(row: { location?: string | null; hiring_scope?: string | null; hiring_countries?: string[] | null; hiring_label?: string | null }) {
+// ---------------------------------------------------------------------------
+// Places named in a job title. Many ads give "Anywhere" or nothing as the
+// location and put the real limit in the title: "Marketing Manager (remote US)",
+// "Customer Success Manager, APAC". The title is read only where the location
+// does not name a place, and only a part of the title that is about nothing
+// but the place counts, so "India Growth Lead" or "Engineer (Turkey Operations)"
+// add nothing.
+
+// Words that may stand next to a place in a title: "(Remote, US Eastern Time)".
+const TITLE_FILLER = new Set([
+  'remote', 'remotely', 'fully', 'hybrid', 'onsite', 'on', 'site', 'office', 'home', 'based', 'only', 'in', 'within',
+  'across', 'from', 'the', 'and', 'or', 'first', 'friendly', 'virtual', 'distributed', 'resident', 'residents',
+  'citizen', 'citizens', 'time', 'timezone', 'timezones', 'zone', 'zones', 'tz', 'hours', 'hrs',
+  'est', 'edt', 'cst', 'cdt', 'mst', 'mdt', 'pst', 'pdt', 'et', 'ct', 'mt', 'pt', 'cet', 'cest', 'gmt', 'bst', 'utc',
+  'eastern', 'central', 'mountain', 'pacific', 'east', 'west', 'north', 'south', 'coast', 'midwest',
+  'northeast', 'northwest', 'southeast', 'southwest',
+]);
+
+// "English (US)", "Spanish-Mexico" and "EN-US" name a language, not where to live.
+const LANGUAGES = [
+  'english|spanish|portuguese|french|german|italian|dutch|chinese|mandarin|cantonese|japanese|korean|arabic|hindi',
+  'russian|turkish|polish|swedish|norwegian|danish|finnish|icelandic|vietnamese|thai|indonesian|malay|tagalog|filipino',
+  'hebrew|greek|czech|slovak|slovenian|croatian|serbian|bulgarian|romanian|hungarian|ukrainian|estonian|latvian',
+  'lithuanian|catalan|bengali|urdu|punjabi|gujarati|marathi|tamil|telugu|kannada|malayalam|nepali|sinhala|burmese',
+  'khmer|lao|mongolian|kazakh|uzbek|azerbaijani|armenian|persian|farsi|swahili|amharic|yoruba|igbo|hausa|zulu|afrikaans',
+].join('|');
+// A short bracket right after the language, unless it says how or where to work:
+// "English/Spanish (Remote, US)" is about the place.
+const LANGUAGE_VARIANT = new RegExp(
+  `\\b(${LANGUAGES})(?:\\s*[([](?!\\s*(?:remote|based|hybrid|on-?site|work))[^)\\]]{1,20}[)\\]]|[-_][a-z]+)`, 'gi');
+const LOCALE_CODE = /\b(?:en|es|pt|fr|de|it|nl|zh|ja|ko|ar)[-_][a-z]{2}\b/gi;
+
+// "100% remote Worldwide - LATAM timezone" is open to anyone: the time zone is
+// about working hours. "Global" and "International" are left out: they are
+// often part of the job's name ("Global Account Director, EMEA").
+const TITLE_WORLDWIDE = /\b(?:worldwide|world wide|anywhere|any location|any country|all countries|location independent)\b/;
+
+// How a title is cut into parts, tried in turn while a part is not only a place:
+// "Sales Lead - Asia-Pacific", "Engineer, Platform (EMEA)", "Manager-US Remote".
+// Commas come second so "London, ON" stays together.
+const TITLE_SPLITS = [/\s*[|–—]\s*|\s+(?:[-:/]|in)\s+/i, /\s*[,;]\s*/, /-/];
+
+/** The place terms in a part of a title, or null if the part says anything else. */
+function placeOnly(part: string): PlaceTerm[] | null {
+  const words = normalise(part).split(' ').filter(Boolean);
+  const capitals = new Set(part.match(/\b[A-Z]{2}\b/g) ?? []);
+  const index = termsByFirstWord();
+  const hits: PlaceTerm[] = [];
+  let state: { code: string; country: string } | null = null;
+  for (let i = 0; i < words.length;) {
+    const hit = index.get(words[i])?.find(t => t.words.every((w, k) => words[i + k] === w));
+    if (hit) { hits.push(hit); i += hit.words.length; continue; }
+    const code = words[i].toUpperCase();
+    if (capitals.has(code) && (US_STATE_CODES.has(code) || CA_PROVINCE_CODES.has(code))) {
+      state = { code, country: US_STATE_CODES.has(code) ? 'US' : 'CA' };
+    } else if (!TITLE_FILLER.has(words[i]) && !/^\d+$/.test(words[i])) {
+      return null;
+    }
+    i += 1;
+  }
+  if (hits.length === 0) return null;
+  // "us" in small letters is a word: "Grow with us".
+  if (hits.some(h => h.term === 'us' || h.term === 'the us') && !/\bU\.?S\b/.test(part)) return null;
+  if (!state) return hits;
+  // "Dublin, OH" is in Ohio and "London, ON" in Ontario; "Berlin, DE" is Germany.
+  const { code, country } = state;
+  return hits.map(h => h.kind !== 'city' || h.countries.includes(code) ? h : { ...h, countries: [country], label: countryName(country) });
+}
+
+/** The places in each part of a title that is only about a place. */
+function placesInPart(part: string, level = 0): PlaceTerm[][] {
+  const whole = placeOnly(part);
+  if (whole) return [/\bbased\b/i.test(part) ? narrowest(whole) : whole];
+  const split = TITLE_SPLITS[level];
+  if (!split) return [];
+  const pieces = part.split(split).map(p => p.trim()).filter(Boolean);
+  return pieces.length < 2 ? placesInPart(part, level + 1) : pieces.flatMap(p => placesInPart(p, level + 1));
+}
+
+/** Drops a region when a country inside it is named too: in the same part, or in the others given. */
+function narrowest(hits: PlaceTerm[], others: PlaceTerm[] = hits): PlaceTerm[] {
+  const countries = others.filter(h => h.kind === 'country');
+  return hits.filter(h => h.kind !== 'region' || !countries.some(c => c.countries.every(code => h.countries.includes(code))));
+}
+
+/** Where a candidate may live, from a place the job title sets apart, or null if it names none. */
+export function placeInTitle(title: string | null | undefined): HiringAnswer | null {
+  const raw = (title ?? '').replace(LANGUAGE_VARIANT, '$1').replace(LOCALE_CODE, ' ').trim();
+  const norm = normalise(raw);
+  if (!norm || EXCLUDES.test(norm)) return null;
+  if (TITLE_WORLDWIDE.test(norm.replace(/\banywhere (?:in|within|across)\b/g, ''))) return null;
+  const bracketed: string[] = [];
+  const outside = raw.replace(/[([]([^)\]]*)[)\]]/g, (_, inner: string) => { bracketed.push(inner); return ' | '; });
+  const parts = [...bracketed, outside].flatMap(part => placesInPart(part));
+  if (parts.length === 0) return null;
+
+  // "APAC (Based in India)" and "MENA (Saudi Arabia)": a country set apart from
+  // the region is where the role is. "Middle East & Turkey" keeps both.
+  const hits = parts.flatMap((part, i) => narrowest(part, parts.filter((_, j) => j !== i).flat()));
+  const named = hits.filter(h => h.kind !== 'city');
+  const used = named.length > 0 ? named : hits;
+  return { scope: 'listed', countries: sorted(used.map(h => h.countries)), label: joinLabels(used.map(h => h.label)) };
+}
+
+/** Where a candidate may live, from the location of a job ad and, where that names no place, its title. */
+export function hiringFromJob(location: string | null | undefined, title: string | null | undefined): HiringAnswer {
+  const fromLocation = hiringFromLocation(location);
+  if (fromLocation.scope === 'listed') return fromLocation;
+  // "Remote, excluding Germany" with "(Europe)" in the title: leave it to the AI check.
+  if (EXCLUDES.test(normalise(location ?? ''))) return fromLocation;
+  return placeInTitle(title) ?? fromLocation;
+}
+
+/** The hiring answer for a job row: the stored one, or read from its location and title until the check has run. */
+export function jobHiring(row: { location?: string | null; title?: string | null; hiring_scope?: string | null; hiring_countries?: string[] | null; hiring_label?: string | null }) {
   const stored = row.hiring_scope === 'worldwide' || row.hiring_scope === 'listed' || row.hiring_scope === 'unknown';
   const answer = stored
     ? { scope: row.hiring_scope as HiringScope, countries: row.hiring_countries ?? [], label: row.hiring_label ?? null }
-    : hiringFromLocation(row.location);
+    : hiringFromJob(row.location, row.title);
   return { hiringScope: answer.scope, hiringCountries: answer.countries, hiringLabel: answer.label };
 }
 
