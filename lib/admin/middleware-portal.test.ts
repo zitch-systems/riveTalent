@@ -49,6 +49,19 @@ describe('private admin entrance', () => {
     }
   });
 
+  it('percent-encoded admin paths are a 404 without the link too', async () => {
+    // Routing decodes the path, so /%61dmin can reach the /admin pages.
+    for (const path of ['/%61dmin', '/%61dmin/login', '/%41dmin', '/admin/%6Cogin', '/%61%64%6D%69%6E/verify']) {
+      expect(isNotFound(await middleware(req(path))), path).toBe(true);
+    }
+  });
+
+  it('an encoded spelling of the sign-in does not skip the session check', async () => {
+    const res = await middleware(req('/admin/%6Cogin', withPortal()));
+    expect(res.headers.get('x-middleware-next')).toBeNull();
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/admin/login');
+  });
+
   it('a wrong access cookie is still a 404', async () => {
     expect(isNotFound(await middleware(req('/admin/login', 'rj_portal=nope')))).toBe(true);
   });

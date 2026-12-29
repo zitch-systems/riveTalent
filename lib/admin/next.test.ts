@@ -18,13 +18,16 @@ describe('adminNext', () => {
   });
 
   it('never loops back to the sign-in page', () => {
+    expect(adminNext('/admin/%6Cogin')).toBe('/admin');
+    expect(adminNext('/admin/x/../login')).toBe('/admin');
     expect(adminNext(ADMIN_LOGIN_PATH)).toBe('/admin');
     expect(adminNext(`${ADMIN_LOGIN_PATH}?next=/admin`)).toBe('/admin');
   });
 
   it('refuses anything outside the admin area', () => {
     for (const bad of ['/dashboard', '/adminx', '/administrator', '//evil.com', 'https://evil.com',
-      '/admin\\evil.com', '/admin/../dashboard', '/\tadmin', 'javascript:alert(1)']) {
+      '/admin\\evil.com', '/admin/../dashboard', '/\tadmin', 'javascript:alert(1)',
+      '/admin/%2e%2e/dashboard', '/admin/%2E%2E/jobs', '/admin/./../dashboard', '/admin/%2e%2e%2fdashboard']) {
       expect(adminNext(bad)).toBe('/admin');
     }
   });

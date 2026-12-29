@@ -190,6 +190,16 @@ describe('publicDestinationForRole', () => {
     expect(publicDestinationForRole('user', '/saved')).toBe('/saved');
   });
 
+  it('resolves dot-segments and encoding before checking, like the browser will', () => {
+    for (const next of ['/x/../admin', '/jobs/%2e%2e/admin', '/jobs/%2E%2E/admin/users', '/%61dmin', '/./admin']) {
+      for (const role of ['admin', 'user', 'agent'] as const) {
+        expect(publicDestinationForRole(role, next), `${role} ${next}`).not.toMatch(/^\/(admin|%61dmin)/i);
+      }
+    }
+    expect(destinationForRole('user', '/jobs/%2e%2e/login')).toBe('/dashboard');
+    expect(destinationForRole('user', '/jobs/../saved?tab=1')).toBe('/saved?tab=1');
+  });
+
   it('still blocks open redirects', () => {
     expect(publicDestinationForRole('admin', '//evil.com')).toBe('/dashboard');
     expect(publicDestinationForRole('admin', 'https://evil.com')).toBe('/dashboard');

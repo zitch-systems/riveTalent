@@ -57,6 +57,10 @@ function redirectWithAuthCookies(url: URL, from: NextResponse): NextResponse {
 // Rewriting to a path with no matching route makes Next render app/not-found
 // with a 404 status, so /admin is indistinguishable from a URL that was never
 // there.
+function decodedLowerPath(path: string): string {
+  try { return decodeURIComponent(path).toLowerCase(); } catch { return path.toLowerCase(); }
+}
+
 function portalNotFound(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = '/_portal-not-found';
@@ -84,7 +88,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(canonical, 308);
   }
 
-  const isAdminRoute     = path === '/admin' || path.startsWith('/admin/');
+  // The router decodes the path before matching (/%61dmin reaches /admin), so
+  // the admin check reads it decoded, and ignores case, which costs nothing:
+  // every spelling of /admin needs the portal cookie.
+  const adminPath        = decodedLowerPath(path);
+  const isAdminRoute     = adminPath === '/admin' || adminPath.startsWith('/admin/');
   const isDashboardRoute = path === '/dashboard' || path.startsWith('/dashboard/');
   // The agent portal gates on cookie PRESENCE only (same as /dashboard) — the
   // authoritative role check lives in app/agent/layout.tsx + the /api/agent/*
