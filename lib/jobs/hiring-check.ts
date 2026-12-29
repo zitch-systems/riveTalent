@@ -1,27 +1,32 @@
 // lib/jobs/hiring-check.ts — fills in where each live job hires from.
 //
 // Two passes, both run by /api/cron/hiring:
-// 1. Rules: read the location text of unchecked jobs (hiring-countries.ts) and
-//    save the answer. Cheap; does the bulk of the work.
+// 1. Rules: read the location text of unchecked jobs, and the title where the
+//    location names no place (hiring-countries.ts), and save the answer.
+//    Cheap; does the bulk of the work.
 // 2. AI: for remote jobs whose location says nothing, and for ads that talk
 //    about visas or relocation in words the strict database pattern ignores,
 //    ask a small model to read the ad. A few dozen ads per run.
 import { AiError, complete as completeWithAi, type AiConfig } from '@/lib/ai/provider';
 import { BULK_AI_MODELS } from '@/lib/ai/models';
-import { hiringFromLocation, joinLabels, type HiringScope } from './hiring-countries';
+import { hiringFromJob, joinLabels, type HiringScope } from './hiring-countries';
 import { REGIONS, countryName, isCountryCode } from './hiring-geo';
 
 type Rpc = { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
-export interface BacklogRow { id: string; location: string | null; workplace_type: string | null; mentions_support: boolean }
+export interface BacklogRow {
+  id: string; location: string | null; workplace_type: string | null; mentions_support: boolean;
+  /** Sent by the database function from its second version on. */
+  title?: string | null;
+}
 export interface HiringRow {
   id: string; location: string | null; scope: HiringScope; countries: string[]; label: string | null; ai_needed: boolean;
 }
 
-/** The location answer for each job, and whether the AI should read the ad too. */
+/** The answer from each job's location and title, and whether the AI should read the ad too. */
 export function planHiringRows(rows: BacklogRow[]): HiringRow[] {
   return rows.map(r => {
-    const answer = hiringFromLocation(r.location);
+    const answer = hiringFromJob(r.location, r.title);
     const remoteUnknown = r.workplace_type === 'remote' && answer.scope === 'unknown';
     return {
       id: r.id, location: r.location, scope: answer.scope, countries: answer.countries, label: answer.label,
@@ -32,10 +37,15 @@ export function planHiringRows(rows: BacklogRow[]): HiringRow[] {
 
 export interface RulesResult { read: number; written: number; done: boolean; error: string | null }
 
+// One write of 500 rows took up to 7.8 s on the live database, next to its 8 s
+// statement limit, while other jobs were busy with the same table. 100 rows
+// keeps each write well under it; the total work per run stays the same.
+const WRITE_CHUNK = 100;
+
 /** Works through the unchecked jobs, newest first, within a time and batch limit. */
 export async function runRulesPass(
   db: Rpc,
-  { batch = 1000, writeChunk = 500, maxBatches = 5, budgetMs = 45_000 } = {},
+  { batch = 1000, writeChunk = WRITE_CHUNK, maxBatches = 5, budgetMs = 45_000 } = {},
 ): Promise<RulesResult> {
   const started = Date.now();
   const result: RulesResult = { read: 0, written: 0, done: false, error: null };

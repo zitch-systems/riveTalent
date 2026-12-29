@@ -42,6 +42,24 @@ describe('planHiringRows', () => {
       { id: 'e', location: 'Berlin', scope: 'listed', countries: ['DE'], label: 'Germany', ai_needed: true },
     ]);
   });
+
+  it('reads a place in the title, so the AI is not paid to find it', () => {
+    const plan = planHiringRows([
+      { ...row('a', 'Anywhere'), title: 'Marketing Manager (remote US)' },
+      { ...row('b', 'Remote'), title: 'Senior Accountant (Remote - Canada)' },
+      { ...row('c', 'Remote'), title: 'Senior Accountant' },
+    ]);
+    expect(plan).toEqual([
+      { id: 'a', location: 'Anywhere', scope: 'listed', countries: ['US'], label: 'United States', ai_needed: false },
+      { id: 'b', location: 'Remote', scope: 'listed', countries: ['CA'], label: 'Canada', ai_needed: false },
+      { id: 'c', location: 'Remote', scope: 'unknown', countries: [], label: null, ai_needed: true },
+    ]);
+  });
+
+  it('works the same as before while the database still sends no title', () => {
+    const [a] = planHiringRows([row('a', 'Anywhere')]);
+    expect(a).toMatchObject({ scope: 'worldwide', label: 'Worldwide' });
+  });
 });
 
 describe('runRulesPass', () => {
@@ -56,6 +74,15 @@ describe('runRulesPass', () => {
     expect(writes.map(c => c.args.p_rows.length)).toEqual([2, 2, 1]);
     expect(writes[2].args.p_rows[0]).toMatchObject({ id: 'last', scope: 'listed', countries: ['GB'] });
     expect(result).toEqual({ read: 5, written: 6, done: true, error: null });
+  });
+
+  it('writes at most 100 rows at a time by default, so one write stays well under the database time limit', async () => {
+    const rows = Array.from({ length: 250 }, (_, i) => row(`j${i}`, 'Worldwide'));
+    const db = fakeDb({ jobs_hiring_backlog: [rows, []], apply_job_hiring: [100] });
+    await runRulesPass(db, { batch: 1000, maxBatches: 1, budgetMs: 10_000 });
+
+    const writes = db.calls.filter(c => c.name === 'apply_job_hiring');
+    expect(writes.map(c => c.args.p_rows.length)).toEqual([100, 100, 50]);
   });
 
   it('stops at the batch limit and says the backlog is not done', async () => {
