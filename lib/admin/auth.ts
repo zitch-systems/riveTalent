@@ -57,7 +57,7 @@ export async function requireAdmin(): Promise<RequireAdminResult> {
 
   // Two-factor gate (when enabled): the admin must have a valid email-2FA
   // session cookie (set by /api/admin/2fa/verify). Returns a distinct
-  // `code: 'mfa_required'` so the admin UI can route to /security/2fa. The 2FA
+  // `code: 'mfa_required'` so the admin UI can route to /admin/verify. The 2FA
   // endpoints use getAdminUser (no gate), so they're reachable beforehand.
   if (ADMIN_MFA_REQUIRED) {
     const cookieStore = await cookies();

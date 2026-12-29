@@ -47,17 +47,40 @@ export function destinationForRole(role: Role, next?: string | null): string {
   if (cleaned.includes('://'))     return home;
   if (cleaned.includes('\\'))      return home;
 
+  // Resolve it the way the browser will (dot-segments, `%2e%2e`) and check
+  // the result, decoded, so `/jobs/%2e%2e/admin` or `/%61dmin` can't slip
+  // past the checks below.
+  let resolved: URL;
+  try { resolved = new URL(cleaned, SAME_ORIGIN); } catch { return home; }
+  if (resolved.origin !== SAME_ORIGIN) return home;
+  let path: string;
+  try { path = decodeURIComponent(resolved.pathname).toLowerCase(); } catch { return home; }
+  if (path.includes('/..') || path.includes('//') || path.includes('\\')) return home;
+  const target = resolved.pathname + resolved.search + resolved.hash;
+
   // Don't loop back to auth pages
-  if (cleaned === '/login' || cleaned === '/register' || cleaned.startsWith('/auth/')) return home;
+  if (path === '/login' || path === '/register' || path.startsWith('/auth/')) return home;
 
   // Keep each role inside the surfaces it can actually use, so a stale or
   // cross-role `next` doesn't send them somewhere that just bounces. Agents
   // are members too, so /dashboard is intentionally left reachable for them.
-  if (role === 'admin' && cleaned.startsWith('/dashboard')) return ADMIN_HOME;
-  if (role === 'admin' && cleaned.startsWith('/agent'))     return ADMIN_HOME;
-  if (role === 'user'  && cleaned.startsWith('/admin'))     return MEMBER_HOME;
-  if (role === 'user'  && cleaned.startsWith('/agent'))     return MEMBER_HOME;
-  if (role === 'agent' && cleaned.startsWith('/admin'))     return AGENT_HOME;
+  if (role === 'admin' && path.startsWith('/dashboard')) return ADMIN_HOME;
+  if (role === 'admin' && path.startsWith('/agent'))     return ADMIN_HOME;
+  if (role === 'user'  && path.startsWith('/admin'))     return MEMBER_HOME;
+  if (role === 'user'  && path.startsWith('/agent'))     return MEMBER_HOME;
+  if (role === 'agent' && path.startsWith('/admin'))     return AGENT_HOME;
 
-  return cleaned;
+  return target;
+}
+
+const SAME_ORIGIN = 'https://same-origin.invalid';
+
+/**
+ * Where the PUBLIC sign-in screens (/login, /register, /auth/callback) send
+ * someone. The admin area is private: it is reached only through the
+ * ADMIN_PORTAL_SLUG link and its own sign-in at /admin/login, so the public
+ * flows treat an admin exactly like a member and never route to /admin.
+ */
+export function publicDestinationForRole(role: Role, next?: string | null): string {
+  return destinationForRole(role === 'admin' ? 'user' : role, next);
 }

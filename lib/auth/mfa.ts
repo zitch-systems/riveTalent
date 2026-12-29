@@ -11,7 +11,7 @@
 // ROLLOUT (lockout-safe):
 //   1. Deploy with NEXT_PUBLIC_ADMIN_MFA_REQUIRED unset/false — nothing changes.
 //   2. Confirm the admin mailbox (admin@rivetalent.com) receives mail and
-//      that RESEND_API_KEY is set, by sending a test code at /security/2fa.
+//      that RESEND_API_KEY is set, by sending a test code at /admin/verify.
 //   3. Set NEXT_PUBLIC_ADMIN_MFA_REQUIRED=true and redeploy → enforcement live.
 
 // Whether admins must pass the email-code challenge for admin access. Public —

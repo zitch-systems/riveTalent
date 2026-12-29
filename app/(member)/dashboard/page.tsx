@@ -152,7 +152,6 @@ function DashboardContent() {
               .maybeSingle();
             if (row) {
               const next = toClientUser(authUser, row, useAuthStore.getState().user?.plan);
-              if (next.role === 'admin') { router.replace('/admin'); return; }
               setUser(next);
               return;
             }
@@ -163,11 +162,6 @@ function DashboardContent() {
         }
 
         const next = toClientUser(authUser, profile, useAuthStore.getState().user?.plan);
-        // Admins shouldn't be on /dashboard — send them to /admin
-        if (next.role === 'admin') {
-          router.replace('/admin');
-          return;
-        }
         setUser(next);
       } catch {
         // Network exception — don't redirect, keep showing the page

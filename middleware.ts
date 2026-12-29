@@ -18,6 +18,7 @@ import {
   ADMIN_PORTAL_COOKIE_MAX_AGE,
   adminPortalToken,
 } from '@/lib/admin/portal';
+import { ADMIN_LOGIN_PATH } from '@/lib/admin/next';
 
 function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
@@ -56,6 +57,10 @@ function redirectWithAuthCookies(url: URL, from: NextResponse): NextResponse {
 // Rewriting to a path with no matching route makes Next render app/not-found
 // with a 404 status, so /admin is indistinguishable from a URL that was never
 // there.
+function decodedLowerPath(path: string): string {
+  try { return decodeURIComponent(path).toLowerCase(); } catch { return path.toLowerCase(); }
+}
+
 function portalNotFound(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = '/_portal-not-found';
@@ -83,7 +88,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(canonical, 308);
   }
 
-  const isAdminRoute     = path === '/admin' || path.startsWith('/admin/');
+  // The router decodes the path before matching (/%61dmin reaches /admin), so
+  // the admin check reads it decoded, and ignores case, which costs nothing:
+  // every spelling of /admin needs the portal cookie.
+  const adminPath        = decodedLowerPath(path);
+  const isAdminRoute     = adminPath === '/admin' || adminPath.startsWith('/admin/');
   const isDashboardRoute = path === '/dashboard' || path.startsWith('/dashboard/');
   // The agent portal gates on cookie PRESENCE only (same as /dashboard) — the
   // authoritative role check lives in app/agent/layout.tsx + the /api/agent/*
@@ -119,7 +128,12 @@ export async function middleware(request: NextRequest) {
     if (!provided || provided !== (await adminPortalToken())) {
       return portalNotFound(request);
     }
-    // Cookie is valid — fall through to the existing role gating below.
+    // Cookie is valid. The admin sign-in itself needs no session (that is
+    // what it creates), so it renders straight away; every other admin page
+    // falls through to the session + role gating below.
+    if (path === ADMIN_LOGIN_PATH || path === `${ADMIN_LOGIN_PATH}/`) {
+      return NextResponse.next({ request: { headers: request.headers } });
+    }
   }
 
   // Fast path for every non-gated route (homepage, ~250 SEO pages, /jobs,
@@ -232,13 +246,16 @@ export async function middleware(request: NextRequest) {
   // Only /admin/* reaches this point (/dashboard and the non-gated routes
   // return from the fast paths above).
 
-  // Only bounce to /login when we are CERTAIN the user has no session — not on
-  // transient errors. Otherwise the page renders and its client-side auth check
-  // can handle redirect or render a "loading" state.
+  // Only bounce to the sign-in when we are CERTAIN the user has no session —
+  // not on transient errors. Otherwise the page renders and its client-side
+  // auth check can handle redirect or render a "loading" state. Admins sign in
+  // on their own private screen, never the public /login, so the public site
+  // never learns the admin area exists.
   if (confirmedUnauthed) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('next', path);
+    url.pathname = ADMIN_LOGIN_PATH;
+    url.search = '';
+    url.searchParams.set('next', `${path}${request.nextUrl.search}`);
     return redirectWithAuthCookies(url, response);
   }
 

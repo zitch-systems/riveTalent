@@ -26,7 +26,7 @@ const GROUPS: { title: string; icon: ReactNode; description?: string; rows: [str
       ['Where jobs come from', <span key="b"><To href="/admin/sources">Sources</To>, <To href="/admin/company-import">Bulk import</To> and <To href="/admin/jobspy">JobSpy</To></span>],
       ['Someone’s role, paid time or suspension', <To key="c" href="/admin/users">Users</To>],
       ['An email to members', <To key="d" href="/admin/broadcasts">Broadcasts</To>],
-      ['Your own two-factor sign-in', <To key="e" href="/security/2fa">Two-factor authentication</To>],
+      ['Your own two-factor sign-in', <To key="e" href="/admin/verify">Two-factor authentication</To>],
     ],
   },
   {

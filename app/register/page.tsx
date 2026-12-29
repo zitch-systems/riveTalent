@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CircleAlert } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useUIStore, useAuthStore } from '@/lib/store';
-import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
+import { resolveRole, publicDestinationForRole } from '@/lib/auth/redirect';
 import { validatePassword, friendlyAuthError } from '@/lib/auth/password';
 import { setRememberChoice } from '@/lib/auth/remember';
 import { useWithNext } from '@/lib/auth/use-next-param';
@@ -50,7 +50,7 @@ export default function RegisterPage() {
         const { data: { user: authUser } } = await supabase.auth.getUser();
         if (!authUser) return;
         const role = resolveRole({ profileRole: undefined, email: authUser.email });
-        window.location.replace(destinationForRole(role, nextParam()));
+        window.location.replace(publicDestinationForRole(role, nextParam()));
       } catch {}
     })();
   }, []);
@@ -170,7 +170,7 @@ export default function RegisterPage() {
       });
 
       toast('Welcome to RiveTalent AI!', 'success', 4000);
-      window.location.replace(destinationForRole(role, next));
+      window.location.replace(publicDestinationForRole(role, next));
       return;
     }
 

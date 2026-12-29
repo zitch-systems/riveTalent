@@ -15,6 +15,13 @@ import { createClient, getAuthedUserSafe } from '@/lib/supabase/client';
 import { cn, getInitials } from '@/lib/utils';
 import { resolveRole } from '@/lib/auth/redirect';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
+import { ADMIN_LOGIN_PATH, ADMIN_VERIFY_PATH } from '@/lib/admin/next';
+
+// Signed out (or the session ended): the admin's own sign-in, never the public
+// /login, and back to the same admin page afterwards.
+function signInHref(pathname: string | null): string {
+  return `${ADMIN_LOGIN_PATH}?next=${encodeURIComponent(pathname || '/admin')}`;
+}
 import { setMotionOff, useMotionOff } from '@/lib/motion';
 import { useAuthStore } from '@/lib/store';
 import { isHardcodedAdmin } from '@/lib/admin-emails';
@@ -54,7 +61,7 @@ const NAV: NavItem[] = [
   { href: '/admin/settings',      icon: Settings,        label: 'Settings',        group: 'System'                        },
 ];
 
-const TWO_FACTOR_HREF = '/security/2fa';
+const TWO_FACTOR_HREF = ADMIN_VERIFY_PATH;
 
 // Consecutive NAV entries that share a group render under one heading.
 const NAV_GROUPS = NAV.reduce<{ label: string; items: NavItem[] }[]>((acc, item) => {
@@ -218,7 +225,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       const { user, status } = await getAuthedUserSafe(supabase);
 
       if (cancelled) return;
-      if (status === 'unauthed') { router.replace('/login?next=/admin'); return; }
+      if (status === 'unauthed') { router.replace(signInHref(pathname)); return; }
       if (status === 'transient') {
         // Network blip — retry once after 2s rather than silently giving up.
         // Without this, an offline-flap leaves us stuck on the optimistic
@@ -226,7 +233,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         retryTimer = setTimeout(() => { if (!cancelled) check(); }, 2000);
         return;
       }
-      if (!user) { router.replace('/login?next=/admin'); return; }
+      if (!user) { router.replace(signInHref(pathname)); return; }
 
       let profile: { role?: string; name?: string; plan?: string } | null = null;
       try {
@@ -277,14 +284,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       // Two-factor gate (when enabled): a confirmed admin must hold a valid
       // email-2FA session cookie before the panel. Ask the server (the cookie
-      // is httpOnly, so JS can't read it) and route to /security/2fa otherwise.
+      // is httpOnly, so JS can't read it) and route to the 2FA screen otherwise.
       // The /api/admin/* routes enforce the same gate via requireAdmin.
       if (ADMIN_MFA_REQUIRED) {
         try {
           const r = await fetch('/api/admin/2fa/status');
           const s = await r.json().catch(() => ({}));
           if (cancelled) return;
-          if (!s?.verified) { router.replace('/security/2fa?next=/admin'); return; }
+          if (!s?.verified) { router.replace(`${ADMIN_VERIFY_PATH}?next=${encodeURIComponent(pathname || '/admin')}`); return; }
         } catch { /* network blip — requireAdmin still gates every admin API */ }
       }
 
@@ -391,7 +398,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             className="mt-0.5 flex h-8 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink motion-reduce:hidden">
             <MotionIcon className="h-4 w-4 text-ink-4" aria-hidden="true" /> {motionLabel}
           </button>
-          <button type="button" onClick={() => void signOutAndLeave('/login')}
+          <button type="button" onClick={() => void signOutAndLeave(ADMIN_LOGIN_PATH)}
             className="mt-0.5 flex h-8 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft">
             <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
           </button>
@@ -465,7 +472,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                   <MotionIcon className="h-4 w-4 text-ink-4" aria-hidden="true" /> {motionLabel}
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
-                <DropdownMenu.Item onSelect={() => void signOutAndLeave('/login')}
+                <DropdownMenu.Item onSelect={() => void signOutAndLeave(ADMIN_LOGIN_PATH)}
                   className={cn(menuItem, 'text-danger-ink data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger-ink')}>
                   <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
                 </DropdownMenu.Item>
