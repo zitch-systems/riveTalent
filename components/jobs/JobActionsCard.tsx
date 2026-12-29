@@ -15,12 +15,10 @@
 // title, description, salary, requirements, benefits, skills, and
 // JobPosting JSON-LD are all in the SSR'd HTML where AI/non-JS
 // crawlers (Bing, Perplexity, ClaudeBot, GPTBot) can read them.
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, Bookmark, BookmarkCheck, CheckCheck, CheckCircle2, Copy, Lock, Share2 } from 'lucide-react';
 import { useAuthStore, useJobsStore, useUIStore } from '@/lib/store';
-import { jobsApi } from '@/lib/api';
 import { modalService } from '@/components/ui/Modal';
 import { PaywallModal } from '@/components/jobs/PaywallModal';
 import { useApply } from '@/components/jobs/use-apply';
@@ -43,7 +41,6 @@ function useMounted() {
 const helperLink = 'font-semibold text-primary-ink underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export function JobActionsCard({ job }: { job: Job }) {
-  const router = useRouter();
   const auth = useAuthStore();
   const { isSaved, toggleSave, hasApplied, applications } = useJobsStore();
   const { toast } = useUIStore();
@@ -52,7 +49,6 @@ export function JobActionsCard({ job }: { job: Job }) {
   const user = mounted ? auth.user : null;
   const isLoggedIn = () => mounted && auth.isLoggedIn();
   const isPro = () => mounted && auth.isPro();
-  const isAdmin = () => mounted && auth.isAdmin();
 
   const { apply, applying } = useApply(job);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -110,17 +106,6 @@ export function JobActionsCard({ job }: { job: Job }) {
       // Without .catch the console fills with "Uncaught (in promise)".
       toast('Copy failed', 'error', 2000);
     });
-  }
-
-  async function handleAdminDelete() {
-    if (!confirm(`Remove "${job.title}" at ${job.company} from the site?\n\nYou can bring it back from the Flagged list in the admin.`)) return;
-    try {
-      await jobsApi.deleteJob(job.id);
-      toast('Job removed', 'success');
-      router.replace('/jobs');
-    } catch (err: any) {
-      toast(err.message ?? 'Delete failed', 'error');
-    }
   }
 
   async function handleSave() {
@@ -223,20 +208,6 @@ export function JobActionsCard({ job }: { job: Job }) {
           </div>
         </div>
 
-        {/* Admin-only quick-delete — handy when triaging spam / dead postings. */}
-        {isAdmin() && (
-          <div className="mt-5 border-t border-line pt-4 lg:mt-0 lg:px-6 lg:pb-5">
-            <p className="mb-2 text-sm font-semibold text-ink-3">Admin</p>
-            <Button
-              variant="secondary"
-              block
-              onClick={handleAdminDelete}
-              className="text-danger-ink hover:border-danger/40 hover:bg-danger-soft"
-            >
-              Remove this job
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* CV Autofill helper — only shown to pro users who are applying */}

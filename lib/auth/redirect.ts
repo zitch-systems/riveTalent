@@ -61,3 +61,13 @@ export function destinationForRole(role: Role, next?: string | null): string {
 
   return cleaned;
 }
+
+/**
+ * Where the PUBLIC sign-in screens (/login, /register, /auth/callback) send
+ * someone. The admin area is private: it is reached only through the
+ * ADMIN_PORTAL_SLUG link and its own sign-in at /admin/login, so the public
+ * flows treat an admin exactly like a member and never route to /admin.
+ */
+export function publicDestinationForRole(role: Role, next?: string | null): string {
+  return destinationForRole(role === 'admin' ? 'user' : role, next);
+}

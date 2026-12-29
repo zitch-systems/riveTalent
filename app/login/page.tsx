@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store';
-import { resolveRole, destinationForRole } from '@/lib/auth/redirect';
+import { resolveRole, publicDestinationForRole } from '@/lib/auth/redirect';
 import { resolvePlan } from '@/lib/auth/plan';
 import { describeAuthCallbackError } from '@/lib/auth/callback-error';
 import { setRememberChoice } from '@/lib/auth/remember';
@@ -79,7 +79,7 @@ function LoginForm() {
         if (!authUser) return;
         const role = resolveRole({ profileRole: undefined, email: authUser.email });
         const next = searchParams.get('next');
-        window.location.replace(destinationForRole(role, next));
+        window.location.replace(publicDestinationForRole(role, next));
       } catch {}
     })();
   }, []);
@@ -212,8 +212,8 @@ function LoginForm() {
         }
       } catch {}
 
-      // Hardcoded-admin email check works without a profile fetch and is
-      // sufficient for routing to /admin vs /dashboard.
+      // Hardcoded-admin email check works without a profile fetch. The
+      // public sign-in never routes to /admin (see publicDestinationForRole).
       const resolvedRole = resolveRole({ profileRole: profile?.role, email: data.user.email });
 
       if (profile) {
@@ -239,7 +239,7 @@ function LoginForm() {
       // layout will fetch a fresh profile on mount and call setUser
       // there with the correct plan.
 
-      const dest = destinationForRole(resolvedRole, searchParams.get('next'));
+      const dest = publicDestinationForRole(resolvedRole, searchParams.get('next'));
       window.location.replace(dest);
 
     } catch (err: any) {

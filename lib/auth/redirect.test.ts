@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { destinationForRole, resolveRole } from './redirect';
+import { destinationForRole, publicDestinationForRole, resolveRole } from './redirect';
 import { isHardcodedAdmin } from '@/lib/admin-emails';
 
 // Pins the open-redirect protection on destinationForRole. This is the
@@ -160,5 +160,38 @@ describe('resolveRole', () => {
   it('missing email → user', () => {
     expect(resolveRole({ profileRole: undefined, email: null })).toBe('user');
     expect(resolveRole({ profileRole: undefined, email: undefined })).toBe('user');
+  });
+});
+
+// The admin area is private: it is reached only through the ADMIN_PORTAL_SLUG
+// link and its own sign-in at /admin/login. The public sign-in screens must
+// never route anyone there, admins included.
+describe('publicDestinationForRole', () => {
+  it('sends an admin to the member dashboard, not /admin', () => {
+    expect(publicDestinationForRole('admin')).toBe('/dashboard');
+    expect(publicDestinationForRole('admin', null)).toBe('/dashboard');
+  });
+
+  it('ignores a next that points into the admin area', () => {
+    for (const role of ['admin', 'user', 'agent'] as const) {
+      expect(publicDestinationForRole(role, '/admin')).not.toMatch(/^\/admin/);
+      expect(publicDestinationForRole(role, '/admin/users')).not.toMatch(/^\/admin/);
+    }
+  });
+
+  it('keeps a safe next for an admin, like any member', () => {
+    expect(publicDestinationForRole('admin', '/jobs/123')).toBe('/jobs/123');
+    expect(publicDestinationForRole('admin', '/dashboard/applications')).toBe('/dashboard/applications');
+  });
+
+  it('leaves members and agents unchanged', () => {
+    expect(publicDestinationForRole('user')).toBe('/dashboard');
+    expect(publicDestinationForRole('agent')).toBe('/agent');
+    expect(publicDestinationForRole('user', '/saved')).toBe('/saved');
+  });
+
+  it('still blocks open redirects', () => {
+    expect(publicDestinationForRole('admin', '//evil.com')).toBe('/dashboard');
+    expect(publicDestinationForRole('admin', 'https://evil.com')).toBe('/dashboard');
   });
 });

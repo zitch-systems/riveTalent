@@ -15,7 +15,7 @@ const ALLOW = ['/', '/api/og'];
 // region|city|industry|timezone/[slug]. Blocking the faceted
 // /jobs?...&page=N permutations keeps the crawl budget on the
 // pages we actually want indexed.
-const DISALLOW = ['/admin', '/api/', '/dashboard', '/applications', '/saved', '/profile', '/auth/', '/jobs?'];
+const DISALLOW = ['/api/', '/dashboard', '/applications', '/saved', '/profile', '/auth/', '/jobs?'];
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -27,8 +27,10 @@ export default function robots(): MetadataRoute.Robots {
       },
       // AI crawlers are explicitly welcomed — but a robots group is matched
       // exclusively (a bot uses ITS group, not merged with '*'), so each one
-      // must repeat the disallow list or it would be free to crawl /admin,
-      // /api/, /dashboard etc. that the '*' group blocks.
+      // must repeat the disallow list or it would be free to crawl /api/,
+      // /dashboard etc. that the '*' group blocks. /admin is deliberately not
+      // listed: naming it here would advertise a private area that answers
+      // 404 to anyone without the operator's link.
       { userAgent: 'GPTBot',        allow: ALLOW, disallow: DISALLOW },
       { userAgent: 'ClaudeBot',     allow: ALLOW, disallow: DISALLOW },
       { userAgent: 'PerplexityBot', allow: ALLOW, disallow: DISALLOW },

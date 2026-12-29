@@ -28,6 +28,35 @@ test.describe('Admin area is hidden from the public (anonymous)', () => {
     const res = await page.goto('/admin/companies');
     expect(res?.status()).toBe(404);
   });
+
+  // The admin sign-in and two-factor screens live inside /admin, so they are
+  // as hidden as the rest of it.
+  test('/admin/login returns 404', async ({ page }) => {
+    const res = await page.goto('/admin/login');
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+  });
+
+  test('/admin/verify returns 404', async ({ page }) => {
+    const res = await page.goto('/admin/verify');
+    expect(res?.status()).toBe(404);
+  });
+
+  test('the old public two-factor page is gone', async ({ page }) => {
+    const res = await page.goto('/security/2fa');
+    expect(res?.status()).toBe(404);
+  });
+
+  test('robots.txt does not name the admin area', async ({ request }) => {
+    const res = await request.get('/robots.txt');
+    expect(res.ok()).toBe(true);
+    expect(await res.text()).not.toMatch(/admin/i);
+  });
+
+  test('the public sign-in page has no admin link', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+  });
 });
 
 test.describe('Admin API routes (anonymous)', () => {

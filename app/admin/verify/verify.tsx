@@ -1,5 +1,5 @@
 'use client';
-// app/security/2fa/page.tsx — admin email one-time-code verification.
+// app/admin/verify/verify.tsx — admin email one-time-code verification.
 //
 // After password login, an admin requests a 6-digit code that is emailed to
 // the admin mailbox (admin@rivetalent.com), then enters it here to set the
@@ -9,7 +9,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react';
 import { ADMIN_2FA_EMAIL_DISPLAY } from '@/lib/auth/mfa';
-import { AuthScreen } from '@/components/auth/AuthShell';
+import { ADMIN_LOGIN_PATH, ADMIN_VERIFY_PATH, adminNext } from '@/lib/admin/next';
+import { AdminAuthFrame } from '../_components/AdminAuthFrame';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/primitives';
@@ -19,7 +20,8 @@ type Phase = 'loading' | 'intro' | 'enter' | 'done' | 'forbidden';
 export default function TwoFactorPage() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get('next') || '/admin';
+  // Only ever continue inside the admin area (?next= is attacker-controllable).
+  const next = adminNext(search.get('next'));
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [code, setCode] = useState('');
@@ -82,7 +84,7 @@ export default function TwoFactorPage() {
   }
 
   return (
-    <AuthScreen title="Admin verification">
+    <AdminAuthFrame title="Two-step check">
       {phase === 'loading' && (
         <p role="status" className="flex items-center gap-2 py-2 text-base text-ink-3">
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Loading…
@@ -91,12 +93,12 @@ export default function TwoFactorPage() {
 
       {phase === 'forbidden' && (
         <div className="flex flex-col gap-5">
-          <p className="text-[15px] leading-relaxed text-ink-2">You need to be signed in as an admin to verify.</p>
+          <p className="text-[15px] leading-relaxed text-ink-2">Sign in first, then come back to this check.</p>
           <Link
-            href={`/login?next=${encodeURIComponent('/security/2fa')}`}
+            href={`${ADMIN_LOGIN_PATH}?next=${encodeURIComponent(ADMIN_VERIFY_PATH)}`}
             className={buttonVariants({ size: 'lg', block: true })}
           >
-            Go to login
+            Sign in
           </Link>
         </div>
       )}
@@ -181,6 +183,6 @@ export default function TwoFactorPage() {
           </Button>
         </div>
       )}
-    </AuthScreen>
+    </AdminAuthFrame>
   );
 }

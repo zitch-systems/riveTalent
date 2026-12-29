@@ -18,6 +18,7 @@ import {
   ADMIN_PORTAL_COOKIE_MAX_AGE,
   adminPortalToken,
 } from '@/lib/admin/portal';
+import { ADMIN_LOGIN_PATH } from '@/lib/admin/next';
 
 function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
@@ -119,7 +120,12 @@ export async function middleware(request: NextRequest) {
     if (!provided || provided !== (await adminPortalToken())) {
       return portalNotFound(request);
     }
-    // Cookie is valid — fall through to the existing role gating below.
+    // Cookie is valid. The admin sign-in itself needs no session (that is
+    // what it creates), so it renders straight away; every other admin page
+    // falls through to the session + role gating below.
+    if (path === ADMIN_LOGIN_PATH || path === `${ADMIN_LOGIN_PATH}/`) {
+      return NextResponse.next({ request: { headers: request.headers } });
+    }
   }
 
   // Fast path for every non-gated route (homepage, ~250 SEO pages, /jobs,
@@ -232,13 +238,16 @@ export async function middleware(request: NextRequest) {
   // Only /admin/* reaches this point (/dashboard and the non-gated routes
   // return from the fast paths above).
 
-  // Only bounce to /login when we are CERTAIN the user has no session — not on
-  // transient errors. Otherwise the page renders and its client-side auth check
-  // can handle redirect or render a "loading" state.
+  // Only bounce to the sign-in when we are CERTAIN the user has no session —
+  // not on transient errors. Otherwise the page renders and its client-side
+  // auth check can handle redirect or render a "loading" state. Admins sign in
+  // on their own private screen, never the public /login, so the public site
+  // never learns the admin area exists.
   if (confirmedUnauthed) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('next', path);
+    url.pathname = ADMIN_LOGIN_PATH;
+    url.search = '';
+    url.searchParams.set('next', `${path}${request.nextUrl.search}`);
     return redirectWithAuthCookies(url, response);
   }
 

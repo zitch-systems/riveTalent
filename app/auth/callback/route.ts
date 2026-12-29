@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { EmailOtpType, User } from '@supabase/supabase-js';
 import { sendWelcomeEmailOnce } from '@/lib/email/welcome';
-import { destinationForRole, resolveRole, type Role } from '@/lib/auth/redirect';
+import { publicDestinationForRole, resolveRole, type Role } from '@/lib/auth/redirect';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { attributeReferral } from '@/lib/referral/attribution';
 import { loadCallbackProfileRole } from '@/lib/auth/callback-role';
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!authUser?.email) {
-    return NextResponse.redirect(`${origin}${destinationForRole('user', next)}`);
+    return NextResponse.redirect(`${origin}${publicDestinationForRole('user', next)}`);
   }
 
   // Resolve DB-only admin/agent roles before redirecting. The query is
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       .then(({ data }) => data?.role ?? null),
   );
   const role: Role = resolveRole({ profileRole, email: authUser.email });
-  const dest = destinationForRole(role, next);
+  const dest = publicDestinationForRole(role, next);
 
   // Profile upsert, referral attribution, and welcome email are background
   // work. The session exchange and role-safe redirect above stay on the

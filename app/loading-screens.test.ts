@@ -10,7 +10,6 @@ const ALLOWED = [
   'app/companies/loading.tsx',
   'app/jobs/(list)/loading.tsx',
   'app/jobs/[id]/loading.tsx',
-  'app/security/loading.tsx',
 ];
 
 describe('loading screens', () => {

@@ -65,7 +65,6 @@ export default function AgentShell({ children }: { children: React.ReactNode }) 
 
       const role = resolveRole({ profileRole: profile.role, email: user.email });
       if (role === 'agent') { setVerifiedReady(true); return; }
-      if (role === 'admin') { router.replace('/admin'); return; }
       router.replace('/dashboard');
     }
     check();

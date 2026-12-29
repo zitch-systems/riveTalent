@@ -6,14 +6,15 @@
 // listening for TOKEN_REFRESHED / SIGNED_OUT, fetching the profile row,
 // writing into useAuthStore) live in components/providers/AuthSyncProvider.tsx
 // and run exactly once per session. The Header just subscribes to Zustand for
-// `user / isLoggedIn / isAdmin / hydrated` and renders.
+// `user / isLoggedIn / hydrated` and renders. The admin area is private and
+// never linked from the public site.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTheme } from 'next-themes';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
-  Sun, Moon, LogOut, User, LayoutDashboard, ClipboardList, Settings, CreditCard, Zap, ChevronDown,
+  Sun, Moon, LogOut, User, LayoutDashboard, ClipboardList, CreditCard, Zap, ChevronDown,
   Megaphone, ArrowRight, X, Menu, Sparkles, GraduationCap,
 } from 'lucide-react';
 import { signOutAndLeave } from '@/lib/auth/sign-out';
@@ -66,7 +67,7 @@ export function Header() {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   const { mobileMenuOpen, setMobileMenuOpen } = useUIStore();
-  const { user, isLoggedIn, isAdmin, isAgent, hydrated } = useAuthStore();
+  const { user, isLoggedIn, isAgent, hydrated } = useAuthStore();
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8);
@@ -150,7 +151,6 @@ export function Header() {
     // otherwise persisted state from a previous login can briefly flash a
     // link to the wrong user.
     ...(hydrated && isAgent() ? [{ href: '/agent', icon: Megaphone, label: 'Agent portal' }] : []),
-    ...(hydrated && isAdmin() ? [{ href: '/admin', icon: Settings,  label: 'Admin panel' }] : []),
   ];
 
   return (
