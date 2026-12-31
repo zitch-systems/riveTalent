@@ -15,6 +15,142 @@ const _U = '2026-05-25';
 
 export const ARTICLES: Article[] = [
   {
+    "slug": "remote-customer-support-jobs-africa",
+    "title": "Remote Customer Support Jobs in Africa: How to Get Started",
+    "description": "Find customer support roles open to applicants in Africa, assess hiring locations and shifts, and prepare a stronger application.",
+    "category": "getting-started",
+    "readMinutes": 6,
+    "updated": "2026-12-31",
+    "sections": [
+      {
+        "heading": "What customer support roles involve",
+        "body": "Remote support teams answer questions through email, chat, phone or social channels. Titles include customer support specialist, customer service representative and customer success associate. Read the responsibilities carefully: a support queue, a sales target and ongoing account management call for different skills."
+      },
+      {
+        "heading": "Check where the employer can hire",
+        "body": "Remote does not always mean worldwide. Look for a list of eligible countries, working hours, language requirements and whether the role is employment or a contract. If a listing does not say whether applicants in your country are eligible, check the original advert or ask the employer before investing time in an application."
+      },
+      {
+        "heading": "Show evidence of useful skills",
+        "body": "Highlight clear writing, listening, problem solving and reliable follow-up. Retail, hospitality, volunteering and administrative work can provide relevant examples. Describe a real situation, what you did and the outcome; do not invent customer satisfaction scores or experience with tools you have not used."
+      },
+      {
+        "heading": "Prepare for common assessments",
+        "body": "Practise a short written reply to an unhappy customer: acknowledge the issue, ask for missing information, explain the next step and avoid promising an outcome you cannot control. For live interviews, prepare examples of prioritising requests and escalating a problem."
+      },
+      {
+        "heading": "Search and apply carefully",
+        "body": "Browse RiveTalent jobs for customer support and customer success, then check the location and original source before applying. The site lets you browse jobs; access to application links may require a paid plan. Review pricing and the employer's application instructions before deciding whether to proceed."
+      },
+      {
+        "heading": "Protect your information",
+        "body": "Confirm the recruiter through the employer's official website and avoid sending identity documents or bank information before you have verified the hiring process. Treat requests for equipment payments, gift cards or money transfers as warning signs and independently verify the employer."
+      }
+    ]
+  },
+  {
+    "slug": "remote-data-analyst-jobs-portfolio-guide",
+    "title": "How to Find Remote Data Analyst Jobs and Build a Portfolio",
+    "description": "A practical guide to remote data analyst roles, portfolio projects, SQL and spreadsheet skills, and location requirements.",
+    "category": "skills",
+    "readMinutes": 6,
+    "updated": "2026-12-31",
+    "sections": [
+      {
+        "heading": "Understand the role before applying",
+        "body": "Data analyst positions can focus on reporting, product metrics, operations, marketing or finance. Compare the advertised tasks and required experience rather than relying on the title. Some remote positions still restrict hiring to particular countries or time zones."
+      },
+      {
+        "heading": "Build a relevant skills foundation",
+        "body": "Many listings mention spreadsheets, SQL, visualisation and the ability to explain results. Some also ask for Python or a specific business intelligence tool. Prioritise the skills named in roles you actually want and use only tools you can explain in an interview."
+      },
+      {
+        "heading": "Create a useful portfolio project",
+        "body": "Choose a public dataset with a clear usage licence and ask a practical question, such as which support issues take longest to resolve. Document your cleaning steps, definitions and limitations; show the analysis and explain what a decision-maker could do next. Do not publish confidential employer or customer data."
+      },
+      {
+        "heading": "Describe your contribution",
+        "body": "For each project, identify the problem, data source, method and result. If you worked with others, explain your own contribution. A concise case study and a link to a reproducible notebook or dashboard can help a reviewer understand your work."
+      },
+      {
+        "heading": "Prepare for the interview",
+        "body": "Practise explaining joins, missing values, duplicate records and how you would check an unexpected result. For a business scenario, define the metric and ask clarifying questions before presenting a recommendation. Read the employer's instructions before submitting a take-home task."
+      },
+      {
+        "heading": "Find roles you can actually apply for",
+        "body": "Search RiveTalent for data analyst and business intelligence roles. Check the employer, country eligibility, working hours and required skills on the source listing. If eligibility is unclear, ask before applying; remote is not a guarantee that the employer hires in every country."
+      }
+    ]
+  },
+  {
+    "slug": "remote-jobs-hiring-location-explained",
+    "title": "Remote Jobs and Hiring Locations: Can You Apply From Nigeria?",
+    "description": "Learn how to interpret worldwide, country-restricted and timezone-limited remote job postings before you apply.",
+    "category": "country-guide",
+    "readMinutes": 6,
+    "updated": "2026-12-31",
+    "sections": [
+      {
+        "heading": "Remote does not always mean work from anywhere",
+        "body": "An employer may allow home working while hiring only in specific countries, states or regions. Payroll arrangements, customer contracts, tax, security and team working hours can affect eligibility. The listing's stated hiring location matters more than the word remote alone."
+      },
+      {
+        "heading": "Read the location and employment details",
+        "body": "Look for permitted countries, residency requirements, working hours and whether the role is an employee position or an independent contract. A company based in one country does not automatically hire there or elsewhere. Verify the current job advert and ask the employer if anything is unclear."
+      },
+      {
+        "heading": "Worldwide and unspecified are different",
+        "body": "Worldwide usually indicates broad eligibility, but check the complete advert for restrictions. If a posting does not state hiring countries, treat eligibility as unknown rather than assuming Nigeria or another country is accepted. Short messages to the recruiter can save time."
+      },
+      {
+        "heading": "How to ask the employer",
+        "body": "Try: Hello, I am interested in the role and am based in Nigeria. Are you able to engage someone working from Nigeria, and what time-zone overlap does the team require? Thank you. Adapt the location and question to your circumstances."
+      },
+      {
+        "heading": "Compare working hours fairly",
+        "body": "Convert the stated hours into your local time for the actual dates involved. Some countries change clocks during the year, while Nigeria remains on West Africa Time. Confirm the expected overlap and whether calls or shift work fall outside your usual hours."
+      },
+      {
+        "heading": "Check the source before you pay or apply",
+        "body": "RiveTalent brings together job listings from outside sources as well as company feeds. Check the original listing and current employer instructions before you apply. Review any platform charges separately from an employer's hiring process, and be cautious of recruiters asking for money or sensitive information."
+      }
+    ]
+  },
+  {
+    "slug": "remote-job-offer-checklist",
+    "title": "Remote Job Offer Checklist: Pay, Contracts and Red Flags",
+    "description": "Questions to ask before accepting a remote job offer, including compensation, working hours, equipment and employer verification.",
+    "category": "getting-started",
+    "readMinutes": 6,
+    "updated": "2026-12-31",
+    "sections": [
+      {
+        "heading": "Verify the offer independently",
+        "body": "Find the employer's official website yourself and confirm the role and recruiting contact through a published channel. Check that the email domain and application destination belong to the employer or a service it uses. A convincing logo or video interview alone is not proof that an offer is genuine."
+      },
+      {
+        "heading": "Understand employment status",
+        "body": "Ask whether you will be an employee or an independent contractor, which organisation will engage you and which country you may work from. Read the written agreement, including any probation period, notice and confidentiality clauses. Where needed, seek qualified local advice before signing."
+      },
+      {
+        "heading": "Clarify the full compensation",
+        "body": "Confirm the amount, currency, payment schedule and method. If there is commission, ask how it is calculated and when it is paid. Ask whether quoted pay is gross, what deductions may apply and who covers transfer or conversion fees. Benefits and time off can differ between contracts."
+      },
+      {
+        "heading": "Agree working hours and equipment",
+        "body": "Ask about required time-zone overlap, on-call duties, public holidays and expected availability. Find out whether the employer provides a laptop, software and internet allowance, and who is responsible for replacement or support."
+      },
+      {
+        "heading": "Recognise payment and identity scams",
+        "body": "Be wary of a recruiter asking you to transfer money, buy gift cards, process payments or purchase equipment from a specified seller. A fake cheque or payment can later be reversed. Do not share account passwords or one-time codes; verify identity-document requests through an independent company contact."
+      },
+      {
+        "heading": "Keep a record and ask questions",
+        "body": "Save the job advert, correspondence and signed agreement. Before resigning from another role, make sure the offer is written and you understand any conditions. If an offer changes unexpectedly or you feel rushed, pause and seek clarification through an independently verified channel."
+      }
+    ]
+  },
+  {
     slug: 'remote-work-101-for-africans',
     title: 'Remote Work 101 for Africans: A No-Fluff Starter Guide',
     description: 'The honest, end-to-end starter guide for getting your first global remote job from Lagos, Nairobi, Cape Town, Accra, or anywhere else in Africa.',
